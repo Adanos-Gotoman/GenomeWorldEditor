@@ -149,15 +149,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
         {
-            // pick near ring (same as draw)
+            // pick near ring (same as draw) - all quarters
             for (int i = 0; i < 3; i++)
             {
                 GetBasis(dirs[i], out var u, out var v);
                 bool isZ = MathF.Abs(dirs[i].Z) > 0.9f;
-                if (isZ) { u = Vector3.UnitX; v = -Vector3.UnitY; }
+                if (isZ) { u = Vector3.UnitX; v = Vector3.UnitY; } // opposite of previous commit
                 else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
-                float angleEnd = isZ ? (MathF.PI * 0.5f) : MathF.PI;
-                int segCount = isZ ? 12 : 24;
+                float angleEnd = MathF.PI * 0.5f;
+                int segCount = 12;
                 for (int k = 0; k < segCount; k++)
                 {
                     float a0 = (k / (float)segCount) * angleEnd;
