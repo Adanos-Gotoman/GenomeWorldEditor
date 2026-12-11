@@ -154,8 +154,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             {
                 GetBasis(dirs[i], out var u, out var v);
                 bool isZ = MathF.Abs(dirs[i].Z) > 0.9f;
+                bool isX = MathF.Abs(dirs[i].X) > 0.9f;
                 if (isZ) { u = -Vector3.UnitX; v = -Vector3.UnitY; } // opposite diagonal
                 else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
+                if (isX) { u = -u; } // mirror X vertically (keep logic)
                 float angleEnd = MathF.PI * 0.5f;
                 int segCount = 12;
                 for (int k = 0; k < segCount; k++)
