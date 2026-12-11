@@ -238,6 +238,20 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         }
         private static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }
 
+        /// <summary>Apply same G3 Z-up correction used for xcmsh meshes to parsed XmshData (for actor/xact imports).</summary>
+        public static void ApplyZUpTransform(XmshData mesh)
+        {
+            if (mesh == null) return;
+            foreach (var sm in mesh.SubMeshes)
+            {
+                for (int i = 0; i + 2 < sm.Positions.Count; i += 3)
+                {
+                    float x = sm.Positions[i]; float y = sm.Positions[i + 1]; float z = sm.Positions[i + 2];
+                    sm.Positions[i] = -x; sm.Positions[i + 1] = -z; sm.Positions[i + 2] = y;
+                }
+            }
+        }
+
         private static XmshData ToXmshData(GMeshResource mesh)
         {
             var dst = new XmshData();
