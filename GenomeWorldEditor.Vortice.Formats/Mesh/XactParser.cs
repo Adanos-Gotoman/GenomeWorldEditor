@@ -172,7 +172,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 int len = ReadU16();
                 if (len <= 0) return string.Empty;
                 if (Pos + len > _d.Length) { Pos = _d.Length; return string.Empty; }
-                string s = Encoding.GetEncoding(1252).GetString(_d, Pos, len);
+                string s = Encoding.Latin1.GetString(_d, Pos, len);
                 Pos += len;
                 return s;
             }
