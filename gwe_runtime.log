@@ -1,121 +1,20 @@
-[21:35:48] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[21:35:48] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
-[21:35:48] Data browser: 25 items in D:\Data\Data (filter='')
-[21:35:51] Data browser: 25 items in D:\Data\Data (filter='')
-[21:35:54] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[21:36:27] Thumb: G3_Myrtana_Vangard_Bridge_01.xcmsh min=<-1081,0391  -1953,8672  -861,50464> max=<1088,125  1173,3672  175,18471> radius=1972,28 tris=3784
-[21:36:27] Thumb: G3_Myrtana_Vangard_Castle_01.xcmsh min=<-2283,8125  -2665,1484  -999,99976> max=<1790,7578  2488,4258  1972,0996> radius=3605,37 tris=41462
-[21:36:27] Thumb: G3_Myrtana_Vangard_Castle_02.xcmsh min=<-824,1406  -969,10547  -430,00024> max=<820,9844  829,5469  3361,7483> radius=2253,83 tris=9869
-[21:36:27] Thumb: G3_Myrtana_Vangard_Stairs_01.xcmsh min=<-667,97656  -675,79297  -269,79004> max=<526,5078  662,5625  288,0277> radius=939,3 tris=3448
-[21:36:27] Data browser: 4 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01 (filter='')
-[21:36:29] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Bridge_01.xcmsh
-[21:36:29] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Bridge_01.xcmsh
-[21:36:29]   size=636983 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
-[21:36:29]   parsed: subs=3
-[21:36:29]   texture bound: G3_Architecture_Bricks_03_B.xshmat
-[21:36:29]   texture bound: G3_Architecture_Bricks_04_B.xshmat
-[21:36:29]   texture bound: G3_Architecture_Wood_07_A.xshmat
-[21:36:29] Textures bound: 3/3 (roots=12 paks=0)
-[21:36:29] Mesh loaded: G3_Myrtana_Vangard_Bridge_01.xcmsh subs=3 center=<3,5429688  -390,25  -343,15997> radius=1563,62
-[21:36:30] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Castle_01.xcmsh
-[21:36:30] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Castle_01.xcmsh
-[21:36:30]   size=8707357 header=47-45-4E-4F-4D-46-4C-45-01-00-83-DB-84-00-01-00
-[21:36:30]   parsed: subs=9
-[21:36:31]   texture bound: G3_Architecture_Bricks_03_B.xshmat
-[21:36:31]   texture bound: G3_Architecture_Bricks_04_B.xshmat
-[21:36:31]   texture bound: G3_Architecture_GlassPainting_01_A.xshmat
-[21:36:31]   texture bound: G3_Architecture_GroundStone_02_A.xshmat
-[21:36:31]   texture bound: G3_Architecture_Rooftile_01_A.xshmat
-[21:36:31]   texture bound: G3_Architecture_Wood_07_A.xshmat
-[21:36:31]   texture bound: G3_Architecture_Wood_09_A.xshmat
-[21:36:31]   texture bound: G3_Nature_Wall_Stone_02_A.xshmat
-[21:36:31]   texture bound: G3_Nature_Wall_Stone_12_F.xshmat
-[21:36:31] Textures bound: 9/9 (roots=12 paks=0)
-[21:36:31] Mesh loaded: G3_Myrtana_Vangard_Castle_01.xcmsh subs=9 center=<-246,52734  -88,36133  486,04993> radius=2576,79
-[21:36:32] Gizmo: ON
-[21:36:34] Gizmo mode: Rotate
-[21:36:42] Reset view
-[21:36:42]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[21:36:44] Undo
-[21:36:53] Undo
-[21:36:53] Undo
-[21:36:54] Undo
-[21:36:56] Reset view
-[21:36:56]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[21:36:57] Gizmo mode: Scale
-[21:37:02] Undo
-[21:37:03] Reset view
-[21:37:03]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[21:37:05] Undo
-[21:37:08] Undo
-[21:37:09] Undo
-[21:37:12] Thumb: G3_Myrtana_Vangard_Bridge_01.xcmsh min=<-1081,0391  -1953,8672  -861,50464> max=<1088,125  1173,3672  175,18471> radius=1972,28 tris=3784
-[21:37:12] Thumb: G3_Myrtana_Vangard_Castle_01.xcmsh min=<-2283,8125  -2665,1484  -999,99976> max=<1790,7578  2488,4258  1972,0996> radius=3605,37 tris=41462
-[21:37:12] Thumb: G3_Myrtana_Vangard_Castle_02.xcmsh min=<-824,1406  -969,10547  -430,00024> max=<820,9844  829,5469  3361,7483> radius=2253,83 tris=9869
-[21:37:12] Thumb: G3_Myrtana_Vangard_Stairs_01.xcmsh min=<-667,97656  -675,79297  -269,79004> max=<526,5078  662,5625  288,0277> radius=939,3 tris=3448
-[21:37:12] Data browser: 4 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01 (filter='')
-[21:37:13] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[21:37:22] Data browser: 1 items in D:\Data\Data\_compiledMesh (filter='vangard')
-[21:37:28] Data browser: 1 items in D:\Data\Data\_compiledMesh (filter='ardea')
-[21:37:33] Data browser: 25 items in D:\Data\Data (filter='')
-[21:37:38] Data browser: 0 items in D:\Data\Data (filter='ardea')
-[21:37:47] Data browser: 25 items in D:\Data\Data (filter='')
-[21:37:51] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[21:37:54] Data browser: 1 items in D:\Data\Data\_compiledMesh (filter='ardea')
-[21:37:58] Thumb: G3_Myrtana_Ardea_House_2_Story_01_LOD1.xcmsh min=<-799,0703  -1206,3623  -171,77832> max=<716,41406  731,8379  1043,9438> radius=1372,16 tris=3158
-[21:37:58] Thumb: G3_Myrtana_Ardea_House_2_Story_01.xcmsh min=<-839,96094  -1207,4033  -171,77832> max=<718,77344  771,4033  1048,315> radius=1399,46 tris=6995
-[21:37:58] Thumb: G3_Myrtana_Ardea_House_Storage_01_LOD1.xcmsh min=<-1053,0469  -1246,5713  -355,90674> max=<803,9375  1050,0732  1408,0586> radius=1720,07 tris=3525
-[21:37:58] Thumb: G3_Myrtana_Ardea_House_Storage_01.xcmsh min=<-1049,0625  -1244,8809  -355,17285> max=<803,0469  1049,4365  1403,105> radius=1716,52 tris=7818
-[21:37:58] Thumb: G3_Myrtana_Ardea_Palisaden_01.xcmsh min=<-3417,8906  -2564,7393  -518,12695> max=<3417,8828  2564,7402  518,12695> radius=4304,45 tris=25742
-[21:37:58] Thumb: G3_Myrtana_Ardea_Palisaden_02.xcmsh min=<-412,10938  -741,8086  -315,188> max=<412,1172  741,8086  315,18848> radius=905,24 tris=3932
-[21:37:58] Thumb: G3_Myrtana_Ardea_Palisaden_03.xcmsh min=<-2854,961  -872,5283  -367,76562> max=<2854,961  872,5283  367,76562> radius=3007,88 tris=16692
-[21:37:58] Thumb: G3_Myrtana_Ardea_Palisaden_04.xcmsh min=<-185  -411,73926  -293,6411> max=<185  411,73926  293,6416> radius=538,5 tris=644
-[21:37:58] Thumb: G3_Myrtana_Ardea_Stairs_01.xcmsh min=<-875,4844  -853,66797  -506,16162> max=<875,4844  853,666  506,16162> radius=1323,41 tris=5184
-[21:37:58] Thumb: G3_Myrtana_Ardea_Stairs_02.xcmsh min=<-611,3125  -552,4873  -90,09961> max=<611,3125  552,4863  90,1001> radius=828,89 tris=1130
-[21:37:58] Thumb: G3_Myrtana_Ardea_Stairs_03.xcmsh min=<-188,11719  -608,66406  -65,75195> max=<188,125  608,66504  65,75244> radius=640,46 tris=568
-[21:37:58] Thumb: G3_Myrtana_Ardea_Stairs_04.xcmsh min=<-663,52344  -655,5498  -131,40869> max=<663,53125  655,5488  131,40869> radius=941,96 tris=1702
-[21:37:58] Thumb: G3_Myrtana_Ardea_Stairs_05.xcmsh min=<-529,375  -562,2373  -147,19043> max=<529,375  562,2383  147,19043> radius=786,14 tris=1001
-[21:37:58] Thumb: G3_Myrtana_Ardea_Stairs_06.xcmsh min=<-356,4375  -371,61914  -133,57275> max=<356,4375  371,61816  133,57275> radius=531,97 tris=672
-[21:37:58] Data browser: 16 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Ardea_01 (filter='')
-[21:38:02] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Ardea_01\G3_Myrtana_Ardea_Stairs_05.xcmsh
-[21:38:02] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Ardea_01\G3_Myrtana_Ardea_Stairs_05.xcmsh
-[21:38:02]   size=148091 header=47-45-4E-4F-4D-46-4C-45-01-00-09-42-02-00-01-00
-[21:38:02]   parsed: subs=1
-[21:38:03]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
-[21:38:03] Textures bound: 1/1 (roots=13 paks=0)
-[21:38:03] Mesh loaded: G3_Myrtana_Ardea_Stairs_05.xcmsh subs=1 center=<0  0,00048828125  0> radius=562,24
-[21:38:04] Gizmo mode: Move
-[21:38:13] Thumb: G3_Myrtana_Ardea_Stairs_01.xcmsh min=<-875,4844  -853,66797  -506,16162> max=<875,4844  853,666  506,16162> radius=1323,41 tris=5184
-[21:38:13] Thumb: G3_Myrtana_Ardea_Stairs_02.xcmsh min=<-611,3125  -552,4873  -90,09961> max=<611,3125  552,4863  90,1001> radius=828,89 tris=1130
-[21:38:13] Thumb: G3_Myrtana_Ardea_Stairs_03.xcmsh min=<-188,11719  -608,66406  -65,75195> max=<188,125  608,66504  65,75244> radius=640,46 tris=568
-[21:38:13] Thumb: G3_Myrtana_Ardea_Stairs_04.xcmsh min=<-663,52344  -655,5498  -131,40869> max=<663,53125  655,5488  131,40869> radius=941,96 tris=1702
-[21:38:13] Thumb: G3_Myrtana_Ardea_Stairs_05.xcmsh min=<-529,375  -562,2373  -147,19043> max=<529,375  562,2383  147,19043> radius=786,14 tris=1001
-[21:38:13] Thumb: G3_Myrtana_Ardea_Stairs_06.xcmsh min=<-356,4375  -371,61914  -133,57275> max=<356,4375  371,61816  133,57275> radius=531,97 tris=672
-[21:38:13] Data browser: 6 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Ardea_01 (filter='stairs')
-[21:38:16] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[21:38:21] Data browser: 0 items in D:\Data\Data\_compiledMesh (filter='stairs')
-[21:38:24] Data browser: 0 items in D:\Data\Data\_compiledMesh (filter='stairs')
-[21:39:02] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[21:39:05] Thumb: G3_Myrtana_Montera_Castle_Wall_Corner_+45_01.xcmsh min=<-263,50977  -205,3125  -594,0337> max=<263,50977  205,31445  594,0337> radius=681,52 tris=622
-[21:39:05] Thumb: G3_Myrtana_Montera_Castle_Wall_Straight_57.xcmsh min=<-413,70508  -303,23047  -691,23> max=<413,7041  303,23047  691,23> radius=860,75 tris=1762
-[21:39:05] Thumb: G3_Myrtana_Montera_Castle_Wall_Straight_58.xcmsh min=<-477,6543  -298,1582  -597,1294> max=<477,65527  298,16016  597,1294> radius=820,74 tris=1356
-[21:39:05] Thumb: G3_Myrtana_Montera_Groundstones_01.xcmsh min=<-190,87695  -542,91797  -62,998047> max=<190,87695  542,91797  62,998047> radius=578,93 tris=656
-[21:39:05] Thumb: G3_Myrtana_Montera_Groundstones_02.xcmsh min=<-467,97656  -223,88086  -68,04199> max=<467,97754  223,88086  68,041504> radius=523,22 tris=512
-[21:39:05] Thumb: G3_Myrtana_Montera_Groundstones_03.xcmsh min=<-188,60645  -458,79883  -62,998047> max=<188,60742  458,79883  62,998047> radius=500,04 tris=656
-[21:39:05] Thumb: G3_Myrtana_Montera_Groundstones_04.xcmsh min=<-668,55664  -680,8711  -67,9126> max=<668,5576  680,8711  67,913086> radius=956,64 tris=1040
-[21:39:05] Thumb: G3_Myrtana_Montera_Groundstones_05.xcmsh min=<-518,0498  -328,36914  -62,998047> max=<518,0498  328,36914  62,998047> radius=616,58 tris=584
-[21:39:05] Thumb: G3_Myrtana_Montera_Stairs_01.xcmsh min=<-706,1914  -571,7324  -295,9702> max=<706,1904  571,73047  295,9702> radius=955,61 tris=4196
-[21:39:05] Thumb: G3_Myrtana_Montera_Stairs_02.xcmsh min=<-679,0928  -795,95703  -184,86084> max=<679,0928  795,9551  184,86133> radius=1062,49 tris=3072
-[21:39:05] Thumb: G3_Myrtana_Montera_Stairs_03.xcmsh min=<-499,1582  -498,1797  -94,808105> max=<499,15918  498,1797  94,80859> radius=711,57 tris=2488
-[21:39:05] Thumb: G3_Myrtana_Montera_Stairs_04.xcmsh min=<-764,126  -661,3926  -243,11426> max=<764,126  661,3926  243,11426> radius=1039,44 tris=3448
-[21:39:05] Thumb: G3_Myrtana_Montera_Stone_Walls_01.xcmsh min=<-392,16992  -551,77344  -236,34912> max=<392,1709  551,7715  236,34912> radius=717,02 tris=912
-[21:39:05] Thumb: G3_Myrtana_Montera_Stone_Walls_02.xcmsh min=<-721,81934  -1834,8672  -118,56445> max=<721,8203  1834,8672  118,56445> radius=1975,3 tris=286
-[21:39:05] Thumb: G3_Myrtana_Montera_Stone_Walls_03.xcmsh min=<-197,37988  -358,23633  -131,14355> max=<197,37988  358,23633  131,14355> radius=429,52 tris=48
-[21:39:05] Thumb: G3_Myrtana_Montera_Stone_Walls_04.xcmsh min=<-194,45312  -164,61523  -212,45312> max=<194,4541  164,61523  212,45312> radius=331,73 tris=12
-[21:39:05] Data browser: 16 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Montera_01 (filter='')
-[21:39:09] Thumb: G3_Myrtana_Montera_Stairs_01.xcmsh min=<-706,1914  -571,7324  -295,9702> max=<706,1904  571,73047  295,9702> radius=955,61 tris=4196
-[21:39:09] Thumb: G3_Myrtana_Montera_Stairs_02.xcmsh min=<-679,0928  -795,95703  -184,86084> max=<679,0928  795,9551  184,86133> radius=1062,49 tris=3072
-[21:39:09] Thumb: G3_Myrtana_Montera_Stairs_03.xcmsh min=<-499,1582  -498,1797  -94,808105> max=<499,15918  498,1797  94,80859> radius=711,57 tris=2488
-[21:39:09] Thumb: G3_Myrtana_Montera_Stairs_04.xcmsh min=<-764,126  -661,3926  -243,11426> max=<764,126  661,3926  243,11426> radius=1039,44 tris=3448
-[21:39:09] Data browser: 4 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Montera_01 (filter='stairs')
-[21:39:12] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[21:56:27] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[21:56:27] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
+[21:56:27] Data browser: 25 items in D:\Data\Data (filter='')
+[21:57:14] Import Actor: open dialog
+[21:57:16] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[21:57:16]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[21:57:16]   XactParser(FXA): subs=2
+[21:57:16]   parsed: subs=2
+[21:57:16]   applied G3 Z-up transform
+[21:57:16]   texture not found for material: G3_Animation_Monster_Aligator_ (matResolved=null)
+[21:57:16]   texture not found for material: monster_zaeh (matResolved=null)
+[21:57:16] Textures bound: 0/2 (roots=9 paks=0)
+[21:57:16] Actor loaded - Import ANI enabled.
+[21:57:16] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
+[21:57:27] Reset view
+[21:57:27]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
+[21:57:29] Gizmo: ON
+[21:57:33] Gizmo mode: Rotate
+[21:59:16] Reset view
+[21:59:16]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
