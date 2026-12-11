@@ -74,7 +74,7 @@
             <!-- top-left stats -->
             <Popup x:Name="ViewportOverlayLeft" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
                 <StackPanel Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                    <Button x:Name="BtnResetView" Content="Reset" Padding="10,4" MinHeight="26" HorizontalAlignment="Left" Margin="0,0,0,4" Click="ResetView_Click" ToolTip="Reset view"/>
+                    <Button x:Name="BtnResetView" Content="Reset" Padding="10,4" HorizontalAlignment="Left" Margin="0,0,0,4" Click="ResetView_Click" ToolTip="Reset view"/>
                     <TextBlock x:Name="SceneStatsText" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" Text="V: 0  T: 0"/>
                 </StackPanel>
             </Popup>

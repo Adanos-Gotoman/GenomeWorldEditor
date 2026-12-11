@@ -215,6 +215,10 @@ public partial class MainWindow : Window
         this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseMove(ViewportHost, e); } };
         this.PreviewKeyDown += Window_PreviewKeyDown;
         try { DataFilterBox.KeyDown += (s,e) => { if (e.Key == System.Windows.Input.Key.Enter) { DataBrowserRefresh_Click(s,e); e.Handled = true; } }; } catch { }
+        this.StateChanged += (_, _) => UpdateViewportOverlaysVisibility();
+        this.Activated += (_, _) => UpdateViewportOverlaysVisibility();
+        this.Deactivated += (_, _) => UpdateViewportOverlaysVisibility();
+        this.IsVisibleChanged += (_, _) => UpdateViewportOverlaysVisibility();
 
         var cm = new ContextMenu();
         var focusSel = new MenuItem { Header = "Focus Selected" };
@@ -236,6 +240,19 @@ public partial class MainWindow : Window
         this.SizeChanged += (_, _) => PositionOverlay();
         this.StateChanged += (_, _) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(PositionOverlay));
         ViewportHost.LayoutUpdated += (_, _) => PositionOverlay();
+    }
+
+    private void UpdateViewportOverlaysVisibility()
+    {
+        try
+        {
+            bool show = IsVisible && WindowState != WindowState.Minimized && IsActive;
+            if (ViewportOverlay != null) ViewportOverlay.IsOpen = show;
+            if (ViewportOverlayLeft != null) ViewportOverlayLeft.IsOpen = show;
+            if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.IsOpen = show;
+            if (show) PositionOverlay();
+        }
+        catch { }
     }
 
     private void PositionOverlay()
@@ -414,6 +431,13 @@ public partial class MainWindow : Window
                 var dy = (float)(p.Y - _mouseDownPos.Y);
                 if (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)
                 {
+                    if (!_dragged)
+                    {
+                        // start drag without jumping: reset anchor to current position
+                        _dragged = true;
+                        _mouseDownPos = p;
+                        return;
+                    }
                     _dragged = true;
                     _mouseDownPos = p;
                     float s = _camera.Distance * 0.002f;
@@ -441,8 +465,8 @@ public partial class MainWindow : Window
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
                                             {
-                                                // Z axis: horizontal drag; others use projected axis drag
-                                                float rotAmount = (_dragAxis == 2) ? dx : screenAmount;
+                                                // stable rotation independent of camera: Z horizontal, X/Y fixed
+                                                float rotAmount = _dragAxis switch { 2 => dx, 0 => dy, 1 => -dx, _ => screenAmount };
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
@@ -1103,7 +1127,7 @@ public partial class MainWindow : Window
             try { iconsMode = BtnDataIcons.IsChecked == true; } catch { }
             if (ext == ".xcmsh" || ext == ".xnvmsh") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("MSH")) : MakeTypeThumb("MSH");
             if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("ACT")) : MakeTypeThumb("ACT");
-            if (ext == ".xmot" || ext == "._xmot") return MakeTypeThumb("ANI");
+            if (ext == ".xmot" || ext == "._xmot") return MakePlayThumb();
             if (ext == ".pak") return MakeTypeThumb("PAK");
             return null;
         }
@@ -1383,6 +1407,31 @@ public partial class MainWindow : Window
         rtb.Render(dv); rtb.Freeze(); return rtb;
     }
 
+    private static ImageSource MakePlayThumb()
+    {
+        try
+        {
+            int w=64,h=64;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h), 6, 6);
+                var tri = new StreamGeometry();
+                using (var gc = tri.Open())
+                {
+                    gc.BeginFigure(new Point(22,18), true, true);
+                    gc.LineTo(new Point(46,32), true, false);
+                    gc.LineTo(new Point(22,46), true, false);
+                }
+                tri.Freeze();
+                dc.DrawGeometry(new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,200,120)), null, tri);
+            }
+            var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);
+            rtb.Render(dv); rtb.Freeze(); return rtb;
+        }
+        catch { return MakeTypeThumb("ANI"); }
+    }
+
     private static ImageSource MakeTypeThumb(string label)
     {
         try
@@ -1415,6 +1464,8 @@ public partial class MainWindow : Window
             DataList.ItemsPanel = null;
             DataList.ItemTemplate = CreateListTemplate();
         }
+        // auto refresh when switching view
+        try { DataBrowserRefresh_Click(sender, e); } catch { }
     }
 
     private static ItemsPanelTemplate CreateItemsPanelTemplate(string type)
