@@ -972,7 +972,7 @@ public partial class MainWindow : Window
                     var built = BuildActorMeshData(actor, Path.GetFileName(path) ?? path);
                     loaded = built.mesh;
                     _actorSkin = built.skin;
-                    Log($"  ActorMesh: subs={loaded.SubMeshes.Count} skinned={_actorSkin != null}");
+                    Log($"  ActorMesh: subs={loaded.SubMeshes.Length} skinned={_actorSkin != null}");
                 }
                 catch (Exception exActor)
                 {
