@@ -1,20 +1,110 @@
-[20:46:46] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[20:46:46] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
-[20:46:47] Data browser: 25 items in D:\Data\Data (filter='')
-[20:46:50] Import Actor: open dialog
-[20:46:51] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
-[20:46:51]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
-[20:46:51]   XactParser(FXA): subs=2
-[20:46:51]   parsed: subs=2
-[20:46:51]   applied G3 Z-up transform
-[20:46:52]   texture not found for material: G3_Animation_Monster_Aligator_ (matResolved=null)
-[20:46:52]   texture not found for material: monster_zaeh (matResolved=null)
-[20:46:52] Textures bound: 0/2 (roots=9 paks=0)
-[20:46:52] Actor loaded - Import ANI enabled.
-[20:46:52] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
-[20:47:02] Gizmo: ON
-[20:47:04] Gizmo mode: Rotate
-[20:48:10] Reset view
-[20:48:10]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
-[20:48:20] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[20:48:22] Data browser: 60 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01 (filter='')
+[20:58:42] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[20:58:43] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
+[20:58:43] Data browser: 25 items in D:\Data\Data (filter='')
+[20:58:48] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[20:58:52] Data browser: 1 items in D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01 (filter='')
+[20:58:54] Data open: D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01\G3_Nordmaar_Chimneys_Hammerclan_01.xcmsh
+[20:58:54] Import mesh: D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01\G3_Nordmaar_Chimneys_Hammerclan_01.xcmsh
+[20:58:54]   size=79190 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[20:58:54]   parsed: subs=2
+[20:58:54]   texture bound: G3_Architecture_Bricks_01_A.xshmat
+[20:58:54]   texture bound: G3_Architecture_Iron_01_A.xshmat
+[20:58:54] Textures bound: 2/2 (roots=12 paks=0)
+[20:58:54] Mesh loaded: G3_Nordmaar_Chimneys_Hammerclan_01.xcmsh subs=2 center=<553,2051  11,9765625  2068,8438> radius=2831,69
+[20:58:58] Gizmo: ON
+[20:59:05] Gizmo mode: Rotate
+[20:59:55] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[20:59:58] Data browser: 1 items in D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01 (filter='')
+[21:00:00] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[21:00:03] Data browser: 120 items in D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Buildings_01 (filter='')
+[21:00:06] Data open: D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Buildings_01\G3_Architecture_Arena_Manege_01.xcmsh
+[21:00:06] Import mesh: D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Buildings_01\G3_Architecture_Arena_Manege_01.xcmsh
+[21:00:06]   size=1266140 header=47-45-4E-4F-4D-46-4C-45-01-00-45-51-13-00-01-00
+[21:00:06]   parsed: subs=2
+[21:00:06]   texture bound: G3_Architecture_Rope_01_01_A.xshmat
+[21:00:06]   texture bound: G3_Architecture_Wood_08_A.xshmat
+[21:00:06] Textures bound: 2/2 (roots=13 paks=0)
+[21:00:06] Mesh loaded: G3_Architecture_Arena_Manege_01.xcmsh subs=2 center=<7,0341797  11,854248  90,52674> radius=794
+[21:00:08] Gizmo mode: Move
+[21:02:05] Pick: no selection
+[21:02:06] Pick: no selection
+[21:02:06] Reset view
+[21:02:06]   camera: target=<7,0341797  11,854248  90,52674> dist=1746,79
+[21:02:08] Scene cleared.
+[21:02:12] Import Actor: open dialog
+[21:02:14] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[21:02:14]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[21:02:14]   XactParser(FXA): subs=2
+[21:02:14]   parsed: subs=2
+[21:02:14]   applied G3 Z-up transform
+[21:02:14]   texture not found for material: G3_Animation_Monster_Aligator_ (matResolved=null)
+[21:02:14]   texture not found for material: monster_zaeh (matResolved=null)
+[21:02:14] Textures bound: 0/2 (roots=13 paks=0)
+[21:02:14] Actor loaded - Import ANI enabled.
+[21:02:14] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
+[21:03:09] Import ANI: open dialog
+[21:03:11] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
+[21:03:11] ANI loaded: Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=80
+File: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
+MotionClass: G3 Motion (LMA 1.1)
+Joints: 80
+  Aligator p=1 c=1
+  !FH_Aligator_Right_Arm_Arm_1_New Layer_NEWIKGoalHelper p=1 c=1
+  !FH_Aligator_Right_Leg_Leg_1_New Layer_NEWIKGoalHelper p=1 c=1
+  !FH_Aligator_Left_Leg_Leg_1_New Layer_NEWIKGoalHelper p=1 c=1
+  !FH_Aligator_Left_Arm_Arm_1_New Layer_NEWIKGoalHelper p=1 c=1
+  !FH_Aligator_Spine_Spine_1_New Layer_GradientRotation p=1 c=1
+  !FH_Aligator_Tail_Tail_1_New Layer_GradientRotation p=1 c=1
+  Aligator_Tail_Tail_5 p=1 c=1
+  Aligator_Tail_Tail_4 p=1 c=1
+  Aligator_Tail_Tail_3 p=1 c=1
+  Aligator_Tail_Tail_2 p=1 c=1
+  Aligator_Tail_Tail_1 p=1 c=1
+  Aligator_Right_Foot_Toe4_3 p=1 c=1
+  Aligator_Right_Foot_Toe4_2 p=1 c=1
+  Aligator_Right_Foot_Toe4_1 p=1 c=1
+  Aligator_Right_Foot_Toe3_3 p=1 c=1
+  Aligator_Right_Foot_Toe3_2 p=1 c=1
+  Aligator_Right_Foot_Toe3_1 p=1 c=1
+  Aligator_Right_Foot_Toe2_3 p=1 c=1
+  Aligator_Right_Foot_Toe2_2 p=1 c=1
+  Aligator_Right_Foot_Toe2_1 p=1 c=1
+  Aligator_Right_Foot_Toe1_3 p=1 c=1
+  Aligator_Right_Foot_Toe1_2 p=1 c=1
+  Aligator_Right_Foot_Toe1_1 p=1 c=1
+  Aligator_Right_Foot_Foot_1 p=1 c=1
+  Aligator_Right_Leg_Leg_2 p=1 c=1
+  Aligator_Right_Leg_Leg_1 p=1 c=1
+  Aligator_Right_Leg_Hip_1 p=1 c=1
+  Aligator_Left_Foot_Toe4_3 p=1 c=1
+  Aligator_Left_Foot_Toe4_2 p=1 c=1
+  Aligator_Left_Foot_Toe4_1 p=1 c=1
+  Aligator_Left_Foot_Toe3_3 p=1 c=1
+  Aligator_Left_Foot_Toe3_2 p=1 c=1
+  Aligator_Left_Foot_Toe3_1 p=1 c=1
+  Aligator_Left_Foot_Toe2_3 p=1 c=1
+  Aligator_Left_Foot_Toe2_2 p=1 c=1
+  Aligator_Left_Foot_Toe2_1 p=1 c=1
+  Aligator_Left_Foot_Toe1_3 p=1 c=1
+  Aligator_Left_Foot_Toe1_2 p=1 c=1
+  Aligator_Left_Foot_Toe1_1 p=1 c=1
+  Aligator_Left_Foot_Foot_1 p=1 c=1
+  Aligator_Left_Leg_Leg_2 p=1 c=1
+  Aligator_Left_Leg_Leg_1 p=1 c=1
+  Aligator_Left_Leg_Hip_1 p=1 c=1
+  !FH_Aligator_Head_Neck_1_New Layer_GradientRotation p=1 c=1
+  Aligator_Head_Mouth_1 p=1 c=1
+  Aligator_Head_Head_1 p=1 c=1
+  Aligator_Head_Neck_2 p=1 c=1
+  Aligator_Head_Neck_1 p=1 c=1
+  Aligator_Right_Hand_Finger3_3 p=1 c=1
+  Aligator_Right_Hand_Finger3_2 p=1 c=1
+  Aligator_Right_Hand_Finger3_1 p=1 c=1
+  Aligator_Right_Hand_Finger2_3 p=1 c=1
+  Aligator_Right_Hand_Finger2_2 p=1 c=1
+  Aligator_Right_Hand_Finger2_1 p=1 c=1
+  Aligator_Right_Hand_Finger1_3 p=1 c=1
+  Aligator_Right_Hand_Finger1_2 p=1 c=1
+  Aligator_Right_Hand_Finger1_1 p=1 c=1
+  Aligator_Right_Hand_Hand_1 p=1 c=1
+  Aligator_Right_Arm_Arm_2 p=1 c=1
