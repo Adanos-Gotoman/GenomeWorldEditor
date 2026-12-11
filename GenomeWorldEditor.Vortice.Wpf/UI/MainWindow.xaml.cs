@@ -1182,7 +1182,7 @@ public partial class MainWindow : Window
             try { if (DataList.Items.Count < 60) Log($"Thumb: {name} min={min} max={max} radius={radius:0.##} tris={totalTris}"); } catch { }
 
             // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4), fit full mesh
-            float yaw = 0.6f, pitch = 0.4f, dist = radius * 6.0f;
+            float yaw = 0.6f, pitch = 0.4f, dist = radius * 10.0f;
             float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
             float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
             var eye = center + new System.Numerics.Vector3(cp*cy, cp*sy, sp) * dist;
@@ -1203,7 +1203,7 @@ public partial class MainWindow : Window
                 float y = System.Numerics.Vector3.Dot(d,up);
                 z = System.Numerics.Vector3.Dot(d,forward);
                 if (z <= 0.001f) z = 0.001f;
-                float f = (W * 0.20f) * (dist / z);
+                float f = (W * 0.14f) * (dist / z);
                 return new System.Numerics.Vector2(W*0.5f + x*f, H*0.5f - y*f);
             }
 
