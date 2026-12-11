@@ -6,7 +6,7 @@ using System.Numerics;
 
 namespace GenomeWorldEditor.Dx11.Formats.Mesh
 {
-    /// <summary>Pure-data .xmot parser. Supports G3 GENOMFLE/LMA motion (Android port) and legacy Risen1 format.</summary>
+    /// <summary>Port of android g3.xcmsh.Xmot parser (.xmot = eCResourceAnimationMotion_PS, GENOMFLE + LMA).</summary>
     public sealed class XmotData
     {
         public string SourceName = string.Empty;
@@ -16,7 +16,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public string WorkPath = string.Empty;
         public string WorkDate = string.Empty;
         public float Duration;
-        public float KeyStep;
+        public float KeyStep = 1f / 30f;
         public readonly List<Joint> Joints = new List<Joint>();
         public readonly List<string> Log = new List<string>();
 
@@ -24,13 +24,56 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         {
             public string Name = string.Empty;
             public uint Type;
+            // legacy/compat
             public readonly List<Key4> ParentKeys = new List<Key4>();
             public readonly List<Key5> ChildKeys = new List<Key5>();
             public readonly List<Key5> Keys03 = new List<Key5>();
             public readonly List<Key5> Keys04 = new List<Key5>();
+
+            // G3 motion (ported from android Xmot.MotionTrack)
+            public Vector3 PosePosition = Vector3.Zero;
+            public Vector3 PoseScale = Vector3.One;
+            public Vector3 BindPosition = Vector3.Zero;
+            public Vector3 BindScale = Vector3.One;
+            public Quaternion PoseRotation = Quaternion.Identity;
+            public Quaternion BindRotation = Quaternion.Identity;
+            public readonly List<VecKey> PositionKeys = new();
+            public readonly List<QuatKey> RotationKeys = new();
+            public readonly List<VecKey> ScaleKeys = new();
+            public char PositionInterp = 'L', RotationInterp = 'L', ScaleInterp = 'L';
+
+            public Vector3 SamplePosition(float t) => SampleVec(PositionKeys, t, PosePosition);
+            public Vector3 SampleScale(float t) => SampleVec(ScaleKeys, t, PoseScale);
+            public Quaternion SampleRotation(float t)
+            {
+                if (RotationKeys.Count == 0) return PoseRotation;
+                if (t <= RotationKeys[0].Time) return RotationKeys[0].Value;
+                if (t >= RotationKeys[RotationKeys.Count - 1].Time) return RotationKeys[RotationKeys.Count - 1].Value;
+                int i = FindKeyIndex(RotationKeys.Count, j => RotationKeys[j].Time, t);
+                float f = (t - RotationKeys[i].Time) / Math.Max(1e-9f, RotationKeys[i + 1].Time - RotationKeys[i].Time);
+                return QuaternionNormalizeSafe(Quaternion.Slerp(RotationKeys[i].Value, RotationKeys[i + 1].Value, f));
+            }
+            static Vector3 SampleVec(List<VecKey> k, float t, Vector3 def)
+            {
+                if (k.Count == 0) return def;
+                if (t <= k[0].Time) return k[0].Value;
+                if (t >= k[k.Count - 1].Time) return k[k.Count - 1].Value;
+                int i = FindKeyIndex(k.Count, j => k[j].Time, t);
+                float f = (t - k[i].Time) / Math.Max(1e-9f, k[i + 1].Time - k[i].Time);
+                return Vector3.Lerp(k[i].Value, k[i + 1].Value, f);
+            }
+            static int FindKeyIndex(int n, Func<int,float> timeAt, float t)
+            {
+                int lo = 0, hi = n - 1;
+                while (hi - lo > 1) { int m = (lo + hi) >> 1; if (timeAt(m) <= t) lo = m; else hi = m; }
+                return lo;
+            }
+            static Quaternion QuaternionNormalizeSafe(Quaternion q) { float l = q.Length(); return l > 1e-6f ? Quaternion.Normalize(q) : Quaternion.Identity; }
         }
         public sealed class Key4 { public Vector3 Pos; public float Time; }
         public sealed class Key5 { public Vector3 Pos; public float Quaternion; public float Time; }
+        public sealed class VecKey { public float Time; public Vector3 Value; public VecKey(float t, Vector3 v){Time=t;Value=v;} }
+        public sealed class QuatKey { public float Time; public Quaternion Value; public QuatKey(float t, Quaternion v){Time=t;Value=v;} }
     }
 
     public static class XmotParser
@@ -44,28 +87,25 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 try { return ParseG3(data, sourceName, res); }
                 catch (Exception ex) { try { ex.Data["xmotLog"] = res.Log.ToArray(); } catch { } throw; }
             }
-
             return ParseLegacy(data, sourceName);
         }
 
-        private static XmotData ParseG3(byte[] data, string sourceName, XmotData? res = null)
+        private static XmotData ParseG3(byte[] data, string sourceName, XmotData res)
         {
             var g = new GenomeReader(data);
             if (!g.IsGenomFile()) throw new ArgumentException("not a GENOMFLE resource");
-            res ??= new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3 Motion" };
             res.SourceName = sourceName ?? "";
             void L(string m) { try { res.Log.Add(m); } catch { } }
 
             L($"ParseG3: bytes={data.Length} name={sourceName}");
             int version = g.ReadU16();
-            uint resourceSize = (uint)g.ReadU32();
+            long resourceSize = (long)g.ReadU32();
             float priority = g.ReadFloat();
             long nativeFileTime = ReadI64(g);
             int nativeFileSize = g.ReadInt();
             long secondFileTime = version >= 3 ? ReadI64(g) : nativeFileTime;
             L($"header: ver={version} resSize={resourceSize} prio={priority} nativeSize={nativeFileSize} nativeTime={nativeFileTime} secondTime={secondFileTime} pos={g.Pos}");
 
-            // effects (v>=2)
             if (version >= 2)
             {
                 int n = g.ReadU16();
@@ -73,7 +113,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 for (int i = 0; i < n; i++)
                 {
                     int frame = g.ReadU16();
-                    string en = ReadS32(g);
+                    string en = g.ReadString(); // effect names are string-table strings (like Java g.readString())
                     L($"effect[{i}]: frame={frame} name='{en}' pos={g.Pos}");
                 }
             }
@@ -91,29 +131,27 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             if (flag != 0) throw new ArgumentException("LMA flagged as actor");
 
             XmotData.Joint? cur = null;
-            var tracks = new List<TrackTmp>();
             while (g.Pos < end)
             {
                 int id = g.ReadInt();
                 int csize = g.ReadInt();
                 int cver = g.ReadInt();
                 long cend = g.Pos + csize;
-                L($"chunk: id={id} ver={cver} size={csize} pos={g.Pos} end={cend}");
                 if (cend > end) throw new ArgumentException("chunk " + id + " runs past motion");
+                L($"CHUNK id={id} csize={csize} cver={cver} cstart={g.Pos} cend={cend}");
 
                 if (id == 1 && cver == 3)
                 {
-                    var posePos = ReadV3(g); var poseRot = ReadQ4(g); var poseScale = ReadV3(g);
-                    var bindPos = ReadV3(g); var bindRot = ReadQ4(g); var bindScale = ReadV3(g);
-                    string node = ReadS32(g);
-                    int nodeIdx = g.LastStringIdx;
-                    cur = new XmotData.Joint { Name = node, Type = 0 };
-                    // store bind/pose as initial keys for display
-                    cur.ParentKeys.Add(new XmotData.Key4 { Pos = new Vector3(posePos.X, posePos.Y, posePos.Z), Time = 0 });
-                    cur.ChildKeys.Add(new XmotData.Key5 { Pos = new Vector3(bindPos.X, bindPos.Y, bindPos.Z), Quaternion = bindRot.W, Time = 0 });
+                    cur = new XmotData.Joint();
+                    cur.PosePosition = ReadV3(g);
+                    cur.PoseRotation = Normalize(ReadQ4(g));
+                    cur.PoseScale = ReadV3(g);
+                    cur.BindPosition = ReadV3(g);
+                    cur.BindRotation = Normalize(ReadQ4(g));
+                    cur.BindScale = ReadV3(g);
+                    cur.Name = ReadS32(g); // raw inline string (4-byte len + bytes), like Java readS32()
                     res.Joints.Add(cur);
-                    tracks.Add(new TrackTmp { Node = node, PosePos = posePos, PoseRot = poseRot, PoseScale = poseScale });
-                    L($"  LMA_CHUNK_POSE node='{node}' idx={nodeIdx} posePos=({posePos.X:0.###},{posePos.Y:0.###},{posePos.Z:0.###}) poseRot=({poseRot.X:0.###},{poseRot.Y:0.###},{poseRot.Z:0.###},{poseRot.W:0.###}) poseScale=({poseScale.X:0.###},{poseScale.Y:0.###},{poseScale.Z:0.###}) bindPos=({bindPos.X:0.###},{bindPos.Y:0.###},{bindPos.Z:0.###})");
+                    L($"MOTION_PART node='{cur.Name}' posePos={V3s(cur.PosePosition)} poseRot={Q4s(cur.PoseRotation)} poseScale={V3s(cur.PoseScale)} bindPos={V3s(cur.BindPosition)} bindRot={Q4s(cur.BindRotation)} bindScale={V3s(cur.BindScale)}");
                 }
                 else if (id == 2 && cver == 1)
                 {
@@ -122,15 +160,19 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     char interp = (char)g.ReadByte();
                     char kind = (char)g.ReadByte();
                     g.ReadU16();
-                    L($"  LMA_CHUNK_KEYTRACK node='{cur.Name}' kind={kind} interp={interp} keys={n}");
                     if (kind == 'R')
                     {
                         for (int i = 0; i < n; i++)
                         {
                             float t = g.ReadFloat();
                             var q = ReadQ4(g);
+                            float len = q.Length();
+                            if (len < 1e-3f) q = i > 0 ? cur.RotationKeys[i - 1].Value : cur.PoseRotation;
+                            else q = Quaternion.Normalize(q);
+                            cur.RotationKeys.Add(new XmotData.QuatKey(t, q));
                             cur.Keys04.Add(new XmotData.Key5 { Pos = new Vector3(q.X, q.Y, q.Z), Quaternion = q.W, Time = t });
                         }
+                        cur.RotationInterp = interp;
                     }
                     else if (kind == 'P' || kind == 'S')
                     {
@@ -138,39 +180,27 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                         {
                             float t = g.ReadFloat();
                             var v = ReadV3(g);
-                            var k = new XmotData.Key5 { Pos = new Vector3(v.X, v.Y, v.Z), Quaternion = 0, Time = t };
-                            if (kind == 'P') cur.ChildKeys.Add(k); else cur.Keys03.Add(k);
+                            if (kind == 'P') { cur.PositionKeys.Add(new XmotData.VecKey(t, v)); cur.ChildKeys.Add(new XmotData.Key5 { Pos = v, Quaternion = 0, Time = t }); }
+                            else { cur.ScaleKeys.Add(new XmotData.VecKey(t, v)); cur.Keys03.Add(new XmotData.Key5 { Pos = v, Quaternion = 0, Time = t }); }
                         }
+                        if (kind == 'P') cur.PositionInterp = interp; else cur.ScaleInterp = interp;
                     }
                     else throw new ArgumentException("key track kind '" + kind + "'");
+                    L($"KEY_TRACK node='{cur.Name}' n={n} interp='{interp}' kind='{kind}' pos={cur.PositionKeys.Count} rot={cur.RotationKeys.Count} scale={cur.ScaleKeys.Count}");
                 }
-                else
-                {
-                    L($"  skip unknown chunk id={id} ver={cver} size={csize}");
-                }
+                else throw new ArgumentException("chunk " + id + " v" + cver + " in motion");
 
-                if (g.Pos != cend) {
-                    int left = (int)cend - g.Pos;
-                    int dumpN = Math.Min(left, 64);
-                    var sb = new System.Text.StringBuilder();
-                    for (int bi=0; bi<dumpN; bi++) sb.Append(g.Data[g.Pos+bi].ToString("X2")).Append(' ');
-                    L($"  leftover {left} bytes: {sb}");
-                    // also try to interpret as floats/ints
-                    try {
-                        var sb2 = new System.Text.StringBuilder();
-                        int fp = g.Pos;
-                        for (int fi=0; fi+4<=left && fi<32; fi+=4) { float fv = BitConverter.ToSingle(g.Data, fp+fi); int iv = BitConverter.ToInt32(g.Data, fp+fi); sb2.Append($"[f={fv:0.###} i={iv}] "); }
-                        L($"  leftover as vals: {sb2}");
-                    } catch { }
-                    L($"  seek to chunk end {cend} (was {g.Pos})");
-                    g.Seek((int)cend);
-                }
+                if (g.Pos != cend) throw new ArgumentException("chunk " + id + " size mismatch " + (g.Pos - cend));
             }
 
-            // duration/keyStep
-            float dur = 0f;
+            if (g.Pos != end) throw new ArgumentException("motion ends at " + g.Pos + " LMA end " + end);
+
+            float dur = 0;
             foreach (var j in res.Joints)
             {
+                foreach (var k in j.PositionKeys) if (k.Time > dur) dur = k.Time;
+                foreach (var k in j.ScaleKeys) if (k.Time > dur) dur = k.Time;
+                foreach (var k in j.RotationKeys) if (k.Time > dur) dur = k.Time;
                 foreach (var k in j.ParentKeys) if (k.Time > dur) dur = k.Time;
                 foreach (var k in j.ChildKeys) if (k.Time > dur) dur = k.Time;
                 foreach (var k in j.Keys03) if (k.Time > dur) dur = k.Time;
@@ -179,11 +209,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             res.Duration = dur;
             res.KeyStep = 1f / 30f;
             res.MotionClass = "G3 Motion (LMA 1.1)";
-            L($"done: joints={res.Joints.Count} duration={res.Duration:0.###}s tracks={tracks.Count}");
+            L($"SUMMARY tracks={res.Joints.Count} duration={res.Duration:0.###} keyStep={res.KeyStep:0.###} OPEN OK");
             return res;
         }
-
-        private sealed class TrackTmp { public string Node=""; public V3 PosePos=new V3(0,0,0); public Q4 PoseRot=new Q4(0,0,0,1); public V3 PoseScale=new V3(1,1,1); }
 
         private static XmotData ParseLegacy(byte[] data, string sourceName)
         {
@@ -191,7 +219,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             using (var br = new BinaryReader(ms))
             {
                 var r = new R(br);
-                var res = new XmotData { SourceName = sourceName ?? "" };
+                var res = new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "Legacy" };
                 uint resMagic = r.U32();
                 uint resClass = r.U32();
                 uint propOffset = r.U32();
@@ -203,31 +231,20 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
 
                 r.Pos = (int)propOffset;
                 ReadXmotHeader(r, res);
-
                 r.Pos = (int)dataOffset;
                 ReadBone3D(r, res);
+                res.MotionClass = "Legacy eCResourceAnimationMotion_PS";
                 return res;
             }
         }
 
         private static void ReadXmotHeader(R r, XmotData res)
         {
-            r.U16(); r.U8(); r.U16(); r.U8();
+            uint version = r.U32();
             res.MotionClass = r.Str16();
-            r.U8();
-            r.U16();
-            r.U16(); r.U16();
-            r.U32();
-            r.U16();
-            uint numberEffects = r.U32();
-            r.Str16();
-            r.Str16();
-            r.U16();
-            r.U32();
-            r.U8();
-            uint nEff = r.U32();
-            if (nEff > 0) { for (int i = 0; i < nEff; i++) { r.U16(); r.Str16(); } r.U16(); }
-            else { r.U16(); }
+            res.EditorName = r.Str16();
+            res.WorkPath = r.Str16();
+            res.WorkDate = r.Str16();
         }
 
         private static void ReadBone3D(R r, XmotData res)
@@ -254,21 +271,22 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             }
         }
 
-        private struct V3 { public float X,Y,Z; public V3(float x,float y,float z){X=x;Y=y;Z=z;} }
-        private struct Q4 { public float X,Y,Z,W; public Q4(float x,float y,float z,float w){X=x;Y=y;Z=z;W=w;} }
-        private static V3 ReadV3(GenomeReader g) => new V3(g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
-        private static Q4 ReadQ4(GenomeReader g) => new Q4(g.ReadFloat(), g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
+        private static Vector3 ReadV3(GenomeReader g) => new Vector3(g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
+        private static Quaternion ReadQ4(GenomeReader g) => new Quaternion(g.ReadFloat(), g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
+        private static Quaternion Normalize(Quaternion q) { float l = q.Length(); return l > 1e-6f ? Quaternion.Normalize(q) : Quaternion.Identity; }
+        private static string V3s(Vector3 v) => $"({v.X:0.###},{v.Y:0.###},{v.Z:0.###})";
+        private static string Q4s(Quaternion q) => $"({q.X:0.###},{q.Y:0.###},{q.Z:0.###},{q.W:0.###})";
+
+        // S32 = raw inline string: int32 length + bytes (Latin1). NOT string-table index.
         private static string ReadS32(GenomeReader g)
         {
-            // GENOMFLE resources store strings in string table (U16 index).
-            if (g.IsGenomFile())
-                return g.ReadString();
             int n = g.ReadInt();
-            if (n < 0 || n > 1_000_000) throw new ArgumentException("string length " + n);
+            if (n < 0 || n > 4096) throw new ArgumentException("string length " + n);
             byte[] b = new byte[n];
             for (int i = 0; i < n; i++) b[i] = (byte)g.ReadByte();
             return Encoding.Latin1.GetString(b);
         }
+
         private static long ReadI64(GenomeReader g)
         {
             uint lo = (uint)g.ReadU32();
@@ -293,7 +311,6 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public float F32() => _br.ReadSingle();
             public string Chars(int n) { if (n <= 0) return string.Empty; var b = _br.ReadBytes(n); return Encoding.GetEncoding(1252).GetString(b); }
             public string Str16() { ushort n = U16(); return Chars(n); }
-            public Vector3 V3() => new Vector3(F32(), F32(), F32());
-        }
+            public Vector3 V3() => new Vector3(F32(), F32(), F32()); }
     }
 }
