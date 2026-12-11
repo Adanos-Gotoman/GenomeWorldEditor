@@ -75,9 +75,12 @@
             <!-- top-left stats -->
             <Popup x:Name="ViewportOverlayLeft" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
                 <StackPanel Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                    <Button x:Name="BtnResetView" Content="Reset" Padding="10,4" HorizontalAlignment="Left" Margin="0,0,0,4" Click="ResetView_Click" ToolTip="Reset view"/>
                     <TextBlock x:Name="SceneStatsText" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" Text="V: 0  T: 0"/>
                 </StackPanel>
+            </Popup>
+            <!-- bottom-right reset view -->
+            <Popup x:Name="ViewportOverlayBottomRight" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
+                <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="0,0,8,8" Click="ResetView_Click" ToolTip="Reset view"/>
             </Popup>
             <!-- bottom-left device info -->
             <Popup x:Name="ViewportOverlayBottomLeft" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">

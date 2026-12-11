@@ -30,6 +30,7 @@ public static class MeshViewport
     public static void RotateSelected(int axis, float radians) => LoadedMeshRenderer.RotateSelected(axis, radians);
     public static void ScaleSelected(int axis, float factor) => LoadedMeshRenderer.ScaleSelected(axis, factor);
     public static int PickGizmoAxis(float sx, float sy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.PickGizmoAxis(sx, sy, width, height, cam);
+    public static bool IsNearSelected(float sx, float sy, float width, float height, CameraSettings cam, float marginPx = 30f) => LoadedMeshRenderer.IsNearSelected(sx, sy, width, height, cam, marginPx);
     public static System.Numerics.Vector3 AxisVector(int axis) => LoadedMeshRenderer.AxisVector(axis);
     public static System.Numerics.Vector2? ProjectWorld(System.Numerics.Vector3 world, float width, float height, CameraSettings cam) => LoadedMeshRenderer.ProjectWorld(world, width, height, cam);
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.AxisDragAmount(axis, mouseDx, mouseDy, width, height, cam);
@@ -264,6 +265,22 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
         // keep gizmo size stable (do not scale WorldRadius)
     }
+    public static bool IsNearSelected(float sx, float sy, float width, float height, CameraSettings cam, float marginPx = 30f)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return false;
+        var it = s.Items[s.SelectedIndex];
+        var p0 = Project(it.WorldCenter, width, height, cam);
+        if (p0 == null) return false;
+        // also consider bbox radius in screen space
+        var p1 = Project(it.WorldCenter + new Vector3(it.WorldRadius, 0, 0), width, height, cam);
+        float rPx = 40f;
+        if (p1 != null) rPx = Math.Max(40f, (p1.Value - p0.Value).Length());
+        float dx = sx - p0.Value.X;
+        float dy = sy - p0.Value.Y;
+        return (dx*dx + dy*dy) <= (rPx + marginPx) * (rPx + marginPx);
+    }
+
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
     {
         LoadedScene? s; LoadedMeshData? m;

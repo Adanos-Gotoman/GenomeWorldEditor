@@ -302,6 +302,26 @@ public partial class MainWindow : Window
                     ViewportOverlayBottomLeft.HorizontalOffset = ho;
                 }
             }
+            if (ViewportOverlayBottomRight != null)
+            {
+                ViewportOverlayBottomRight.PlacementTarget = ViewportHost;
+                ViewportOverlayBottomRight.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+                double bw = 90, bh = 30;
+                if (ViewportOverlayBottomRight.Child is FrameworkElement fe)
+                {
+                    fe.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+                    if (fe.DesiredSize.Width > 0) bw = fe.DesiredSize.Width;
+                    if (fe.DesiredSize.Height > 0) bh = fe.DesiredSize.Height;
+                }
+                ViewportOverlayBottomRight.HorizontalOffset = Math.Max(0, ViewportHost.ActualWidth - bw - 8);
+                ViewportOverlayBottomRight.VerticalOffset = Math.Max(0, ViewportHost.ActualHeight - bh - 8);
+                if (ViewportOverlayBottomRight.IsOpen)
+                {
+                    var ho = ViewportOverlayBottomRight.HorizontalOffset;
+                    ViewportOverlayBottomRight.HorizontalOffset = ho + 0.1;
+                    ViewportOverlayBottomRight.HorizontalOffset = ho;
+                }
+            }
         }
         catch { }
     }
@@ -498,6 +518,17 @@ public partial class MainWindow : Window
     {
         if (viewport == null) return;
         int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera);
+        if (idx < 0)
+        {
+            // keep selection unless click is clearly away from selected bbox/axis
+            var sceneCur = MeshViewport.CurrentScene;
+            bool hasSel = sceneCur != null && sceneCur.SelectedIndex >= 0;
+            if (hasSel && MeshViewport.IsNearSelected((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera, 18f))
+            {
+                Log("Pick: miss but near selection (kept)");
+                return;
+            }
+        }
         MeshViewport.Select(idx);
         var scene = MeshViewport.CurrentScene;
         if (scene != null && idx >= 0 && idx < scene.Items.Count)
@@ -1087,22 +1118,68 @@ public partial class MainWindow : Window
             }
             // files
             bool animFolder = _dataCurrentDir.IndexOf("compiledanimation", StringComparison.OrdinalIgnoreCase) >= 0;
-            var filesEnum = System.IO.Directory.EnumerateFiles(_dataCurrentDir)
-                .OrderBy(x => {
+            var allFiles = System.IO.Directory.EnumerateFiles(_dataCurrentDir)
+                .Select(x => {
                     var nm = System.IO.Path.GetFileName(x) ?? "";
                     var ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
                     int extOrder = animFolder ? (ext == ".xact" ? 0 : ext == ".xmot" ? 1 : 2) : 0;
-                    return (nm.StartsWith("_") ? 0 : 1, extOrder, nm.ToLowerInvariant());
-                });
-            foreach (var file in filesEnum)
+                    return (path: x, nm: nm, ext: ext, sort: (pfx: nm.StartsWith("_") ? 0 : 1, extOrder, low: nm.ToLowerInvariant()));
+                })
+                .OrderBy(x => x.sort)
+                .Take(animFolder ? 20000 : 8000)
+                .ToList();
+
+            if (animFolder)
             {
-                string name = System.IO.Path.GetFileName(file);
-                var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
-                item.Thumbnail = (n < 300) ? TryMakeThumbnail(name) : MakeTypeThumb(extLabel(name));
-                DataList.Items.Add(item);
-                n++; if (n > 5000) break;
+                // show xact first immediately, load xmot in background batches
+                var xacts = allFiles.Where(f => f.ext == ".xact").ToList();
+                var rest = allFiles.Where(f => f.ext != ".xact").ToList();
+                foreach (var f in xacts)
+                {
+                    var item = new DataListItem { Name = f.nm, Location = f.ext, FullPath = f.path, IsFolder = false };
+                    item.Thumbnail = (n < 300) ? TryMakeThumbnail(f.nm) : MakeTypeThumb(extLabel(f.nm));
+                    DataList.Items.Add(item);
+                    n++; if (n > 8000) break;
+                }
+                Log($"Data browser: {xacts.Count} xact shown, loading {rest.Count} more in background ({_dataCurrentDir})");
+                var capturedDir = _dataCurrentDir;
+                var capturedFilter = filter;
+                int added = 0;
+                void AddRestBatch(int start)
+                {
+                    try
+                    {
+                        if (!string.Equals(_dataCurrentDir, capturedDir, StringComparison.OrdinalIgnoreCase)) return;
+                        if (!string.Equals((DataFilterBox.Text ?? "").Trim(), capturedFilter, StringComparison.OrdinalIgnoreCase)) return;
+                        int batch = 0;
+                        for (int i = start; i < rest.Count && batch < 250; i++, batch++)
+                        {
+                            var f = rest[i];
+                            var item = new DataListItem { Name = f.nm, Location = f.ext, FullPath = f.path, IsFolder = false };
+                            item.Thumbnail = (n < 300) ? TryMakeThumbnail(f.nm) : MakeTypeThumb(extLabel(f.nm));
+                            DataList.Items.Add(item);
+                            n++; added++;
+                        }
+                        if (start + batch < rest.Count)
+                            Dispatcher.BeginInvoke(new Action(() => AddRestBatch(start + batch)), System.Windows.Threading.DispatcherPriority.Background);
+                        else
+                            Log($"Data browser: background load complete (+{added} items) in {capturedDir}");
+                    }
+                    catch (Exception ex) { Log("Data browser bg load error: " + ex.Message); }
+                }
+                Dispatcher.BeginInvoke(new Action(() => AddRestBatch(0)), System.Windows.Threading.DispatcherPriority.Background);
             }
-            Log($"Data browser: {n} items in {_dataCurrentDir} (filter='{filter}')");
+            else
+            {
+                foreach (var f in allFiles)
+                {
+                    var item = new DataListItem { Name = f.nm, Location = f.ext, FullPath = f.path, IsFolder = false };
+                    item.Thumbnail = (n < 300) ? TryMakeThumbnail(f.nm) : MakeTypeThumb(extLabel(f.nm));
+                    DataList.Items.Add(item);
+                    n++; if (n > 8000) break;
+                }
+                Log($"Data browser: {n} items in {_dataCurrentDir} (filter='{filter}')");
+            }
         }
         catch (Exception ex) { Log("Data browser error: " + ex.Message); }
     }
@@ -1324,7 +1401,7 @@ public partial class MainWindow : Window
                 var d = p - center;
                 float x = System.Numerics.Vector3.Dot(d,right) - midX;
                 float y = System.Numerics.Vector3.Dot(d,up) - midY;
-                z = System.Numerics.Vector3.Dot(d, -eyeDir); // depth
+                z = System.Numerics.Vector3.Dot(d, -eyeDir) + radius * 4f; // depth bias so whole mesh is in front
                 return new System.Numerics.Vector2(W*0.5f + x*scale, H*0.5f - y*scale);
             }
 
@@ -1351,6 +1428,16 @@ public partial class MainWindow : Window
                         var dds3 = _resolver.TryLoadTextureByBaseName(baseName);
                         if (dds3 != null) TryDecodeDdsPixels(dds3, out texPixels, out tw, out th);
                     }
+                    if (texPixels == null)
+                    {
+                        var fuzzy = _resolver.ResolveByNameContains(matName);
+                        if (fuzzy != null)
+                        {
+                            var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
+                            var dds4 = mat2?.DiffuseDds ?? _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
+                            if (dds4 != null) TryDecodeDdsPixels(dds4, out texPixels, out tw, out th);
+                        }
+                    }
                 } catch { texPixels = null; }
 
                 var pos = sm.Positions;
@@ -1370,7 +1457,7 @@ public partial class MainWindow : Window
                     var p0 = Project(a, out float z0);
                     var p1 = Project(b, out float z1);
                     var p2 = Project(c, out float z2);
-                    if (z0<=0.01f||z1<=0.01f||z2<=0.01f) continue;
+                    if (z0<=0.0001f||z1<=0.0001f||z2<=0.0001f) continue;
                     int minx = Math.Max(0, (int)MathF.Floor(Math.Min(p0.X, Math.Min(p1.X, p2.X))));
                     int maxx = Math.Min(W-1, (int)MathF.Ceiling(Math.Max(p0.X, Math.Max(p1.X, p2.X))));
                     int miny = Math.Max(0, (int)MathF.Floor(Math.Min(p0.Y, Math.Min(p1.Y, p2.Y))));

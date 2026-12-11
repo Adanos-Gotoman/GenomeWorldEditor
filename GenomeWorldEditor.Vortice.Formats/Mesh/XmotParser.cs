@@ -226,8 +226,11 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         private static Q4 ReadQ4(GenomeReader g) => new Q4(g.ReadFloat(), g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
         private static string ReadS32(GenomeReader g)
         {
+            // GENOMFLE resources store strings in string table (U16 index).
+            if (g.IsGenomFile())
+                return g.ReadString();
             int n = g.ReadInt();
-            if (n < 0 || n > 4096) throw new ArgumentException("string length " + n);
+            if (n < 0 || n > 1_000_000) throw new ArgumentException("string length " + n);
             byte[] b = new byte[n];
             for (int i = 0; i < n; i++) b[i] = (byte)g.ReadByte();
             return Encoding.Latin1.GetString(b);
