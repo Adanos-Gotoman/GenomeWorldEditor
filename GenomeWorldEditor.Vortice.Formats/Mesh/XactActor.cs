@@ -36,6 +36,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public readonly List<SubMesh> SubMeshes = new();
             public int[] SkinVertexIndices = Array.Empty<int>(); public int[] SkinBoneIndices = Array.Empty<int>(); public float[] SkinWeights = Array.Empty<float>();
             public int[] FirstWeightIndexPerVertex = Array.Empty<int>(); public int[] SkinBoneIds = Array.Empty<int>();
+            public int SkinWeightCount;
         }
         public sealed class Material { public string Name = ""; public string DiffusePath = ""; }
         public string Name = ""; public int Version; public int ResourceSize; public float Priority; public long NativeFileTime; public int NativeFileSize;
@@ -249,7 +250,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             for (int u = 0; u < nodes.Count; u++) if (newBoneIndices[u] != nodes.Count) boneIds[newBoneIndices[u]] = u;
             for (int u = w; u-- > 0;) boneIndices[u] = newBoneIndices[boneIndices[u]];
             Array.Resize(ref vertexIndices, w); Array.Resize(ref boneIndices, w); Array.Resize(ref weights, w);
-            m.SkinVertexIndices = vertexIndices; m.SkinBoneIndices = boneIndices; m.SkinWeights = weights; m.FirstWeightIndexPerVertex = firstWeightIndexPerVertex; m.SkinBoneIds = boneIds;
+            m.SkinVertexIndices = vertexIndices; m.SkinBoneIndices = boneIndices; m.SkinWeights = weights; m.FirstWeightIndexPerVertex = firstWeightIndexPerVertex; m.SkinBoneIds = boneIds; m.SkinWeightCount = w;
         }
 
         static long ReadI64(GenomeReader g) { uint lo = (uint)g.ReadU32(); uint hi = (uint)g.ReadU32(); return (long)(((ulong)hi << 32) | lo); }

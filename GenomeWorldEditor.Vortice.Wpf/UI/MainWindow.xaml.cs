@@ -28,6 +28,12 @@ public partial class MainWindow : Window
     private DateTime _animLastTick = DateTime.UtcNow;
     private System.Numerics.Matrix4x4 _animBaseTransform = System.Numerics.Matrix4x4.Identity;
     private int _animItemIndex = -1;
+    // skeletal animation (ported from Android)
+    private XactActor? _currentActor;
+    private System.Numerics.Matrix4x4[] _restGlobals = Array.Empty<System.Numerics.Matrix4x4>();
+    private System.Numerics.Matrix4x4[] _invBind = Array.Empty<System.Numerics.Matrix4x4>();
+    private VertexPositionNormalTexture[][] _bindPoseVerts = Array.Empty<VertexPositionNormalTexture[]>(); // per submesh
+    private int[][] _submeshVertToOrg = Array.Empty<int[]>(); // per submesh: vertex index -> original org vertex index
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
@@ -372,30 +378,37 @@ public partial class MainWindow : Window
                 float dur = _currentMotion.Duration > 0.001f ? _currentMotion.Duration : 1f;
                 if (_animTime > dur) _animTime = _animTime % dur; // loop
 
-                // basic playback: apply root-like track to whole model (no skeletal skinning yet)
                 try
                 {
-                    var sc = MeshViewport.CurrentScene;
-                    if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
+                    if (_actorSkin != null)
                     {
-                        XmotData.Joint? root = null;
-                        foreach (var j in _currentMotion.Joints)
+                        ApplyActorSkinning();
+                    }
+                    else
+                    {
+                        // fallback: move whole model by first track
+                        var sc = MeshViewport.CurrentScene;
+                        if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
                         {
-                            if (j.PositionKeys.Count > 0 || j.RotationKeys.Count > 0) { root = j; break; }
-                        }
-                        if (root != null)
-                        {
-                            var pos = root.SamplePosition(_animTime);
-                            var rot = root.SampleRotation(_animTime);
-                            var scl = root.SampleScale(_animTime);
-                            var m = System.Numerics.Matrix4x4.CreateScale(scl)
-                                  * System.Numerics.Matrix4x4.CreateFromQuaternion(rot)
-                                  * System.Numerics.Matrix4x4.CreateTranslation(pos);
-                            sc.Items[_animItemIndex].Transform = m * _animBaseTransform;
+                            XmotData.Joint? root = null;
+                            foreach (var j in _currentMotion.Joints)
+                            {
+                                if (j.PositionKeys.Count > 0 || j.RotationKeys.Count > 0) { root = j; break; }
+                            }
+                            if (root != null)
+                            {
+                                var pos = root.SamplePosition(_animTime);
+                                var rot = root.SampleRotation(_animTime);
+                                var scl = root.SampleScale(_animTime);
+                                var m = System.Numerics.Matrix4x4.CreateScale(scl)
+                                      * System.Numerics.Matrix4x4.CreateFromQuaternion(rot)
+                                      * System.Numerics.Matrix4x4.CreateTranslation(pos);
+                                sc.Items[_animItemIndex].Transform = m * _animBaseTransform;
+                            }
                         }
                     }
                 }
-                catch { }
+                catch (Exception exAnim) { Log("ANI tick error: " + exAnim.Message); _animPlaying = false; }
             }
         }
         if (WindowState != WindowState.Minimized) renderer.OnRender();
@@ -599,6 +612,182 @@ public partial class MainWindow : Window
         }
     }
 
+    private sealed class ActorSkinData
+    {
+        public XactActor Actor = null!;
+        public Matrix4x4[] RestGlobals = Array.Empty<Matrix4x4>();
+        public Matrix4x4[] InvBind = Array.Empty<Matrix4x4>();
+        public VertexPositionNormalTexture[][] BindPose = Array.Empty<VertexPositionNormalTexture[]>();
+        public int[][] VertToOrg = Array.Empty<int[]>();
+        public int[] SubMeshToActorMesh = Array.Empty<int>();
+    }
+    private ActorSkinData? _actorSkin;
+
+    private static (LoadedMeshData mesh, ActorSkinData? skin) BuildActorMeshData(XactActor a, string sourceName)
+    {
+        var mesh = new LoadedMeshData { SourceName = sourceName };
+        var subs = new System.Collections.Generic.List<LoadedMeshData.Sub>();
+        var bindPose = new System.Collections.Generic.List<VertexPositionNormalTexture[]>();
+        var vertToOrg = new System.Collections.Generic.List<int[]>();
+        var subMeshToActorMesh = new System.Collections.Generic.List<int>();
+
+        for (int mi = 0; mi < a.Meshes.Count; mi++)
+        {
+            var m = a.Meshes[mi];
+            if (m.SubMeshes.Count == 0)
+            {
+                var (sub, bp, v2o) = BuildActorBatch(m, 0, m.Faces.Length, a, mi);
+                if (sub != null) { subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi); }
+            }
+            else
+            {
+                foreach (var sm in m.SubMeshes)
+                {
+                    var (sub, bp, v2o) = BuildActorBatch(m, sm.IndexStart, sm.IndexCount, a, mi);
+                    if (sub != null)
+                    {
+                        if (sm.MaterialId >= 0 && sm.MaterialId < a.Materials.Count)
+                            sub.MaterialName = a.Materials[sm.MaterialId].Name ?? "";
+                        subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi);
+                    }
+                }
+            }
+        }
+
+        mesh.SubMeshes = subs.ToArray();
+        var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
+        foreach (var s in mesh.SubMeshes)
+            for (int vi = 0; vi < s.Vertices.Length; vi++)
+            { var p = s.Vertices[vi].Position; min = System.Numerics.Vector3.Min(min, p); max = System.Numerics.Vector3.Max(max, p); }
+        if (max.X < min.X) { min = new System.Numerics.Vector3(-1); max = new System.Numerics.Vector3(1); }
+        mesh.LocalMin = min; mesh.LocalMax = max; mesh.Center = (min + max) * 0.5f; mesh.Radius = Math.Max(0.001f, (max - min).Length() * 0.5f);
+
+        var skin = new ActorSkinData { Actor = a, BindPose = bindPose.ToArray(), VertToOrg = vertToOrg.ToArray(), SubMeshToActorMesh = subMeshToActorMesh.ToArray() };
+        skin.RestGlobals = AnimationRuntime.ComputeGlobals(a, null, 0);
+        skin.InvBind = new Matrix4x4[skin.RestGlobals.Length];
+        for (int i = 0; i < skin.RestGlobals.Length; i++) { Matrix4x4.Invert(skin.RestGlobals[i], out skin.InvBind[i]); }
+        return (mesh, skin);
+    }
+
+    private static (LoadedMeshData.Sub? sub, VertexPositionNormalTexture[] bindPose, int[] vertToOrg) BuildActorBatch(XactActor.Mesh m, int indexStart, int indexCount, XactActor a, int meshIndex)
+    {
+        if (indexCount <= 0 || indexStart < 0 || indexStart + indexCount > m.Faces.Length)
+            return (null, Array.Empty<VertexPositionNormalTexture>(), Array.Empty<int>());
+        int triCount = indexCount / 3;
+        var verts = new VertexPositionNormalTexture[triCount * 3];
+        var idx = new uint[triCount * 3];
+        var v2o = new int[triCount * 3];
+        for (int t = 0; t < triCount; t++)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                int fi = indexStart + t * 3 + c;
+                int org = m.Faces[fi];
+                int split = m.VNFaces[fi];
+                int vi = t * 3 + c;
+                Vector3 pos = org * 3 + 2 < m.OrgVerts.Length ? new Vector3(m.OrgVerts[org * 3], m.OrgVerts[org * 3 + 1], m.OrgVerts[org * 3 + 2]) : Vector3.Zero;
+                Vector3 nrm = split * 3 + 2 < m.VNormals.Length ? new Vector3(m.VNormals[split * 3], m.VNormals[split * 3 + 1], m.VNormals[split * 3 + 2]) : Vector3.UnitZ;
+                Vector2 uv = split * 2 + 1 < m.TVerts.Length ? new Vector2(m.TVerts[split * 2], m.TVerts[split * 2 + 1]) : Vector2.Zero;
+                verts[vi] = new VertexPositionNormalTexture(pos, nrm, uv);
+                idx[vi] = (uint)vi;
+                v2o[vi] = org;
+            }
+        }
+        var sub = new LoadedMeshData.Sub { Vertices = verts, Indices = idx };
+        return (sub, (VertexPositionNormalTexture[])verts.Clone(), v2o);
+    }
+
+    private void ApplyActorSkinning()
+    {
+        if (_actorSkin == null || _currentMotion == null) return;
+        var scene = MeshViewport.CurrentScene;
+        if (scene == null || _animItemIndex < 0 || _animItemIndex >= scene.Items.Count) return;
+        var item = scene.Items[_animItemIndex];
+        var actor = _actorSkin.Actor;
+        var globals = AnimationRuntime.ComputeGlobals(actor, _currentMotion, _animTime);
+
+        for (int si = 0; si < item.Mesh.SubMeshes.Length && si < _actorSkin.BindPose.Length; si++)
+        {
+            var sub = item.Mesh.SubMeshes[si];
+            var bind = _actorSkin.BindPose[si];
+            var v2o = _actorSkin.VertToOrg[si];
+            int mi = si < _actorSkin.SubMeshToActorMesh.Length ? _actorSkin.SubMeshToActorMesh[si] : 0;
+            if (mi < 0 || mi >= actor.Meshes.Count) continue;
+            var am = actor.Meshes[mi];
+
+            for (int vi = 0; vi < sub.Vertices.Length && vi < bind.Length; vi++)
+            {
+                int org = vi < v2o.Length ? v2o[vi] : -1;
+                var bp = bind[vi];
+                if (org < 0 || org >= am.FirstWeightIndexPerVertex.Length || am.SkinBoneIds.Length == 0)
+                {
+                    sub.Vertices[vi] = bp;
+                    continue;
+                }
+                int start = am.FirstWeightIndexPerVertex[org];
+                int end = (org + 1 < am.FirstWeightIndexPerVertex.Length) ? am.FirstWeightIndexPerVertex[org + 1] : am.SkinWeightCount;
+                if (end > am.SkinWeights.Length) end = am.SkinWeights.Length;
+
+                Matrix4x4 skin = Matrix4x4.Identity;
+                bool hasSkin = false;
+                float sum = 0f;
+                // collect up to 4 strongest
+                Span<int> bIdx = stackalloc int[4];
+                Span<float> bW = stackalloc float[4];
+                int count = 0; float minW = float.MaxValue; int minI = 0;
+                for (int wi = start; wi < end && wi < am.SkinWeights.Length; wi++)
+                {
+                    int remappedBone = wi < am.SkinBoneIndices.Length ? am.SkinBoneIndices[wi] : -1;
+                    int bone = remappedBone >= 0 && remappedBone < am.SkinBoneIds.Length ? am.SkinBoneIds[remappedBone] : remappedBone;
+                    float w = am.SkinWeights[wi];
+                    if (bone < 0 || bone >= globals.Length || w <= 1e-6f) continue;
+                    if (count < 4) { bIdx[count] = bone; bW[count] = w; if (w < minW) { minW = w; minI = count; } count++; }
+                    else if (w > minW) { bIdx[minI] = bone; bW[minI] = w; minW = bW[0]; minI = 0; for (int j = 1; j < 4; j++) if (bW[j] < minW) { minW = bW[j]; minI = j; } }
+                }
+                if (count > 0)
+                {
+                    for (int j = 0; j < count; j++) sum += bW[j];
+                    if (sum > 1e-6f)
+                    {
+                        skin = default;
+                        for (int j = 0; j < count; j++)
+                        {
+                            float w = bW[j] / sum;
+                            var smat = _actorSkin.InvBind[bIdx[j]] * globals[bIdx[j]];
+                            skin = Matrix4x4AddWeighted(skin, smat, w);
+                        }
+                        hasSkin = true;
+                    }
+                }
+                if (!hasSkin)
+                {
+                    int node = Math.Min(am.Node, globals.Length - 1);
+                    if (node >= 0 && node < _actorSkin.InvBind.Length) skin = _actorSkin.InvBind[node] * globals[node];
+                    else skin = Matrix4x4.Identity;
+                    hasSkin = true;
+                }
+
+                Vector3 sp = Vector3.Transform(bp.Position, skin);
+                Vector3 sn = Vector3.TransformNormal(bp.Normal, skin);
+                float nl = sn.Length();
+                if (nl > 1e-6f) sn /= nl; else sn = Vector3.UnitZ;
+                sub.Vertices[vi] = new VertexPositionNormalTexture(sp, sn, bp.TexCoord);
+            }
+        }
+
+        // reupload scene to GPU
+        MeshViewport.SetScene(scene);
+    }
+
+    private static Matrix4x4 Matrix4x4AddWeighted(Matrix4x4 acc, Matrix4x4 m, float w)
+    {
+        acc.M11 += m.M11 * w; acc.M12 += m.M12 * w; acc.M13 += m.M13 * w; acc.M14 += m.M14 * w;
+        acc.M21 += m.M21 * w; acc.M22 += m.M22 * w; acc.M23 += m.M23 * w; acc.M24 += m.M24 * w;
+        acc.M31 += m.M31 * w; acc.M32 += m.M32 * w; acc.M33 += m.M33 * w; acc.M34 += m.M34 * w;
+        acc.M41 += m.M41 * w; acc.M42 += m.M42 * w; acc.M43 += m.M43 * w; acc.M44 += m.M44 * w;
+        return acc;
+    }
+
     private void AniPlay_Click(object sender, RoutedEventArgs e)
     {
         if (_currentMotion == null) { Log("ANI: no animation loaded"); return; }
@@ -768,26 +957,54 @@ public partial class MainWindow : Window
             byte[] raw = File.ReadAllBytes(path);
             Log($"  size={raw.Length} header={BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}");
 
-            XmshData mesh = new XmshData();
-            bool needsZUp = false;
+            LoadedMeshData loaded;
+            _actorSkin = null;
+            _currentMotion = null;
+            _animPlaying = false;
+            _animTime = 0f;
             if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
             {
-                try { mesh = XactParser.Parse(path); Log($"  XactParser(FXA): subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
-                catch (Exception ex0) { Log("  XactParser(FXA): " + ex0.Message); mesh = new XmshData(); }
-                if (mesh.SubMeshes.Count == 0)
+                // Prefer full actor parse (skeleton + skinning) for animation playback
+                try
                 {
-                    try { mesh = XmshParser.Parse(path); Log($"  XmshParser: subs={mesh.SubMeshes.Count}"); needsZUp = false; /* XmshParser already applies */ }
-                    catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); mesh = new XmshData(); }
+                    var actor = XactActor.Read(raw, Path.GetFileName(path) ?? path);
+                    Log($"  XactActor: nodes={actor.Nodes.Count} meshes={actor.Meshes.Count} materials={actor.Materials.Count}");
+                    var built = BuildActorMeshData(actor, Path.GetFileName(path) ?? path);
+                    loaded = built.mesh;
+                    _actorSkin = built.skin;
+                    Log($"  ActorMesh: subs={loaded.SubMeshes.Count} skinned={_actorSkin != null}");
                 }
-                if (mesh.SubMeshes.Count == 0)
+                catch (Exception exActor)
                 {
-                    Log("  trying XactGeometryParser...");
-                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); Log($"  XactGeometryParser: subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
-                    catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
+                    Log("  XactActor parse failed, fallback to old parser: " + exActor.Message);
+                    XmshData mesh = new XmshData();
+                    bool needsZUp = false;
+                    try { mesh = XactParser.Parse(path); Log($"  XactParser(FXA): subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
+                    catch (Exception ex0) { Log("  XactParser(FXA): " + ex0.Message); mesh = new XmshData(); }
+                    if (mesh.SubMeshes.Count == 0)
+                    {
+                        try { mesh = XmshParser.Parse(path); Log($"  XmshParser: subs={mesh.SubMeshes.Count}"); needsZUp = false; }
+                        catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); mesh = new XmshData(); }
+                    }
+                    if (mesh.SubMeshes.Count == 0)
+                    {
+                        Log("  trying XactGeometryParser...");
+                        try { mesh = ToXmshData(XactGeometryParser.Parse(path)); Log($"  XactGeometryParser: subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
+                        catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
+                    }
+                    if (needsZUp) { XmshParser.ApplyZUpTransform(mesh); Log("  applied G3 Z-up transform"); }
+                    if (mesh.SubMeshes.Count == 0)
+                    {
+                        Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
+                        MessageBox.Show(this, $"Mesh parsed but no submeshes found.\nFile: {path}\nSize: {raw.Length}\nHeader: {BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}", "Mesh import");
+                        return;
+                    }
+                    loaded = BuildLoadedMesh(mesh);
                 }
             }
             else
             {
+                XmshData mesh = new XmshData();
                 try { mesh = XmshParser.Parse(path); }
                 catch (Exception ex1)
                 {
@@ -805,20 +1022,15 @@ public partial class MainWindow : Window
                     }
                     catch (Exception ex2) { Log("  fallback failed: " + ex2.Message); }
                 }
+                Log($"  parsed: subs={mesh.SubMeshes.Count}");
+                if (mesh.SubMeshes.Count == 0)
+                {
+                    Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
+                    MessageBox.Show(this, $"Mesh parsed but no submeshes found.\nFile: {path}\nSize: {raw.Length}\nHeader: {BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}", "Mesh import");
+                    return;
+                }
+                loaded = BuildLoadedMesh(mesh);
             }
-            Log($"  parsed: subs={mesh.SubMeshes.Count}");
-            if (needsZUp)
-            {
-                XmshParser.ApplyZUpTransform(mesh);
-                Log("  applied G3 Z-up transform");
-            }
-            if (mesh.SubMeshes.Count == 0)
-            {
-                Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
-                MessageBox.Show(this, $"Mesh parsed but no submeshes found.\nFile: {path}\nSize: {raw.Length}\nHeader: {BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}", "Mesh import");
-                return;
-            }
-            var loaded = BuildLoadedMesh(mesh);
             BindTextures(path, loaded);
             var scene = new LoadedScene();
             scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
