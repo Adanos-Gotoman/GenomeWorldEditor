@@ -709,6 +709,71 @@ public partial class MainWindow : Window
         return acc;
     }
 
+    private void LogAniBoneMatch(XmotData mot)
+    {
+        try
+        {
+            if (_actorSkin == null)
+            {
+                Log($"ANI bone match: no actor skin loaded (motion joints={mot.Joints.Count})");
+                return;
+            }
+            var actor = _actorSkin.Actor;
+            int matchedNodes = 0;
+            int matchedByName = 0;
+            int matchedBySuffix = 0;
+            var unmatchedMotion = new System.Collections.Generic.List<string>();
+            var matchedSamples = new System.Collections.Generic.List<string>();
+
+            // actor nodes driven by motion
+            for (int i = 0; i < actor.Nodes.Count; i++)
+            {
+                var node = actor.Nodes[i];
+                var t = AnimationRuntime.FindTrack(mot, node.Name);
+                if (t != null)
+                {
+                    matchedNodes++;
+                    if (string.Equals(t.Name, node.Name, StringComparison.OrdinalIgnoreCase)) matchedByName++; else matchedBySuffix++;
+                    if (matchedSamples.Count < 12) matchedSamples.Add($"{node.Name}<={t.Name}");
+                }
+            }
+
+            // motion joints that match any actor node
+            int matchedMotion = 0;
+            for (int j = 0; j < mot.Joints.Count; j++)
+            {
+                var jt = mot.Joints[j];
+                bool found = false;
+                for (int i = 0; i < actor.Nodes.Count; i++)
+                {
+                    if (string.Equals(actor.Nodes[i].Name, jt.Name, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
+                }
+                if (!found)
+                {
+                    // suffix check
+                    int us = jt.Name.IndexOf('_');
+                    string suf = us > 0 ? jt.Name.Substring(us + 1) : jt.Name;
+                    if (suf != jt.Name)
+                    {
+                        for (int i = 0; i < actor.Nodes.Count; i++)
+                        {
+                            string nn = actor.Nodes[i].Name;
+                            int us2 = nn.IndexOf('_');
+                            string suf2 = us2 > 0 ? nn.Substring(us2 + 1) : nn;
+                            if (string.Equals(suf2, suf, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
+                        }
+                    }
+                }
+                if (found) matchedMotion++; else if (unmatchedMotion.Count < 12) unmatchedMotion.Add(jt.Name);
+            }
+
+            Log($"ANI bone match: actorNodes={actor.Nodes.Count} motionJoints={mot.Joints.Count} actorNodesDriven={matchedNodes} (name={matchedByName}, suffix={matchedBySuffix}) motionJointsMatched={matchedMotion}");
+            if (matchedSamples.Count > 0) Log($"  matched samples: {string.Join(", ", matchedSamples)}");
+            if (unmatchedMotion.Count > 0) Log($"  unmatched motion samples: {string.Join(", ", unmatchedMotion)}");
+        }
+        catch (Exception ex) { Log("ANI bone match log error: " + ex.Message); }
+    }
+
     private void AniPlay_Click(object sender, RoutedEventArgs e)
     {
         if (_currentMotion == null) { Log("ANI: no animation loaded"); return; }
@@ -859,6 +924,7 @@ public partial class MainWindow : Window
                     _animBaseTransform = sc.Items[_animItemIndex].Transform;
                 else _animBaseTransform = System.Numerics.Matrix4x4.Identity;
             } catch { _animItemIndex = -1; _animBaseTransform = System.Numerics.Matrix4x4.Identity; }
+            LogAniBoneMatch(mot);
             Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s) item={_animItemIndex}");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
