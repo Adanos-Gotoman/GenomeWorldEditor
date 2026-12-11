@@ -771,7 +771,7 @@ public partial class MainWindow : Window
                 Vector3 sn = Vector3.TransformNormal(bp.Normal, skin);
                 float nl = sn.Length();
                 if (nl > 1e-6f) sn /= nl; else sn = Vector3.UnitZ;
-                sub.Vertices[vi] = new VertexPositionNormalTexture(sp, sn, bp.TexCoord);
+                sub.Vertices[vi] = new VertexPositionNormalTexture(sp, sn, bp.TextureCoordinate);
             }
         }
 
@@ -1045,7 +1045,7 @@ public partial class MainWindow : Window
                 try { MenuImportAni.IsEnabled = true; } catch { }
                 Log("Actor loaded - Import ANI enabled.");
             }
-            Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
+            Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={loaded.SubMeshes.Length} center={loaded.Center} radius={loaded.Radius:0.##}");
         }
         catch (Exception ex) { Log("Mesh import error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh import error"); }
     }
