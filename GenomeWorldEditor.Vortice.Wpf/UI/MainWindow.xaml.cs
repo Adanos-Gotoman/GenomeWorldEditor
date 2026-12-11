@@ -832,9 +832,13 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog { Filter = "World files (*.node;*.secdat;*.lrentdat)|*.node;*.secdat;*.lrentdat|All files (*.*)|*.*", Title = "Open world file" };
         if (dlg.ShowDialog(this) != true) return;
+        LoadWorldFile(dlg.FileName);
+    }
+
+    private void LoadWorldFile(string path)
+    {
         try
         {
-            string path = dlg.FileName;
             Log($"Open world: {path}");
             string ext = Path.GetExtension(path).ToLowerInvariant();
             byte[] data = File.ReadAllBytes(path);
@@ -1320,8 +1324,10 @@ public partial class MainWindow : Window
                 LoadMeshFile(path);
             else if (ext == ".xmot" || ext == "._xmot")
                 ImportAniPath(path);
+            else if (ext == ".node" || ext == ".secdat" || ext == ".sec" || ext == ".lrentdat" || ext == ".lrent")
+                LoadWorldFile(path);
             else
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                Log($"Data: no handler for extension '{ext}' ({path})");
         }
         catch (Exception ex) { Log("Data open error: " + ex.Message); }
     }
@@ -1963,6 +1969,160 @@ public partial class MainWindow : Window
         MeshViewport.ShowGizmo = BtnGizmo.IsChecked == true;
         try { GizmoModePanel.Visibility = MeshViewport.ShowGizmo ? Visibility.Visible : Visibility.Collapsed; } catch { }
         Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
+    }
+
+    private void SceneMeshes_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var scene = MeshViewport.CurrentScene;
+            var sb = new StringBuilder();
+            if (scene == null || scene.Items.Count == 0)
+            {
+                sb.AppendLine("Scene is empty.");
+            }
+            else
+            {
+                sb.AppendLine($"Items: {scene.Items.Count}");
+                sb.AppendLine($"Center: {scene.Center}");
+                sb.AppendLine($"Radius: {scene.Radius:0.##}");
+                sb.AppendLine();
+                for (int i = 0; i < scene.Items.Count; i++)
+                {
+                    var it = scene.Items[i];
+                    int subs = it.Mesh?.SubMeshes?.Length ?? 0;
+                    int verts = 0; int tris = 0;
+                    if (it.Mesh?.SubMeshes != null)
+                    {
+                        foreach (var sm in it.Mesh.SubMeshes) { verts += sm.Vertices?.Length ?? 0; tris += (sm.Indices?.Length ?? 0) / 3; }
+                    }
+                    sb.AppendLine($"[{i}] {it.Name}");
+                    sb.AppendLine($"    center={it.WorldCenter} radius={it.WorldRadius:0.##} subs={subs} verts={verts} tris={tris}");
+                }
+            }
+            ShowTextWindow("Scene Meshes", sb.ToString());
+        }
+        catch (Exception ex) { Log("SceneMeshes error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Scene Meshes"); }
+    }
+
+    private void LandscapeList_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Log("Landscape list: scanning...");
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+            var sb = new StringBuilder();
+            int found = 0;
+
+            // scan loose world files
+            foreach (var root in _resolver.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+                {
+                    string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+                    if (ext != ".node" && ext != ".lrentdat") continue;
+                    try
+                    {
+                        byte[] data = File.ReadAllBytes(path);
+                        if (ext == ".node")
+                        {
+                            var nf = NodeFile.Read(data);
+                            int lc = nf.MeshRefs.Count(m => (m.MeshFileName ?? "").IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0);
+                            if (lc > 0) { sb.AppendLine($"[NODE] {path}  landscapeRefs={lc} meshRefs={nf.MeshRefs.Count}"); found++; }
+                        }
+                        else
+                        {
+                            var refs = LrentdatExtractor.ExtractRefs(data);
+                            int lc = refs.Count(r => (r.MeshFile ?? "").IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0);
+                            if (lc > 0) { sb.AppendLine($"[LRENT] {path}  landscapeRefs={lc} totalRefs={refs.Count}"); found++; }
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            // scan PAK entries
+            foreach (var pak in _paks.Paks)
+            {
+                foreach (var entry in pak.Archive.Entries)
+                {
+                    string name = (entry.Name ?? "").Replace('\\','/');
+                    string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+                    if (ext != ".node" && ext != ".lrentdat") continue;
+                    try
+                    {
+                        byte[] data = pak.VolumePaths.Length > 1 ? pak.Archive.ReadEntry(entry, pak.VolumePaths) : pak.Archive.ReadEntry(entry, pak.PakPath);
+                        if (ext == ".node")
+                        {
+                            var nf = NodeFile.Read(data);
+                            int lc = nf.MeshRefs.Count(m => (m.MeshFileName ?? "").IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0);
+                            if (lc > 0) { sb.AppendLine($"[PAK NODE] {name}  landscapeRefs={lc} meshRefs={nf.MeshRefs.Count}"); found++; }
+                        }
+                        else
+                        {
+                            var refs = LrentdatExtractor.ExtractRefs(data);
+                            int lc = refs.Count(r => (r.MeshFile ?? "").IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0);
+                            if (lc > 0) { sb.AppendLine($"[PAK LRENT] {name}  landscapeRefs={lc} totalRefs={refs.Count}"); found++; }
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            if (found == 0) sb.AppendLine("No landscape refs found. Load PAK or add data folder first.");
+            sb.Insert(0, $"Landscape list: {found} files\n\n");
+            Log($"Landscape list: {found} files");
+            ShowTextWindow("Landscape List", sb.ToString());
+        }
+        catch (Exception ex) { Log("LandscapeList error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Landscape List"); }
+    }
+
+    private void ProxySectorList_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Log("Proxy sector list: scanning...");
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+            var sb = new StringBuilder();
+            int secCount = 0, nodeCount = 0, lrentCount = 0;
+
+            void AddLine(string tag, string name)
+            {
+                sb.AppendLine($"[{tag}] {name}");
+            }
+
+            foreach (var root in _resolver.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+                {
+                    string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+                    if (ext == ".secdat" || ext == ".sec") { AddLine("SEC", path); secCount++; }
+                    else if (ext == ".node") { AddLine("NODE", path); nodeCount++; }
+                    else if (ext == ".lrentdat" || ext == ".lrent") { AddLine("LRENT", path); lrentCount++; }
+                }
+            }
+
+            foreach (var pak in _paks.Paks)
+            {
+                foreach (var entry in pak.Archive.Entries)
+                {
+                    string name = (entry.Name ?? "").Replace('\\','/');
+                    string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+                    if (ext == ".secdat" || ext == ".sec") { AddLine("PAK SEC", name); secCount++; }
+                    else if (ext == ".node") { AddLine("PAK NODE", name); nodeCount++; }
+                    else if (ext == ".lrentdat" || ext == ".lrent") { AddLine("PAK LRENT", name); lrentCount++; }
+                }
+            }
+
+            sb.Insert(0, $"Proxy/sector files: sec={secCount} node={nodeCount} lrent={lrentCount}\n\n");
+            Log($"Proxy sector list: sec={secCount} node={nodeCount} lrent={lrentCount}");
+            ShowTextWindow("Proxy Sector List", sb.ToString());
+        }
+        catch (Exception ex) { Log("ProxySectorList error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Proxy Sector List"); }
     }
 
     private static void ShowTextWindow(string title, string text)

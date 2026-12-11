@@ -42,6 +42,11 @@
                 <MenuItem Header="VFS..." Click="Vfs_Click" />
                 <MenuItem Header="PAK Browser..." Click="PakBrowser_Click" />
             </MenuItem>
+            <MenuItem Header="_World">
+                <MenuItem Header="Scene Meshes..." Click="SceneMeshes_Click" />
+                <MenuItem Header="Landscape List..." Click="LandscapeList_Click" />
+                <MenuItem Header="Proxy Sector List..." Click="ProxySectorList_Click" />
+            </MenuItem>
         </Menu>
 
         <DockPanel Grid.Row="1" Margin="8,6,8,6">
