@@ -1048,7 +1048,7 @@ public partial class MainWindow : Window
             }
 
             Func<string,string> key = x => System.IO.Path.GetFileName(x) ?? "";
-            Func<string,(int,string,int)> sortKey = x => {
+            Func<string,(int,int,int)> sortKey = x => {
                 var nm = key(x);
                 var ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
                 bool isAnim = _dataCurrentDir != null && _dataCurrentDir.IndexOf("compiledanimation", StringComparison.OrdinalIgnoreCase) >= 0;
