@@ -992,6 +992,27 @@ public partial class MainWindow : Window
         try
         {
             _resolver.Paks = _paks;
+            // ensure common sibling roots (compiledimage/material/mesh) are indexed
+            try
+            {
+                foreach (var root in _resolver.Roots.ToList())
+                {
+                    var cur = new System.IO.DirectoryInfo(root);
+                    for (int i = 0; i < 4 && cur != null; i++)
+                    {
+                        try
+                        {
+                            foreach (var sib in cur.GetDirectories())
+                            {
+                                string n = sib.Name.ToLowerInvariant();
+                                if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled") || n.Contains("animation"))
+                                    _resolver.AddRoot(sib.FullName);
+                            }
+                        } catch { }
+                        cur = cur.Parent;
+                    }
+                }
+            } catch { }
             _resolver.IndexRoots();
             string filter = (DataFilterBox.Text ?? "").Trim();
             DataList.Items.Clear();
@@ -1313,13 +1334,22 @@ public partial class MainWindow : Window
                 byte[]? texPixels = null; int tw=0, th=0;
                 try
                 {
+                    string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
                     var mat = _resolver.TryLoadMaterialTextures(sm.MaterialName);
                     byte[]? dds = mat?.DiffuseDds;
+                    if (dds == null && matName != (sm.MaterialName ?? "")) dds = _resolver.TryLoadMaterialTextures(matName)?.DiffuseDds;
                     if (dds != null) TryDecodeDdsPixels(dds, out texPixels, out tw, out th);
                     if (texPixels == null)
                     {
-                        var dds2 = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                        var dds2 = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName) ?? _resolver.TryLoadTextureDdsForMaterial(matName);
                         if (dds2 != null) TryDecodeDdsPixels(dds2, out texPixels, out tw, out th);
+                    }
+                    if (texPixels == null)
+                    {
+                        string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(matName));
+                        if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(matName);
+                        var dds3 = _resolver.TryLoadTextureByBaseName(baseName);
+                        if (dds3 != null) TryDecodeDdsPixels(dds3, out texPixels, out tw, out th);
                     }
                 } catch { texPixels = null; }
 
