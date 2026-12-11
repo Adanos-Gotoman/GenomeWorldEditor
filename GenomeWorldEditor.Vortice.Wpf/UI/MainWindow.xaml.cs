@@ -1004,8 +1004,8 @@ public partial class MainWindow : Window
                         {
                             foreach (var sib in cur.GetDirectories())
                             {
-                                string n = sib.Name.ToLowerInvariant();
-                                if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled") || n.Contains("animation"))
+                                string sn = sib.Name.ToLowerInvariant();
+                                if (sn.Contains("material") || sn.Contains("image") || sn.Contains("texture") || sn.Contains("mesh") || sn.Contains("compiled") || sn.Contains("animation"))
                                     _resolver.AddRoot(sib.FullName);
                             }
                         } catch { }
