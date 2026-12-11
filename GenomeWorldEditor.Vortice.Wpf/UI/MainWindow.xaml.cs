@@ -22,6 +22,10 @@ public partial class MainWindow : Window
     private readonly IRenderer renderer;
     private readonly CameraSettings _camera;
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
+    private XmotData? _currentMotion;
+    private float _animTime;
+    private bool _animPlaying;
+    private DateTime _animLastTick = DateTime.UtcNow;
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
@@ -355,8 +359,24 @@ public partial class MainWindow : Window
 
     private void RenderFrame(object? sender, EventArgs e)
     {
+        if (_animPlaying && _currentMotion != null)
+        {
+            var now = DateTime.UtcNow;
+            float dt = (float)(now - _animLastTick).TotalSeconds;
+            _animLastTick = now;
+            if (dt > 0 && dt < 0.5f)
+            {
+                _animTime += dt;
+                float dur = _currentMotion.Duration > 0.001f ? _currentMotion.Duration : 1f;
+                if (_animTime > dur) _animTime = _animTime % dur; // loop
+            }
+        }
         if (WindowState != WindowState.Minimized) renderer.OnRender();
-        try { SceneStatsText.Text = $"V: {MeshViewport.SceneVertexCount:N0}  T: {MeshViewport.SceneTriangleCount:N0}"; } catch { }
+        try
+        {
+            string anim = (_currentMotion != null && _animPlaying) ? $"  ANI: {_animTime:0.00}/{Math.Max(0.001f,_currentMotion.Duration):0.00}s" : "";
+            SceneStatsText.Text = $"V: {MeshViewport.SceneVertexCount:N0}  T: {MeshViewport.SceneTriangleCount:N0}{anim}";
+        } catch { }
     }
 
     private void DrawCommand_Click(object sender, RoutedEventArgs e)
@@ -655,6 +675,11 @@ public partial class MainWindow : Window
             var mot = XmotParser.Parse(dlg.FileName);
             foreach (var line in mot.Log) Log($"  [xmot] {line}");
             Log($"ANI loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} class={mot.MotionClass} joints={mot.Joints.Count} duration={mot.Duration:0.###}s");
+            _currentMotion = mot;
+            _animTime = 0f;
+            _animPlaying = mot.Joints.Count > 0;
+            _animLastTick = DateTime.UtcNow;
+            Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s)");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"MotionClass: {mot.MotionClass}");

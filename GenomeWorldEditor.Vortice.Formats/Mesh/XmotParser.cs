@@ -106,13 +106,14 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     var posePos = ReadV3(g); var poseRot = ReadQ4(g); var poseScale = ReadV3(g);
                     var bindPos = ReadV3(g); var bindRot = ReadQ4(g); var bindScale = ReadV3(g);
                     string node = ReadS32(g);
+                    int nodeIdx = g.LastStringIdx;
                     cur = new XmotData.Joint { Name = node, Type = 0 };
                     // store bind/pose as initial keys for display
                     cur.ParentKeys.Add(new XmotData.Key4 { Pos = new Vector3(posePos.X, posePos.Y, posePos.Z), Time = 0 });
                     cur.ChildKeys.Add(new XmotData.Key5 { Pos = new Vector3(bindPos.X, bindPos.Y, bindPos.Z), Quaternion = bindRot.W, Time = 0 });
                     res.Joints.Add(cur);
                     tracks.Add(new TrackTmp { Node = node, PosePos = posePos, PoseRot = poseRot, PoseScale = poseScale });
-                    L($"  LMA_CHUNK_POSE node='{node}' posePos=({posePos.X:0.###},{posePos.Y:0.###},{posePos.Z:0.###}) bindPos=({bindPos.X:0.###},{bindPos.Y:0.###},{bindPos.Z:0.###})");
+                    L($"  LMA_CHUNK_POSE node='{node}' idx={nodeIdx} posePos=({posePos.X:0.###},{posePos.Y:0.###},{posePos.Z:0.###}) poseRot=({poseRot.X:0.###},{poseRot.Y:0.###},{poseRot.Z:0.###},{poseRot.W:0.###}) poseScale=({poseScale.X:0.###},{poseScale.Y:0.###},{poseScale.Z:0.###}) bindPos=({bindPos.X:0.###},{bindPos.Y:0.###},{bindPos.Z:0.###})");
                 }
                 else if (id == 2 && cver == 1)
                 {
@@ -148,7 +149,22 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     L($"  skip unknown chunk id={id} ver={cver} size={csize}");
                 }
 
-                if (g.Pos != cend) { L($"  seek to chunk end {cend} (was {g.Pos})"); g.Seek((int)cend); }
+                if (g.Pos != cend) {
+                    int left = (int)cend - g.Pos;
+                    int dumpN = Math.Min(left, 64);
+                    var sb = new System.Text.StringBuilder();
+                    for (int bi=0; bi<dumpN; bi++) sb.Append(g.Data[g.Pos+bi].ToString("X2")).Append(' ');
+                    L($"  leftover {left} bytes: {sb}");
+                    // also try to interpret as floats/ints
+                    try {
+                        var sb2 = new System.Text.StringBuilder();
+                        int fp = g.Pos;
+                        for (int fi=0; fi+4<=left && fi<32; fi+=4) { float fv = BitConverter.ToSingle(g.Data, fp+fi); int iv = BitConverter.ToInt32(g.Data, fp+fi); sb2.Append($"[f={fv:0.###} i={iv}] "); }
+                        L($"  leftover as vals: {sb2}");
+                    } catch { }
+                    L($"  seek to chunk end {cend} (was {g.Pos})");
+                    g.Seek((int)cend);
+                }
             }
 
             // duration/keyStep
