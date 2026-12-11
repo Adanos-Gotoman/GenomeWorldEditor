@@ -729,11 +729,18 @@ public partial class MainWindow : Window
         _animTime = 0f;
         try
         {
-            var sc = MeshViewport.CurrentScene;
-            if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
-                sc.Items[_animItemIndex].Transform = _animBaseTransform;
+            if (_actorSkin != null && _currentMotion != null)
+            {
+                ApplyActorSkinning(); // apply pose at t=0
+            }
+            else
+            {
+                var sc = MeshViewport.CurrentScene;
+                if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
+                    sc.Items[_animItemIndex].Transform = _animBaseTransform;
+            }
         }
-        catch { }
+        catch (Exception ex) { Log("ANI stop/reset error: " + ex.Message); }
         Log("ANI stop/reset");
     }
 
