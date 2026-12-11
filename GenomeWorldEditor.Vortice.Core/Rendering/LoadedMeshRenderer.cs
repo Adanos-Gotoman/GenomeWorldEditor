@@ -52,6 +52,8 @@ public sealed class LoadedMeshData
     public Sub[] SubMeshes = Array.Empty<Sub>();
     public Vector3 Center;
     public float Radius = 1f;
+    public Vector3 LocalMin;
+    public Vector3 LocalMax;
     public string SourceName = string.Empty;
 }
 
@@ -64,6 +66,8 @@ public sealed class LoadedScene
         public byte[]? TextureDds;
         public Vector3 WorldCenter;
         public float WorldRadius = 1f;
+        public Vector3 LocalMin;
+        public Vector3 LocalMax;
         public string Name = string.Empty;
     }
     public readonly List<Item> Items = new List<Item>();

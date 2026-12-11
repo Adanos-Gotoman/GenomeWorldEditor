@@ -53,7 +53,7 @@ internal sealed class GizmoRenderer : ISceneLayer
             for (int i = 0; i < max; i++)
             {
                 var it = scene.Items[i];
-                AddBox(lines, it.WorldCenter, it.WorldRadius, i == scene.SelectedIndex ? selCol : col);
+                AddBox(lines, it, i == scene.SelectedIndex ? selCol : col);
             }
         }
 
@@ -204,23 +204,36 @@ internal sealed class GizmoRenderer : ISceneLayer
         }
     }
 
-    private static void AddBox(List<VertexPositionColor> verts, Vector3 center, float radius, Vortice.Mathematics.Color4 col)
+    private static void AddBox(List<VertexPositionColor> verts, LoadedScene.Item it, Vortice.Mathematics.Color4 col)
     {
-        float r = Math.Max(0.1f, radius);
-        Vector3 min = center - new Vector3(r);
-        Vector3 max = center + new Vector3(r);
-        Vector3 a = new(min.X, min.Y, min.Z);
-        Vector3 b = new(max.X, min.Y, min.Z);
-        Vector3 c = new(max.X, min.Y, max.Z);
-        Vector3 d = new(min.X, min.Y, max.Z);
-        Vector3 e = new(min.X, max.Y, min.Z);
-        Vector3 f = new(max.X, max.Y, min.Z);
-        Vector3 g = new(max.X, max.Y, max.Z);
-        Vector3 h = new(min.X, max.Y, max.Z);
+        // compute world AABB from local bounds transformed
+        Vector3 lmin = it.LocalMin;
+        Vector3 lmax = it.LocalMax;
+        if (lmax.X < lmin.X && lmax.Y < lmin.Y && lmax.Z < lmin.Z)
+        {
+            float r = it.WorldRadius;
+            lmin = it.Mesh.Center - new Vector3(r);
+            lmax = it.Mesh.Center + new Vector3(r);
+        }
+        Span<Vector3> corners = stackalloc Vector3[8];
+        corners[0] = new(lmin.X,lmin.Y,lmin.Z); corners[1] = new(lmax.X,lmin.Y,lmin.Z);
+        corners[2] = new(lmax.X,lmin.Y,lmax.Z); corners[3] = new(lmin.X,lmin.Y,lmax.Z);
+        corners[4] = new(lmin.X,lmax.Y,lmin.Z); corners[5] = new(lmax.X,lmax.Y,lmin.Z);
+        corners[6] = new(lmax.X,lmax.Y,lmax.Z); corners[7] = new(lmin.X,lmax.Y,lmax.Z);
+        Vector3 wmin = new(float.MaxValue); Vector3 wmax = new(float.MinValue);
+        for (int k=0;k<8;k++) { var w = Vector3.Transform(corners[k], it.Transform); wmin = Vector3.Min(wmin,w); wmax = Vector3.Max(wmax,w); }
+        Vector3 a = new(wmin.X, wmin.Y, wmin.Z);
+        Vector3 b = new(wmax.X, wmin.Y, wmin.Z);
+        Vector3 c2= new(wmax.X, wmin.Y, wmax.Z);
+        Vector3 d = new(wmin.X, wmin.Y, wmax.Z);
+        Vector3 e = new(wmin.X, wmax.Y, wmin.Z);
+        Vector3 f = new(wmax.X, wmax.Y, wmin.Z);
+        Vector3 g = new(wmax.X, wmax.Y, wmax.Z);
+        Vector3 h = new(wmin.X, wmax.Y, wmax.Z);
         void L(Vector3 p1, Vector3 p2) { verts.Add(new(p1, col)); verts.Add(new(p2, col)); }
-        L(a,b); L(b,c); L(c,d); L(d,a);
+        L(a,b); L(b,c2); L(c2,d); L(d,a);
         L(e,f); L(f,g); L(g,h); L(h,e);
-        L(a,e); L(b,f); L(c,g); L(d,h);
+        L(a,e); L(b,f); L(c2,g); L(d,h);
     }
 
     public void Dispose()

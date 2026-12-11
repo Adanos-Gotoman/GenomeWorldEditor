@@ -67,9 +67,24 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 }
                 else if (secId == 6) // Material
                 {
-                    r.Skip(68);
-                    string matName = r.ReadS32();
-                    materials.Add(CleanName(matName ?? ""));
+                    string matName = "";
+                    try
+                    {
+                        long p0 = r.Pos;
+                        r.Skip(68);
+                        matName = r.ReadS32();
+                        matName = CleanName(matName ?? "");
+                        // if garbage, scan section for plausible name
+                        if (string.IsNullOrWhiteSpace(matName) || matName.Length < 3 || !IsPlausibleName(matName))
+                        {
+                            matName = FindPlausibleNameInRange(data, (int)dataStart, (int)dataEnd) ?? matName;
+                        }
+                    }
+                    catch
+                    {
+                        matName = FindPlausibleNameInRange(data, (int)dataStart, (int)dataEnd) ?? "";
+                    }
+                    materials.Add(CleanName(matName));
                 }
                 r.Seek((int)dataEnd);
             }
@@ -146,6 +161,38 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     result.SubMeshes.Add(sm);
                 splitBase += vertexCount;
             }
+        }
+
+        private static bool IsPlausibleName(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s) || s.Length < 2) return false;
+            int letters = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (char.IsLetterOrDigit(c) || c=='_' || c=='-' || c=='.' || c==' ' ) { if (char.IsLetter(c)) letters++; }
+                else return false;
+            }
+            return letters >= 2;
+        }
+
+        private static string? FindPlausibleNameInRange(byte[] data, int start, int end)
+        {
+            // scan for u16-length prefixed latin1 strings
+            string? best = null;
+            for (int i = start; i + 3 < end && i + 3 < data.Length; i++)
+            {
+                int len = BitConverter.ToUInt16(data, i);
+                if (len < 3 || len > 120) continue;
+                if (i + 2 + len > end || i + 2 + len > data.Length) continue;
+                bool ok = true; int letters = 0;
+                for (int k=0;k<len;k++) { byte c = data[i+2+k]; if (c==0) { ok=false; break; } if ((c>='a'&&c<='z')||(c>='A'&&c<='Z')) letters++; else if ((c>='0'&&c<='9')||c=='_'||c=='-'||c=='.'||c==' ') {} else { ok=false; break; } }
+                if (!ok || letters < 3) continue;
+                string s = Encoding.Latin1.GetString(data, i+2, len);
+                // prefer names that look like material names
+                if (best == null || s.Length > best.Length) best = s;
+            }
+            return best;
         }
 
         private static string CleanName(string s)

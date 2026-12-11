@@ -62,19 +62,19 @@
                         <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                         <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                         <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
-                        <ToggleButton x:Name="BtnGizmo" Content="&#x2725;" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
+                        <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed">
-                        <Button x:Name="BtnGizmoMove" Width="28" Height="28" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
-                        <Button x:Name="BtnGizmoRot"  Width="28" Height="28" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                        <Button x:Name="BtnGizmoScale" Width="28" Height="28" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
-                        <Button x:Name="BtnResetView" Content="Reset" Padding="6,2" Height="24" HorizontalAlignment="Right" Click="ResetView_Click" ToolTip="Reset view"/>
+                        <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
+                        <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
+                        <Button x:Name="BtnGizmoScale" Width="30" Height="26" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
                     </StackPanel>
                 </StackPanel>
             </Popup>
             <!-- top-left stats -->
             <Popup x:Name="ViewportOverlayLeft" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
                 <StackPanel Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Button x:Name="BtnResetView" Content="Reset" Padding="6,2" Height="24" HorizontalAlignment="Left" Margin="0,0,0,4" Click="ResetView_Click" ToolTip="Reset view"/>
                     <TextBlock x:Name="SceneStatsText" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" Text="V: 0  T: 0"/>
                 </StackPanel>
             </Popup>

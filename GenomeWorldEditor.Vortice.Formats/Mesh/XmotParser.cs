@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Numerics;
 using System.Text;
+using System.Numerics;
 
 namespace GenomeWorldEditor.Dx11.Formats.Mesh
 {
-    /// <summary>Pure-data .xmot parser (ported from XMOTLoader), no GameLibrary/SlimDX.</summary>
+    /// <summary>Pure-data .xmot parser. Supports G3 GENOMFLE/LMA motion (Android port) and legacy Risen1 format.</summary>
     public sealed class XmotData
     {
         public string SourceName = string.Empty;
@@ -15,6 +15,8 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public string EditorName = string.Empty;
         public string WorkPath = string.Empty;
         public string WorkDate = string.Empty;
+        public float Duration;
+        public float KeyStep;
         public readonly List<Joint> Joints = new List<Joint>();
 
         public sealed class Joint
@@ -36,19 +38,122 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public static XmotData Parse(byte[] data, string sourceName = "")
         {
             if (data != null && data.Length >= 8 && data[0]=='G' && data[1]=='E' && data[2]=='N' && data[3]=='O' && data[4]=='M' && data[5]=='F' && data[6]=='L' && data[7]=='E')
+                return ParseG3(data, sourceName);
+
+            return ParseLegacy(data, sourceName);
+        }
+
+        private static XmotData ParseG3(byte[] data, string sourceName)
+        {
+            var g = new GenomeReader(data);
+            if (!g.IsGenomFile()) throw new ArgumentException("not a GENOMFLE resource");
+            var res = new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3 Motion" };
+
+            int version = g.ReadU16();
+            uint resourceSize = (uint)g.ReadU32();
+            float priority = g.ReadFloat();
+            long nativeFileTime = ReadI64(g);
+            int nativeFileSize = g.ReadInt();
+            long secondFileTime = version >= 3 ? ReadI64(g) : nativeFileTime;
+
+            // effects (v>=2)
+            if (version >= 2)
             {
-                var res = new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3/GENOMFLE (not fully supported)" };
-                // Minimal G3 motion info: try to read resource name from header area if present
-                try
+                int n = g.ReadU16();
+                for (int i = 0; i < n; i++)
                 {
-                    // G3 resource header: magic(8)+version(u16)+size(i32)+... name is not fixed here; just report container
-                    res.EditorName = "GENOMFLE";
+                    /*frame*/ g.ReadU16();
+                    ReadS32(g); // name
                 }
-                catch { }
-                return res;
             }
 
-            using (var ms = new MemoryStream(data, false))
+            int size = g.ReadInt();
+            long end = g.Pos + size;
+            string lma = Read4Ascii(g);
+            if (lma != "LMA ") throw new ArgumentException("no LMA");
+            int hi = g.ReadByte(); int lo = g.ReadByte();
+            if (hi != 1 || lo != 1) throw new ArgumentException("LMA " + hi + "." + lo);
+            int flag = g.ReadByte();
+            if (flag != 0) throw new ArgumentException("LMA flagged as actor");
+
+            XmotData.Joint? cur = null;
+            var tracks = new List<TrackTmp>();
+            while (g.Pos < end)
+            {
+                int id = g.ReadInt();
+                int csize = g.ReadInt();
+                int cver = g.ReadInt();
+                long cend = g.Pos + csize;
+                if (cend > end) throw new ArgumentException("chunk " + id + " runs past motion");
+
+                if (id == 1 && cver == 3)
+                {
+                    var posePos = ReadV3(g); var poseRot = ReadQ4(g); var poseScale = ReadV3(g);
+                    var bindPos = ReadV3(g); var bindRot = ReadQ4(g); var bindScale = ReadV3(g);
+                    string node = ReadS32(g);
+                    cur = new XmotData.Joint { Name = node, Type = 0 };
+                    // store bind/pose as initial keys for display
+                    cur.ParentKeys.Add(new XmotData.Key4 { Pos = new Vector3(posePos.X, posePos.Y, posePos.Z), Time = 0 });
+                    cur.ChildKeys.Add(new XmotData.Key5 { Pos = new Vector3(bindPos.X, bindPos.Y, bindPos.Z), Quaternion = bindRot.W, Time = 0 });
+                    res.Joints.Add(cur);
+                    tracks.Add(new TrackTmp { Node = node, PosePos = posePos, PoseRot = poseRot, PoseScale = poseScale });
+                }
+                else if (id == 2 && cver == 1)
+                {
+                    if (cur == null) throw new ArgumentException("key track before any motion part");
+                    int n = g.ReadInt();
+                    char interp = (char)g.ReadByte();
+                    char kind = (char)g.ReadByte();
+                    g.ReadU16();
+                    if (kind == 'R')
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            float t = g.ReadFloat();
+                            var q = ReadQ4(g);
+                            cur.Keys04.Add(new XmotData.Key5 { Pos = new Vector3(q.X, q.Y, q.Z), Quaternion = q.W, Time = t });
+                        }
+                    }
+                    else if (kind == 'P' || kind == 'S')
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            float t = g.ReadFloat();
+                            var v = ReadV3(g);
+                            var k = new XmotData.Key5 { Pos = new Vector3(v.X, v.Y, v.Z), Quaternion = 0, Time = t };
+                            if (kind == 'P') cur.ChildKeys.Add(k); else cur.Keys03.Add(k);
+                        }
+                    }
+                    else throw new ArgumentException("key track kind '" + kind + "'");
+                }
+                else
+                {
+                    // unknown chunk - skip by seeking to cend
+                }
+
+                if (g.Pos != cend) g.Seek((int)cend);
+            }
+
+            // duration/keyStep
+            float dur = 0f;
+            foreach (var j in res.Joints)
+            {
+                foreach (var k in j.ParentKeys) if (k.Time > dur) dur = k.Time;
+                foreach (var k in j.ChildKeys) if (k.Time > dur) dur = k.Time;
+                foreach (var k in j.Keys03) if (k.Time > dur) dur = k.Time;
+                foreach (var k in j.Keys04) if (k.Time > dur) dur = k.Time;
+            }
+            res.Duration = dur;
+            res.KeyStep = 1f / 30f;
+            res.MotionClass = "G3 Motion (LMA 1.1)";
+            return res;
+        }
+
+        private sealed class TrackTmp { public string Node=""; public V3 PosePos=new V3(0,0,0); public Q4 PoseRot=new Q4(0,0,0,1); public V3 PoseScale=new V3(1,1,1); }
+
+        private static XmotData ParseLegacy(byte[] data, string sourceName)
+        {
+            using (var ms = new MemoryStream(data ?? Array.Empty<byte>(), false))
             using (var br = new BinaryReader(ms))
             {
                 var r = new R(br);
@@ -73,80 +178,71 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
 
         private static void ReadXmotHeader(R r, XmotData res)
         {
-            r.U16(); r.U8(); r.U16(); r.U8(); // header prefix
-            res.MotionClass = r.Str16(); // NameClass
-            r.U8(); // NumberClass
-            r.U16(); // NumberOfBlock
-            r.U16(); r.U16(); // EndOfBlock, EndOfBlock
-            r.U32(); // SizeOfBlock
-            r.U16(); // EndOfBlock
+            r.U16(); r.U8(); r.U16(); r.U8();
+            res.MotionClass = r.Str16();
+            r.U8();
+            r.U16();
+            r.U16(); r.U16();
+            r.U32();
+            r.U16();
             uint numberEffects = r.U32();
-            r.Str16(); // NameEffects
-            r.Str16(); // NameClassObj
-            r.U16(); // CommandsOfBlockEffects
-            r.U32(); // SizeOfBlockEffects
-            r.U8();  // NumberBlockOfEffects
-            // IMAGE_EFFECTS
+            r.Str16();
+            r.Str16();
+            r.U16();
+            r.U32();
+            r.U8();
             uint nEff = r.U32();
-            if (nEff > 0)
-            {
-                for (int i = 0; i < nEff; i++) { r.U16(); r.Str16(); }
-                r.U16();
-            }
-            else
-            {
-                r.U16();
-            }
+            if (nEff > 0) { for (int i = 0; i < nEff; i++) { r.U16(); r.Str16(); } r.U16(); }
+            else { r.U16(); }
         }
 
         private static void ReadBone3D(R r, XmotData res)
         {
-            r.U32(); // NumberOfBlock
-            r.U32(); // SizeOfBlock
-            r.Bytes(3); // NameXSM
-            r.U32(); // NumOfBlocks
-            // RedactorMAX_MAYA
-            byte type = r.U8();
-            // unknown block
-            r.U32(); r.U32(); r.U32(); r.U32(); r.U32(); r.U32();
-            r.I16(); r.U8(); r.U8();
-            res.EditorName = r.Str32();
-            res.WorkPath = r.Str32();
-            res.WorkDate = r.Str32();
-            r.U32(); // Zero
-            r.U32(); // Command202
-            r.U32(); // DataUnKnown
-            r.U32(); // Num_01
-            uint numJoints = r.U32();
-            ReadVertex4_6(r); // Primitive3D_Setup
-            for (int i = 0; i < numJoints; i++)
+            int chunks = r.U16();
+            for (int i = 0; i < chunks; i++)
             {
-                res.Joints.Add(ReadJoint(r));
+                uint type = r.U32();
+                uint size = r.U32();
+                long start = r.Pos;
+                var joint = new XmotData.Joint { Type = type };
+                uint nameLen = r.U32();
+                joint.Name = r.Chars((int)nameLen);
+                uint parentKeyCount = r.U32();
+                for (int k = 0; k < parentKeyCount; k++) { var v = r.V3(); float t = r.F32(); joint.ParentKeys.Add(new XmotData.Key4 { Pos = v, Time = t }); }
+                uint childKeyCount = r.U32();
+                for (int k = 0; k < childKeyCount; k++) { var v = r.V3(); float q = r.F32(); float t = r.F32(); joint.ChildKeys.Add(new XmotData.Key5 { Pos = v, Quaternion = q, Time = t }); }
+                uint key03Count = r.U32();
+                for (int k = 0; k < key03Count; k++) { var v = r.V3(); float q = r.F32(); float t = r.F32(); joint.Keys03.Add(new XmotData.Key5 { Pos = v, Quaternion = q, Time = t }); }
+                uint key04Count = r.U32();
+                for (int k = 0; k < key04Count; k++) { var v = r.V3(); float q = r.F32(); float t = r.F32(); joint.Keys04.Add(new XmotData.Key5 { Pos = v, Quaternion = q, Time = t }); }
+                res.Joints.Add(joint);
+                r.Pos = (int)(start + size);
             }
         }
 
-        private static XmotData.Joint ReadJoint(R r)
+        private struct V3 { public float X,Y,Z; public V3(float x,float y,float z){X=x;Y=y;Z=z;} }
+        private struct Q4 { public float X,Y,Z,W; public Q4(float x,float y,float z,float w){X=x;Y=y;Z=z;W=w;} }
+        private static V3 ReadV3(GenomeReader g) => new V3(g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
+        private static Q4 ReadQ4(GenomeReader g) => new Q4(g.ReadFloat(), g.ReadFloat(), g.ReadFloat(), g.ReadFloat());
+        private static string ReadS32(GenomeReader g)
         {
-            var j = new XmotData.Joint();
-            uint keysParent = r.U32();
-            uint keysChild = r.U32();
-            uint keys03 = r.U32();
-            uint keys04 = r.U32();
-            j.Type = r.U32();
-            j.Name = r.Str32();
-            for (int i = 0; i < keysParent; i++) j.ParentKeys.Add(new XmotData.Key4 { Pos = r.Vec3(), Time = r.F32() });
-            for (int i = 0; i < keysChild; i++) j.ChildKeys.Add(new XmotData.Key5 { Pos = r.Vec3(), Quaternion = r.F32(), Time = r.F32() });
-            for (int i = 0; i < keys03; i++) j.Keys03.Add(new XmotData.Key5 { Pos = r.Vec3(), Quaternion = r.F32(), Time = r.F32() });
-            for (int i = 0; i < keys04; i++) j.Keys04.Add(new XmotData.Key5 { Pos = r.Vec3(), Quaternion = r.F32(), Time = r.F32() });
-            if (r.Pos < r.Length) ReadVertex4_6(r);
-            return j;
+            int n = g.ReadInt();
+            if (n < 0 || n > 4096) throw new ArgumentException("string length " + n);
+            byte[] b = new byte[n];
+            for (int i = 0; i < n; i++) b[i] = (byte)g.ReadByte();
+            return Encoding.Latin1.GetString(b);
+        }
+        private static long ReadI64(GenomeReader g)
+        {
+            uint lo = (uint)g.ReadU32();
+            uint hi = (uint)g.ReadU32();
+            return (long)(((ulong)hi << 32) | lo);
         }
 
-        private static void ReadVertex4_6(R r)
+        private static string Read4Ascii(GenomeReader g)
         {
-            // 4 * Vertex4 (vec3+float) + 2 * Vertex6 (vec3+quat4 floats)
-            for (int i = 0; i < 4; i++) { r.Vec3(); r.F32(); }
-            for (int i = 0; i < 2; i++) { r.Vec3(); r.F32(); r.F32(); r.F32(); /*w computed in original*/ }
+            byte[] b = new byte[4]; for (int i=0;i<4;i++) b[i]=(byte)g.ReadByte();
+            return Encoding.ASCII.GetString(b);
         }
 
         private sealed class R
@@ -154,33 +250,13 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             private readonly BinaryReader _br;
             public R(BinaryReader br) { _br = br; }
             public int Pos { get => (int)_br.BaseStream.Position; set => _br.BaseStream.Position = value; }
-            public long Length => _br.BaseStream.Length;
             public byte U8() => _br.ReadByte();
             public ushort U16() => _br.ReadUInt16();
-            public short I16() => _br.ReadInt16();
             public uint U32() => _br.ReadUInt32();
             public float F32() => _br.ReadSingle();
-            public byte[] Bytes(int n) => _br.ReadBytes(n);
-            public string Chars(int n)
-            {
-                var b = _br.ReadBytes(n);
-                return Encoding.ASCII.GetString(b);
-            }
-            public Vector3 Vec3() => new Vector3(_br.ReadSingle(), _br.ReadSingle(), _br.ReadSingle());
-            public string Str16()
-            {
-                short l = _br.ReadInt16();
-                if (l <= 0) return string.Empty;
-                var b = _br.ReadBytes(l);
-                return Encoding.ASCII.GetString(b);
-            }
-            public string Str32()
-            {
-                uint l = _br.ReadUInt32();
-                if (l == 0 || l > 1024 * 1024) return string.Empty;
-                var b = _br.ReadBytes((int)l);
-                return Encoding.ASCII.GetString(b);
-            }
+            public string Chars(int n) { if (n <= 0) return string.Empty; var b = _br.ReadBytes(n); return Encoding.GetEncoding(1252).GetString(b); }
+            public string Str16() { ushort n = U16(); return Chars(n); }
+            public Vector3 V3() => new Vector3(F32(), F32(), F32());
         }
     }
 }

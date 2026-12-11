@@ -183,6 +183,7 @@ public partial class MainWindow : Window
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
+        try { BtnGizmo.Content = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Move), Width=22, Height=22 }; } catch { }
         try { BtnGizmoMove.Content = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Move), Width=22, Height=22 }; } catch { }
         try { BtnGizmoRot.Content  = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Rotate), Width=22, Height=22 }; } catch { }
         try { BtnGizmoScale.Content= new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale), Width=22, Height=22 }; } catch { }
@@ -439,7 +440,7 @@ public partial class MainWindow : Window
                                             MeshViewport.MoveSelected(axis * amount);
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
-                                            MeshViewport.RotateSelected(_dragAxis, screenAmount * 0.01f);
+                                            MeshViewport.RotateSelected(_dragAxis, -screenAmount * 0.01f);
                                             break;
                                         case MeshViewport.GizmoModeKind.Scale:
                                             {
@@ -662,7 +663,7 @@ public partial class MainWindow : Window
             var loaded = BuildLoadedMesh(mesh);
             BindTextures(path, loaded);
             var scene = new LoadedScene();
-            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, Name = Path.GetFileName(path) ?? path });
+            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
             scene.Center = loaded.Center;
             scene.Radius = loaded.Radius;
             MeshViewport.SetScene(scene);
@@ -837,7 +838,7 @@ public partial class MainWindow : Window
             string key = inst.Ref ?? "";
             if (!meshCache.TryGetValue(key, out var mesh)) { try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; } meshCache[key] = mesh; }
             if (mesh == null) continue;
-            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius };
+            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
             var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
             for (int si = 0; si < mesh.SubMeshes.Length; si++)
             {
@@ -857,7 +858,7 @@ public partial class MainWindow : Window
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = System.Numerics.Vector3.Transform(meshCopy.Center, transform);
-            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, WorldCenter = c, WorldRadius = meshCopy.Radius, Name = inst.EntityName });
+            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, WorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName });
         }
         if (scene.Items.Count > 0)
         {
@@ -1090,8 +1091,11 @@ public partial class MainWindow : Window
                 if (mat?.DiffuseDds != null) return TryDecodeDdsThumb(mat.DiffuseDds) ?? MakeTypeThumb("MAT");
                 return MakeTypeThumb("MAT");
             }
-            if (ext == ".xcmsh" || ext == ".xnvmsh") return TryMakeMeshThumb(name) ?? MakeTypeThumb("MSH");
-            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return TryMakeMeshThumb(name) ?? MakeTypeThumb("ACT");
+            // 3D previews are expensive; render only in Icons mode to avoid UI freeze on large folders
+            bool iconsMode = false;
+            try { iconsMode = BtnDataIcons.IsChecked == true; } catch { }
+            if (ext == ".xcmsh" || ext == ".xnvmsh") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("MSH")) : MakeTypeThumb("MSH");
+            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("ACT")) : MakeTypeThumb("ACT");
             if (ext == ".xmot" || ext == "._xmot") return MakeTypeThumb("ANI");
             if (ext == ".pak") return MakeTypeThumb("PAK");
             return null;
@@ -1113,19 +1117,21 @@ public partial class MainWindow : Window
             if (bytes == null) return null;
             string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
             XmshData? mesh = null;
+            bool thumbNeedsZUp = false;
             if (ext == ".xact" || ext == ".xmac" || ext == "._xmac")
             {
-                try { mesh = XactParser.Parse(bytes, name); } catch { }
+                try { mesh = XactParser.Parse(bytes, name); thumbNeedsZUp = mesh != null && mesh.SubMeshes.Count > 0; } catch { }
             }
             if (mesh == null || mesh.SubMeshes.Count == 0)
             {
-                try { mesh = XmshParser.Parse(bytes); } catch { }
+                try { mesh = XmshParser.Parse(bytes); thumbNeedsZUp = false; } catch { }
             }
             if ((mesh == null || mesh.SubMeshes.Count == 0) && (ext == ".xact" || ext == ".xmac" || ext == "._xmac"))
             {
-                try { mesh = ToXmshData(XactGeometryParser.Parse(bytes, name)); } catch { }
+                try { mesh = ToXmshData(XactGeometryParser.Parse(bytes, name)); thumbNeedsZUp = mesh != null && mesh.SubMeshes.Count > 0; } catch { }
             }
             if (mesh == null || mesh.SubMeshes.Count == 0) return null;
+            if (thumbNeedsZUp) { try { XmshParser.ApplyZUpTransform(mesh); } catch { } }
 
             // bounds
             var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
@@ -1143,7 +1149,7 @@ public partial class MainWindow : Window
             var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
 
             // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4), fit full mesh
-            float yaw = 0.6f, pitch = 0.4f, dist = radius * 3.2f;
+            float yaw = 0.6f, pitch = 0.4f, dist = radius * 4.2f;
             float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
             float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
             var eye = center + new System.Numerics.Vector3(cp*cy, cp*sy, sp) * dist;
@@ -1164,7 +1170,7 @@ public partial class MainWindow : Window
                 float y = System.Numerics.Vector3.Dot(d,up);
                 z = System.Numerics.Vector3.Dot(d,forward);
                 if (z <= 0.001f) z = 0.001f;
-                float f = (W * 0.38f) * (dist / z);
+                float f = (W * 0.30f) * (dist / z);
                 return new System.Numerics.Vector2(W*0.5f + x*f, H*0.5f - y*f);
             }
 
@@ -1523,7 +1529,7 @@ public partial class MainWindow : Window
             subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
         }
         data.SubMeshes = subs.ToArray();
-        if (hasPos) { data.Center = (min + max) * 0.5f; var extv = max - min; data.Radius = Math.Max(extv.X, Math.Max(extv.Y, extv.Z)) * 0.5f; if (data.Radius < 0.0001f) data.Radius = 1f; }
+        if (hasPos) { data.LocalMin = min; data.LocalMax = max; data.Center = (min + max) * 0.5f; var extv = max - min; data.Radius = Math.Max(extv.X, Math.Max(extv.Y, extv.Z)) * 0.5f; if (data.Radius < 0.0001f) data.Radius = 1f; }
         return data;
     }
 
