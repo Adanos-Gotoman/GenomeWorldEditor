@@ -49,17 +49,48 @@
             </MenuItem>
         </Menu>
 
-        <DockPanel Grid.Row="1" Margin="8,6,8,6">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPlay_Click" Visibility="Collapsed"/>
-                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPause_Click" Visibility="Collapsed"/>
-                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Stop/Reset ANI" Padding="8,4" Margin="0,0,10,0" Click="AniStop_Click" Visibility="Collapsed"/>
-                <Button x:Name="BtnBuildWorld" Content="Build World" Padding="10,4" Margin="0,0,6,0" Click="BuildWorld_Click"/>
-                <Button x:Name="BtnClearScene" Content="Clear Scene" Padding="10,4" Margin="0,0,6,0" Click="ClearScene_Click"/>
-                <Button x:Name="BtnClearWorld" Content="Clear World" Padding="10,4" Click="ClearWorld_Click"/>
-            </StackPanel>
-            <TextBlock Text=" " Foreground="#999999" VerticalAlignment="Center" Margin="8,0,8,0" />
-        </DockPanel>
+        <TabControl Grid.Row="1" Margin="8,6,8,6" Background="#2A2A2A">
+            <TabItem Header="World">
+                <StackPanel Orientation="Horizontal" Margin="6">
+                    <Button Content="Open PAK..." Padding="10,4" Margin="0,0,6,0" Click="OpenPak_Click"/>
+                    <Button Content="Open World..." Padding="10,4" Margin="0,0,6,0" Click="OpenWorld_Click"/>
+                    <Button Content="Add Data Folder..." Padding="10,4" Margin="0,0,12,0" Click="AddDataFolder_Click"/>
+                    <Button x:Name="BtnBuildWorld" Content="Build World" Padding="10,4" Margin="0,0,6,0" Click="BuildWorld_Click"/>
+                    <Button Content="Clear Scene" Padding="10,4" Margin="0,0,6,0" Click="ClearScene_Click"/>
+                    <Button x:Name="BtnClearWorld" Content="Clear World" Padding="10,4" Click="ClearWorld_Click"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Animation admin">
+                <StackPanel Orientation="Horizontal" Margin="6">
+                    <Button Content="Import Actor..." Padding="10,4" Margin="0,0,6,0" Click="ImportActor_Click"/>
+                    <Button Content="Import ANI..." Padding="10,4" Margin="0,0,12,0" Click="ImportAni_Click"/>
+                    <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPlay_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPause_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Stop/Reset ANI" Padding="8,4" Margin="0,0,4,0" Click="AniStop_Click" Visibility="Collapsed"/>
+                    <TextBlock Text="(import actor, then ANI)" Foreground="#999" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="3D Viewer">
+                <StackPanel Orientation="Horizontal" Margin="6">
+                    <Button Content="Import Mesh..." Padding="10,4" Margin="0,0,6,0" Click="ImportMesh_Click"/>
+                    <Button Content="Import Actor..." Padding="10,4" Margin="0,0,6,0" Click="ImportActor_Click"/>
+                    <Button Content="Clear Scene" Padding="10,4" Margin="0,0,6,0" Click="ClearScene_Click"/>
+                    <TextBlock Text="(.xcmsh .xmsh .xnvmsh .xact)" Foreground="#999" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Scripts">
+                <Grid MinHeight="36">
+                    <TextBlock Text="WIP" Foreground="#888" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="PAK">
+                <StackPanel Orientation="Horizontal" Margin="6">
+                    <Button Content="Open PAK..." Padding="10,4" Margin="0,0,6,0" Click="OpenPak_Click"/>
+                    <Button Content="PAK Browser..." Padding="10,4" Margin="0,0,6,0" Click="PakBrowser_Click"/>
+                    <TextBlock Text="(open / unpack / pack - minimal)" Foreground="#999" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
 
         <Grid Grid.Row="2" Margin="8,0,8,0">
             <Grid.ColumnDefinitions>
