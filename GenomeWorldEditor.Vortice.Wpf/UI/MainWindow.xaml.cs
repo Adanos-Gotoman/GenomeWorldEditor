@@ -27,6 +27,12 @@ public partial class MainWindow : Window
     private readonly WpfResourceResolver _resolver = new();
     private readonly string _logFile = ResolveLogFilePath();
     private string? _dataCurrentDir;
+    private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _undo = new();
+    private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _redo = new();
+    private System.Numerics.Matrix4x4 _dragStartTransform = System.Numerics.Matrix4x4.Identity;
+    private System.Numerics.Vector3 _dragStartCenter;
+    private int _dragItemIndex = -1;
+    private bool _dragChanged = false;
     private string SettingsFilePath => System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_settings.txt");
 
     private void LoadSettings()
@@ -107,6 +113,52 @@ public partial class MainWindow : Window
         return false;
     }
 
+    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+        if (e.Key == System.Windows.Input.Key.Z && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+        {
+            if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
+                RedoTransform();
+            else
+                UndoTransform();
+            e.Handled = true;
+        }
+        else if (e.Key == System.Windows.Input.Key.Y && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+        {
+            RedoTransform();
+            e.Handled = true;
+        }
+    }
+
+    private void UndoTransform()
+    {
+        if (_undo.Count == 0) return;
+        var (index, before, after, cBefore, cAfter) = _undo.Pop();
+        var sc = MeshViewport.CurrentScene;
+        if (sc != null && index >= 0 && index < sc.Items.Count)
+        {
+            sc.Items[index].Transform = before;
+            sc.Items[index].WorldCenter = cBefore;
+            Log("Undo");
+            _redo.Push((index, before, after, cBefore, cAfter));
+        }
+    }
+
+    private void RedoTransform()
+    {
+        if (_redo.Count == 0) return;
+        var (index, before, after, cBefore, cAfter) = _redo.Pop();
+        var sc = MeshViewport.CurrentScene;
+        if (sc != null && index >= 0 && index < sc.Items.Count)
+        {
+            sc.Items[index].Transform = after;
+            sc.Items[index].WorldCenter = cAfter;
+            Log("Redo");
+            _undo.Push((index, before, after, cBefore, cAfter));
+        }
+    }
+
     private void Log(string msg)
     {
         string line = $"[{DateTime.Now:HH:mm:ss}] {msg}";
@@ -160,6 +212,7 @@ public partial class MainWindow : Window
         this.PreviewMouseDown += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseDown(ViewportHost, e); } };
         this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseUp(ViewportHost, e); } };
         this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseMove(ViewportHost, e); } };
+        this.PreviewKeyDown += Window_PreviewKeyDown;
 
         var cm = new ContextMenu();
         var focusSel = new MenuItem { Header = "Focus Selected" };
@@ -291,6 +344,14 @@ public partial class MainWindow : Window
             {
                 var p = e.GetPosition(vp);
                 _dragAxis = MeshViewport.PickGizmoAxis((float)p.X, (float)p.Y, (float)vp.ActualWidth, (float)vp.ActualHeight, _camera);
+                if (_dragAxis >= 0)
+                {
+                    var sc = MeshViewport.CurrentScene;
+                    _dragItemIndex = sc?.SelectedIndex ?? -1;
+                    if (sc != null && _dragItemIndex >= 0 && _dragItemIndex < sc.Items.Count)
+                    { _dragStartTransform = sc.Items[_dragItemIndex].Transform; _dragStartCenter = sc.Items[_dragItemIndex].WorldCenter; }
+                    _dragChanged = false;
+                }
             }
         }
         // RMB reserved for context menu in future
@@ -307,6 +368,21 @@ public partial class MainWindow : Window
         {
             _lmbDown = false;
             var p = e.GetPosition((IInputElement)sender);
+            if (_dragAxis >= 0 && _dragged && _dragItemIndex >= 0)
+            {
+                var sc = MeshViewport.CurrentScene;
+                if (sc != null && _dragItemIndex < sc.Items.Count)
+                {
+                    var after = sc.Items[_dragItemIndex].Transform;
+                    var afterCenter = sc.Items[_dragItemIndex].WorldCenter;
+                    if (after != _dragStartTransform)
+                    {
+                        _undo.Push((_dragItemIndex, _dragStartTransform, after, _dragStartCenter, afterCenter));
+                        _redo.Clear();
+                    }
+                }
+            }
+            _dragAxis = -1;
             if (!_dragged && Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
                 TryPick(sender as FrameworkElement, p);
         }
@@ -532,19 +608,20 @@ public partial class MainWindow : Window
             Log($"  size={raw.Length} header={BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}");
 
             XmshData mesh = new XmshData();
+            bool needsZUp = false;
             if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
             {
-                try { mesh = XactParser.Parse(path); Log($"  XactParser(FXA): subs={mesh.SubMeshes.Count}"); }
+                try { mesh = XactParser.Parse(path); Log($"  XactParser(FXA): subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
                 catch (Exception ex0) { Log("  XactParser(FXA): " + ex0.Message); mesh = new XmshData(); }
                 if (mesh.SubMeshes.Count == 0)
                 {
-                    try { mesh = XmshParser.Parse(path); Log($"  XmshParser: subs={mesh.SubMeshes.Count}"); }
+                    try { mesh = XmshParser.Parse(path); Log($"  XmshParser: subs={mesh.SubMeshes.Count}"); needsZUp = false; /* XmshParser already applies */ }
                     catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); mesh = new XmshData(); }
                 }
                 if (mesh.SubMeshes.Count == 0)
                 {
                     Log("  trying XactGeometryParser...");
-                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); Log($"  XactGeometryParser: subs={mesh.SubMeshes.Count}"); }
+                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); Log($"  XactGeometryParser: subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
                     catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
                 }
             }
@@ -569,6 +646,11 @@ public partial class MainWindow : Window
                 }
             }
             Log($"  parsed: subs={mesh.SubMeshes.Count}");
+            if (needsZUp)
+            {
+                XmshParser.ApplyZUpTransform(mesh);
+                Log("  applied G3 Z-up transform");
+            }
             if (mesh.SubMeshes.Count == 0)
             {
                 Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
@@ -895,7 +977,7 @@ public partial class MainWindow : Window
             DataPathText.Text = _dataCurrentDir;
             int n = 0;
             // folders
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderByDescending(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 string name = System.IO.Path.GetFileName(dir);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
@@ -903,7 +985,7 @@ public partial class MainWindow : Window
                 n++; if (n > 2000) break;
             }
             // files
-            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
+            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderByDescending(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 string name = System.IO.Path.GetFileName(file);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
@@ -1408,6 +1490,7 @@ public partial class MainWindow : Window
             }
             _resolver.IndexRoots();
             int bound = 0;
+            string meshBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(Path.GetFileName(meshPath) ?? ""));
             foreach (var sm in mesh.SubMeshes)
             {
                 var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
@@ -1417,6 +1500,11 @@ public partial class MainWindow : Window
                     if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(sm.MaterialName ?? "");
                     tex = _resolver.TryLoadTextureByBaseName(baseName);
                     if (tex != null && tex.Length > 0) Log($"  texture fallback by basename: {baseName}");
+                }
+                if ((tex == null || tex.Length == 0) && !string.IsNullOrWhiteSpace(meshBase))
+                {
+                    tex = _resolver.TryLoadTextureByBaseName(meshBase);
+                    if (tex != null && tex.Length > 0) Log($"  texture fallback by mesh basename: {meshBase}");
                 }
                 if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; Log($"  texture bound: {sm.MaterialName}"); }
                 else
