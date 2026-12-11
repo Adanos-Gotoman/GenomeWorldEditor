@@ -87,8 +87,19 @@ internal sealed class WorldImportService
         }
         else if (ext == ".lrentdat")
         {
-            var wf = WorldFile.Open(data, name);
-            foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? "")); }
+            var refs = LrentdatExtractor.ExtractRefs(data);
+            foreach (var ent in refs)
+            {
+                if (!string.IsNullOrEmpty(ent.MeshFile))
+                    index.Add(new WorldIndex.Inst(name, ent.MeshFile, ent.WorldMatrix, false, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+                if (!string.IsNullOrEmpty(ent.ActorFile))
+                    index.Add(new WorldIndex.Inst(name, ent.ActorFile, ent.WorldMatrix, true, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+            }
+            if (refs.Count == 0)
+            {
+                var wf = WorldFile.Open(data, name);
+                foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? "")); }
+            }
         }
         else if (ext == ".secdat" || ext == ".sec")
         {
@@ -108,12 +119,18 @@ internal sealed class WorldImportService
         var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
         var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
         int max = Math.Min(index.Instances.Count, 5000);
+        int skipped = 0, sptSkipped = 0;
         for (int i = 0; i < max; i++)
         {
             var inst = index.Instances[i];
             string key = inst.Ref ?? "";
-            if (!meshCache.TryGetValue(key, out var mesh)) { try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; } meshCache[key] = mesh; }
-            if (mesh == null) continue;
+            if (!meshCache.TryGetValue(key, out var mesh))
+            {
+                try { mesh = _resolver.LoadMeshByName(inst.Ref); }
+                catch { mesh = null; }
+                meshCache[key] = mesh;
+            }
+            if (mesh == null) { skipped++; if (inst.SpeedTree) sptSkipped++; continue; }
             var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
             var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
             for (int si = 0; si < mesh.SubMeshes.Length; si++)
@@ -144,6 +161,7 @@ internal sealed class WorldImportService
             scene.Radius = (maxv - min).Length() * 0.5f;
             if (scene.Radius < 1f) scene.Radius = 1f;
         }
+        _log($"World scene build: placed={scene.Items.Count} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
         return scene;
     }
 }
