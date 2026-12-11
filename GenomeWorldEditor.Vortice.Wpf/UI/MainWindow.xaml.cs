@@ -37,6 +37,8 @@ public partial class MainWindow : Window
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
+    private AssetImportService? _assetImport;
+    private AssetImportService AssetImport => _assetImport ??= new AssetImportService(_resolver, _paks, Log);
     private readonly string _logFile = ResolveLogFilePath();
     private string? _dataCurrentDir;
     private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _undo = new();
@@ -612,90 +614,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private sealed class ActorSkinData
-    {
-        public XactActor Actor = null!;
-        public Matrix4x4[] RestGlobals = Array.Empty<Matrix4x4>();
-        public Matrix4x4[] InvBind = Array.Empty<Matrix4x4>();
-        public VertexPositionNormalTexture[][] BindPose = Array.Empty<VertexPositionNormalTexture[]>();
-        public int[][] VertToOrg = Array.Empty<int[]>();
-        public int[] SubMeshToActorMesh = Array.Empty<int>();
-    }
     private ActorSkinData? _actorSkin;
-
-    private static (LoadedMeshData mesh, ActorSkinData? skin) BuildActorMeshData(XactActor a, string sourceName)
-    {
-        var mesh = new LoadedMeshData { SourceName = sourceName };
-        var subs = new System.Collections.Generic.List<LoadedMeshData.Sub>();
-        var bindPose = new System.Collections.Generic.List<VertexPositionNormalTexture[]>();
-        var vertToOrg = new System.Collections.Generic.List<int[]>();
-        var subMeshToActorMesh = new System.Collections.Generic.List<int>();
-
-        for (int mi = 0; mi < a.Meshes.Count; mi++)
-        {
-            var m = a.Meshes[mi];
-            if (m.SubMeshes.Count == 0)
-            {
-                var (sub, bp, v2o) = BuildActorBatch(m, 0, m.Faces.Length, a, mi);
-                if (sub != null) { subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi); }
-            }
-            else
-            {
-                foreach (var sm in m.SubMeshes)
-                {
-                    var (sub, bp, v2o) = BuildActorBatch(m, sm.IndexStart, sm.IndexCount, a, mi);
-                    if (sub != null)
-                    {
-                        if (sm.MaterialId >= 0 && sm.MaterialId < a.Materials.Count)
-                            sub.MaterialName = a.Materials[sm.MaterialId].Name ?? "";
-                        subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi);
-                    }
-                }
-            }
-        }
-
-        mesh.SubMeshes = subs.ToArray();
-        var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
-        foreach (var s in mesh.SubMeshes)
-            for (int vi = 0; vi < s.Vertices.Length; vi++)
-            { var p = s.Vertices[vi].Position; min = System.Numerics.Vector3.Min(min, p); max = System.Numerics.Vector3.Max(max, p); }
-        if (max.X < min.X) { min = new System.Numerics.Vector3(-1); max = new System.Numerics.Vector3(1); }
-        mesh.LocalMin = min; mesh.LocalMax = max; mesh.Center = (min + max) * 0.5f; mesh.Radius = Math.Max(0.001f, (max - min).Length() * 0.5f);
-
-        var skin = new ActorSkinData { Actor = a, BindPose = bindPose.ToArray(), VertToOrg = vertToOrg.ToArray(), SubMeshToActorMesh = subMeshToActorMesh.ToArray() };
-        skin.RestGlobals = AnimationRuntime.ComputeGlobals(a, null, 0);
-        skin.InvBind = new Matrix4x4[skin.RestGlobals.Length];
-        for (int i = 0; i < skin.RestGlobals.Length; i++) { Matrix4x4.Invert(skin.RestGlobals[i], out skin.InvBind[i]); }
-        return (mesh, skin);
-    }
-
-    private static (LoadedMeshData.Sub? sub, VertexPositionNormalTexture[] bindPose, int[] vertToOrg) BuildActorBatch(XactActor.Mesh m, int indexStart, int indexCount, XactActor a, int meshIndex)
-    {
-        if (indexCount <= 0 || indexStart < 0 || indexStart + indexCount > m.Faces.Length)
-            return (null, Array.Empty<VertexPositionNormalTexture>(), Array.Empty<int>());
-        int triCount = indexCount / 3;
-        var verts = new VertexPositionNormalTexture[triCount * 3];
-        var idx = new uint[triCount * 3];
-        var v2o = new int[triCount * 3];
-        for (int t = 0; t < triCount; t++)
-        {
-            for (int c = 0; c < 3; c++)
-            {
-                int fi = indexStart + t * 3 + c;
-                int org = m.Faces[fi];
-                int split = m.VNFaces[fi];
-                int vi = t * 3 + c;
-                Vector3 pos = org * 3 + 2 < m.OrgVerts.Length ? new Vector3(m.OrgVerts[org * 3], m.OrgVerts[org * 3 + 1], m.OrgVerts[org * 3 + 2]) : Vector3.Zero;
-                Vector3 nrm = split * 3 + 2 < m.VNormals.Length ? new Vector3(m.VNormals[split * 3], m.VNormals[split * 3 + 1], m.VNormals[split * 3 + 2]) : Vector3.UnitZ;
-                Vector2 uv = split * 2 + 1 < m.TVerts.Length ? new Vector2(m.TVerts[split * 2], m.TVerts[split * 2 + 1]) : Vector2.Zero;
-                verts[vi] = new VertexPositionNormalTexture(pos, nrm, uv);
-                idx[vi] = (uint)vi;
-                v2o[vi] = org;
-            }
-        }
-        var sub = new LoadedMeshData.Sub { Vertices = verts, Indices = idx };
-        return (sub, (VertexPositionNormalTexture[])verts.Clone(), v2o);
-    }
 
     private void ApplyActorSkinning()
     {
@@ -952,86 +871,14 @@ public partial class MainWindow : Window
     {
         try
         {
-            Log($"Import mesh: {path}");
-            string ext = Path.GetExtension(path).ToLowerInvariant();
-            byte[] raw = File.ReadAllBytes(path);
-            Log($"  size={raw.Length} header={BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}");
-
-            LoadedMeshData loaded;
             _actorSkin = null;
             _currentMotion = null;
             _animPlaying = false;
             _animTime = 0f;
-            if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
-            {
-                // Prefer full actor parse (skeleton + skinning) for animation playback
-                try
-                {
-                    var actor = XactActor.Read(raw, Path.GetFileName(path) ?? path);
-                    Log($"  XactActor: nodes={actor.Nodes.Count} meshes={actor.Meshes.Count} materials={actor.Materials.Count}");
-                    var built = BuildActorMeshData(actor, Path.GetFileName(path) ?? path);
-                    loaded = built.mesh;
-                    _actorSkin = built.skin;
-                    Log($"  ActorMesh: subs={loaded.SubMeshes.Length} skinned={_actorSkin != null}");
-                }
-                catch (Exception exActor)
-                {
-                    Log("  XactActor parse failed, fallback to old parser: " + exActor.Message);
-                    XmshData mesh = new XmshData();
-                    bool needsZUp = false;
-                    try { mesh = XactParser.Parse(path); Log($"  XactParser(FXA): subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
-                    catch (Exception ex0) { Log("  XactParser(FXA): " + ex0.Message); mesh = new XmshData(); }
-                    if (mesh.SubMeshes.Count == 0)
-                    {
-                        try { mesh = XmshParser.Parse(path); Log($"  XmshParser: subs={mesh.SubMeshes.Count}"); needsZUp = false; }
-                        catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); mesh = new XmshData(); }
-                    }
-                    if (mesh.SubMeshes.Count == 0)
-                    {
-                        Log("  trying XactGeometryParser...");
-                        try { mesh = ToXmshData(XactGeometryParser.Parse(path)); Log($"  XactGeometryParser: subs={mesh.SubMeshes.Count}"); needsZUp = mesh.SubMeshes.Count > 0; }
-                        catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
-                    }
-                    if (needsZUp) { XmshParser.ApplyZUpTransform(mesh); Log("  applied G3 Z-up transform"); }
-                    if (mesh.SubMeshes.Count == 0)
-                    {
-                        Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
-                        MessageBox.Show(this, $"Mesh parsed but no submeshes found.\nFile: {path}\nSize: {raw.Length}\nHeader: {BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}", "Mesh import");
-                        return;
-                    }
-                    loaded = BuildLoadedMesh(mesh);
-                }
-            }
-            else
-            {
-                XmshData mesh = new XmshData();
-                try { mesh = XmshParser.Parse(path); }
-                catch (Exception ex1)
-                {
-                    Log("  XmshParser failed: " + ex1.Message);
-                    mesh = new XmshData();
-                }
-                if (mesh.SubMeshes.Count == 0)
-                {
-                    Log("  XmshParser returned 0 submeshes, trying XactGeometryParser fallback...");
-                    try
-                    {
-                        var act = XactGeometryParser.Parse(path);
-                        var m2 = ToXmshData(act);
-                        if (m2.SubMeshes.Count > 0) { mesh = m2; Log($"  fallback XactGeometryParser: subs={mesh.SubMeshes.Count}"); }
-                    }
-                    catch (Exception ex2) { Log("  fallback failed: " + ex2.Message); }
-                }
-                Log($"  parsed: subs={mesh.SubMeshes.Count}");
-                if (mesh.SubMeshes.Count == 0)
-                {
-                    Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
-                    MessageBox.Show(this, $"Mesh parsed but no submeshes found.\nFile: {path}\nSize: {raw.Length}\nHeader: {BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}", "Mesh import");
-                    return;
-                }
-                loaded = BuildLoadedMesh(mesh);
-            }
-            BindTextures(path, loaded);
+            var result = AssetImport.LoadMeshFile(path);
+            var loaded = result.Mesh;
+            _actorSkin = result.Skin;
+
             var scene = new LoadedScene();
             scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
             scene.Center = loaded.Center;
@@ -1040,7 +887,7 @@ public partial class MainWindow : Window
             MeshViewport.Select(0);
             _camera.Target = loaded.Center;
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
-            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac")
+            if (result.IsActor)
             {
                 try { MenuImportAni.IsEnabled = true; } catch { }
                 Log("Actor loaded - Import ANI enabled.");
@@ -1635,22 +1482,8 @@ public partial class MainWindow : Window
             byte[]? bytes = _resolver.ReadBytesByName(name);
             if (bytes == null) return null;
             string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
-            XmshData? mesh = null;
-            bool thumbNeedsZUp = false;
-            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac")
-            {
-                try { mesh = XactParser.Parse(bytes, name); thumbNeedsZUp = mesh != null && mesh.SubMeshes.Count > 0; } catch { }
-            }
-            if (mesh == null || mesh.SubMeshes.Count == 0)
-            {
-                try { mesh = XmshParser.Parse(bytes); thumbNeedsZUp = false; } catch { }
-            }
-            if ((mesh == null || mesh.SubMeshes.Count == 0) && (ext == ".xact" || ext == ".xmac" || ext == "._xmac"))
-            {
-                try { mesh = ToXmshData(XactGeometryParser.Parse(bytes, name)); thumbNeedsZUp = mesh != null && mesh.SubMeshes.Count > 0; } catch { }
-            }
+            XmshData? mesh = AssetImportService.TryParseMeshForPreview(bytes, ext, name);
             if (mesh == null || mesh.SubMeshes.Count == 0) return null;
-            if (thumbNeedsZUp) { try { XmshParser.ApplyZUpTransform(mesh); } catch { } }
 
 
             // bounds
@@ -2178,137 +2011,6 @@ public partial class MainWindow : Window
         MeshViewport.ShowGizmo = BtnGizmo.IsChecked == true;
         try { GizmoModePanel.Visibility = MeshViewport.ShowGizmo ? Visibility.Visible : Visibility.Collapsed; } catch { }
         Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
-    }
-
-    private static XmshData ToXmshData(XactMeshData act)
-    {
-        var mesh = new XmshData();
-        foreach (var s in act.SubMeshes)
-        {
-            var sm = new XmshData.SubMesh();
-            sm.MaterialName = s.MaterialName; sm.Positions.AddRange(s.Positions); sm.Uvws.AddRange(s.Uvws); sm.Indices.AddRange(s.Indices);
-            mesh.SubMeshes.Add(sm);
-        }
-        return mesh;
-    }
-
-    private static LoadedMeshData BuildLoadedMesh(XmshData mesh)
-    {
-        var data = new LoadedMeshData();
-        var subs = new List<LoadedMeshData.Sub>(mesh.SubMeshes.Count);
-        var min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
-        var max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
-        bool hasPos = false;
-        foreach (var sm in mesh.SubMeshes)
-        {
-            int vcount = sm.Positions.Count / 3;
-            if (vcount == 0 || sm.Indices.Count == 0) continue;
-            var verts = new VertexPositionNormalTexture[vcount];
-            for (int i = 0; i < vcount; i++)
-            {
-                int o = i * 3;
-                var p = new Vector3(sm.Positions[o], sm.Positions[o + 1], sm.Positions[o + 2]);
-                var uv = i * 3 < sm.Uvws.Count ? new Vector2(sm.Uvws[i * 3], sm.Uvws[i * 3 + 1]) : Vector2.Zero;
-                verts[i] = new VertexPositionNormalTexture(p, Vector3.UnitY, uv);
-                min = Vector3.Min(min, p); max = Vector3.Max(max, p); hasPos = true;
-            }
-            var normals = new Vector3[vcount];
-            for (int i = 0; i + 2 < sm.Indices.Count; i += 3)
-            {
-                int ia = (int)sm.Indices[i]; int ib = (int)sm.Indices[i + 1]; int ic = (int)sm.Indices[i + 2];
-                if ((uint)ia >= (uint)vcount || (uint)ib >= (uint)vcount || (uint)ic >= (uint)vcount) continue;
-                Vector3 a = verts[ia].Position; Vector3 b = verts[ib].Position; Vector3 c = verts[ic].Position;
-                Vector3 n = Vector3.Cross(b - a, c - a); float len = n.Length(); if (len > 1e-8f) n /= len; else n = Vector3.UnitY;
-                normals[ia] += n; normals[ib] += n; normals[ic] += n;
-            }
-            for (int i = 0; i < vcount; i++) { var n = normals[i]; float len = n.Length(); n = len > 1e-8f ? n / len : Vector3.UnitY; verts[i] = new VertexPositionNormalTexture(verts[i].Position, n, verts[i].TextureCoordinate); }
-            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
-        }
-        data.SubMeshes = subs.ToArray();
-        if (hasPos) { data.LocalMin = min; data.LocalMax = max; data.Center = (min + max) * 0.5f; var extv = max - min; data.Radius = Math.Max(extv.X, Math.Max(extv.Y, extv.Z)) * 0.5f; if (data.Radius < 0.0001f) data.Radius = 1f; }
-        return data;
-    }
-
-    private void BindTextures(string meshPath, LoadedMeshData mesh)
-    {
-        try
-        {
-            _resolver.Paks = _paks;
-            string? dir = Path.GetDirectoryName(meshPath);
-            if (dir != null)
-            {
-                _resolver.AddRoot(dir);
-                var cur = new DirectoryInfo(dir);
-                for (int i = 0; i < 6 && cur != null; i++)
-                {
-                    bool isDriveRoot = cur.Parent == null;
-                    if (!isDriveRoot) _resolver.AddRoot(cur.FullName);
-                    try
-                    {
-                        foreach (var sib in cur.GetDirectories())
-                        {
-                            string n = sib.Name.ToLowerInvariant();
-                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled") || n.Equals("data", StringComparison.OrdinalIgnoreCase))
-                                _resolver.AddRoot(sib.FullName);
-                        }
-                    }
-                    catch { /* access denied etc */ }
-                    cur = isDriveRoot ? null : cur.Parent;
-                }
-            }
-            _resolver.IndexRoots();
-            int bound = 0;
-            string meshBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(Path.GetFileName(meshPath) ?? ""));
-            foreach (var sm in mesh.SubMeshes)
-            {
-                string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
-                var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
-                if ((tex == null || tex.Length == 0) && matName != (sm.MaterialName ?? "")) tex = _resolver.TryLoadTextureDdsForMaterial(matName);
-                if (tex == null || tex.Length == 0)
-                {
-                    string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(matName));
-                    if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(matName);
-                    tex = _resolver.TryLoadTextureByBaseName(baseName);
-                    if (tex != null && tex.Length > 0) Log($"  texture fallback by basename: {baseName}");
-                }
-                if (tex == null || tex.Length == 0)
-                {
-                    var fuzzy = _resolver.ResolveByNameContains(matName);
-                    if (fuzzy != null)
-                    {
-                        Log($"  fuzzy material match: {matName} -> {fuzzy}");
-                        var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
-                        tex = mat2?.DiffuseDds;
-                        if (tex == null) tex = _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
-                    }
-                }
-                if ((tex == null || tex.Length == 0) && !string.IsNullOrWhiteSpace(meshBase))
-                {
-                    tex = _resolver.TryLoadTextureByBaseName(meshBase);
-                    if (tex != null && tex.Length > 0) Log($"  texture fallback by mesh basename: {meshBase}");
-                }
-                if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; Log($"  texture bound: {sm.MaterialName}"); }
-                else
-                {
-                    string? matPath = _resolver.ResolveByName(sm.MaterialName);
-                    string hints = "";
-                    try
-                    {
-                        var matBytes = _resolver.ReadBytesByName(sm.MaterialName);
-                        if (matBytes != null)
-                        {
-                            var md = GenomeWorldEditor.Dx11.Formats.Mesh.XshmatParser.Parse(matBytes);
-                            hints = $" diff='{md.DiffuseTexture}' hints={md.TextureHints.Count} strings={md.Strings.Count}";
-                            if (md.TextureHints.Count > 0) hints += " first='" + md.TextureHints[0] + "'";
-                        }
-                    }
-                    catch { }
-                    Log($"  texture not found for material: {sm.MaterialName} (matResolved={(matPath ?? "null")}){hints}");
-                }
-            }
-            Log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
-        }
-        catch (Exception ex) { Log("BindTextures error: " + ex.Message); }
     }
 
     private static void ShowTextWindow(string title, string text)
