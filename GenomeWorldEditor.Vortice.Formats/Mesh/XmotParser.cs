@@ -35,6 +35,19 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public static XmotData Parse(string path) => Parse(File.ReadAllBytes(path), Path.GetFileName(path));
         public static XmotData Parse(byte[] data, string sourceName = "")
         {
+            if (data != null && data.Length >= 8 && data[0]=='G' && data[1]=='E' && data[2]=='N' && data[3]=='O' && data[4]=='M' && data[5]=='F' && data[6]=='L' && data[7]=='E')
+            {
+                var res = new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3/GENOMFLE (not fully supported)" };
+                // Minimal G3 motion info: try to read resource name from header area if present
+                try
+                {
+                    // G3 resource header: magic(8)+version(u16)+size(i32)+... name is not fixed here; just report container
+                    res.EditorName = "GENOMFLE";
+                }
+                catch { }
+                return res;
+            }
+
             using (var ms = new MemoryStream(data, false))
             using (var br = new BinaryReader(ms))
             {

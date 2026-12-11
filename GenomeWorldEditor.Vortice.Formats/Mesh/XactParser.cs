@@ -69,7 +69,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 {
                     r.Skip(68);
                     string matName = r.ReadS32();
-                    materials.Add(matName ?? "");
+                    materials.Add(CleanName(matName ?? ""));
                 }
                 r.Seek((int)dataEnd);
             }
@@ -105,7 +105,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 var sm = new XmshData.SubMesh();
                 int materialId = r.ReadByte() & 0xFF;
                 r.ReadByte(); r.ReadByte(); r.ReadByte();
-                sm.MaterialName = (materialId < materials.Count) ? materials[materialId] : ((s < materials.Count) ? materials[s] : "");
+                sm.MaterialName = CleanName((materialId < materials.Count) ? materials[materialId] : ((s < materials.Count) ? materials[s] : ""));
                 int indexCount = r.ReadI32();
                 int vertexCount = r.ReadI32();
                 for (int v = 0; v < vertexCount; v++)
@@ -146,6 +146,14 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     result.SubMeshes.Add(sm);
                 splitBase += vertexCount;
             }
+        }
+
+        private static string CleanName(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return string.Empty;
+            int start = 0; while (start < s.Length && (char.IsControl(s[start]) || s[start] == '\0' || s[start] == ' ')) start++;
+            int end = s.Length - 1; while (end >= start && (char.IsControl(s[end]) || s[end] == '\0' || s[end] == ' ')) end--;
+            return end >= start ? s.Substring(start, end - start + 1) : string.Empty;
         }
 
         private static bool IsGenomFile(byte[] data)

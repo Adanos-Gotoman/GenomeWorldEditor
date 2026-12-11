@@ -139,7 +139,30 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         float size = Math.Max(0.5f, it.WorldRadius * 0.6f);
         Vector3 c = it.WorldCenter;
         Vector3[] dirs = { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
-        int best = -1; float bestDist = 16f; // pixels
+        int best = -1; float bestDist = 10f; // pixels
+
+        if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
+        {
+            // pick near ring
+            for (int i = 0; i < 3; i++)
+            {
+                GetBasis(dirs[i], out var u, out var v);
+                for (int k = 0; k < 32; k++)
+                {
+                    float a0 = (k / 32f) * MathF.PI * 2f;
+                    float a1 = ((k + 1) / 32f) * MathF.PI * 2f;
+                    var w0 = c + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * size;
+                    var w1 = c + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * size;
+                    var p0 = Project(w0, width, height, cam);
+                    var p1 = Project(w1, width, height, cam);
+                    if (p0 == null || p1 == null) continue;
+                    float d = DistanceToSegment(new Vector2(sx, sy), p0.Value, p1.Value);
+                    if (d < bestDist) { bestDist = d; best = i; }
+                }
+            }
+            return best;
+        }
+
         for (int i=0;i<3;i++)
         {
             var p0 = Project(c, width, height, cam);
@@ -149,6 +172,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (d < bestDist) { bestDist = d; best = i; }
         }
         return best; // 0=X,1=Y,2=Z
+    }
+
+    private static void GetBasis(Vector3 axis, out Vector3 u, out Vector3 v)
+    {
+        Vector3 t = Math.Abs(Vector3.Dot(axis, Vector3.UnitY)) < 0.9f ? Vector3.UnitY : Vector3.UnitZ;
+        u = Vector3.Normalize(Vector3.Cross(axis, t));
+        v = Vector3.Cross(axis, u);
     }
 
     public static Vector3 AxisVector(int axis) => axis switch { 0 => -Vector3.UnitX, 1 => -Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };

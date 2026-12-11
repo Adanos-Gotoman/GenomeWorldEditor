@@ -213,6 +213,7 @@ public partial class MainWindow : Window
         this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseUp(ViewportHost, e); } };
         this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseMove(ViewportHost, e); } };
         this.PreviewKeyDown += Window_PreviewKeyDown;
+        try { DataFilterBox.KeyDown += (s,e) => { if (e.Key == System.Windows.Input.Key.Enter) { DataBrowserRefresh_Click(s,e); e.Handled = true; } }; } catch { }
 
         var cm = new ContextMenu();
         var focusSel = new MenuItem { Header = "Focus Selected" };
@@ -343,7 +344,7 @@ public partial class MainWindow : Window
             if (sender is FrameworkElement vp)
             {
                 var p = e.GetPosition(vp);
-                _dragAxis = MeshViewport.PickGizmoAxis((float)p.X, (float)p.Y, (float)vp.ActualWidth, (float)vp.ActualHeight, _camera);
+                _dragAxis = MeshViewport.ShowGizmo ? MeshViewport.PickGizmoAxis((float)p.X, (float)p.Y, (float)vp.ActualWidth, (float)vp.ActualHeight, _camera) : -1;
                 if (_dragAxis >= 0)
                 {
                     var sc = MeshViewport.CurrentScene;
@@ -481,6 +482,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            DeviceInfo.Text = "";
             Log("Pick: no selection");
         }
     }
@@ -943,6 +945,7 @@ public partial class MainWindow : Window
                 if (!p.StartsWith(r, StringComparison.OrdinalIgnoreCase)) return;
             }
             _dataCurrentDir = parentPath;
+            DataFilterBox.Text = "";
             DataBrowserRefresh_Click(sender, e);
         }
         catch (Exception ex) { Log("Data up error: " + ex.Message); }
@@ -977,22 +980,22 @@ public partial class MainWindow : Window
             DataPathText.Text = _dataCurrentDir;
             int n = 0;
             // folders
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderByDescending(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 string name = System.IO.Path.GetFileName(dir);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 DataList.Items.Add(new DataListItem { Name = name, Location = "DIR", FullPath = dir, IsFolder = true, Thumbnail = MakeTypeThumb("DIR") });
-                n++; if (n > 2000) break;
+                n++; if (n > 10000) break;
             }
             // files
-            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderByDescending(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
+            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 string name = System.IO.Path.GetFileName(file);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
                 item.Thumbnail = TryMakeThumbnail(name);
                 DataList.Items.Add(item);
-                n++; if (n > 2000) break;
+                n++; if (n > 10000) break;
             }
             Log($"Data browser: {n} items in {_dataCurrentDir} (filter='{filter}')");
         }
@@ -1007,6 +1010,7 @@ public partial class MainWindow : Window
             if (it.IsFolder && !string.IsNullOrEmpty(it.FullPath))
             {
                 _dataCurrentDir = it.FullPath;
+                DataFilterBox.Text = "";
                 DataBrowserRefresh_Click(sender, e);
                 return;
             }
@@ -1123,29 +1127,23 @@ public partial class MainWindow : Window
             }
             if (mesh == null || mesh.SubMeshes.Count == 0) return null;
 
-            var verts = new System.Collections.Generic.List<System.Numerics.Vector3>(4096);
-            var tris = new System.Collections.Generic.List<int>(8192);
-            foreach (var sm in mesh.SubMeshes)
-            {
-                int baseV = verts.Count;
-                for (int i=0; i+2 < sm.Positions.Count; i+=3)
-                    verts.Add(new System.Numerics.Vector3(sm.Positions[i], sm.Positions[i+1], sm.Positions[i+2]));
-                for (int i=0; i+2 < sm.Indices.Count; i+=3)
-                {
-                    int a=(int)sm.Indices[i]+baseV, b=(int)sm.Indices[i+1]+baseV, c=(int)sm.Indices[i+2]+baseV;
-                    if (a>=0&&b>=0&&c>=0&&a<verts.Count&&b<verts.Count&&c<verts.Count) { tris.Add(a); tris.Add(b); tris.Add(c); }
-                }
-                if (tris.Count > 60000) break;
-            }
-            if (verts.Count == 0 || tris.Count == 0) return null;
-
             // bounds
             var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
-            foreach (var v in verts) { min = System.Numerics.Vector3.Min(min, v); max = System.Numerics.Vector3.Max(max, v); }
+            int totalTris = 0;
+            foreach (var sm in mesh.SubMeshes)
+            {
+                for (int i=0; i+2 < sm.Positions.Count; i+=3)
+                {
+                    var v = new System.Numerics.Vector3(sm.Positions[i], sm.Positions[i+1], sm.Positions[i+2]);
+                    min = System.Numerics.Vector3.Min(min, v); max = System.Numerics.Vector3.Max(max, v);
+                }
+                totalTris += sm.Indices.Count / 3;
+            }
+            if (totalTris == 0) return null;
             var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
 
-            // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4)
-            float yaw = 0.6f, pitch = 0.4f, dist = radius * 2.5f;
+            // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4), fit full mesh
+            float yaw = 0.6f, pitch = 0.4f, dist = radius * 3.2f;
             float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
             float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
             var eye = center + new System.Numerics.Vector3(cp*cy, cp*sy, sp) * dist;
@@ -1153,11 +1151,10 @@ public partial class MainWindow : Window
             var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(forward, new System.Numerics.Vector3(0,0,1)));
             var up = System.Numerics.Vector3.Cross(right, forward);
 
-            int W=96,H=96;
+            int W=128,H=128;
             var buf = new byte[W*H*4];
             var zbuf = new float[W*H];
             for(int i=0;i<zbuf.Length;i++) zbuf[i]=float.MaxValue;
-            // background
             for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int o=(y*W+x)*4; buf[o]=45; buf[o+1]=45; buf[o+2]=48; buf[o+3]=255; }
 
             System.Numerics.Vector2 Project(System.Numerics.Vector3 p, out float z)
@@ -1167,42 +1164,78 @@ public partial class MainWindow : Window
                 float y = System.Numerics.Vector3.Dot(d,up);
                 z = System.Numerics.Vector3.Dot(d,forward);
                 if (z <= 0.001f) z = 0.001f;
-                float f = (W * 0.45f) * (dist / z);
+                float f = (W * 0.38f) * (dist / z);
                 return new System.Numerics.Vector2(W*0.5f + x*f, H*0.5f - y*f);
             }
 
-            for (int i=0; i+2 < tris.Count; i+=3)
+            foreach (var sm in mesh.SubMeshes)
             {
-                var a = verts[tris[i]]; var b = verts[tris[i+1]]; var c = verts[tris[i+2]];
-                // normal
-                var n = System.Numerics.Vector3.Cross(b-a, c-a);
-                float nl = n.Length(); if (nl < 1e-6f) continue; n/=nl;
-                float shade = Math.Abs(System.Numerics.Vector3.Dot(n, System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(0.4f,0.3f,1f))));
-                shade = 0.25f + 0.75f*shade;
-                byte rr=(byte)(140*shade); byte gg=(byte)(155*shade); byte bb=(byte)(170*shade);
-                var p0 = Project(a, out float z0);
-                var p1 = Project(b, out float z1);
-                var p2 = Project(c, out float z2);
-                if (z0<=0.01f||z1<=0.01f||z2<=0.01f) continue;
-                int minx = Math.Max(0, (int)MathF.Floor(Math.Min(p0.X, Math.Min(p1.X, p2.X))));
-                int maxx = Math.Min(W-1, (int)MathF.Ceiling(Math.Max(p0.X, Math.Max(p1.X, p2.X))));
-                int miny = Math.Max(0, (int)MathF.Floor(Math.Min(p0.Y, Math.Min(p1.Y, p2.Y))));
-                int maxy = Math.Min(H-1, (int)MathF.Ceiling(Math.Max(p0.Y, Math.Max(p1.Y, p2.Y))));
-                float denom = (p1.Y-p2.Y)*(p0.X-p2.X) + (p2.X-p1.X)*(p0.Y-p2.Y);
-                if (Math.Abs(denom) < 1e-5f) continue;
-                for (int y=miny;y<=maxy;y++)
-                for (int x=minx;x<=maxx;x++)
+                // try load texture
+                byte[]? texPixels = null; int tw=0, th=0;
+                try
                 {
-                    float px=x+0.5f, py=y+0.5f;
-                    float w0=((p1.Y-p2.Y)*(px-p2.X) + (p2.X-p1.X)*(py-p2.Y))/denom;
-                    float w1=((p2.Y-p0.Y)*(px-p2.X) + (p0.X-p2.X)*(py-p2.Y))/denom;
-                    float w2=1f-w0-w1;
-                    if (w0<0||w1<0||w2<0) continue;
-                    float z = 1f/(w0/Math.Max(0.01f,z0)+w1/Math.Max(0.01f,z1)+w2/Math.Max(0.01f,z2));
-                    int idx=y*W+x;
-                    if (z >= zbuf[idx]) continue;
-                    zbuf[idx]=z;
-                    int o=idx*4; buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
+                    var mat = _resolver.TryLoadMaterialTextures(sm.MaterialName);
+                    byte[]? dds = mat?.DiffuseDds;
+                    if (dds != null) TryDecodeDdsPixels(dds, out texPixels, out tw, out th);
+                    if (texPixels == null)
+                    {
+                        var dds2 = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                        if (dds2 != null) TryDecodeDdsPixels(dds2, out texPixels, out tw, out th);
+                    }
+                } catch { texPixels = null; }
+
+                var pos = sm.Positions;
+                var uvs = sm.Uvws;
+                var idx = sm.Indices;
+                for (int i=0; i+2 < idx.Count; i+=3)
+                {
+                    int ia=(int)idx[i], ib=(int)idx[i+1], ic=(int)idx[i+2];
+                    if ((ia*3+2)>=pos.Count || (ib*3+2)>=pos.Count || (ic*3+2)>=pos.Count) continue;
+                    var a = new System.Numerics.Vector3(pos[ia*3],pos[ia*3+1],pos[ia*3+2]);
+                    var b = new System.Numerics.Vector3(pos[ib*3],pos[ib*3+1],pos[ib*3+2]);
+                    var c = new System.Numerics.Vector3(pos[ic*3],pos[ic*3+1],pos[ic*3+2]);
+                    var n = System.Numerics.Vector3.Cross(b-a, c-a);
+                    float nl = n.Length(); if (nl < 1e-6f) continue; n/=nl;
+                    float shade = Math.Abs(System.Numerics.Vector3.Dot(n, System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(0.4f,0.3f,1f))));
+                    shade = 0.35f + 0.65f*shade;
+                    var p0 = Project(a, out float z0);
+                    var p1 = Project(b, out float z1);
+                    var p2 = Project(c, out float z2);
+                    if (z0<=0.01f||z1<=0.01f||z2<=0.01f) continue;
+                    int minx = Math.Max(0, (int)MathF.Floor(Math.Min(p0.X, Math.Min(p1.X, p2.X))));
+                    int maxx = Math.Min(W-1, (int)MathF.Ceiling(Math.Max(p0.X, Math.Max(p1.X, p2.X))));
+                    int miny = Math.Max(0, (int)MathF.Floor(Math.Min(p0.Y, Math.Min(p1.Y, p2.Y))));
+                    int maxy = Math.Min(H-1, (int)MathF.Ceiling(Math.Max(p0.Y, Math.Max(p1.Y, p2.Y))));
+                    float denom = (p1.Y-p2.Y)*(p0.X-p2.X) + (p2.X-p1.X)*(p0.Y-p2.Y);
+                    if (Math.Abs(denom) < 1e-5f) continue;
+                    float ua=0,va=0,ub=0,vb=0,uc=0,vc=0;
+                    if (uvs != null && (ia*3+1) < uvs.Count && (ib*3+1) < uvs.Count && (ic*3+1) < uvs.Count)
+                    { ua=uvs[ia*3]; va=uvs[ia*3+1]; ub=uvs[ib*3]; vb=uvs[ib*3+1]; uc=uvs[ic*3]; vc=uvs[ic*3+1]; }
+                    for (int py=miny;py<=maxy;py++)
+                    for (int px=minx;px<=maxx;px++)
+                    {
+                        float pxx=px+0.5f, pyy=py+0.5f;
+                        float w0=((p1.Y-p2.Y)*(pxx-p2.X) + (p2.X-p1.X)*(pyy-p2.Y))/denom;
+                        float w1=((p2.Y-p0.Y)*(pxx-p2.X) + (p0.X-p2.X)*(pyy-p2.Y))/denom;
+                        float w2=1f-w0-w1;
+                        if (w0<0||w1<0||w2<0) continue;
+                        float z = 1f/(w0/Math.Max(0.01f,z0)+w1/Math.Max(0.01f,z1)+w2/Math.Max(0.01f,z2));
+                        int idxx=py*W+px;
+                        if (z >= zbuf[idxx]) continue;
+                        zbuf[idxx]=z;
+                        byte rr=(byte)(140*shade), gg=(byte)(155*shade), bb=(byte)(170*shade);
+                        if (texPixels != null && tw > 0 && th > 0)
+                        {
+                            float uu = ua*w0 + ub*w1 + uc*w2;
+                            float vv = va*w0 + vb*w1 + vc*w2;
+                            int tx = ((int)(uu*tw) % tw + tw) % tw;
+                            int ty = ((int)(vv*th) % th + th) % th;
+                            int to = (ty*tw + tx)*4;
+                            if (to+3 < texPixels.Length)
+                            { bb = (byte)(texPixels[to+0]*shade); gg = (byte)(texPixels[to+1]*shade); rr = (byte)(texPixels[to+2]*shade); }
+                        }
+                        int o=idxx*4; buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
+                    }
                 }
             }
             var bmp = BitmapSource.Create(W,H,96,96, PixelFormats.Bgra32, null, buf, W*4);
@@ -1210,6 +1243,39 @@ public partial class MainWindow : Window
             return bmp;
         }
         catch { return null; }
+    }
+
+    private static bool TryDecodeDdsPixels(byte[] dds, out byte[]? pixels, out int width, out int height)
+    {
+        pixels = null; width = height = 0;
+        try
+        {
+            if (dds == null || dds.Length < 128) return false;
+            if (dds[0] != 'D' || dds[1] != 'D' || dds[2] != 'S' || dds[3] != ' ') return false;
+            height = BitConverter.ToInt32(dds, 12);
+            width = BitConverter.ToInt32(dds, 16);
+            int pfFlags = BitConverter.ToInt32(dds, 80);
+            int rgbBitCount = BitConverter.ToInt32(dds, 88);
+            int rMask = BitConverter.ToInt32(dds, 92);
+            int gMask = BitConverter.ToInt32(dds, 96);
+            int bMask = BitConverter.ToInt32(dds, 100);
+            int headerSize = 128;
+            if (width <= 0 || height <= 0 || width > 4096 || height > 4096) return false;
+            bool isUncompressed = (pfFlags & 0x40) != 0;
+            if (!isUncompressed || rgbBitCount != 32) return false;
+            int stride = width * 4;
+            int needed = headerSize + stride * height;
+            if (dds.Length < needed) return false;
+            pixels = new byte[stride * height];
+            System.Buffer.BlockCopy(dds, headerSize, pixels, 0, pixels.Length);
+            bool isRgba = (rMask == 0x000000FF && gMask == 0x0000FF00 && bMask == 0x00FF0000);
+            if (isRgba)
+            {
+                for (int i = 0; i < pixels.Length; i += 4) { byte r = pixels[i]; pixels[i] = pixels[i+2]; pixels[i+2] = r; }
+            }
+            return true;
+        }
+        catch { pixels = null; width = height = 0; return false; }
     }
 
     private static ImageSource? TryDecodeDdsThumb(byte[] dds)
