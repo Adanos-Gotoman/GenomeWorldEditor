@@ -21,7 +21,7 @@ internal sealed class WorldImportService
         _log = log;
     }
 
-    public (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots()
+    public (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots(Action<string>? report = null, Action<double,double,string>? progress = null)
     {
         _resolver.Paks = _paks;
         _resolver.IndexRoots();
@@ -45,15 +45,15 @@ internal sealed class WorldImportService
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
-                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; _log($"  indexed {it.name}"); }
-                catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); }
+                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
+                catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
             foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
-                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; _log($"  indexed {it.name}"); }
-                catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); }
+                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
+                catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
             _log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
         }
@@ -67,15 +67,15 @@ internal sealed class WorldImportService
                 if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat") continue;
                 string key = Path.GetFileName(path) ?? path;
                 if (!loaded.Add(key)) continue;
-                try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data); files++; _log($"  indexed {path}"); }
-                catch (Exception ex) { _log($"World index skip {path}: {ex.Message}"); }
+                try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data, report); files++; _log($"  indexed {path}"); report?.Invoke($"indexed: {path}"); progress?.Invoke(files, 0, $"Indexing world files... {files}"); }
+                catch (Exception ex) { _log($"World index skip {path}: {ex.Message}"); report?.Invoke($"skip: {path} ({ex.Message})"); }
             }
         }
 
         return (index, files, added);
     }
 
-    public int LoadWorldIndexFromBytes(WorldIndex index, string name, byte[] data)
+    public int LoadWorldIndexFromBytes(WorldIndex index, string name, byte[] data, Action<string>? report = null)
     {
         string ext = Path.GetExtension(name).ToLowerInvariant();
         int before = index.Instances.Count;
@@ -106,14 +106,14 @@ internal sealed class WorldImportService
             var sec = SecDat.Read(data);
             if (_paks != null)
             {
-                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) LoadWorldIndexFromBytes(index, nf, b); }
-                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) LoadWorldIndexFromBytes(index, lf, b); }
+                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) { LoadWorldIndexFromBytes(index, nf, b, report); report?.Invoke($"indexed ref: {nf}"); } }
+                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) { LoadWorldIndexFromBytes(index, lf, b, report); report?.Invoke($"indexed ref: {lf}"); } }
             }
         }
         return index.Instances.Count - before;
     }
 
-    public LoadedScene BuildSceneFromIndex(WorldIndex index)
+    public LoadedScene BuildSceneFromIndex(WorldIndex index, Action<string>? report = null, Action<double,double,string>? progress = null)
     {
         var scene = new LoadedScene();
         var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
@@ -131,6 +131,7 @@ internal sealed class WorldImportService
                 meshCache[key] = mesh;
             }
             if (mesh == null) { skipped++; if (inst.SpeedTree) sptSkipped++; continue; }
+            if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
             var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
             var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
             for (int si = 0; si < mesh.SubMeshes.Length; si++)

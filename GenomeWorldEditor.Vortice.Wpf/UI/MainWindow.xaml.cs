@@ -836,59 +836,86 @@ public partial class MainWindow : Window
         LoadWorldFile(dlg.FileName);
     }
 
-    private void LoadWorldFile(string path)
+    private async void LoadWorldFile(string path)
     {
+        var win = new WorldProgressWindow("Open World") { Owner = this };
+        win.Show();
         try
         {
             Log($"Open world: {path}");
             string ext = Path.GetExtension(path).ToLowerInvariant();
-            byte[] data = File.ReadAllBytes(path);
-            _resolver.Paks = _paks;
-            _resolver.IndexRoots();
-
-            // build index and load into viewport
-            var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
-            int added = WorldImport.LoadWorldIndexFromBytes(index, path, data);
-            // if secdat, resolve siblings on disk too
-            if (ext == ".secdat" || ext == ".sec")
+            win.SetStatus($"Reading {System.IO.Path.GetFileName(path)}...");
+            var progress = new Progress<(double v,double m,string status,string line)>(p =>
             {
-                var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
-                string dir = Path.GetDirectoryName(path) ?? "";
-                foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf); if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
-                foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf); if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
-            }
+                if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
+                if (p.m > 0) win.SetProgress(p.v, p.m);
+                if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+            });
 
-            Log($"World parsed: {Path.GetFileName(path) ?? path} instances={index.Instances.Count} (+{added})");
-            if (index.Instances.Count > 0)
+            var result = await System.Threading.Tasks.Task.Run(() =>
             {
-                var scene = WorldImport.BuildSceneFromIndex(index);
+                byte[] data = File.ReadAllBytes(path);
+                _resolver.Paks = _paks;
+                _resolver.IndexRoots();
+
+                var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
+                ((IProgress<(double,double,string,string)>)progress).Report((0,0,"Indexing world file...",$"index: {path}"));
+                int added = WorldImport.LoadWorldIndexFromBytes(index, path, data, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
+                if (ext == ".secdat" || ext == ".sec")
+                {
+                    var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+                    string dir = Path.GetDirectoryName(path) ?? "";
+                    foreach (var nf in sec.NodeFiles)
+                    {
+                        string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf);
+                        if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2), report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sibling: {p2}")); }
+                    }
+                    foreach (var lf in sec.LrentdatFiles)
+                    {
+                        string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf);
+                        if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2), report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sibling: {p2}")); }
+                    }
+                }
+                return (index, added, data, ext);
+            });
+
+            Log($"World parsed: {Path.GetFileName(path) ?? path} instances={result.index.Instances.Count} (+{result.added})");
+            if (result.index.Instances.Count > 0)
+            {
+                win.SetStatus($"Building scene ({result.index.Instances.Count} instances)...");
+                var scene = await System.Threading.Tasks.Task.Run(() =>
+                    WorldImport.BuildSceneFromIndex(result.index,
+                        report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)),
+                        progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
                 MeshViewport.SetScene(scene); RefreshScenePanels();
                 _camera.Target = scene.Center;
                 _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
                 Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
+                win.SetStatus($"Done. items={scene.Items.Count}");
+                win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             }
             else
             {
-                // show summary for debugging
                 var sb = new StringBuilder();
                 sb.AppendLine($"File: {path}");
-                if (ext == ".node")
+                if (result.ext == ".node")
                 {
-                    NodeFile node = NodeFile.Read(data);
+                    NodeFile node = NodeFile.Read(result.data);
                     sb.AppendLine($"MeshRefs: {node.MeshRefs.Count}");
                     sb.AppendLine($"SptRefs: {node.SptRefs.Count}");
                 }
-                else if (ext == ".secdat")
+                else if (result.ext == ".secdat")
                 {
-                    SecDat sec = SecDat.Read(data);
+                    SecDat sec = SecDat.Read(result.data);
                     sb.AppendLine($"NodeFiles: {sec.NodeFiles.Count}");
                     sb.AppendLine($"LrentdatFiles: {sec.LrentdatFiles.Count}");
                 }
                 Log("World has no renderable instances. " + sb.ToString().Replace("\n", " "));
+                win.AddLine("No renderable instances.");
                 ShowTextWindow("World: " + (Path.GetFileName(path) ?? string.Empty), sb.ToString());
             }
         }
-        catch (Exception ex) { Log("World open error: " + ex); MessageBox.Show(this, ex.ToString(), "World open error"); }
+        catch (Exception ex) { Log("World open error: " + ex); try { win.AddLine("ERROR: " + ex.Message); } catch { } MessageBox.Show(this, ex.ToString(), "World open error"); }
     }
 
     private void ImportMesh_Click(object sender, RoutedEventArgs e)
@@ -1024,26 +1051,59 @@ public partial class MainWindow : Window
         w.Show();
     }
 
-    private void BuildWorld_Click(object sender, RoutedEventArgs e)
+    private async void BuildWorld_Click(object sender, RoutedEventArgs e)
     {
+        var win = new WorldProgressWindow("Build World") { Owner = this };
+        win.Show();
         try
         {
             Log("Build World: start");
-            var (index, files, added) = WorldImport.BuildIndexFromPaksAndRoots();
+            win.SetStatus("Indexing world files...");
+            var progress = new Progress<(double v,double m,string status,string line)>(p =>
+            {
+                if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
+                if (p.m > 0) win.SetProgress(p.v, p.m);
+                if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+            });
+            var result = await System.Threading.Tasks.Task.Run(() =>
+            {
+                var (index, files, added) = WorldImport.BuildIndexFromPaksAndRoots(
+                    report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)),
+                    progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,"")));
+                return (index, files, added);
+            });
+
+            var index = result.index;
             if (index.Instances.Count == 0)
             {
                 Log("Build World: no world instances found. Load PAK or add data folder first.");
+                win.AddLine("No world instances found.");
                 MessageBox.Show(this, "No world instances found. Load PAK or add data folder first.", "Build World");
                 return;
             }
-            Log($"Build World: building scene from {index.Instances.Count} instances... (files={files}, +{added})");
-            var scene = WorldImport.BuildSceneFromIndex(index);
+
+            win.SetStatus($"Building scene from {index.Instances.Count} instances...");
+            win.AddLine($"Index done: files={result.files} instances={index.Instances.Count} (+{result.added})");
+            Log($"Build World: building scene from {index.Instances.Count} instances... (files={result.files}, +{result.added})");
+
+            var scene = await System.Threading.Tasks.Task.Run(() =>
+                WorldImport.BuildSceneFromIndex(index,
+                    report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)),
+                    progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
+
             MeshViewport.SetScene(scene); RefreshScenePanels();
             _camera.Target = scene.Center;
             _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
+            win.SetStatus($"Done. items={scene.Items.Count} radius={scene.Radius:0.##}");
+            win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
         }
-        catch (Exception ex) { Log("BuildWorld error: " + ex); MessageBox.Show(this, ex.ToString(), "Build World error"); }
+        catch (Exception ex)
+        {
+            Log("BuildWorld error: " + ex);
+            try { win.AddLine("ERROR: " + ex.Message); } catch { }
+            MessageBox.Show(this, ex.ToString(), "Build World error");
+        }
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
