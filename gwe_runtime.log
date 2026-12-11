@@ -1,110 +1,118 @@
-[20:58:42] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[20:58:43] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
-[20:58:43] Data browser: 25 items in D:\Data\Data (filter='')
-[20:58:48] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[20:58:52] Data browser: 1 items in D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01 (filter='')
-[20:58:54] Data open: D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01\G3_Nordmaar_Chimneys_Hammerclan_01.xcmsh
-[20:58:54] Import mesh: D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01\G3_Nordmaar_Chimneys_Hammerclan_01.xcmsh
-[20:58:54]   size=79190 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
-[20:58:54]   parsed: subs=2
-[20:58:54]   texture bound: G3_Architecture_Bricks_01_A.xshmat
-[20:58:54]   texture bound: G3_Architecture_Iron_01_A.xshmat
-[20:58:54] Textures bound: 2/2 (roots=12 paks=0)
-[20:58:54] Mesh loaded: G3_Nordmaar_Chimneys_Hammerclan_01.xcmsh subs=2 center=<553,2051  11,9765625  2068,8438> radius=2831,69
-[20:58:58] Gizmo: ON
-[20:59:05] Gizmo mode: Rotate
-[20:59:55] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[20:59:58] Data browser: 1 items in D:\Data\Data\_compiledMesh\G3_Nordmar_City_HammerClan_01 (filter='')
-[21:00:00] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[21:00:03] Data browser: 120 items in D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Buildings_01 (filter='')
-[21:00:06] Data open: D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Buildings_01\G3_Architecture_Arena_Manege_01.xcmsh
-[21:00:06] Import mesh: D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Buildings_01\G3_Architecture_Arena_Manege_01.xcmsh
-[21:00:06]   size=1266140 header=47-45-4E-4F-4D-46-4C-45-01-00-45-51-13-00-01-00
-[21:00:06]   parsed: subs=2
-[21:00:06]   texture bound: G3_Architecture_Rope_01_01_A.xshmat
-[21:00:06]   texture bound: G3_Architecture_Wood_08_A.xshmat
-[21:00:06] Textures bound: 2/2 (roots=13 paks=0)
-[21:00:06] Mesh loaded: G3_Architecture_Arena_Manege_01.xcmsh subs=2 center=<7,0341797  11,854248  90,52674> radius=794
-[21:00:08] Gizmo mode: Move
-[21:02:05] Pick: no selection
-[21:02:06] Pick: no selection
-[21:02:06] Reset view
-[21:02:06]   camera: target=<7,0341797  11,854248  90,52674> dist=1746,79
-[21:02:08] Scene cleared.
-[21:02:12] Import Actor: open dialog
-[21:02:14] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
-[21:02:14]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
-[21:02:14]   XactParser(FXA): subs=2
-[21:02:14]   parsed: subs=2
-[21:02:14]   applied G3 Z-up transform
-[21:02:14]   texture not found for material: G3_Animation_Monster_Aligator_ (matResolved=null)
-[21:02:14]   texture not found for material: monster_zaeh (matResolved=null)
-[21:02:14] Textures bound: 0/2 (roots=13 paks=0)
-[21:02:14] Actor loaded - Import ANI enabled.
-[21:02:14] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
-[21:03:09] Import ANI: open dialog
-[21:03:11] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
-[21:03:11] ANI loaded: Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=80
-File: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
-MotionClass: G3 Motion (LMA 1.1)
-Joints: 80
-  Aligator p=1 c=1
-  !FH_Aligator_Right_Arm_Arm_1_New Layer_NEWIKGoalHelper p=1 c=1
-  !FH_Aligator_Right_Leg_Leg_1_New Layer_NEWIKGoalHelper p=1 c=1
-  !FH_Aligator_Left_Leg_Leg_1_New Layer_NEWIKGoalHelper p=1 c=1
-  !FH_Aligator_Left_Arm_Arm_1_New Layer_NEWIKGoalHelper p=1 c=1
-  !FH_Aligator_Spine_Spine_1_New Layer_GradientRotation p=1 c=1
-  !FH_Aligator_Tail_Tail_1_New Layer_GradientRotation p=1 c=1
-  Aligator_Tail_Tail_5 p=1 c=1
-  Aligator_Tail_Tail_4 p=1 c=1
-  Aligator_Tail_Tail_3 p=1 c=1
-  Aligator_Tail_Tail_2 p=1 c=1
-  Aligator_Tail_Tail_1 p=1 c=1
-  Aligator_Right_Foot_Toe4_3 p=1 c=1
-  Aligator_Right_Foot_Toe4_2 p=1 c=1
-  Aligator_Right_Foot_Toe4_1 p=1 c=1
-  Aligator_Right_Foot_Toe3_3 p=1 c=1
-  Aligator_Right_Foot_Toe3_2 p=1 c=1
-  Aligator_Right_Foot_Toe3_1 p=1 c=1
-  Aligator_Right_Foot_Toe2_3 p=1 c=1
-  Aligator_Right_Foot_Toe2_2 p=1 c=1
-  Aligator_Right_Foot_Toe2_1 p=1 c=1
-  Aligator_Right_Foot_Toe1_3 p=1 c=1
-  Aligator_Right_Foot_Toe1_2 p=1 c=1
-  Aligator_Right_Foot_Toe1_1 p=1 c=1
-  Aligator_Right_Foot_Foot_1 p=1 c=1
-  Aligator_Right_Leg_Leg_2 p=1 c=1
-  Aligator_Right_Leg_Leg_1 p=1 c=1
-  Aligator_Right_Leg_Hip_1 p=1 c=1
-  Aligator_Left_Foot_Toe4_3 p=1 c=1
-  Aligator_Left_Foot_Toe4_2 p=1 c=1
-  Aligator_Left_Foot_Toe4_1 p=1 c=1
-  Aligator_Left_Foot_Toe3_3 p=1 c=1
-  Aligator_Left_Foot_Toe3_2 p=1 c=1
-  Aligator_Left_Foot_Toe3_1 p=1 c=1
-  Aligator_Left_Foot_Toe2_3 p=1 c=1
-  Aligator_Left_Foot_Toe2_2 p=1 c=1
-  Aligator_Left_Foot_Toe2_1 p=1 c=1
-  Aligator_Left_Foot_Toe1_3 p=1 c=1
-  Aligator_Left_Foot_Toe1_2 p=1 c=1
-  Aligator_Left_Foot_Toe1_1 p=1 c=1
-  Aligator_Left_Foot_Foot_1 p=1 c=1
-  Aligator_Left_Leg_Leg_2 p=1 c=1
-  Aligator_Left_Leg_Leg_1 p=1 c=1
-  Aligator_Left_Leg_Hip_1 p=1 c=1
-  !FH_Aligator_Head_Neck_1_New Layer_GradientRotation p=1 c=1
-  Aligator_Head_Mouth_1 p=1 c=1
-  Aligator_Head_Head_1 p=1 c=1
-  Aligator_Head_Neck_2 p=1 c=1
-  Aligator_Head_Neck_1 p=1 c=1
-  Aligator_Right_Hand_Finger3_3 p=1 c=1
-  Aligator_Right_Hand_Finger3_2 p=1 c=1
-  Aligator_Right_Hand_Finger3_1 p=1 c=1
-  Aligator_Right_Hand_Finger2_3 p=1 c=1
-  Aligator_Right_Hand_Finger2_2 p=1 c=1
-  Aligator_Right_Hand_Finger2_1 p=1 c=1
-  Aligator_Right_Hand_Finger1_3 p=1 c=1
-  Aligator_Right_Hand_Finger1_2 p=1 c=1
-  Aligator_Right_Hand_Finger1_1 p=1 c=1
-  Aligator_Right_Hand_Hand_1 p=1 c=1
-  Aligator_Right_Arm_Arm_2 p=1 c=1
+[21:12:51] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[21:12:51] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
+[21:12:51] Data browser: 25 items in D:\Data\Data (filter='')
+[21:13:01] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[21:13:05] Thumb: G3_Myrtana_Silden_Palisaden_01.xcmsh min=<-1522,9883  -529,47656  -424,83115> max=<1522,9883  529,4844  424,83112> radius=1667,43 tris=5641
+[21:13:05] Thumb: G3_Myrtana_Silden_Palisaden_02.xcmsh min=<-4860,328  593,9375  -31,077698> max=<-1941,6641  2912,5781  785,0147> radius=1907,92 tris=8476
+[21:13:05] Thumb: G3_Myrtana_Silden_Palisaden_03.xcmsh min=<-3630,5117  4997,75  308,8034> max=<-2412,1309  5345,461  973,6009> radius=715,42 tris=1882
+[21:13:05] Thumb: G3_Myrtana_Silden_Palisaden_04.xcmsh min=<-757,8633  2813,0938  -35,447205> max=<165,60156  4621,0234  683,43805> radius=1076,82 tris=2206
+[21:13:05] Thumb: G3_Myrtana_Silden_Palisaden_05.xcmsh min=<168,20117  947,5078  -35,447205> max=<621,87305  2088,6328  567,75104> radius=684,07 tris=2104
+[21:13:05] Thumb: G3_Myrtana_Silden_Stairs_02.xcmsh min=<-820,10547  -1671,0625  -63,102203> max=<168,40625  1060,4844  80,76782> radius=1454,24 tris=512
+[21:13:05] Thumb: G3_Myrtana_Silden_Stairs_04.xcmsh min=<-759,5156  -1014,46875  -187,12775> max=<632,83984  450,21094  132,0069> radius=1022,96 tris=1856
+[21:13:05] Thumb: G3_Myrtana_Silden_Stairs_05.xcmsh min=<-1077,4922  -452,97656  -65,870056> max=<946,7871  405,14844  62,58557> radius=1101,2 tris=1200
+[21:13:05] Thumb: G3_Myrtana_Silden_Stairs_06.xcmsh min=<-1607,791  -806,97656  -190,24951> max=<1228,6152  921,6094  219,19891> radius=1673,38 tris=3136
+[21:13:05] Thumb: G3_Myrtana_Silden_Stairs_07.xcmsh min=<-440,82227  -431,72656  -295,97003> max=<602,16406  695,6953  268,1458> radius=818,1 tris=1696
+[21:13:05] Data browser: 10 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Silden_01 (filter='')
+[21:13:07] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Silden_01\G3_Myrtana_Silden_Palisaden_01.xcmsh
+[21:13:07] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Silden_01\G3_Myrtana_Silden_Palisaden_01.xcmsh
+[21:13:07]   size=546667 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:07]   parsed: subs=3
+[21:13:08]   texture bound: G3_Architecture_Wall_Stone_08_A.xshmat
+[21:13:08]   texture bound: G3_Architecture_Wood_08_A.xshmat
+[21:13:08]   texture bound: G3_Nature_Tree_Rings_01_B.xshmat
+[21:13:08] Textures bound: 3/3 (roots=12 paks=0)
+[21:13:08] Mesh loaded: G3_Myrtana_Silden_Palisaden_01.xcmsh subs=3 center=<0  0,00390625  -1,5258789E-05> radius=1522,99
+[21:13:11] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[21:13:13] Thumb: G3_Myrtana_Gotha_Stairs_01.xcmsh min=<-513,1875  -508,60547  -164,65918> max=<513,1875  508,60938  164,65869> radius=741,05 tris=584
+[21:13:13] Thumb: G3_Myrtana_Gotha_Stairs_02.xcmsh min=<-944,06445  -1028,0078  -379,5586> max=<944,06445  1028,0039  379,5586> radius=1446,42 tris=3712
+[21:13:13] Thumb: G3_Myrtana_Gotha_Stairs_03.xcmsh min=<-795,4043  -943,5586  -586,4414> max=<795,4043  943,5547  586,4419> radius=1366,34 tris=11136
+[21:13:13] Data browser: 3 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01 (filter='')
+[21:13:14] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01\G3_Myrtana_Gotha_Stairs_03.xcmsh
+[21:13:14] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01\G3_Myrtana_Gotha_Stairs_03.xcmsh
+[21:13:14]   size=2066143 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:14]   parsed: subs=1
+[21:13:14]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
+[21:13:14] Textures bound: 1/1 (roots=13 paks=0)
+[21:13:14] Mesh loaded: G3_Myrtana_Gotha_Stairs_03.xcmsh subs=1 center=<0  -0,001953125  0,00024414062> radius=943,56
+[21:13:16] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01\G3_Myrtana_Gotha_Stairs_02.xcmsh
+[21:13:16] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01\G3_Myrtana_Gotha_Stairs_02.xcmsh
+[21:13:16]   size=691251 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:16]   parsed: subs=1
+[21:13:17]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
+[21:13:17] Textures bound: 1/1 (roots=13 paks=0)
+[21:13:17] Mesh loaded: G3_Myrtana_Gotha_Stairs_02.xcmsh subs=1 center=<0  -0,001953125  0> radius=1028,01
+[21:13:17] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01\G3_Myrtana_Gotha_Stairs_01.xcmsh
+[21:13:17] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Gotha_01\G3_Myrtana_Gotha_Stairs_01.xcmsh
+[21:13:17]   size=111219 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:17]   parsed: subs=1
+[21:13:18]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
+[21:13:18] Textures bound: 1/1 (roots=13 paks=0)
+[21:13:18] Mesh loaded: G3_Myrtana_Gotha_Stairs_01.xcmsh subs=1 center=<0  0,001953125  -0,00024414062> radius=513,19
+[21:13:21] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[21:13:24] Thumb: G3_Desert_Objects_Horse_Statue_01.xcmsh min=<-143,46806  -446,76465  -4,1082153> max=<122,26868  -25,09082  706,80225> radius=434,11 tris=1024
+[21:13:24] Thumb: G3_Desert_Objects_Horse_Statue_02.xcmsh min=<-143,46802  -446,76465  -5,6260376> max=<143,46808  410,5332  1161,3545> radius=738,09 tris=2050
+[21:13:24] Thumb: G3_Desert_Objects_Horse_Statue_03.xcmsh min=<-143,46802  -446,76465  -5,6260376> max=<143,46802  388,3545  897,2484> radius=631,45 tris=1980
+[21:13:24] Thumb: G3_Desert_Objects_Horse_Statue_04.xcmsh min=<-143,46808  -446,76465  -5,6260376> max=<143,46802  446,76465  1161,3545> radius=748,76 tris=2454
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_01.xcmsh min=<-2009,9414  -1922,0518  -604,156> max=<2363,8809  1928,8975  1074,831> radius=3032,29 tris=6539
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_02.xcmsh min=<-2021,2266  -1916,0684  -641,55536> max=<2039,8398  1921,6338  1034,3003> radius=2916,71 tris=5844
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_03.xcmsh min=<-2023,1084  -1915,916  -702,536> max=<2040,2437  1905,4502  999,8405> radius=2915,98 tris=6382
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_04_01.xcmsh min=<-677,31055  -985,71875  -604,4486> max=<659,9414  970,26855  724,4562> radius=1358,32 tris=1248
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_04_02.xcmsh min=<-596,56836  -1311,4912  -606,5603> max=<585,209  1296,3057  968,9349> radius=1633,97 tris=1855
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_04_03.xcmsh min=<-645,0879  -1615,7881  -631,9213> max=<634,36914  1605,9541  809,44226> radius=1877,11 tris=1461
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_A_04_04.xcmsh min=<-666,03125  -1916,7529  -602,0955> max=<647,9492  1916,0713  639,3049> radius=2118,85 tris=1218
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_B_01.xcmsh min=<-1512,779  -1046,5497  -906,77344> max=<1516,223  1557,8823  776,7748> radius=2167,5 tris=4574
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_B_02.xcmsh min=<-1511,1984  -1062,6992  -776,93317> max=<1511,8452  1531,2231  1065,2825> radius=2194,37 tris=5752
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_B_03.xcmsh min=<-1512,1732  -1041,1431  -826,5433> max=<1530,345  1015,8242  392,62598> radius=1934,84 tris=4031
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_B_04.xcmsh min=<-1512,1736  -1041,8145  -602,18774> max=<1533,6438  1340  676,6235> radius=2036,26 tris=4994
+[21:13:24] Thumb: G3_Desert_Objects_House_Ruins_C_01.xcmsh min=<-6021,5195  -2766,5166  -613,6913> max=<6015,0195  2762,3818  1510,477> radius=6707,44 tris=17240
+[21:13:24] Data browser: 16 items in D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01 (filter='')
+[21:13:24] Data open: D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01\G3_Desert_Objects_Horse_Statue_01.xcmsh
+[21:13:24] Import mesh: D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01\G3_Desert_Objects_Horse_Statue_01.xcmsh
+[21:13:24]   size=77321 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:24]   parsed: subs=1
+[21:13:25]   texture not found for material: G3_Desert_Ruins_Place_01_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Desert_Ruins_Place_01_A.xshmat) diff='' hints=0 strings=28
+[21:13:25] Textures bound: 0/1 (roots=14 paks=0)
+[21:13:25] Mesh loaded: G3_Desert_Objects_Horse_Statue_01.xcmsh subs=1 center=<-10,599693  -235,92773  351,34702> radius=355,46
+[21:13:27] Data open: D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01\G3_Desert_Objects_Horse_Statue_02.xcmsh
+[21:13:27] Import mesh: D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01\G3_Desert_Objects_Horse_Statue_02.xcmsh
+[21:13:27]   size=157285 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:27]   parsed: subs=1
+[21:13:28]   texture not found for material: G3_Desert_Ruins_Place_01_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Desert_Ruins_Place_01_A.xshmat) diff='' hints=0 strings=28
+[21:13:28] Textures bound: 0/1 (roots=14 paks=0)
+[21:13:28] Mesh loaded: G3_Desert_Objects_Horse_Statue_02.xcmsh subs=1 center=<3,0517578E-05  -18,115723  577,86426> radius=583,49
+[21:13:30] Data open: D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01\G3_Desert_Objects_House_Ruins_A_04_04.xcmsh
+[21:13:30] Import mesh: D:\Data\Data\_compiledMesh\G3_Objects_Varant_Ruins_01\G3_Desert_Objects_House_Ruins_A_04_04.xcmsh
+[21:13:30]   size=211126 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[21:13:30]   parsed: subs=4
+[21:13:31]   texture bound: G3_Architecture_SandStone_01_A.xshmat
+[21:13:31]   texture bound: G3_Architecture_SandStone_05_A.xshmat
+[21:13:31]   texture bound: G3_Architecture_SandStone_06_A.xshmat
+[21:13:31]   texture bound: G3_Nature_Dunes_PlainSand_02_A.xshmat
+[21:13:31] Textures bound: 4/4 (roots=14 paks=0)
+[21:13:31] Mesh loaded: G3_Desert_Objects_House_Ruins_A_04_04.xcmsh subs=4 center=<-9,041016  -0,3408203  18,604675> radius=1916,41
+[21:13:34] Gizmo: ON
+[21:13:36] Gizmo mode: Rotate
+[21:13:51] Reset view
+[21:13:51]   camera: target=<-9,041016  -0,3408203  18,604675> dist=4216,11
+[21:14:13] Reset view
+[21:14:13]   camera: target=<-9,041016  -0,3408203  18,604675> dist=4216,11
+[21:15:41] Reset view
+[21:15:41]   camera: target=<-9,041016  -0,3408203  18,604675> dist=4216,11
+[21:15:42] Gizmo mode: Move
+[21:15:44] Scene cleared.
+[21:15:47] Import Actor: open dialog
+[21:15:48] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[21:15:48]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[21:15:48]   XactParser(FXA): subs=2
+[21:15:48]   parsed: subs=2
+[21:15:48]   applied G3 Z-up transform
+[21:15:49]   texture not found for material: G3_Animation_Monster_Aligator_ (matResolved=null)
+[21:15:49]   texture not found for material: monster_zaeh (matResolved=null)
+[21:15:49] Textures bound: 0/2 (roots=14 paks=0)
+[21:15:49] Actor loaded - Import ANI enabled.
+[21:15:49] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
+[21:16:18] Gizmo mode: Rotate
+[21:16:32] Reset view
+[21:16:32]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
+[21:16:37] Reset view
+[21:16:37]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
