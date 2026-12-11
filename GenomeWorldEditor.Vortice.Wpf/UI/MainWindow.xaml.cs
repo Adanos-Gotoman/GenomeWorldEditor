@@ -1625,11 +1625,13 @@ public partial class MainWindow : Window
             string meshBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(Path.GetFileName(meshPath) ?? ""));
             foreach (var sm in mesh.SubMeshes)
             {
+                string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
                 var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                if ((tex == null || tex.Length == 0) && matName != (sm.MaterialName ?? "")) tex = _resolver.TryLoadTextureDdsForMaterial(matName);
                 if (tex == null || tex.Length == 0)
                 {
-                    string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(sm.MaterialName ?? ""));
-                    if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(sm.MaterialName ?? "");
+                    string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(matName));
+                    if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(matName);
                     tex = _resolver.TryLoadTextureByBaseName(baseName);
                     if (tex != null && tex.Length > 0) Log($"  texture fallback by basename: {baseName}");
                 }
