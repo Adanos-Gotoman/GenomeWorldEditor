@@ -550,10 +550,9 @@ public partial class MainWindow : Window
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
                                             {
-                                                // screen-relative rotation: drag along ring tangent (both dx/dy).
-                                                // No camera-side inversion: drag left = rotate left on screen from any view.
+                                                // screen-relative rotation: drag follows mouse direction on screen.
                                                 var tangent = new System.Numerics.Vector2(-scr.Y, scr.X);
-                                                float rotAmount = -(dx * tangent.X + dy * tangent.Y);
+                                                float rotAmount = dx * tangent.X + dy * tangent.Y;
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
