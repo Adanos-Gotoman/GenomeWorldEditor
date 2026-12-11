@@ -427,8 +427,20 @@ public partial class MainWindow : Window
             MeshViewport.ActiveGizmoAxis = -1;
             if (!_dragged && Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
             {
-                if (!wasAxis) // click on axis should not deselect; click miss on axes/mesh deselects
-                    TryPick(sender as FrameworkElement, p);
+                if (!wasAxis)
+                {
+                    if (MeshViewport.ShowGizmo && MeshViewport.CurrentScene != null && MeshViewport.CurrentScene.SelectedIndex >= 0)
+                    {
+                        // any click outside gizmo axis clears selection (even bbox hit)
+                        MeshViewport.Select(-1);
+                        DeviceInfo.Text = "No selection";
+                        Log("Pick: cleared (click outside gizmo axis)");
+                    }
+                    else
+                    {
+                        TryPick(sender as FrameworkElement, p);
+                    }
+                }
             }
         }
     }
@@ -491,12 +503,10 @@ public partial class MainWindow : Window
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
                                             {
-                                                // screen-relative rotation: drag along ring tangent (both dx/dy), consistent with camera view
+                                                // screen-relative rotation: drag along ring tangent (both dx/dy).
+                                                // No camera-side inversion: drag left = rotate left on screen from any view.
                                                 var tangent = new System.Numerics.Vector2(-scr.Y, scr.X);
-                                                float rotAmount = dx * tangent.X + dy * tangent.Y;
-                                                // keep direction intuitive relative to camera: invert when axis points away from camera
-                                                var camForward = System.Numerics.Vector3.Normalize(_camera.Target - _camera.GetEye());
-                                                if (System.Numerics.Vector3.Dot(axis, camForward) < 0) rotAmount = -rotAmount;
+                                                float rotAmount = -(dx * tangent.X + dy * tangent.Y);
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
