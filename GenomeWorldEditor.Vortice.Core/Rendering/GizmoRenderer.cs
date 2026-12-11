@@ -212,7 +212,7 @@ internal sealed class GizmoRenderer : ISceneLayer
     {
         GetBasis(axis, out var u, out var v);
         bool isZ = MathF.Abs(axis.Z) > 0.9f;
-        if (isZ) { u = Vector3.UnitX; v = Vector3.UnitY; } // Z: opposite of last commit
+        if (isZ) { u = -Vector3.UnitX; v = -Vector3.UnitY; } // Z: opposite diagonal
         else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
         int halfSeg = Math.Max(8, seg / 2);
         float tubeR = Math.Max(0.01f, radius * 0.03f);

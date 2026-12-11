@@ -154,7 +154,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             {
                 GetBasis(dirs[i], out var u, out var v);
                 bool isZ = MathF.Abs(dirs[i].Z) > 0.9f;
-                if (isZ) { u = Vector3.UnitX; v = Vector3.UnitY; } // opposite of previous commit
+                if (isZ) { u = -Vector3.UnitX; v = -Vector3.UnitY; } // opposite diagonal
                 else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
                 float angleEnd = MathF.PI * 0.5f;
                 int segCount = 12;
@@ -187,9 +187,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     private static void GetBasis(Vector3 axis, out Vector3 u, out Vector3 v)
     {
-        Vector3 t = Math.Abs(Vector3.Dot(axis, Vector3.UnitY)) < 0.9f ? Vector3.UnitY : Vector3.UnitZ;
+        Vector3 t = MathF.Abs(axis.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
         u = Vector3.Normalize(Vector3.Cross(axis, t));
-        v = Vector3.Cross(axis, u);
+        v = Vector3.Normalize(Vector3.Cross(axis, u));
     }
 
     public static Vector3 AxisVector(int axis) => axis switch { 0 => -Vector3.UnitX, 1 => -Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
