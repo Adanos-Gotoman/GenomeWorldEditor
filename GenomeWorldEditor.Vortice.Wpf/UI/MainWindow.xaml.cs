@@ -714,6 +714,8 @@ public partial class MainWindow : Window
             int mi = si < _actorSkin.SubMeshToActorMesh.Length ? _actorSkin.SubMeshToActorMesh[si] : 0;
             if (mi < 0 || mi >= actor.Meshes.Count) continue;
             var am = actor.Meshes[mi];
+            Span<int> bIdx = stackalloc int[4];
+            Span<float> bW = stackalloc float[4];
 
             for (int vi = 0; vi < sub.Vertices.Length && vi < bind.Length; vi++)
             {
@@ -732,8 +734,6 @@ public partial class MainWindow : Window
                 bool hasSkin = false;
                 float sum = 0f;
                 // collect up to 4 strongest
-                Span<int> bIdx = stackalloc int[4];
-                Span<float> bW = stackalloc float[4];
                 int count = 0; float minW = float.MaxValue; int minI = 0;
                 for (int wi = start; wi < end && wi < am.SkinWeights.Length; wi++)
                 {
