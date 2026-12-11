@@ -1,389 +1,499 @@
-[23:31:34] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[23:31:34] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
-[23:31:34] Data browser: 25 items in D:\Data\Data (filter='')
-[23:31:39] Data browser: 25 items in D:\Data\Data (filter='')
-[23:31:42] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[23:31:43] Thumb: G3_Weapon_Staff_BladeStaff_01.xcmsh min=<-11,678131  -95,662186  -5,6646566> max=<12,166901  166,61897  9,331308> radius=131,89 tris=714
-[23:31:43] Thumb: G3_Weapon_Staff_DarkMage_01.xcmsh min=<-11,56958  -71,407455  -7,5887804> max=<4,003784  166,61897  5,282399> radius=119,44 tris=600
-[23:31:43] Thumb: G3_Weapon_Staff_DarkMage_02.xcmsh min=<-9,842468  -85,10021  -5,9535627> max=<2,888916  166,61897  5,0055213> radius=126,14 tris=730
-[23:31:43] Thumb: G3_Weapon_Staff_DarkMage_03.xcmsh min=<-10,049744  -85,5662  -7,956882> max=<2,9247437  166,61899  5,6946235> radius=126,44 tris=794
-[23:31:43] Thumb: G3_Weapon_Staff_Druid_01.xcmsh min=<-6,5739136  -83,72974  -8,845406> max=<8,536316  166,61897  8,682769> radius=125,71 tris=900
-[23:31:43] Thumb: G3_Weapon_Staff_FireMage_01.xcmsh min=<-6,427063  -67,295425  -6,2146897> max=<6,4072876  165,6118  6,489026> radius=116,8 tris=870
-[23:31:43] Thumb: G3_Weapon_Staff_FireMage_02.xcmsh min=<-7,991699  -80,74521  -7,7633247> max=<7,9717407  166,61897  8,037661> radius=124,19 tris=870
-[23:31:43] Thumb: G3_Weapon_Staff_FireMage_03.xcmsh min=<-8,27063  -90,877205  -7,9670105> max=<8,2508545  166,61897  8,242523> radius=129,27 tris=1312
-[23:31:43] Thumb: G3_Weapon_Staff_Halberd_01.xcmsh min=<-8,550766  -122,135704  -3,79513> max=<8,550751  166,61897  3,7951303> radius=144,68 tris=1080
-[23:31:43] Thumb: G3_Weapon_Staff_JudgementStaff_01.xcmsh min=<-15,388306  -75,106094  -6,3785896> max=<15,342392  166,61897  6,6527705> radius=122,01 tris=990
-[23:31:43] Thumb: G3_Weapon_Staff_Mana_01.xcmsh min=<-8,865204  -67,696335  -8,341722> max=<13,256592  166,66884  5,916233> radius=117,92 tris=748
-[23:31:43] Thumb: G3_Weapon_Staff_Mana_02.xcmsh min=<-8,865143  -71,786514  -8,341722> max=<13,256653  167,04779  5,916233> radius=120,14 tris=1716
-[23:31:43] Thumb: G3_Weapon_Staff_Mana_03.xcmsh min=<-21,883423  -80,85785  -9,419646> max=<10,123291  166,61897  6,2779274> radius=125,02 tris=1368
-[23:31:43] Thumb: G3_Weapon_Staff_Mana_04.xcmsh min=<-8,888367  -110,193115  -13,211524> max=<9,471924  166,61897  8,506663> radius=139,13 tris=862
-[23:31:43] Thumb: G3_Weapon_Staff_Prot_01.xcmsh min=<-25,488403  -75,321175  -7,198465> max=<25,104004  166,61897  9,380193> radius=123,86 tris=1018
-[23:31:43] Thumb: G3_Weapon_Staff_Prot_02.xcmsh min=<-25,498535  -89,177574  -14,853508> max=<25,093872  166,61897  21,962536> radius=131,67 tris=1072
-[23:31:43] Thumb: G3_Weapon_Staff_Prot_03.xcmsh min=<-16,147705  -116,646645  -13,166707> max=<14,099487  166,61897  13,775791> radius=143,07 tris=1572
-[23:31:43] Thumb: G3_Weapon_Staff_QuarterStaff_01.xcmsh min=<-4,6082764  -56,98915  -4,167484> max=<4,5874023  166,61897  4,4382076> radius=111,98 tris=478
-[23:31:43] Thumb: G3_Weapon_Staff_SceptreOfVarant_01.xcmsh min=<-13,003738  -124,632515  -12,724434> max=<12,983902  166,61897  12,9986925> radius=146,77 tris=1982
-[23:31:43] Thumb: G3_Weapon_Staff_Scythe_01.xcmsh min=<-76,38269  -84,11047  -14,021558> max=<8,819946  165,08716  5,9905295> radius=132,06 tris=790
-[23:31:43] Thumb: G3_Weapon_Staff_Spear_01.xcmsh min=<-4,3568115  -90,89611  -4,167484> max=<4,3372803  166,61897  4,4382076> radius=128,9 tris=658
-[23:31:43] Thumb: G3_Weapon_Staff_StaffOfTheTraveller_01.xcmsh min=<-5,485916  -82,95958  -12,601786> max=<10,574844  166,64272  9,911858> radius=125,56 tris=1104
-[23:31:44] Thumb: G3_Weapon_Staff_WaterMage_01.xcmsh min=<-7,366577  -69,37297  -7,144637> max=<7,3468018  166,61897  7,418972> radius=118,45 tris=870
-[23:31:44] Thumb: G3_Weapon_Staff_WaterMage_02.xcmsh min=<-7,991699  -83,290886  -7,7633247> max=<7,9718018  166,61897  8,037661> radius=125,46 tris=870
-[23:31:44] Thumb: G3_Weapon_Staff_WaterMage_03.xcmsh min=<-8,27063  -94,235855  -7,96701> max=<8,2508545  166,61897  8,242523> radius=130,94 tris=1312
-[23:31:44] Data browser: 25 items in D:\Data\Data\_compiledMesh\G3_Items_Weapons_Melee_Staffs_01 (filter='')
-[23:31:49] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
-[23:31:56] Thumb: G3_Myrtana_Vangard_Bridge_01.xcmsh min=<-1081,0391  -1953,8672  -861,50464> max=<1088,125  1173,3672  175,18471> radius=1972,28 tris=3784
-[23:31:56] Thumb: G3_Myrtana_Vangard_Castle_01.xcmsh min=<-2283,8125  -2665,1484  -999,99976> max=<1790,7578  2488,4258  1972,0996> radius=3605,37 tris=41462
-[23:31:56] Thumb: G3_Myrtana_Vangard_Castle_02.xcmsh min=<-824,1406  -969,10547  -430,00024> max=<820,9844  829,5469  3361,7483> radius=2253,83 tris=9869
-[23:31:56] Thumb: G3_Myrtana_Vangard_Stairs_01.xcmsh min=<-667,97656  -675,79297  -269,79004> max=<526,5078  662,5625  288,0277> radius=939,3 tris=3448
-[23:31:56] Data browser: 4 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01 (filter='')
-[23:32:01] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Bridge_01.xcmsh
-[23:32:01] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Bridge_01.xcmsh
-[23:32:01]   size=636983 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
-[23:32:01]   parsed: subs=3
-[23:32:01]   texture bound: G3_Architecture_Bricks_03_B.xshmat
-[23:32:01]   texture bound: G3_Architecture_Bricks_04_B.xshmat
-[23:32:01]   texture bound: G3_Architecture_Wood_07_A.xshmat
-[23:32:01] Textures bound: 3/3 (roots=15 paks=0)
-[23:32:01] Mesh loaded: G3_Myrtana_Vangard_Bridge_01.xcmsh subs=3 center=<3,5429688  -390,25  -343,15997> radius=1563,62
-[23:32:02] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Castle_01.xcmsh
-[23:32:02] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Castle_01.xcmsh
-[23:32:02]   size=8707357 header=47-45-4E-4F-4D-46-4C-45-01-00-83-DB-84-00-01-00
-[23:32:02]   parsed: subs=9
-[23:32:02]   texture bound: G3_Architecture_Bricks_03_B.xshmat
-[23:32:02]   texture bound: G3_Architecture_Bricks_04_B.xshmat
-[23:32:02]   texture bound: G3_Architecture_GlassPainting_01_A.xshmat
-[23:32:02]   texture bound: G3_Architecture_GroundStone_02_A.xshmat
-[23:32:02]   texture bound: G3_Architecture_Rooftile_01_A.xshmat
-[23:32:02]   texture bound: G3_Architecture_Wood_07_A.xshmat
-[23:32:02]   texture bound: G3_Architecture_Wood_09_A.xshmat
-[23:32:02]   texture bound: G3_Nature_Wall_Stone_02_A.xshmat
-[23:32:02]   texture bound: G3_Nature_Wall_Stone_12_F.xshmat
-[23:32:02] Textures bound: 9/9 (roots=15 paks=0)
-[23:32:02] Mesh loaded: G3_Myrtana_Vangard_Castle_01.xcmsh subs=9 center=<-246,52734  -88,36133  486,04993> radius=2576,79
-[23:32:04] Gizmo: ON
-[23:32:07] Gizmo mode: Rotate
-[23:32:44] Transform reset to identity
-[23:32:47] Transform reset to identity
-[23:32:53] Transform reset to identity
-[23:32:57] Transform reset to identity
-[23:33:50] Reset view
-[23:33:50]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[23:33:54] Reset view
-[23:33:54]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[23:33:56] Transform reset to identity
-[23:33:59] Reset view
-[23:33:59]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[23:34:00] Transform reset to identity
-[23:34:04] Reset view
-[23:34:04]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
-[23:35:21] World cleared.
-[23:35:24] Import Actor: open dialog
-[23:35:25] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
-[23:35:25]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
-[23:35:25]   XactParser(FXA): subs=2
-[23:35:25]   parsed: subs=2
-[23:35:25]   applied G3 Z-up transform
-[23:35:26]   fuzzy material match: G3_Animation_Monster_Aligator -> D:\Data\Data\_compiledMaterial\G3_Animation_Monster_Aligator_01.xshmat
-[23:35:26]   texture bound: G3_Animation_Monster_Aligator_
-[23:35:26]   fuzzy material match: monster_zaeh -> D:\Data\Data\_compiledMaterial\monster_zaehne.xshmat
-[23:35:26]   texture bound: monster_zaeh
-[23:35:26] Textures bound: 2/2 (roots=15 paks=0)
-[23:35:26] Actor loaded - Import ANI enabled.
-[23:35:26] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
-[23:35:28] Gizmo: OFF
-[23:35:34] Import ANI: open dialog
-[23:35:36] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
-[23:35:36]   [xmot] ParseG3: bytes=11644 name=Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
-[23:35:36]   [xmot] header: ver=5 resSize=0 prio=7,4921775E+31 nativeSize=21314 nativeTime=128005703000000000 secondTime=128005703000000000 pos=44
-[23:35:36]   [xmot] effects: count=0 pos=46
-[23:35:36]   [xmot] LMA tag='LMA ' size=11585 end=11635 pos=54
-[23:35:36]   [xmot] LMA ver=1.1
-[23:35:36]   [xmot] LMA flag=0 (expect 0=motion)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=92 pos=69 end=161
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(0,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 161 (was 151)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=138 pos=173 end=311
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-29,81,3,792,-111,619) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 311 (was 255)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=138 pos=323 end=461
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-51,642,12,559,46,06) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 461 (was 405)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=137 pos=473 end=610
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(26,37,12,559,78,091) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 610 (was 555)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=137 pos=622 end=759
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(78,721,3,791,-64,405) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 759 (was 704)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=137 pos=771 end=908
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-0,908,-0,-13,759) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 908 (was 853)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=135 pos=920 end=1055
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(0,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1055 (was 1002)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=1067 end=1171
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(62,017,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1171 (was 1149)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=1183 end=1287
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(62,823,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1287 (was 1265)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=1299 end=1403
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(59,779,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1403 (was 1381)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=1415 end=1519
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(63,449,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1519 (was 1497)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=1531 end=1635
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-0,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1635 (was 1613)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=1647 end=1757
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,973,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1757 (was 1729)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=1769 end=1879
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,285,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 1879 (was 1851)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=1891 end=2001
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(7,49,6,822,-5,555) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 2001 (was 1973)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=2013 end=2141
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=2153 end=2263
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,59,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 2263 (was 2235)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=2275 end=2385
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(10,163,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 2385 (was 2357)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=2397 end=2507
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(12,773,2,888,-2,882) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 2507 (was 2479)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=2519 end=2647
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=2659 end=2769
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,251,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 2769 (was 2741)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=2781 end=2891
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(10,663,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 2891 (was 2863)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=2903 end=3013
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,373,-3,28,-2,169) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 3013 (was 2985)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=3025 end=3153
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=3165 end=3275
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,866,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 3275 (was 3247)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=3287 end=3397
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,991,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 3397 (was 3369)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=3409 end=3519
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(16,655,-7,765,-0,765) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 3519 (was 3491)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=3531 end=3659
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=3671 end=3781
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(34,35,-0,003,0,007) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 3781 (was 3753)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=108 pos=3793 end=3901
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(34,206,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 3901 (was 3875)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=108 pos=3913 end=4021
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(37,92,3,81,-15,89) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4021 (was 3995)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=108 pos=4033 end=4141
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-0,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4141 (was 4115)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=4153 end=4262
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,973,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4262 (was 4235)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=4274 end=4383
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,285,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4383 (was 4356)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=4395 end=4504
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(7,49,-6,822,-5,555) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4504 (was 4477)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=4516 end=4644
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=4656 end=4765
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,59,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4765 (was 4738)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=4777 end=4886
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(10,163,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 4886 (was 4859)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=4898 end=5007
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(12,773,-2,888,-2,882) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 5007 (was 4980)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=5019 end=5147
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=5159 end=5268
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,25,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 5268 (was 5241)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=5280 end=5389
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(10,663,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 5389 (was 5362)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=5401 end=5510
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,373,3,28,-2,169) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 5510 (was 5483)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=5522 end=5650
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=5662 end=5771
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,866,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 5771 (was 5744)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=5783 end=5892
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,991,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 5892 (was 5865)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=5904 end=6013
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(16,655,7,765,-0,765) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6013 (was 5986)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=6025 end=6153
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=6165 end=6274
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(34,35,0,003,-0,004) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6274 (was 6247)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=107 pos=6286 end=6393
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(34,206,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6393 (was 6368)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=107 pos=6405 end=6512
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(37,918,-3,812,-15,892) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6512 (was 6487)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=107 pos=6524 end=6631
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-0,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6631 (was 6606)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=135 pos=6643 end=6778
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(0,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6778 (was 6725)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=105 pos=6790 end=6895
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(6,26,-0,14,617) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 6895 (was 6872)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=6907 end=7011
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,471,-0,-13,105) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7011 (was 6989)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=7023 end=7127
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(13,5,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7127 (was 7105)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=104 pos=7139 end=7243
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(37,462,0,002,-0,274) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7243 (was 7221)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=7255 end=7368
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(6,692,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7368 (was 7337)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=7380 end=7493
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(7,261,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7493 (was 7462)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=7505 end=7618
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(13,244,5,934,2,998) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7618 (was 7587)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=88 pos=7630 end=7718
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=4
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=7730 end=7843
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(6,977,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7843 (was 7812)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=7855 end=7968
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,842,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 7968 (was 7937)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=7980 end=8093
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(16,066,0,723,0,868) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 8093 (was 8062)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=48 pos=8105 end=8153
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=8165 end=8278
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(7,128,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 8278 (was 8247)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=8290 end=8403
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,161,-0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 8403 (was 8372)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=8415 end=8528
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,622,-6,054,-2,143) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 8528 (was 8497)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=8540 end=8668
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=110 pos=8680 end=8790
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(31,635,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 8790 (was 8762)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=108 pos=8802 end=8910
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(30,502,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 8910 (was 8884)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=108 pos=8922 end=9030
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,579,9,755,9,091) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9030 (was 9004)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=113 pos=9042 end=9155
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(36,887,11,375,-11,192) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9155 (was 9124)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=9167 end=9279
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(6,692,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9279 (was 9249)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=9291 end=9403
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(7,261,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9403 (was 9373)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=9415 end=9527
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(13,244,-5,934,2,998) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9527 (was 9497)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=88 pos=9539 end=9627
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=4
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=9639 end=9751
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(6,977,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9751 (was 9721)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=9763 end=9875
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(8,842,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9875 (was 9845)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=9887 end=9999
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(16,066,-0,723,0,868) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 9999 (was 9969)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=48 pos=10011 end=10059
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=10071 end=10183
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(7,128,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 10183 (was 10153)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=10195 end=10307
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(9,161,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 10307 (was 10277)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=10319 end=10431
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,622,6,054,-2,143) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 10431 (was 10401)
-[23:35:36]   [xmot] chunk: id=2 ver=1 size=128 pos=10443 end=10571
-[23:35:36]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=6
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=109 pos=10583 end=10692
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(31,635,-0,005,0,005) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 10692 (was 10665)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=107 pos=10704 end=10811
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(30,502,0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 10811 (was 10786)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=107 pos=10823 end=10930
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(17,581,-9,752,9,091) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 10930 (was 10905)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=112 pos=10942 end=11054
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(36,887,-11,375,-11,192) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 11054 (was 11024)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=106 pos=11066 end=11172
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(33,346,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 11172 (was 11148)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=106 pos=11184 end=11290
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(33,222,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 11290 (was 11266)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=106 pos=11302 end=11408
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(33,271,-0,-0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 11408 (was 11384)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=106 pos=11420 end=11526
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(-0,001,44,364,59,324) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 11526 (was 11502)
-[23:35:36]   [xmot] chunk: id=1 ver=3 size=97 pos=11538 end=11635
-[23:35:36]   [xmot]   LMA_CHUNK_POSE node='' posePos=(0,0,0) bindPos=(0,0,0)
-[23:35:36]   [xmot]   seek to chunk end 11635 (was 11620)
-[23:35:36]   [xmot] done: joints=80 duration=0,4s tracks=80
-[23:35:36] ANI loaded: Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=80 duration=0,4s
-[23:35:49] Reset view
-[23:35:49]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
-[23:35:52] Reset view
-[23:35:52]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
-[23:35:53] Reset view
-[23:35:53]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
-[23:35:57] BBox: ON
-[23:35:59] BBox: OFF
-[23:35:59] Wireframe: ON
-[23:36:02] Gizmo: ON
-[23:36:11] Gizmo mode: Move
-[23:36:20] Transform reset to identity
-[23:36:25] Pick: no selection
-[23:36:28] BBox: ON
-[23:36:34] Pick: no selection
-[23:36:34] Pick: no selection
-[23:36:37] Pick: no selection
-[23:36:50] Pick: no selection
-[23:36:51] Pick: no selection
+[23:48:45] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[23:48:45] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
+[23:48:46] Data browser: 25 items in D:\Data\Data (filter='')
+[23:48:48] Import Actor: open dialog
+[23:48:49] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[23:48:49]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[23:48:49]   XactParser(FXA): subs=2
+[23:48:49]   parsed: subs=2
+[23:48:49]   applied G3 Z-up transform
+[23:48:50]   fuzzy material match: G3_Animation_Monster_Aligator -> D:\Data\Data\_compiledMaterial\G3_Animation_Monster_Aligator_01.xshmat
+[23:48:50]   texture bound: G3_Animation_Monster_Aligator_
+[23:48:50]   fuzzy material match: monster_zaeh -> D:\Data\Data\_compiledMaterial\monster_zaehne.xshmat
+[23:48:50]   texture bound: monster_zaeh
+[23:48:50] Textures bound: 2/2 (roots=9 paks=0)
+[23:48:50] Actor loaded - Import ANI enabled.
+[23:48:50] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
+[23:48:52] Import ANI: open dialog
+[23:48:53] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_SleepGround_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
+[23:48:53]   [xmot] ParseG3: bytes=33784 name=Alligator_SleepGround_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
+[23:48:53]   [xmot] header: ver=5 resSize=0 prio=1,0603685E-11 nativeSize=59915 nativeTime=127998772960000000 secondTime=127998772960000000 pos=44
+[23:48:53]   [xmot] effects: count=0 pos=46
+[23:48:53]   [xmot] LMA tag='LMA ' size=33725 end=33775 pos=54
+[23:48:53]   [xmot] LMA ver=1.1
+[23:48:53]   [xmot] LMA flag=0 (expect 0=motion)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=139 pos=69 end=208
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=55 posePos=(-1,017,0,-15,424) poseRot=(-0,-0,024,0,1) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 57 bytes: 00 00 21 46 48 5F 41 6C 69 67 61 74 6F 72 5F 53 70 69 6E 65 5F 53 70 69 6E 65 5F 31 5F 4E 65 77 20 4C 61 79 65 72 5F 31 5F 47 72 61 64 69 65 6E 74 52 6F 74 61 74 69 6F 6E 
+[23:48:53]   [xmot]   leftover as vals: [f=10304 i=1176567808] [f=935090500000000000000000000 i=1816223560] [f=71433360000000000000000000000000 i=1952540521] [f=959697600000 i=1398764143] [f=70366760000000000000000 i=1701734768] [f=18158490000000000000000000 i=1768969055] [f=0 i=828335470] [f=4650881000000000000000000000000000 i=2003127903] 
+[23:48:53]   [xmot]   seek to chunk end 208 (was 151)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=808 pos=220 end=1028
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=40
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=137 pos=1040 end=1177
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=53 posePos=(0,0,0) poseRot=(-0,003,0,031,0,018,0,999) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 55 bytes: 00 00 21 46 48 5F 41 6C 69 67 61 74 6F 72 5F 54 61 69 6C 5F 54 61 69 6C 5F 31 5F 4E 65 77 20 4C 61 79 65 72 5F 31 5F 47 72 61 64 69 65 6E 74 52 6F 74 61 74 69 6F 6E 
+[23:48:53]   [xmot]   leftover as vals: [f=10304 i=1176567808] [f=935090500000000000000000000 i=1816223560] [f=71433360000000000000000000000000 i=1952540521] [f=3838790000000 i=1415541359] [f=17035250000000000000 i=1600940385] [f=1128557000000000000000000000 i=1818845524] [f=936138700 i=1314861407] [f=42065300 i=1277196133] 
+[23:48:53]   [xmot]   seek to chunk end 1177 (was 1122)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=788 pos=1189 end=1977
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=39
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=1989 end=2093
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(62,017,0,0) poseRot=(-0,0,052,0,0,999) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 54 61 69 6C 5F 54 61 69 6C 5F 35 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=3838790000000 i=1415541359] [f=17035250000000000000 i=1600940385] [f=1128557000000000000000000000 i=1818845524] 
+[23:48:53]   [xmot]   seek to chunk end 2093 (was 2071)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=788 pos=2105 end=2893
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=39
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=2905 end=3009
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(62,823,0,-0) poseRot=(-0,-0,01,0,1) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 54 61 69 6C 5F 54 61 69 6C 5F 34 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=3838790000000 i=1415541359] [f=17035250000000000000 i=1600940385] [f=1128557000000000000000000000 i=1818845524] 
+[23:48:53]   [xmot]   seek to chunk end 3009 (was 2987)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=748 pos=3021 end=3769
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=37
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=3781 end=3885
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(59,779,0,-0) poseRot=(-0,-0,002,-0,1) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 54 61 69 6C 5F 54 61 69 6C 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=3838790000000 i=1415541359] [f=17035250000000000000 i=1600940385] [f=1128557000000000000000000000 i=1818845524] 
+[23:48:53]   [xmot]   seek to chunk end 3885 (was 3863)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=808 pos=3897 end=4705
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=40
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=4717 end=4821
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(63,449,0,0) poseRot=(-0,-0,06,-0,0,998) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 54 61 69 6C 5F 54 61 69 6C 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=3838790000000 i=1415541359] [f=17035250000000000000 i=1600940385] [f=1128557000000000000000000000 i=1818845524] 
+[23:48:53]   [xmot]   seek to chunk end 4821 (was 4799)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=808 pos=4833 end=5641
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=40
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=5653 end=5757
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(-0,0,-0) poseRot=(-0,013,-0,1,0) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 54 61 69 6C 5F 54 61 69 6C 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=3838790000000 i=1415541359] [f=17035250000000000000 i=1600940385] [f=1128557000000000000000000000 i=1818845524] 
+[23:48:53]   [xmot]   seek to chunk end 5757 (was 5735)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=768 pos=5769 end=6537
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=38
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=6549 end=6659
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(8,973,-0,0) poseRot=(0,089,0,045,-0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 34 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=861877349] 
+[23:48:53]   [xmot]   seek to chunk end 6659 (was 6631)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=6671 end=6781
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(9,285,-0,-0) poseRot=(0,32,0,069,-0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 34 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=845100133] 
+[23:48:53]   [xmot]   seek to chunk end 6781 (was 6753)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=6793 end=6903
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(7,49,6,822,-5,555) poseRot=(0,061,0,047,0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 34 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=828322917] 
+[23:48:53]   [xmot]   seek to chunk end 6903 (was 6875)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=448 pos=6915 end=7363
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=22
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=7375 end=7485
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(8,59,-0,0) poseRot=(0,087,0,106,-0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 33 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=861877093] 
+[23:48:53]   [xmot]   seek to chunk end 7485 (was 7457)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=7497 end=7607
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(10,163,-0,-0) poseRot=(0,096,0,095,-0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 33 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=845099877] 
+[23:48:53]   [xmot]   seek to chunk end 7607 (was 7579)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=7619 end=7729
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(12,773,2,888,-2,882) poseRot=(-0,071,-0,101,0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 33 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=828322661] 
+[23:48:53]   [xmot]   seek to chunk end 7729 (was 7701)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=48 pos=7741 end=7789
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=7801 end=7911
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(9,251,-0,0) poseRot=(0,065,0,109,-0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 32 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=861876837] 
+[23:48:53]   [xmot]   seek to chunk end 7911 (was 7883)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=7923 end=8033
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(10,663,-0,-0) poseRot=(0,063,0,096,0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 32 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=845099621] 
+[23:48:53]   [xmot]   seek to chunk end 8033 (was 8005)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=8045 end=8155
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(17,373,-3,28,-2,169) poseRot=(-0,063,-0,123,0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 32 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=828322405] 
+[23:48:53]   [xmot]   seek to chunk end 8155 (was 8127)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=328 pos=8167 end=8495
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=16
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=8507 end=8617
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(8,866,0,0) poseRot=(-0,018,0,073,-0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 31 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=861876581] 
+[23:48:53]   [xmot]   seek to chunk end 8617 (was 8589)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=8629 end=8739
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(9,991,0,0) poseRot=(-0,013,0,057,-0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 31 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=845099365] 
+[23:48:53]   [xmot]   seek to chunk end 8739 (was 8711)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=8751 end=8861
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(16,655,-7,765,-0,765) poseRot=(-0,008,-0,103,-0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 54 6F 65 31 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=65726220000000000000000000000 i=1867800436] [f=0 i=828322149] 
+[23:48:53]   [xmot]   seek to chunk end 8861 (was 8833)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=408 pos=8873 end=9281
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=20
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=9293 end=9403
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(34,35,0,002,0,002) poseRot=(0,203,-0,607,-0,222,0,736) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 46 6F 6F 74 5F 46 6F 6F 74 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=74051990000000000000000000000 i=1869563487] [f=61393430000000000000000000000 i=1866882932] [f=0 i=828339311] 
+[23:48:53]   [xmot]   seek to chunk end 9403 (was 9375)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=9415 end=10243
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=108 pos=10255 end=10363
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=24 posePos=(34,206,-0,0) poseRot=(-0,407,0,667,-0,438,0,445) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 26 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 4C 65 67 5F 4C 65 67 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=1082831000000000000000000 i=1734691935] [f=1082831000000000000000000 i=1734691935] 
+[23:48:53]   [xmot]   seek to chunk end 10363 (was 10337)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=10375 end=11203
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=108 pos=11215 end=11323
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=24 posePos=(37,92,3,807,-15,89) poseRot=(0,119,-0,554,0,353,0,745) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 26 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 4C 65 67 5F 4C 65 67 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=1082831000000000000000000 i=1734691935] [f=1082831000000000000000000 i=1734691935] 
+[23:48:53]   [xmot]   seek to chunk end 11323 (was 11297)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=11335 end=12163
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=108 pos=12175 end=12283
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=24 posePos=(-0,-0,-0) poseRot=(0,198,0,701,0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 26 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 4C 65 67 5F 48 69 70 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=1082831000000000000000000 i=1734691935] [f=288790000000000000000000000000 i=1885947999] 
+[23:48:53]   [xmot]   seek to chunk end 12283 (was 12257)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=328 pos=12295 end=12623
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=16
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=12635 end=12744
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(8,973,-0,-0) poseRot=(-0,089,0,045,0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 34 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 12744 (was 12717)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=12756 end=12865
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(9,286,-0,-0) poseRot=(-0,32,0,069,0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 34 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 12865 (was 12838)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=12877 end=12986
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(7,49,-6,822,-5,555) poseRot=(-0,061,0,047,-0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 34 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 12986 (was 12959)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=448 pos=12998 end=13446
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=22
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=13458 end=13567
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(8,59,-0,-0) poseRot=(-0,087,0,106,0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 33 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 13567 (was 13540)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=13579 end=13688
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(10,163,-0,0) poseRot=(-0,096,0,095,0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 33 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 13688 (was 13661)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=13700 end=13809
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(12,773,-2,888,-2,882) poseRot=(0,071,-0,101,-0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 33 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 13809 (was 13782)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=48 pos=13821 end=13869
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=13881 end=13990
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(9,25,-0,-0) poseRot=(-0,065,0,109,0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 32 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 13990 (was 13963)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=14002 end=14111
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(10,663,-0,0) poseRot=(-0,063,0,096,-0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 32 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 14111 (was 14084)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=14123 end=14232
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(17,372,3,282,-2,173) poseRot=(0,063,-0,123,-0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 32 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 14232 (was 14205)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=328 pos=14244 end=14572
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=16
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=14584 end=14693
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(8,866,0,-0) poseRot=(0,018,0,073,0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 31 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 14693 (was 14666)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=14705 end=14814
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(9,991,0,-0) poseRot=(0,013,0,057,0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 31 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 14814 (was 14787)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=14826 end=14935
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(16,655,7,765,-0,765) poseRot=(0,008,-0,103,0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 54 6F 65 31 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=70637620000000000000000 i=1701794911] 
+[23:48:53]   [xmot]   seek to chunk end 14935 (was 14908)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=408 pos=14947 end=15355
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=20
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=15367 end=15476
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(34,35,-0,002,0,002) poseRot=(-0,203,-0,607,0,222,0,736) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 46 6F 6F 74 5F 46 6F 6F 74 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=75879870000000000000000000000000 i=1953460038] [f=74051990000000000000000000000 i=1869563487] 
+[23:48:53]   [xmot]   seek to chunk end 15476 (was 15449)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=15488 end=16316
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=107 pos=16328 end=16435
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=23 posePos=(34,206,0,-0) poseRot=(0,407,0,667,0,438,0,445) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 25 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 4C 65 67 5F 4C 65 67 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=16673820000000000000 i=1600611660] [f=16673820000000000000 i=1600611660] 
+[23:48:53]   [xmot]   seek to chunk end 16435 (was 16410)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=16447 end=17275
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=107 pos=17287 end=17394
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=23 posePos=(37,92,-3,807,-15,89) poseRot=(-0,12,-0,554,-0,353,0,744) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 25 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 4C 65 67 5F 4C 65 67 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=16673820000000000000 i=1600611660] [f=16673820000000000000 i=1600611660] 
+[23:48:53]   [xmot]   seek to chunk end 17394 (was 17369)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=17406 end=18234
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=107 pos=18246 end=18353
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=23 posePos=(-0,0,-0) poseRot=(-0,198,0,701,-0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 25 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 4C 65 67 5F 48 69 70 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=16673820000000000000 i=1600611660] [f=17323460000000000000 i=1601202504] 
+[23:48:53]   [xmot]   seek to chunk end 18353 (was 18328)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=328 pos=18365 end=18693
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=16
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=137 pos=18705 end=18842
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=53 posePos=(0,0,0) poseRot=(0,0,07,-0,0,998) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 55 bytes: 00 00 21 46 48 5F 41 6C 69 67 61 74 6F 72 5F 48 65 61 64 5F 4E 65 63 6B 5F 31 5F 4E 65 77 20 4C 61 79 65 72 5F 31 5F 47 72 61 64 69 65 6E 74 52 6F 74 61 74 69 6F 6E 
+[23:48:53]   [xmot]   leftover as vals: [f=10304 i=1176567808] [f=935090500000000000000000000 i=1816223560] [f=71433360000000000000000000000000 i=1952540521] [f=228809,7 i=1214214767] [f=16456550000000000000 i=1600414053] [f=274904600000000000000000000 i=1801676110] [f=936138700 i=1314861407] [f=42065300 i=1277196133] 
+[23:48:53]   [xmot]   seek to chunk end 18842 (was 18787)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=105 pos=18854 end=18959
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=21 posePos=(6,26,-0,14,618) poseRot=(-0,-0,11,-0,0,994) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 23 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 48 65 61 64 5F 4D 6F 75 74 68 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=228809,7 i=1214214767] [f=16456550000000000000 i=1600414053] [f=77781380000000000000000000000000 i=1953853261] 
+[23:48:53]   [xmot]   seek to chunk end 18959 (was 18936)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=48 pos=18971 end=19019
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=19031 end=19135
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(17,471,-0,001,-13,105) poseRot=(-0,-0,1,-0,0,995) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 48 65 61 64 5F 48 65 61 64 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=228809,7 i=1214214767] [f=16456550000000000000 i=1600414053] [f=16631260000000000000000 i=1684104520] 
+[23:48:53]   [xmot]   seek to chunk end 19135 (was 19113)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=108 pos=19147 end=19255
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=5
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=19267 end=19371
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(13,5,-0,0) poseRot=(-0,-0,-0,1) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 48 65 61 64 5F 4E 65 63 6B 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=228809,7 i=1214214767] [f=16456550000000000000 i=1600414053] [f=274904600000000000000000000 i=1801676110] 
+[23:48:53]   [xmot]   seek to chunk end 19371 (was 19349)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=448 pos=19383 end=19831
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=22
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=104 pos=19843 end=19947
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=20 posePos=(37,463,-0,-0,271) poseRot=(0,0,051,0,0,999) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 22 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 48 65 61 64 5F 4E 65 63 6B 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=228809,7 i=1214214767] [f=16456550000000000000 i=1600414053] [f=274904600000000000000000000 i=1801676110] 
+[23:48:53]   [xmot]   seek to chunk end 19947 (was 19925)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=48 pos=19959 end=20007
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=20019 end=20132
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(6,692,-0,-0) poseRot=(0,032,0,199,-0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 33 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 20132 (was 20101)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=20144 end=20257
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(7,261,0,0) poseRot=(0,008,-0,146,0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 33 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 20257 (was 20226)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=20269 end=20382
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(13,244,5,934,2,999) poseRot=(0,081,-0,072,0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 33 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 20382 (was 20351)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=348 pos=20394 end=20742
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=17
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=20754 end=20867
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(6,977,0,-0) poseRot=(-0,138,0,121,0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 32 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 20867 (was 20836)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=20879 end=20992
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(8,842,0,-0) poseRot=(0,227,-0,142,0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 32 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 20992 (was 20961)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=21004 end=21117
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(16,066,0,724,0,869) poseRot=(-0,014,0,005,0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 32 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 21117 (was 21086)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=48 pos=21129 end=21177
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=21189 end=21302
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(7,128,0,0) poseRot=(-0,383,0,137,0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 31 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 21302 (was 21271)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=21314 end=21427
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(9,161,0,-0) poseRot=(-0,259,0,062,0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 31 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 21427 (was 21396)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=21439 end=21552
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(17,622,-6,053,-2,142) poseRot=(0,435,-0,094,-0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 31 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=14988610000000000000000000 i=1766219620] [f=4543815000000000000000000000000 i=1919248238] 
+[23:48:53]   [xmot]   seek to chunk end 21552 (was 21521)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=288 pos=21564 end=21852
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=14
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=110 pos=21864 end=21974
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=26 posePos=(31,634,0,002,-0,002) poseRot=(-0,221,-0,28,0,13,0,925) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 28 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 48 61 6E 64 5F 48 61 6E 64 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=17430400000000000000000000000 i=1851869279] [f=231013900000000000000 i=1632132964] [f=0 i=828335214] 
+[23:48:53]   [xmot]   seek to chunk end 21974 (was 21946)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=21986 end=22814
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=108 pos=22826 end=22934
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=24 posePos=(30,502,0,-0) poseRot=(0,038,0,121,-0,467,0,875) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 26 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 41 72 6D 5F 41 72 6D 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=4685900000000000000000000000 i=1836204383] [f=4685900000000000000000000000 i=1836204383] 
+[23:48:53]   [xmot]   seek to chunk end 22934 (was 22908)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=22946 end=23774
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=108 pos=23786 end=23894
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=24 posePos=(17,578,9,755,9,093) poseRot=(-0,52,-0,804,0,065,0,283) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 26 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 41 72 6D 5F 41 72 6D 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=4685900000000000000000000000 i=1836204383] [f=4685900000000000000000000000 i=1836204383] 
+[23:48:53]   [xmot]   seek to chunk end 23894 (was 23868)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=23906 end=24734
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=113 pos=24746 end=24859
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=29 posePos=(36,887,11,375,-11,192) poseRot=(0,17,0,961,0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 31 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 69 67 68 74 5F 41 72 6D 5F 53 68 6F 75 6C 64 65 72 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] [f=73651750000000000000000000000000 i=1952999273] [f=4685900000000000000000000000 i=1836204383] [f=71901310000000000000000000000 i=1869108063] [f=67418760000000000000000 i=1701080181] 
+[23:48:53]   [xmot]   seek to chunk end 24859 (was 24828)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=148 pos=24871 end=25019
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=7
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=25031 end=25143
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(6,692,-0,-0) poseRot=(-0,032,0,199,0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 33 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=863135079] 
+[23:48:53]   [xmot]   seek to chunk end 25143 (was 25113)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=25155 end=25267
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(7,261,0,-0) poseRot=(-0,008,-0,146,-0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 33 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=863135079] 
+[23:48:53]   [xmot]   seek to chunk end 25267 (was 25237)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=25279 end=25391
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(13,243,-5,935,2,996) poseRot=(-0,081,-0,072,-0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 33 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=863135079] 
+[23:48:53]   [xmot]   seek to chunk end 25391 (was 25361)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=348 pos=25403 end=25751
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=17
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=25763 end=25875
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(6,977,-0,-0) poseRot=(0,138,0,121,-0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 32 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=846357863] 
+[23:48:53]   [xmot]   seek to chunk end 25875 (was 25845)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=25887 end=25999
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(8,842,-0,-0) poseRot=(-0,227,-0,142,-0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 32 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=846357863] 
+[23:48:53]   [xmot]   seek to chunk end 25999 (was 25969)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=26011 end=26123
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(16,065,-0,724,0,866) poseRot=(0,014,0,005,-0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 32 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=846357863] 
+[23:48:53]   [xmot]   seek to chunk end 26123 (was 26093)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=48 pos=26135 end=26183
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=2
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=26195 end=26307
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(7,128,-0,-0) poseRot=(0,383,0,137,-0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 31 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=829580647] 
+[23:48:53]   [xmot]   seek to chunk end 26307 (was 26277)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=26319 end=26431
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(9,161,0,-0) poseRot=(0,259,0,062,-0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 31 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=829580647] 
+[23:48:53]   [xmot]   seek to chunk end 26431 (was 26401)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=26443 end=26555
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(17,622,6,054,-2,141) poseRot=(-0,435,-0,094,0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 46 69 6E 67 65 72 31 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=18048770000000000000000000000 i=1852393055] [f=0 i=829580647] 
+[23:48:53]   [xmot]   seek to chunk end 26555 (was 26525)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=288 pos=26567 end=26855
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=14
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=109 pos=26867 end=26976
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=25 posePos=(31,634,-0,-0,003) poseRot=(0,221,-0,28,-0,13,0,925) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 27 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 48 61 6E 64 5F 48 61 6E 64 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17589340000000000000000 i=1684955464] [f=17430400000000000000000000000 i=1851869279] 
+[23:48:53]   [xmot]   seek to chunk end 26976 (was 26949)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=26988 end=27816
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=107 pos=27828 end=27935
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=23 posePos=(30,502,-0,-0) poseRot=(-0,038,0,121,0,467,0,875) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 25 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 41 72 6D 5F 41 72 6D 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17109810000000000000 i=1601008193] [f=17109810000000000000 i=1601008193] 
+[23:48:53]   [xmot]   seek to chunk end 27935 (was 27910)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=27947 end=28775
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=107 pos=28787 end=28894
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=23 posePos=(17,577,-9,757,9,092) poseRot=(0,52,-0,804,-0,064,0,283) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 25 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 41 72 6D 5F 41 72 6D 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17109810000000000000 i=1601008193] [f=17109810000000000000 i=1601008193] 
+[23:48:53]   [xmot]   seek to chunk end 28894 (was 28869)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=28906 end=29734
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=112 pos=29746 end=29858
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=28 posePos=(36,887,-11,375,-11,192) poseRot=(-0,17,0,961,-0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 30 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 4C 65 66 74 5F 41 72 6D 5F 53 68 6F 75 6C 64 65 72 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=58575290 i=1281323631] [f=17610870000000000000 i=1601463909] [f=17109810000000000000 i=1601008193] [f=303485100000000000000000000000000 i=1970235475] [f=4543582000000000000000000000000 i=1919247468] 
+[23:48:53]   [xmot]   seek to chunk end 29858 (was 29828)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=148 pos=29870 end=30018
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=7
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=106 pos=30030 end=30136
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=22 posePos=(33,346,-0,-0) poseRot=(0,0,049,-0,0,999) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 24 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 53 70 69 6E 65 5F 53 70 69 6E 65 5F 34 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=959697600000 i=1398764143] [f=70366760000000000000000 i=1701734768] [f=18158490000000000000000000 i=1768969055] [f=0 i=878667118] 
+[23:48:53]   [xmot]   seek to chunk end 30136 (was 30112)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=828 pos=30148 end=30976
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=41
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=106 pos=30988 end=31094
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=22 posePos=(33,222,-0,-0) poseRot=(-0,0,066,0,0,998) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 24 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 53 70 69 6E 65 5F 53 70 69 6E 65 5F 33 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=959697600000 i=1398764143] [f=70366760000000000000000 i=1701734768] [f=18158490000000000000000000 i=1768969055] [f=0 i=861889902] 
+[23:48:53]   [xmot]   seek to chunk end 31094 (was 31070)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=788 pos=31106 end=31894
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=39
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=106 pos=31906 end=32012
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=22 posePos=(33,271,-0,-0) poseRot=(0,0,014,0,1) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 24 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 53 70 69 6E 65 5F 53 70 69 6E 65 5F 32 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=959697600000 i=1398764143] [f=70366760000000000000000 i=1701734768] [f=18158490000000000000000000 i=1768969055] [f=0 i=845112686] 
+[23:48:53]   [xmot]   seek to chunk end 32012 (was 31988)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=568 pos=32024 end=32592
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=28
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=106 pos=32604 end=32710
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=22 posePos=(0,001,58,151,59,325) poseRot=(-0,483,0,483,0,516,0,516) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 24 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 53 70 69 6E 65 5F 53 70 69 6E 65 5F 31 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=959697600000 i=1398764143] [f=70366760000000000000000 i=1701734768] [f=18158490000000000000000000 i=1768969055] [f=0 i=828335470] 
+[23:48:53]   [xmot]   seek to chunk end 32710 (was 32686)
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=40 pos=32722 end=32762
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=P interp=L keys=2
+[23:48:53]   [xmot] chunk: id=2 ver=1 size=788 pos=32774 end=33562
+[23:48:53]   [xmot]   LMA_CHUNK_KEYTRACK node='' kind=R interp=L keys=39
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=97 pos=33574 end=33671
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=13 posePos=(0,0,0) poseRot=(0,1,0,0) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 15 bytes: 00 00 41 6C 69 67 61 74 6F 72 5F 52 4F 4F 54 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] [f=239924400000 i=1381986927] 
+[23:48:53]   [xmot]   seek to chunk end 33671 (was 33656)
+[23:48:53]   [xmot] chunk: id=1 ver=3 size=92 pos=33683 end=33775
+[23:48:53]   [xmot]   LMA_CHUNK_POSE node='' idx=8 posePos=(0,0,0) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0)
+[23:48:53]   [xmot]   leftover 10 bytes: 00 00 41 6C 69 67 61 74 6F 72 
+[23:48:53]   [xmot]   leftover as vals: [f=933290700000000000000000000 i=1816199168] [f=71433360000000000000000000000000 i=1952540521] 
+[23:48:53]   [xmot]   seek to chunk end 33775 (was 33765)
+[23:48:53]   [xmot] done: joints=76 duration=1,6s tracks=76
+[23:48:53] ANI loaded: Alligator_SleepGround_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=76 duration=1,6s
+[23:48:53] ANI playback: started (duration=1,6s)
