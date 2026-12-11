@@ -39,6 +39,8 @@ public partial class MainWindow : Window
     private readonly WpfResourceResolver _resolver = new();
     private AssetImportService? _assetImport;
     private AssetImportService AssetImport => _assetImport ??= new AssetImportService(_resolver, _paks, Log);
+    private WorldImportService? _worldImport;
+    private WorldImportService WorldImport => _worldImport ??= new WorldImportService(_resolver, _paks, Log);
     private readonly string _logFile = ResolveLogFilePath();
     private string? _dataCurrentDir;
     private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _undo = new();
@@ -769,20 +771,20 @@ public partial class MainWindow : Window
 
             // build index and load into viewport
             var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
-            int added = LoadWorldIndexFromBytes(index, path, data);
+            int added = WorldImport.LoadWorldIndexFromBytes(index, path, data);
             // if secdat, resolve siblings on disk too
             if (ext == ".secdat" || ext == ".sec")
             {
                 var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
                 string dir = Path.GetDirectoryName(path) ?? "";
-                foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
-                foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
+                foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf); if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
+                foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf); if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
             }
 
             Log($"World parsed: {Path.GetFileName(path) ?? path} instances={index.Instances.Count} (+{added})");
             if (index.Instances.Count > 0)
             {
-                var scene = BuildSceneFromIndex(index);
+                var scene = WorldImport.BuildSceneFromIndex(index);
                 MeshViewport.SetScene(scene);
                 _camera.Target = scene.Center;
                 _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
@@ -907,9 +909,9 @@ public partial class MainWindow : Window
                 _resolver.Paks = _paks;
                 _resolver.IndexRoots();
                 var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
-                int added = LoadWorldIndexFromBytes(index, name, data);
+                int added = WorldImport.LoadWorldIndexFromBytes(index, name, data);
                 Log($"World indexed (PAK): {name} instances={index.Instances.Count} (+{added})");
-                var scene = BuildSceneFromIndex(index);
+                var scene = WorldImport.BuildSceneFromIndex(index);
                 MeshViewport.SetScene(scene);
                 _camera.Target = scene.Center;
                 _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
@@ -948,144 +950,21 @@ public partial class MainWindow : Window
         try
         {
             Log("Build World: start");
-            _resolver.Paks = _paks;
-            _resolver.IndexRoots();
-            var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
-            int added = 0;
-            int files = 0;
-            var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            // Android-like: index world from loaded PAKs
-            if (_paks.Paks.Count > 0)
-            {
-                var entries = new List<(PakStore.PakItem pak, GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Entry entry, string name, string ext)>();
-                foreach (var pak in _paks.Paks)
-                    foreach (var entry in pak.Archive.Entries)
-                    {
-                        string name = (entry.Name ?? "").Replace('\\','/');
-                        string ext = Path.GetExtension(name).ToLowerInvariant();
-                        if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat")
-                            entries.Add((pak, entry, name, ext));
-                    }
-                foreach (var it in entries.Where(x => x.ext == ".secdat" || x.ext == ".sec"))
-                {
-                    string key = Path.GetFileName(it.name) ?? it.name;
-                    if (!loaded.Add(key)) continue;
-                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; Log($"  indexed {it.name}"); }
-                    catch (Exception ex) { Log($"World index skip {it.name}: {ex.Message}"); }
-                }
-                foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
-                {
-                    string key = Path.GetFileName(it.name) ?? it.name;
-                    if (!loaded.Add(key)) continue;
-                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; Log($"  indexed {it.name}"); }
-                    catch (Exception ex) { Log($"World index skip {it.name}: {ex.Message}"); }
-                }
-                Log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
-            }
-
-            // also scan data roots for world files
-            foreach (var root in _resolver.Roots)
-            {
-                if (!Directory.Exists(root)) continue;
-                foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
-                {
-                    string ext = Path.GetExtension(path).ToLowerInvariant();
-                    if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat") continue;
-                    string key = Path.GetFileName(path) ?? path;
-                    if (!loaded.Add(key)) continue;
-                    try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data); files++; Log($"  indexed {path}"); }
-                    catch (Exception ex) { Log($"World index skip {path}: {ex.Message}"); }
-                }
-            }
-
+            var (index, files, added) = WorldImport.BuildIndexFromPaksAndRoots();
             if (index.Instances.Count == 0)
             {
                 Log("Build World: no world instances found. Load PAK or add data folder first.");
                 MessageBox.Show(this, "No world instances found. Load PAK or add data folder first.", "Build World");
                 return;
             }
-
-            Log($"Build World: building scene from {index.Instances.Count} instances...");
-            var scene = BuildSceneFromIndex(index);
+            Log($"Build World: building scene from {index.Instances.Count} instances... (files={files}, +{added})");
+            var scene = WorldImport.BuildSceneFromIndex(index);
             MeshViewport.SetScene(scene);
             _camera.Target = scene.Center;
             _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
         }
         catch (Exception ex) { Log("BuildWorld error: " + ex); MessageBox.Show(this, ex.ToString(), "Build World error"); }
-    }
-
-    private int LoadWorldIndexFromBytes(GenomeWorldEditor.Dx11.Formats.World.WorldIndex index, string name, byte[] data)
-    {
-        string ext = Path.GetExtension(name).ToLowerInvariant();
-        int before = index.Instances.Count;
-        if (ext == ".node")
-        {
-            var nf = GenomeWorldEditor.Dx11.Formats.World.NodeFile.Read(data);
-            foreach (var m in nf.MeshRefs) index.Add(new GenomeWorldEditor.Dx11.Formats.World.WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(name) ?? ""));
-            foreach (var s in nf.SptRefs) index.Add(new GenomeWorldEditor.Dx11.Formats.World.WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name) ?? "", ""));
-        }
-        else if (ext == ".lrentdat")
-        {
-            var wf = GenomeWorldEditor.Dx11.Formats.World.WorldFile.Open(data, name);
-            foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) index.Add(new GenomeWorldEditor.Dx11.Formats.World.WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? "")); }
-        }
-        else if (ext == ".secdat" || ext == ".sec")
-        {
-            var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
-            if (_paks != null)
-            {
-                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) LoadWorldIndexFromBytes(index, nf, b); }
-                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) LoadWorldIndexFromBytes(index, lf, b); }
-            }
-        }
-        return index.Instances.Count - before;
-    }
-
-    private LoadedScene BuildSceneFromIndex(GenomeWorldEditor.Dx11.Formats.World.WorldIndex index)
-    {
-        var scene = new LoadedScene();
-        var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
-        var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
-        int max = Math.Min(index.Instances.Count, 5000);
-        for (int i = 0; i < max; i++)
-        {
-            var inst = index.Instances[i];
-            string key = inst.Ref ?? "";
-            if (!meshCache.TryGetValue(key, out var mesh)) { try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; } meshCache[key] = mesh; }
-            if (mesh == null) continue;
-            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
-            var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
-            for (int si = 0; si < mesh.SubMeshes.Length; si++)
-            {
-                var src = mesh.SubMeshes[si];
-                WpfResourceResolver.MaterialTexInfo? matInfo = null;
-                if (!string.IsNullOrWhiteSpace(src.MaterialName))
-                {
-                    if (!texCache.TryGetValue(src.MaterialName, out matInfo)) { try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; } texCache[src.MaterialName] = matInfo; }
-                }
-                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
-            }
-            meshCopy.SubMeshes = subs;
-            Matrix4x4 transform = Matrix4x4.Identity;
-            if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
-            {
-                var m = inst.WorldMatrix;
-                transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
-            }
-            var c = System.Numerics.Vector3.Transform(meshCopy.Center, transform);
-            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, WorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName });
-        }
-        if (scene.Items.Count > 0)
-        {
-            var min = new System.Numerics.Vector3(float.MaxValue); var maxv = new System.Numerics.Vector3(float.MinValue);
-            foreach (var it in scene.Items) { min = System.Numerics.Vector3.Min(min, it.WorldCenter - new System.Numerics.Vector3(it.WorldRadius)); maxv = System.Numerics.Vector3.Max(maxv, it.WorldCenter + new System.Numerics.Vector3(it.WorldRadius)); }
-            scene.Center = (min + maxv) * 0.5f;
-            scene.Radius = (maxv - min).Length() * 0.5f;
-            if (scene.Radius < 1f) scene.Radius = 1f;
-        }
-        return scene;
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();

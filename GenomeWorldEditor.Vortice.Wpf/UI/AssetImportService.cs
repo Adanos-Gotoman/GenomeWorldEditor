@@ -7,7 +7,7 @@ using GenomeWorldEditor.Dx11.Formats.Mesh;
 using GenomeWorldEditor.Dx11.Geometry;
 using GenomeWorldEditor.Dx11.Rendering;
 
-namespace GenomeWorldEditor.Wpf.UI;
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 internal sealed class ActorSkinData
 {

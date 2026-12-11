@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Rendering;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+internal sealed class WorldImportService
+{
+    private readonly WpfResourceResolver _resolver;
+    private readonly PakStore _paks;
+    private readonly Action<string> _log;
+
+    public WorldImportService(WpfResourceResolver resolver, PakStore paks, Action<string> log)
+    {
+        _resolver = resolver;
+        _paks = paks;
+        _log = log;
+    }
+
+    public (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots()
+    {
+        _resolver.Paks = _paks;
+        _resolver.IndexRoots();
+        var index = new WorldIndex();
+        int added = 0;
+        int files = 0;
+        var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (_paks.Paks.Count > 0)
+        {
+            var entries = new List<(PakStore.PakItem pak, GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Entry entry, string name, string ext)>();
+            foreach (var pak in _paks.Paks)
+                foreach (var entry in pak.Archive.Entries)
+                {
+                    string name = (entry.Name ?? "").Replace('\\','/');
+                    string ext = Path.GetExtension(name).ToLowerInvariant();
+                    if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat")
+                        entries.Add((pak, entry, name, ext));
+                }
+            foreach (var it in entries.Where(x => x.ext == ".secdat" || x.ext == ".sec"))
+            {
+                string key = Path.GetFileName(it.name) ?? it.name;
+                if (!loaded.Add(key)) continue;
+                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; _log($"  indexed {it.name}"); }
+                catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); }
+            }
+            foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
+            {
+                string key = Path.GetFileName(it.name) ?? it.name;
+                if (!loaded.Add(key)) continue;
+                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; _log($"  indexed {it.name}"); }
+                catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); }
+            }
+            _log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
+        }
+
+        foreach (var root in _resolver.Roots)
+        {
+            if (!Directory.Exists(root)) continue;
+            foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+            {
+                string ext = Path.GetExtension(path).ToLowerInvariant();
+                if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat") continue;
+                string key = Path.GetFileName(path) ?? path;
+                if (!loaded.Add(key)) continue;
+                try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data); files++; _log($"  indexed {path}"); }
+                catch (Exception ex) { _log($"World index skip {path}: {ex.Message}"); }
+            }
+        }
+
+        return (index, files, added);
+    }
+
+    public int LoadWorldIndexFromBytes(WorldIndex index, string name, byte[] data)
+    {
+        string ext = Path.GetExtension(name).ToLowerInvariant();
+        int before = index.Instances.Count;
+        if (ext == ".node")
+        {
+            var nf = NodeFile.Read(data);
+            foreach (var m in nf.MeshRefs) index.Add(new WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(name) ?? ""));
+            foreach (var s in nf.SptRefs) index.Add(new WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name) ?? "", ""));
+        }
+        else if (ext == ".lrentdat")
+        {
+            var wf = WorldFile.Open(data, name);
+            foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? "")); }
+        }
+        else if (ext == ".secdat" || ext == ".sec")
+        {
+            var sec = SecDat.Read(data);
+            if (_paks != null)
+            {
+                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) LoadWorldIndexFromBytes(index, nf, b); }
+                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) LoadWorldIndexFromBytes(index, lf, b); }
+            }
+        }
+        return index.Instances.Count - before;
+    }
+
+    public LoadedScene BuildSceneFromIndex(WorldIndex index)
+    {
+        var scene = new LoadedScene();
+        var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
+        var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
+        int max = Math.Min(index.Instances.Count, 5000);
+        for (int i = 0; i < max; i++)
+        {
+            var inst = index.Instances[i];
+            string key = inst.Ref ?? "";
+            if (!meshCache.TryGetValue(key, out var mesh)) { try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; } meshCache[key] = mesh; }
+            if (mesh == null) continue;
+            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
+            var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
+            for (int si = 0; si < mesh.SubMeshes.Length; si++)
+            {
+                var src = mesh.SubMeshes[si];
+                WpfResourceResolver.MaterialTexInfo? matInfo = null;
+                if (!string.IsNullOrWhiteSpace(src.MaterialName))
+                {
+                    if (!texCache.TryGetValue(src.MaterialName, out matInfo)) { try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; } texCache[src.MaterialName] = matInfo; }
+                }
+                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
+            }
+            meshCopy.SubMeshes = subs;
+            Matrix4x4 transform = Matrix4x4.Identity;
+            if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
+            {
+                var m = inst.WorldMatrix;
+                transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
+            }
+            var c = Vector3.Transform(meshCopy.Center, transform);
+            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, WorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName });
+        }
+        if (scene.Items.Count > 0)
+        {
+            var min = new Vector3(float.MaxValue); var maxv = new Vector3(float.MinValue);
+            foreach (var it in scene.Items) { min = Vector3.Min(min, it.WorldCenter - new Vector3(it.WorldRadius)); maxv = Vector3.Max(maxv, it.WorldCenter + new Vector3(it.WorldRadius)); }
+            scene.Center = (min + maxv) * 0.5f;
+            scene.Radius = (maxv - min).Length() * 0.5f;
+            if (scene.Radius < 1f) scene.Radius = 1f;
+        }
+        return scene;
+    }
+}
