@@ -71,6 +71,9 @@ public sealed class LoadedScene
         public Vector3 LocalMin;
         public Vector3 LocalMax;
         public string Name = string.Empty;
+        public string SourceFile = string.Empty;
+        public string Guid = string.Empty;
+        public string Template = string.Empty;
     }
     public readonly List<Item> Items = new List<Item>();
     public Vector3 Center;

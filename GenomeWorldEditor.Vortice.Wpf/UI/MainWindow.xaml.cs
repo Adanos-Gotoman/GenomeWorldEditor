@@ -603,6 +603,7 @@ public partial class MainWindow : Window
         if (viewport == null) return;
         int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera);
         MeshViewport.Select(idx);
+        RefreshScenePanels();
         var scene = MeshViewport.CurrentScene;
         if (scene != null && idx >= 0 && idx < scene.Items.Count)
         {
@@ -697,7 +698,7 @@ public partial class MainWindow : Window
         }
 
         // reupload scene to GPU
-        MeshViewport.SetScene(scene);
+        MeshViewport.SetScene(scene); RefreshScenePanels();
     }
 
     private static Matrix4x4 Matrix4x4AddWeighted(Matrix4x4 acc, Matrix4x4 m, float w)
@@ -861,7 +862,7 @@ public partial class MainWindow : Window
             if (index.Instances.Count > 0)
             {
                 var scene = WorldImport.BuildSceneFromIndex(index);
-                MeshViewport.SetScene(scene);
+                MeshViewport.SetScene(scene); RefreshScenePanels();
                 _camera.Target = scene.Center;
                 _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
                 Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -962,9 +963,10 @@ public partial class MainWindow : Window
             scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
             scene.Center = loaded.Center;
             scene.Radius = loaded.Radius;
-            MeshViewport.SetScene(scene);
+            MeshViewport.SetScene(scene); RefreshScenePanels();
             MeshViewport.Select(0);
             _camera.Target = loaded.Center;
+            RefreshScenePanels();
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
             if (result.IsActor)
             {
@@ -989,7 +991,7 @@ public partial class MainWindow : Window
                 int added = WorldImport.LoadWorldIndexFromBytes(index, name, data);
                 Log($"World indexed (PAK): {name} instances={index.Instances.Count} (+{added})");
                 var scene = WorldImport.BuildSceneFromIndex(index);
-                MeshViewport.SetScene(scene);
+                MeshViewport.SetScene(scene); RefreshScenePanels();
                 _camera.Target = scene.Center;
                 _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
                 Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -1036,7 +1038,7 @@ public partial class MainWindow : Window
             }
             Log($"Build World: building scene from {index.Instances.Count} instances... (files={files}, +{added})");
             var scene = WorldImport.BuildSceneFromIndex(index);
-            MeshViewport.SetScene(scene);
+            MeshViewport.SetScene(scene); RefreshScenePanels();
             _camera.Target = scene.Center;
             _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -1050,6 +1052,7 @@ public partial class MainWindow : Window
     {
         MeshViewport.ClearScene();
         try { MenuImportAni.IsEnabled = false; } catch { }
+        RefreshScenePanels();
         Log("Scene cleared.");
     }
 
@@ -1061,6 +1064,7 @@ public partial class MainWindow : Window
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
         try { MenuImportAni.IsEnabled = false; } catch { }
+        RefreshScenePanels();
         Log("World cleared.");
     }
 
@@ -1969,6 +1973,78 @@ public partial class MainWindow : Window
         MeshViewport.ShowGizmo = BtnGizmo.IsChecked == true;
         try { GizmoModePanel.Visibility = MeshViewport.ShowGizmo ? Visibility.Visible : Visibility.Collapsed; } catch { }
         Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
+    }
+
+    private void SceneMeshesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        try
+        {
+            if (SceneMeshesList.SelectedIndex < 0) return;
+            MeshViewport.Select(SceneMeshesList.SelectedIndex);
+            RefreshObjectParams();
+        }
+        catch (Exception ex) { Log("SceneMeshesList select error: " + ex.Message); }
+    }
+
+    private void RefreshScenePanels()
+    {
+        try
+        {
+            SceneMeshesList.Items.Clear();
+            SectorDataList.Items.Clear();
+            ObjectParamsList.Items.Clear();
+            var scene = MeshViewport.CurrentScene;
+            if (scene == null) return;
+
+            for (int i = 0; i < scene.Items.Count; i++)
+            {
+                var it = scene.Items[i];
+                SceneMeshesList.Items.Add($"[{i}] {it.Name}");
+            }
+
+            var byFile = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < scene.Items.Count; i++)
+            {
+                string key = string.IsNullOrWhiteSpace(scene.Items[i].SourceFile) ? "(no source)" : scene.Items[i].SourceFile;
+                byFile.TryGetValue(key, out int c); byFile[key] = c + 1;
+            }
+            foreach (var kv in byFile.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+                SectorDataList.Items.Add($"{System.IO.Path.GetFileName(kv.Key)}  ({kv.Value})  |  {kv.Key}");
+
+            RefreshObjectParams();
+        }
+        catch (Exception ex) { Log("RefreshScenePanels error: " + ex.Message); }
+    }
+
+    private void RefreshObjectParams()
+    {
+        try
+        {
+            ObjectParamsList.Items.Clear();
+            var scene = MeshViewport.CurrentScene;
+            if (scene == null) return;
+            int idx = scene.SelectedIndex;
+            if (idx < 0 || idx >= scene.Items.Count) { ObjectParamsList.Items.Add("No selection"); return; }
+            var it = scene.Items[idx];
+            ObjectParamsList.Items.Add($"Name: {it.Name}");
+            ObjectParamsList.Items.Add($"SourceFile: {it.SourceFile}");
+            ObjectParamsList.Items.Add($"GUID: {it.Guid}");
+            ObjectParamsList.Items.Add($"Template: {it.Template}");
+            ObjectParamsList.Items.Add($"WorldCenter: {it.WorldCenter.X:0.###}, {it.WorldCenter.Y:0.###}, {it.WorldCenter.Z:0.###}");
+            ObjectParamsList.Items.Add($"Radius: {it.WorldRadius:0.###}");
+            ObjectParamsList.Items.Add($"LocalMin: {it.LocalMin.X:0.###}, {it.LocalMin.Y:0.###}, {it.LocalMin.Z:0.###}");
+            ObjectParamsList.Items.Add($"LocalMax: {it.LocalMax.X:0.###}, {it.LocalMax.Y:0.###}, {it.LocalMax.Z:0.###}");
+            if (it.Mesh?.SubMeshes != null)
+            {
+                ObjectParamsList.Items.Add($"Submeshes: {it.Mesh.SubMeshes.Length}");
+                for (int si = 0; si < it.Mesh.SubMeshes.Length; si++)
+                {
+                    var sm = it.Mesh.SubMeshes[si];
+                    ObjectParamsList.Items.Add($"  [{si}] mat={sm.MaterialName} verts={sm.Vertices?.Length ?? 0} tris={(sm.Indices?.Length ?? 0)/3} tex={(sm.TextureDds != null ? "yes" : "no")}");
+                }
+            }
+        }
+        catch (Exception ex) { Log("RefreshObjectParams error: " + ex.Message); }
     }
 
     private void SceneMeshes_Click(object sender, RoutedEventArgs e)
