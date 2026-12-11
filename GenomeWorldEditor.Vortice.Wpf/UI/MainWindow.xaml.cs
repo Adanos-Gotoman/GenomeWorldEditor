@@ -187,6 +187,7 @@ public partial class MainWindow : Window
         try { BtnGizmoMove.Content = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Move), Width=22, Height=22 }; } catch { }
         try { BtnGizmoRot.Content  = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Rotate), Width=22, Height=22 }; } catch { }
         try { BtnGizmoScale.Content= new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale), Width=22, Height=22 }; } catch { }
+        try { BtnGizmoResetTransform.Content = new System.Windows.Controls.Image { Source = MakeCrossIcon(), Width=18, Height=18 }; } catch { }
         try { if (_resolver.Roots.Count > 0) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
         var scene = new DemoScene();
         _camera = scene.Camera;
@@ -465,8 +466,8 @@ public partial class MainWindow : Window
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
                                             {
-                                                // stable rotation independent of camera: Z horizontal, X/Y fixed
-                                                float rotAmount = _dragAxis switch { 2 => dx, 0 => dy, 1 => -dx, _ => screenAmount };
+                                                // camera-relative rotation by projected axis direction
+                                                float rotAmount = screenAmount;
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
@@ -1506,6 +1507,33 @@ public partial class MainWindow : Window
         rtb.Render(dv); rtb.Freeze(); return rtb;
     }
 
+    private void GizmoResetTransform_Click(object sender, RoutedEventArgs e)
+    {
+        var sc = MeshViewport.CurrentScene;
+        if (sc == null || sc.SelectedIndex < 0 || sc.SelectedIndex >= sc.Items.Count) return;
+        var it = sc.Items[sc.SelectedIndex];
+        _undo.Push((sc.SelectedIndex, it.Transform, System.Numerics.Matrix4x4.Identity, it.WorldCenter, it.Mesh.Center));
+        _redo.Clear();
+        it.Transform = System.Numerics.Matrix4x4.Identity;
+        it.WorldCenter = it.Mesh.Center;
+        Log("Transform reset to identity");
+    }
+
+    private static ImageSource MakeCrossIcon()
+    {
+        int w=20,h=20;
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(180,40,40)), null, new Rect(0,0,w,h), 3,3);
+            var pen = new Pen(Brushes.White, 2.2);
+            dc.DrawLine(pen, new Point(5,5), new Point(15,15));
+            dc.DrawLine(pen, new Point(15,5), new Point(5,15));
+        }
+        var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);
+        rtb.Render(dv); rtb.Freeze(); return rtb;
+    }
+
     private static ImageSource MakePlayThumb()
     {
         try
@@ -1560,7 +1588,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            DataList.ItemsPanel = null;
+            var sp = new FrameworkElementFactory(typeof(VirtualizingStackPanel));
+            DataList.ItemsPanel = new ItemsPanelTemplate(sp);
             DataList.ItemTemplate = CreateListTemplate();
         }
         // auto refresh when switching view
@@ -1733,6 +1762,17 @@ public partial class MainWindow : Window
                     if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(matName);
                     tex = _resolver.TryLoadTextureByBaseName(baseName);
                     if (tex != null && tex.Length > 0) Log($"  texture fallback by basename: {baseName}");
+                }
+                if (tex == null || tex.Length == 0)
+                {
+                    var fuzzy = _resolver.ResolveByNameContains(matName);
+                    if (fuzzy != null)
+                    {
+                        Log($"  fuzzy material match: {matName} -> {fuzzy}");
+                        var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
+                        tex = mat2?.DiffuseDds;
+                        if (tex == null) tex = _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
+                    }
                 }
                 if ((tex == null || tex.Length == 0) && !string.IsNullOrWhiteSpace(meshBase))
                 {

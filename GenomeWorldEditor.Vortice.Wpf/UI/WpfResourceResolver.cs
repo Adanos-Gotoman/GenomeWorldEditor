@@ -98,6 +98,20 @@ internal sealed class WpfResourceResolver
         }
     }
 
+    public string? ResolveByNameContains(string? namePart)
+    {
+        if (string.IsNullOrWhiteSpace(namePart)) return null;
+        string needle = Path.GetFileNameWithoutExtension(namePart).Trim().TrimEnd('_');
+        if (needle.Length < 4) return null;
+        foreach (var kv in _diskIndex)
+        {
+            var fn = Path.GetFileNameWithoutExtension(kv.Key);
+            if (fn.Contains(needle, StringComparison.OrdinalIgnoreCase) || needle.Contains(fn, StringComparison.OrdinalIgnoreCase))
+                return kv.Value;
+        }
+        return null;
+    }
+
     public string? ResolveByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;

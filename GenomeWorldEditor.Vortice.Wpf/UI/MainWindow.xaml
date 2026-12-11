@@ -67,7 +67,8 @@
                     <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed">
                         <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
                         <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                        <Button x:Name="BtnGizmoScale" Width="30" Height="26" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                        <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                        <Button x:Name="BtnGizmoResetTransform" Width="30" Height="26" Background="#CC3333" Foreground="White" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
                     </StackPanel>
                 </StackPanel>
             </Popup>
@@ -107,9 +108,9 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                    <Button Content="&#x232B;" ToolTip="Clear search" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataClearSearch_Click"/>
-                    <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataBrowserRefresh_Click"/>
                     <ToggleButton x:Name="BtnDataIcons" Content="Icons" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataViewMode_Click"/>
+                    <Button Content="&#x232B;" ToolTip="Clear search" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataClearSearch_Click"/>
+                    <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="0,0,0,0" Click="DataBrowserRefresh_Click"/>
                     <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
                 </DockPanel>
                 <ListBox x:Name="DataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
