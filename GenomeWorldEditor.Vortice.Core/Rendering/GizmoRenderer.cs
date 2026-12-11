@@ -98,6 +98,21 @@ internal sealed class GizmoRenderer : ISceneLayer
         frame.Context.VSSetConstantBuffer(1, _transform.Buffer);
         frame.Context.OMGetDepthStencilState(out var oldDepth, out var oldStencil);
         frame.Context.OMSetDepthStencilState(_noDepth, 0);
+        var oldBlend = frame.Context.OMGetBlendState(out var oldBlendFactor, out var oldSampleMask);
+        var blendDesc = new Vortice.Direct3D11.BlendDescription { AlphaToCoverageEnable = false, IndependentBlendEnable = false };
+        blendDesc.RenderTarget[0] = new Vortice.Direct3D11.RenderTargetBlendDescription
+        {
+            BlendEnable = true,
+            SourceBlend = Vortice.Direct3D11.Blend.SourceAlpha,
+            DestinationBlend = Vortice.Direct3D11.Blend.InverseSourceAlpha,
+            BlendOperation = Vortice.Direct3D11.BlendOperation.Add,
+            SourceBlendAlpha = Vortice.Direct3D11.Blend.One,
+            DestinationBlendAlpha = Vortice.Direct3D11.Blend.InverseSourceAlpha,
+            BlendOperationAlpha = Vortice.Direct3D11.BlendOperation.Add,
+            RenderTargetWriteMask = Vortice.Direct3D11.ColorWriteEnable.All
+        };
+        using var blendState = _device.CreateBlendState(blendDesc);
+        frame.Context.OMSetBlendState(blendState, new Vortice.Mathematics.Color4(0,0,0,0), 0xffffffff);
 
         if (lines.Count > 0)
         {
@@ -118,6 +133,8 @@ internal sealed class GizmoRenderer : ISceneLayer
             frame.Context.IASetVertexBuffer(0, _triVb, (uint)VertexPositionColor.SizeInBytes);
             frame.Context.Draw(_triCount, 0);
         }
+        frame.Context.OMSetBlendState(oldBlend, oldBlendFactor, oldSampleMask);
+        oldBlend?.Dispose();
         frame.Context.OMSetDepthStencilState(oldDepth, oldStencil);
         oldDepth?.Dispose();
     }
