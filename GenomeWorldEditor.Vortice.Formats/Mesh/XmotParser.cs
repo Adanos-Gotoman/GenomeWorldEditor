@@ -18,6 +18,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public float Duration;
         public float KeyStep;
         public readonly List<Joint> Joints = new List<Joint>();
+        public readonly List<string> Log = new List<string>();
 
         public sealed class Joint
         {
@@ -38,42 +39,55 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public static XmotData Parse(byte[] data, string sourceName = "")
         {
             if (data != null && data.Length >= 8 && data[0]=='G' && data[1]=='E' && data[2]=='N' && data[3]=='O' && data[4]=='M' && data[5]=='F' && data[6]=='L' && data[7]=='E')
-                return ParseG3(data, sourceName);
+            {
+                var res = new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3 Motion" };
+                try { return ParseG3(data, sourceName, res); }
+                catch (Exception ex) { try { ex.Data["xmotLog"] = res.Log.ToArray(); } catch { } throw; }
+            }
 
             return ParseLegacy(data, sourceName);
         }
 
-        private static XmotData ParseG3(byte[] data, string sourceName)
+        private static XmotData ParseG3(byte[] data, string sourceName, XmotData? res = null)
         {
             var g = new GenomeReader(data);
             if (!g.IsGenomFile()) throw new ArgumentException("not a GENOMFLE resource");
-            var res = new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3 Motion" };
+            res ??= new XmotData { SourceName = sourceName ?? "", FileExt = "xmot", MotionClass = "G3 Motion" };
+            res.SourceName = sourceName ?? "";
+            void L(string m) { try { res.Log.Add(m); } catch { } }
 
+            L($"ParseG3: bytes={data.Length} name={sourceName}");
             int version = g.ReadU16();
             uint resourceSize = (uint)g.ReadU32();
             float priority = g.ReadFloat();
             long nativeFileTime = ReadI64(g);
             int nativeFileSize = g.ReadInt();
             long secondFileTime = version >= 3 ? ReadI64(g) : nativeFileTime;
+            L($"header: ver={version} resSize={resourceSize} prio={priority} nativeSize={nativeFileSize} nativeTime={nativeFileTime} secondTime={secondFileTime} pos={g.Pos}");
 
             // effects (v>=2)
             if (version >= 2)
             {
                 int n = g.ReadU16();
+                L($"effects: count={n} pos={g.Pos}");
                 for (int i = 0; i < n; i++)
                 {
-                    /*frame*/ g.ReadU16();
-                    ReadS32(g); // name
+                    int frame = g.ReadU16();
+                    string en = ReadS32(g);
+                    L($"effect[{i}]: frame={frame} name='{en}' pos={g.Pos}");
                 }
             }
 
             int size = g.ReadInt();
             long end = g.Pos + size;
             string lma = Read4Ascii(g);
+            L($"LMA tag='{lma}' size={size} end={end} pos={g.Pos}");
             if (lma != "LMA ") throw new ArgumentException("no LMA");
             int hi = g.ReadByte(); int lo = g.ReadByte();
+            L($"LMA ver={hi}.{lo}");
             if (hi != 1 || lo != 1) throw new ArgumentException("LMA " + hi + "." + lo);
             int flag = g.ReadByte();
+            L($"LMA flag={flag} (expect 0=motion)");
             if (flag != 0) throw new ArgumentException("LMA flagged as actor");
 
             XmotData.Joint? cur = null;
@@ -84,6 +98,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 int csize = g.ReadInt();
                 int cver = g.ReadInt();
                 long cend = g.Pos + csize;
+                L($"chunk: id={id} ver={cver} size={csize} pos={g.Pos} end={cend}");
                 if (cend > end) throw new ArgumentException("chunk " + id + " runs past motion");
 
                 if (id == 1 && cver == 3)
@@ -97,6 +112,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     cur.ChildKeys.Add(new XmotData.Key5 { Pos = new Vector3(bindPos.X, bindPos.Y, bindPos.Z), Quaternion = bindRot.W, Time = 0 });
                     res.Joints.Add(cur);
                     tracks.Add(new TrackTmp { Node = node, PosePos = posePos, PoseRot = poseRot, PoseScale = poseScale });
+                    L($"  LMA_CHUNK_POSE node='{node}' posePos=({posePos.X:0.###},{posePos.Y:0.###},{posePos.Z:0.###}) bindPos=({bindPos.X:0.###},{bindPos.Y:0.###},{bindPos.Z:0.###})");
                 }
                 else if (id == 2 && cver == 1)
                 {
@@ -105,6 +121,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     char interp = (char)g.ReadByte();
                     char kind = (char)g.ReadByte();
                     g.ReadU16();
+                    L($"  LMA_CHUNK_KEYTRACK node='{cur.Name}' kind={kind} interp={interp} keys={n}");
                     if (kind == 'R')
                     {
                         for (int i = 0; i < n; i++)
@@ -128,10 +145,10 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 }
                 else
                 {
-                    // unknown chunk - skip by seeking to cend
+                    L($"  skip unknown chunk id={id} ver={cver} size={csize}");
                 }
 
-                if (g.Pos != cend) g.Seek((int)cend);
+                if (g.Pos != cend) { L($"  seek to chunk end {cend} (was {g.Pos})"); g.Seek((int)cend); }
             }
 
             // duration/keyStep
@@ -146,6 +163,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             res.Duration = dur;
             res.KeyStep = 1f / 30f;
             res.MotionClass = "G3 Motion (LMA 1.1)";
+            L($"done: joints={res.Joints.Count} duration={res.Duration:0.###}s tracks={tracks.Count}");
             return res;
         }
 

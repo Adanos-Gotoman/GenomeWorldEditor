@@ -17,6 +17,7 @@ public static class MeshViewport
     public static bool ShowWireframe { get; set; } = false;
     public static bool ShowBBox { get; set; } = false;
     public static bool ShowGizmo { get; set; } = false;
+    public static int ActiveGizmoAxis { get; set; } = -1;
     public static int SceneVertexCount { get; internal set; }
     public static int SceneTriangleCount { get; internal set; }
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
@@ -144,7 +145,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         float size = Math.Max(0.5f, it.WorldRadius * 0.6f);
         Vector3 c = it.WorldCenter;
         Vector3[] dirs = { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
-        int best = -1; float bestDist = 10f; // pixels
+        int best = -1; float bestDist = 7f; // pixels (tight to avoid wrong axis)
 
         if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
         {

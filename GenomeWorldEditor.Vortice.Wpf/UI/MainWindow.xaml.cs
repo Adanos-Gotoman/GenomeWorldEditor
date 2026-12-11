@@ -384,13 +384,13 @@ public partial class MainWindow : Window
             {
                 var p = e.GetPosition(vp);
                 _dragAxis = MeshViewport.ShowGizmo ? MeshViewport.PickGizmoAxis((float)p.X, (float)p.Y, (float)vp.ActualWidth, (float)vp.ActualHeight, _camera) : -1;
+                MeshViewport.ActiveGizmoAxis = _dragAxis;
                 if (_dragAxis >= 0)
                 {
                     var sc = MeshViewport.CurrentScene;
                     _dragItemIndex = sc?.SelectedIndex ?? -1;
                     if (sc != null && _dragItemIndex >= 0 && _dragItemIndex < sc.Items.Count)
                     { _dragStartTransform = sc.Items[_dragItemIndex].Transform; _dragStartCenter = sc.Items[_dragItemIndex].WorldCenter; }
-                    _dragChanged = false;
                 }
             }
         }
@@ -408,6 +408,7 @@ public partial class MainWindow : Window
         {
             _lmbDown = false;
             var p = e.GetPosition((IInputElement)sender);
+            bool wasAxis = _dragAxis >= 0;
             if (_dragAxis >= 0 && _dragged && _dragItemIndex >= 0)
             {
                 var sc = MeshViewport.CurrentScene;
@@ -423,8 +424,12 @@ public partial class MainWindow : Window
                 }
             }
             _dragAxis = -1;
+            MeshViewport.ActiveGizmoAxis = -1;
             if (!_dragged && Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
-                TryPick(sender as FrameworkElement, p);
+            {
+                if (!wasAxis) // click on axis should not deselect; click miss on axes/mesh deselects
+                    TryPick(sender as FrameworkElement, p);
+            }
         }
     }
     private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
@@ -486,8 +491,14 @@ public partial class MainWindow : Window
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
                                             {
-                                                // camera-relative rotation by projected axis direction
-                                                float rotAmount = screenAmount;
+                                                // fixed mapping: Z = horizontal drag, X/Y = vertical drag (camera-independent)
+                                                float rotAmount = _dragAxis switch
+                                                {
+                                                    2 => dx,      // Z
+                                                    0 => -dy,     // X
+                                                    1 => -dy,     // Y
+                                                    _ => dx
+                                                };
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
@@ -518,28 +529,12 @@ public partial class MainWindow : Window
     {
         if (viewport == null) return;
         int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera);
-        if (idx < 0)
-        {
-            // keep selection unless click is clearly away from selected bbox/axis
-            var sceneCur = MeshViewport.CurrentScene;
-            bool hasSel = sceneCur != null && sceneCur.SelectedIndex >= 0;
-            if (hasSel && MeshViewport.IsNearSelected((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera, 18f))
-            {
-                Log("Pick: miss but near selection (kept)");
-                return;
-            }
-        }
         MeshViewport.Select(idx);
         var scene = MeshViewport.CurrentScene;
         if (scene != null && idx >= 0 && idx < scene.Items.Count)
         {
             var it = scene.Items[idx];
             DeviceInfo.Text = $"Selected [{idx}] {it.Name} center={it.WorldCenter} r={it.WorldRadius:0.##}";
-        }
-        else if (idx >= 0)
-        {
-            DeviceInfo.Text = "Mesh picked";
-            Log("Pick: mesh hit");
         }
         else
         {
@@ -650,15 +645,22 @@ public partial class MainWindow : Window
         {
             Log($"Import ANI: {dlg.FileName}");
             var mot = XmotParser.Parse(dlg.FileName);
-            Log($"ANI loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} class={mot.MotionClass} joints={mot.Joints.Count}");
+            foreach (var line in mot.Log) Log($"  [xmot] {line}");
+            Log($"ANI loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} class={mot.MotionClass} joints={mot.Joints.Count} duration={mot.Duration:0.###}s");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"MotionClass: {mot.MotionClass}");
+            sb.AppendLine($"Duration: {mot.Duration:0.###}s  KeyStep: {mot.KeyStep:0.###}");
             sb.AppendLine($"Joints: {mot.Joints.Count}");
-            foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
+            foreach (var j in mot.Joints.Take(120)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count} k03={j.Keys03.Count} k04={j.Keys04.Count}");
             ShowTextWindow("ANI: " + (Path.GetFileName(dlg.FileName) ?? string.Empty), sb.ToString());
         }
-        catch (Exception ex) { Log("ANI import error: " + ex); MessageBox.Show(this, ex.ToString(), "ANI import error"); }
+        catch (Exception ex)
+        {
+            try { if (ex.Data != null && ex.Data.Contains("xmotLog") && ex.Data["xmotLog"] is string[] lines) foreach (var line in lines) Log($"  [xmot] {line}"); } catch { }
+            Log("ANI import error: " + ex);
+            MessageBox.Show(this, ex.ToString(), "ANI import error");
+        }
     }
 
     private void LoadMeshFile(string path)
@@ -1407,37 +1409,37 @@ public partial class MainWindow : Window
 
             foreach (var sm in mesh.SubMeshes)
             {
-                // try load texture
+                // try load texture (same logic as scene import)
                 byte[]? texPixels = null; int tw=0, th=0;
                 try
                 {
                     string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
-                    var mat = _resolver.TryLoadMaterialTextures(sm.MaterialName);
-                    byte[]? dds = mat?.DiffuseDds;
-                    if (dds == null && matName != (sm.MaterialName ?? "")) dds = _resolver.TryLoadMaterialTextures(matName)?.DiffuseDds;
-                    if (dds != null) TryDecodeDdsPixels(dds, out texPixels, out tw, out th);
-                    if (texPixels == null)
+                    var texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                    if ((texDds == null || texDds.Length == 0) && matName != (sm.MaterialName ?? ""))
+                        texDds = _resolver.TryLoadTextureDdsForMaterial(matName);
+                    if (texDds == null || texDds.Length == 0)
                     {
-                        var dds2 = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName) ?? _resolver.TryLoadTextureDdsForMaterial(matName);
-                        if (dds2 != null) TryDecodeDdsPixels(dds2, out texPixels, out tw, out th);
+                        string baseName = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(matName));
+                        if (string.IsNullOrWhiteSpace(baseName)) baseName = System.IO.Path.GetFileNameWithoutExtension(matName);
+                        texDds = _resolver.TryLoadTextureByBaseName(baseName);
                     }
-                    if (texPixels == null)
-                    {
-                        string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(matName));
-                        if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(matName);
-                        var dds3 = _resolver.TryLoadTextureByBaseName(baseName);
-                        if (dds3 != null) TryDecodeDdsPixels(dds3, out texPixels, out tw, out th);
-                    }
-                    if (texPixels == null)
+                    if (texDds == null || texDds.Length == 0)
                     {
                         var fuzzy = _resolver.ResolveByNameContains(matName);
                         if (fuzzy != null)
                         {
                             var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
-                            var dds4 = mat2?.DiffuseDds ?? _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
-                            if (dds4 != null) TryDecodeDdsPixels(dds4, out texPixels, out tw, out th);
+                            texDds = mat2?.DiffuseDds;
+                            if (texDds == null) texDds = _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
                         }
                     }
+                    if ((texDds == null || texDds.Length == 0) && !string.IsNullOrWhiteSpace(name))
+                    {
+                        string meshBase = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(name));
+                        texDds = _resolver.TryLoadTextureByBaseName(meshBase);
+                    }
+                    if (texDds != null && texDds.Length > 0)
+                        TryDecodeDdsPixels(texDds, out texPixels, out tw, out th);
                 } catch { texPixels = null; }
 
                 var pos = sm.Positions;
@@ -1676,7 +1678,15 @@ public partial class MainWindow : Window
         catch { return MakeTypeThumb("ANI"); }
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource> _typeThumbCache = new();
     private static ImageSource MakeTypeThumb(string label)
+    {
+        if (_typeThumbCache.TryGetValue(label, out var cached)) return cached;
+        var img = MakeTypeThumbCore(label);
+        _typeThumbCache[label] = img;
+        return img;
+    }
+    private static ImageSource MakeTypeThumbCore(string label)
     {
         try
         {

@@ -68,15 +68,17 @@ internal sealed class GizmoRenderer : ISceneLayer
             var colX = new Vortice.Mathematics.Color4(0.9f,0.2f,0.2f,1);
             var colY = new Vortice.Mathematics.Color4(0.2f,0.9f,0.2f,1);
             var colZ = new Vortice.Mathematics.Color4(0.2f,0.4f,1f,1);
+            var colA = new Vortice.Mathematics.Color4(1f,1f,0.2f,1); // active highlight
+            int active = MeshViewport.ActiveGizmoAxis;
             var dirs = new[] { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
-            var cols = new[] { colX, colY, colZ };
+            var cols = new[] { active==0?colA:colX, active==1?colA:colY, active==2?colA:colZ };
 
             if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
             {
                 // rotation rings (thick)
-                AddRing(tris, c, dirs[0], len, colX, 48);
-                AddRing(tris, c, dirs[1], len, colY, 48);
-                AddRing(tris, c, dirs[2], len, colZ, 48);
+                AddRing(tris, c, dirs[0], len, cols[0], 48);
+                AddRing(tris, c, dirs[1], len, cols[1], 48);
+                AddRing(tris, c, dirs[2], len, cols[2], 48);
             }
             else
             {
