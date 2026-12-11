@@ -198,16 +198,32 @@ internal sealed class GizmoRenderer : ISceneLayer
         else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
         int halfSeg = Math.Max(8, seg / 2);
         float tubeR = Math.Max(0.01f, radius * 0.03f);
+        var fill = new Vortice.Mathematics.Color4(0.75f, 0.75f, 0.75f, 0.15f); // light gray, 85% transparent
+        // filled semicircle (triangle fan)
         for (int i = 0; i < halfSeg; i++)
         {
             float a0 = (i / (float)halfSeg) * MathF.PI;
             float a1 = ((i + 1) / (float)halfSeg) * MathF.PI;
             Vector3 p0 = center + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * radius;
             Vector3 p1 = center + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * radius;
+            // double-sided fill
+            tris.Add(new VertexPositionColor(center, fill));
+            tris.Add(new VertexPositionColor(p0, fill));
+            tris.Add(new VertexPositionColor(p1, fill));
+            tris.Add(new VertexPositionColor(center, fill));
+            tris.Add(new VertexPositionColor(p1, fill));
+            tris.Add(new VertexPositionColor(p0, fill));
+
             Vector3 dir = Vector3.Normalize(p1 - p0);
             GetBasis(dir, out var tu, out var tv);
             AddCylinder(tris, p0, p1, tubeR, tu, tv, col, 6);
         }
+        // diameter line
+        Vector3 d0 = center + u * radius;
+        Vector3 d1 = center - u * radius;
+        Vector3 ddir = Vector3.Normalize(d1 - d0);
+        GetBasis(ddir, out var du, out var dv);
+        AddCylinder(tris, d0, d1, tubeR * 0.7f, du, dv, col, 6);
     }
 
     private static void AddBox(List<VertexPositionColor> verts, LoadedScene.Item it, Vortice.Mathematics.Color4 col)
