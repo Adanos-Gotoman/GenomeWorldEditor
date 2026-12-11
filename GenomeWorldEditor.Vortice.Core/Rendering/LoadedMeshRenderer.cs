@@ -142,7 +142,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         LoadedScene? s; lock(_lock) s = _activeScene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
         var it = s.Items[s.SelectedIndex];
-        float size = Math.Max(0.5f, it.WorldRadius * 0.6f);
+        float size = Math.Max(0.1f, cam.Distance * 0.12f); // match drawn gizmo (constant screen size)
         Vector3 c = it.WorldCenter;
         Vector3[] dirs = { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
         int best = -1; float bestDist = 7f; // pixels (tight to avoid wrong axis)

@@ -61,7 +61,8 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             var it = scene.Items[scene.SelectedIndex];
             Vector3 c = it.WorldCenter;
-            float len = Math.Max(0.5f, it.WorldRadius * 0.6f);
+            // constant screen size: scale with camera distance
+            float len = Math.Max(0.1f, frame.Camera.Distance * 0.12f);
             float shaftR = Math.Max(0.01f, len * 0.03f);
             float headLen = len * 0.25f;
             float headR = len * 0.08f;
