@@ -440,7 +440,11 @@ public partial class MainWindow : Window
                                             MeshViewport.MoveSelected(axis * amount);
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
-                                            MeshViewport.RotateSelected(_dragAxis, -screenAmount * 0.01f);
+                                            {
+                                                // Z axis: horizontal drag; others use projected axis drag
+                                                float rotAmount = (_dragAxis == 2) ? dx : screenAmount;
+                                                MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
+                                            }
                                             break;
                                         case MeshViewport.GizmoModeKind.Scale:
                                             {
@@ -483,7 +487,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            DeviceInfo.Text = "";
+            DeviceInfo.Text = "No selection";
             Log("Pick: no selection");
         }
     }
@@ -980,8 +984,10 @@ public partial class MainWindow : Window
 
             DataPathText.Text = _dataCurrentDir;
             int n = 0;
+            Func<string,string> key = x => System.IO.Path.GetFileName(x) ?? "";
+            Func<string,(int,string)> sortKey = x => { var n = key(x); return (n.StartsWith("_") ? 0 : 1, n.ToLowerInvariant()); };
             // folders
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(sortKey))
             {
                 string name = System.IO.Path.GetFileName(dir);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
@@ -989,14 +995,15 @@ public partial class MainWindow : Window
                 n++; if (n > 10000) break;
             }
             // files
-            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
+            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderBy(sortKey))
             {
                 string name = System.IO.Path.GetFileName(file);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
-                item.Thumbnail = TryMakeThumbnail(name);
+                // avoid freeze on huge folders (e.g. _compiledAnimation): generate thumbs only for first N
+                item.Thumbnail = (n < 300) ? TryMakeThumbnail(name) : MakeTypeThumb(extLabel(name));
                 DataList.Items.Add(item);
-                n++; if (n > 10000) break;
+                n++; if (n > 5000) break;
             }
             Log($"Data browser: {n} items in {_dataCurrentDir} (filter='{filter}')");
         }
@@ -1133,6 +1140,7 @@ public partial class MainWindow : Window
             if (mesh == null || mesh.SubMeshes.Count == 0) return null;
             if (thumbNeedsZUp) { try { XmshParser.ApplyZUpTransform(mesh); } catch { } }
 
+
             // bounds
             var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
             int totalTris = 0;
@@ -1147,9 +1155,10 @@ public partial class MainWindow : Window
             }
             if (totalTris == 0) return null;
             var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
+            try { if (DataList.Items.Count < 60) Log($"Thumb: {name} min={min} max={max} radius={radius:0.##} tris={totalTris}"); } catch { }
 
             // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4), fit full mesh
-            float yaw = 0.6f, pitch = 0.4f, dist = radius * 4.2f;
+            float yaw = 0.6f, pitch = 0.4f, dist = radius * 6.0f;
             float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
             float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
             var eye = center + new System.Numerics.Vector3(cp*cy, cp*sy, sp) * dist;
@@ -1170,7 +1179,7 @@ public partial class MainWindow : Window
                 float y = System.Numerics.Vector3.Dot(d,up);
                 z = System.Numerics.Vector3.Dot(d,forward);
                 if (z <= 0.001f) z = 0.001f;
-                float f = (W * 0.30f) * (dist / z);
+                float f = (W * 0.20f) * (dist / z);
                 return new System.Numerics.Vector2(W*0.5f + x*f, H*0.5f - y*f);
             }
 
