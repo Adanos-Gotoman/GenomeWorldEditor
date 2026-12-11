@@ -309,7 +309,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public ushort U16() => _br.ReadUInt16();
             public uint U32() => _br.ReadUInt32();
             public float F32() => _br.ReadSingle();
-            public string Chars(int n) { if (n <= 0) return string.Empty; var b = _br.ReadBytes(n); return Encoding.GetEncoding(1252).GetString(b); }
+            public string Chars(int n) { if (n <= 0) return string.Empty; var b = _br.ReadBytes(n); return Encoding.Latin1.GetString(b); }
             public string Str16() { ushort n = U16(); return Chars(n); }
             public Vector3 V3() => new Vector3(F32(), F32(), F32()); }
     }

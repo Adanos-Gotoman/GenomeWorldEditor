@@ -60,7 +60,7 @@ public sealed class SecDat
                 r.Pos = Math.Min(data.Length, r.Pos + Math.Max(0, len));
                 continue;
             }
-            st[i] = Encoding.GetEncoding(1252).GetString(data, r.Pos, len);
+            st[i] = Encoding.Latin1.GetString(data, r.Pos, len);
             r.Pos += len;
         }
         return st;
@@ -90,7 +90,7 @@ public sealed class SecDat
         {
             int len = U16();
             if (len < 0 || Pos + len > _d.Length) throw new InvalidDataException(string.Format("bad entry len={0} pos={1}", len, Pos - 2));
-            string s = Encoding.GetEncoding(1252).GetString(_d, Pos, len);
+            string s = Encoding.Latin1.GetString(_d, Pos, len);
             Pos += len;
             return s;
         }

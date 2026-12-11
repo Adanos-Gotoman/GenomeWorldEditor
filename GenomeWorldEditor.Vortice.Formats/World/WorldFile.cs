@@ -255,7 +255,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 for (int ti = 0; ti < Table.Count; ti++)
                 {
                     string ts = Table[ti] ?? string.Empty;
-                    byte[] sb = Encoding.GetEncoding(1252).GetBytes(ts);
+                    byte[] sb = Encoding.Latin1.GetBytes(ts);
                     WriteU16(outMs, (ushort)sb.Length);
                     outMs.Write(sb, 0, sb.Length);
                 }
@@ -304,7 +304,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 {
                     int len = ReadU16(d, p); p += 2;
                     if (p + len > d.Length) { t[i] = ""; p = d.Length; break; }
-                    t[i] = Encoding.GetEncoding(1252).GetString(d, p, len);
+                    t[i] = Encoding.Latin1.GetString(d, p, len);
                     p += len;
                 }
                 return t;
@@ -362,7 +362,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 }
                 int len = U16();
                 if (len < 0 || Pos + len > D.Length) { Pos = D.Length; return ""; }
-                string s = Encoding.GetEncoding(1252).GetString(D, Pos, len);
+                string s = Encoding.Latin1.GetString(D, Pos, len);
                 Pos += len;
                 return s;
             }

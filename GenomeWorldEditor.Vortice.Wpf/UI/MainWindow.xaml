@@ -51,9 +51,9 @@
 
         <DockPanel Grid.Row="1" Margin="8,6,8,6">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPlay_Click"/>
-                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPause_Click"/>
-                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Stop/Reset ANI" Padding="8,4" Margin="0,0,10,0" Click="AniStop_Click"/>
+                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPlay_Click" Visibility="Collapsed"/>
+                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause ANI" Padding="8,4" Margin="0,0,4,0" Click="AniPause_Click" Visibility="Collapsed"/>
+                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Stop/Reset ANI" Padding="8,4" Margin="0,0,10,0" Click="AniStop_Click" Visibility="Collapsed"/>
                 <Button x:Name="BtnBuildWorld" Content="Build World" Padding="10,4" Margin="0,0,6,0" Click="BuildWorld_Click"/>
                 <Button x:Name="BtnClearScene" Content="Clear Scene" Padding="10,4" Margin="0,0,6,0" Click="ClearScene_Click"/>
                 <Button x:Name="BtnClearWorld" Content="Clear World" Padding="10,4" Click="ClearWorld_Click"/>

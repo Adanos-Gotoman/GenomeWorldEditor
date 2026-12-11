@@ -6,7 +6,7 @@ using System.Text;
 
 namespace GenomeWorldEditor.Dx11.Formats.World
 {
-    /// <summary>.node reader: referenced mesh/spt resources and exact world-matrix offsets. Ported from genome-re.</summary>
+    /// <summary>.node reader: referenced mesh/spt resources and world-matrix offsets. Ported from Android genome-re.</summary>
     public sealed class NodeFile
     {
         public sealed class MeshRef
@@ -54,9 +54,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 bool hasCreator = r.Bool();
                 bool disablePatch = r.Bool();
                 Entity e = new Entity();
-                e.DisablePatchWithTemplate = disablePatch;
                 e.Read(r);
-                if (hasCreator && !e.DisablePatchWithTemplate) r.Guid();
+                if (hasCreator && !disablePatch) r.Guid();
                 for (int ci = 0; ci < e.Classes.Count; ci++)
                 {
                     ClassBlock c = e.Classes[ci];
@@ -65,28 +64,14 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         string mesh = c.GetStringProp("ResourceFileName");
                         if (string.IsNullOrEmpty(mesh)) mesh = c.GetStringProp("ResourceFilePath");
                         if (!string.IsNullOrEmpty(mesh))
-                        {
-                            MeshRef mr = new MeshRef();
-                            mr.EntityName = e.Name;
-                            mr.MeshFileName = mesh;
-                            mr.WorldMatrix = e.WorldMatrix;
-                            mr.MatrixOffset = e.WorldMatrixOffset;
-                            nf.MeshRefs.Add(mr);
-                        }
+                            nf.MeshRefs.Add(new MeshRef { EntityName = e.Name, MeshFileName = mesh, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
                     }
                     if (c.ClassName == "eCSpeedTree_PS")
                     {
                         string spt = c.GetStringProp("ResourceFilePath");
                         if (string.IsNullOrEmpty(spt)) spt = c.GetStringProp("ResourceFileName");
                         if (!string.IsNullOrEmpty(spt))
-                        {
-                            SptRef sr = new SptRef();
-                            sr.EntityName = e.Name;
-                            sr.SptFileName = spt;
-                            sr.WorldMatrix = e.WorldMatrix;
-                            sr.MatrixOffset = e.WorldMatrixOffset;
-                            nf.SptRefs.Add(sr);
-                        }
+                            nf.SptRefs.Add(new SptRef { EntityName = e.Name, SptFileName = spt, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
                     }
                 }
             }
@@ -105,42 +90,31 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         }
 
         private static bool IsVisualMeshClass(string cn)
-        {
-            return cn == "eCVisualMeshDynamic_PS" || cn == "eCVisualMeshStatic_PS" || cn == "eCVisualMeshBase_PS";
-        }
+            => cn == "eCVisualMeshDynamic_PS" || cn == "eCVisualMeshStatic_PS" || cn == "eCVisualMeshBase_PS";
 
         private sealed class Entity
         {
             public string Name = "";
             public float[] WorldMatrix = new float[16];
             public int WorldMatrixOffset = -1;
-            public bool DisablePatchWithTemplate;
             public readonly List<ClassBlock> Classes = new List<ClassBlock>();
 
             public void Read(R r)
             {
-                r.U16();
+                int spatialVer = r.U16(); // 0x23
                 bool hasCreator = r.Bool();
                 if (hasCreator) r.Guid();
                 r.Skip(24);
                 r.Skip(60);
                 int eVer = r.U16();
-                if (eVer != 0x53)
-                {
-                    r.U16();
-                    int e3 = r.U16();
-                    if (e3 == 0x53) r.U16();
-                    else { r.Pos -= 6; r.U16(); r.U16(); }
-                }
-                else r.U16();
+                if (eVer != 0x53) { r.U16(); int e3 = r.U16(); if (e3 == 0x53) { r.U16(); } else { r.Pos -= 6; r.U16(); r.U16(); } }
+                else { r.U16(); }
                 r.Guid();
-                for (int i = 0; i < 7; i++) r.Bool();
+                r.Bool(); r.Bool(); r.Bool(); r.Bool(); r.Bool(); r.Bool(); r.Bool();
                 r.F32();
                 r.U16();
                 r.U8();
-                r.Bool();
-                r.Bool();
-                r.Bool();
+                r.Bool(); r.Bool(); r.Bool();
                 Name = r.Entry();
                 int posAfterName = r.Pos;
                 int matPos = DetectWorldMatrixPos(r, posAfterName);
@@ -163,12 +137,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     bool fixedCount = false;
                     for (int skip = 0; skip < 4 && !fixedCount; skip++)
                     {
-                        int alt = r.PeekI32();
-                        r.I32();
+                        int alt = r.PeekI32(); r.I32();
                         if (alt >= 0 && alt <= 100000) { classCount = alt; fixedCount = true; }
                     }
-                    if (!fixedCount)
-                        throw new InvalidDataException("bad classCount=" + classCount + " entity=" + Name + " pos=" + (r.Pos - 4) + " posAfterName=" + posAfterName);
+                    if (!fixedCount) throw new InvalidDataException("bad classCount=" + classCount + " entity=" + Name + " pos=" + (r.Pos - 4) + " posAfterName=" + posAfterName);
                 }
                 for (int i = 0; i < classCount; i++)
                 {
@@ -197,13 +169,29 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 return Math.Abs(m3) < 0.01f && Math.Abs(m7) < 0.01f && Math.Abs(m11) < 0.01f && Math.Abs(m15 - 1.0f) < 0.01f;
             }
 
+            private static int ReadClassCountAt(R r, int posAfterName, int extra)
+            {
+                int p = posAfterName + extra + 64 + (64 - extra) + 24 + 24 + 24 + 16 + 16 + 4 + 1 + 4 + 8 + 4 + 1 + 1;
+                if (p + 4 > r.End) return -1;
+                return BitConverter.ToInt32(r.D, p);
+            }
+
             private static int DetectWorldMatrixPos(R r, int posAfterName)
             {
                 bool a = LooksLikeMatrix(r.D, posAfterName, r.End);
                 bool b = LooksLikeMatrix(r.D, posAfterName + 4, r.End);
                 if (b && !a) return posAfterName + 4;
                 if (a && !b) return posAfterName;
-                if (b && a) return posAfterName + 4;
+                if (b && a)
+                {
+                    int c4 = ReadClassCountAt(r, posAfterName, 4);
+                    int c0 = ReadClassCountAt(r, posAfterName, 0);
+                    bool p4 = c4 >= 0 && c4 <= 100000;
+                    bool p0 = c0 >= 0 && c0 <= 100000;
+                    if (p4 && !p0) return posAfterName + 4;
+                    if (p0 && !p4) return posAfterName;
+                    return posAfterName + 4;
+                }
                 return posAfterName;
             }
         }
@@ -221,83 +209,136 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         private sealed class Prop
         {
-            public string Name;
-            public string Type;
-            public int ValueOffset;
-            public byte[] Value;
+            public string Name = "";
+            public string Type = "";
+            public byte[] Value = Array.Empty<byte>();
+            public string[]? Table;
             public string AsString()
             {
-                if (Value == null || Value.Length < 2) return null;
-                int len = (Value[0] & 0xFF) | ((Value[1] & 0xFF) << 8);
-                if (len <= 0 || 2 + len > Value.Length) return null;
-                return Encoding.GetEncoding(1252).GetString(Value, 2, len);
+                if (Value == null) return "";
+                if (Table != null)
+                {
+                    if (Value.Length >= 2)
+                    {
+                        int idx = (Value[0] & 0xFF) | ((Value[1] & 0xFF) << 8);
+                        if (idx >= 0 && idx < Table.Length) return Table[idx];
+                    }
+                    return "";
+                }
+                if (Value.Length >= 2)
+                {
+                    int len = (Value[0] & 0xFF) | ((Value[1] & 0xFF) << 8);
+                    if (len >= 0 && 2 + len <= Value.Length) return Encoding.Latin1.GetString(Value, 2, len);
+                }
+                return Encoding.Latin1.GetString(Value).Trim();
             }
         }
 
+        private static readonly byte[] SUB_CLASS_IDENTIFIER = new byte[] { 1, 0, 1, 1, 0, 1 };
+        private static readonly byte[] TYPE_TO_VERSION_FILLER = new byte[] { 1, 0, 0, 0x53, 0 };
+
         private static ClassBlock ReadClass(R r)
         {
-            r.U16(); // classVersion
-            r.Skip(6);
-            string className = r.Str();
-            r.Skip(5);
-            r.U16();
-            int size = r.I32();
-            int deadcodePos = r.Pos + size;
-            r.U16();
-            int propCount = r.I32();
-            ClassBlock cb = new ClassBlock();
-            cb.ClassName = className;
-            if (propCount > 100000)
+            int start = r.Pos;
+            try
             {
-                if (deadcodePos >= r.Pos && deadcodePos <= r.End) r.Pos = deadcodePos;
-                r.U32();
+                int classVersion = r.U16();
+                r.Expect(SUB_CLASS_IDENTIFIER);
+                string className = r.Entry();
+                r.Skip(TYPE_TO_VERSION_FILLER.Length);
+                int ver = r.U16();
+                int size = r.I32();
+                int endPos = r.Pos + size;
+                int propertyClassVersion = r.U16();
+                int propertyCount = r.I32();
+                if (propertyCount < 0 || propertyCount > 100000) throw new InvalidDataException("bad propertyCount=" + propertyCount + " cls=" + className);
+                ClassBlock cb = new ClassBlock { ClassName = className };
+                for (int i = 0; i < propertyCount; i++)
+                {
+                    Prop p = new Prop();
+                    p.Name = r.Entry();
+                    p.Type = r.Entry();
+                    r.U16(); // magic
+                    int psize = r.I32();
+                    p.Value = r.Bytes(psize);
+                    p.Table = r.Table;
+                    cb.Props.Add(p);
+                }
+                if (endPos < r.Pos || endPos > r.End) throw new InvalidDataException("bad class end=" + endPos + " pos=" + r.Pos + " end=" + r.End + " cls=" + className);
+                r.Pos = endPos;
+                int dead = r.I32();
+                if (dead != unchecked((int)0xDEADC0DE)) throw new InvalidDataException("bad deadcode=" + dead.ToString("X8", CultureInfo.InvariantCulture) + " cls=" + className + " endPos=" + endPos);
                 return cb;
             }
-            for (int i = 0; i < propCount && r.Pos < deadcodePos; i++)
-            {
-                string propName = r.Str();
-                string propType = r.Str();
-                r.U16();
-                int propSize = r.I32();
-                if (propSize < 0 || r.Pos + propSize > deadcodePos) { r.Pos = deadcodePos; break; }
-                Prop p = new Prop();
-                p.Name = propName;
-                p.Type = propType;
-                p.ValueOffset = r.Pos;
-                p.Value = new byte[propSize];
-                Buffer.BlockCopy(r.D, r.Pos, p.Value, 0, propSize);
-                r.Pos += propSize;
-                cb.Props.Add(p);
-            }
-            r.Pos = deadcodePos;
-            r.U32(); // deadcode
-            return cb;
+            catch (Exception ex) { throw new InvalidDataException("class at pos=" + start + " : " + ex.Message, ex); }
         }
 
         private sealed class R
         {
             public readonly byte[] D;
             public int Pos;
-            public int End;
-            public R(byte[] d) { D = d; End = d.Length; }
-            public int U8() { return D[Pos++] & 0xFF; }
-            public int U16() { int v = (D[Pos] & 0xFF) | ((D[Pos + 1] & 0xFF) << 8); Pos += 2; return v; }
-            public uint U32() { uint v = (uint)(D[Pos] & 0xFF) | ((uint)(D[Pos + 1] & 0xFF) << 8) | ((uint)(D[Pos + 2] & 0xFF) << 16) | ((uint)(D[Pos + 3] & 0xFF) << 24); Pos += 4; return v; }
-            public int I32() { return (int)U32(); }
-            public int PeekI32() { if (Pos + 4 > End) return -1; return (D[Pos] & 0xFF) | ((D[Pos + 1] & 0xFF) << 8) | ((D[Pos + 2] & 0xFF) << 16) | ((D[Pos + 3] & 0xFF) << 24); }
-            public float F32() { float f = BitConverter.ToSingle(D, Pos); Pos += 4; return f; }
-            public bool Bool() { return U8() != 0; }
-            public void Skip(int n) { Pos += n; }
-            public void Guid() { Skip(16); }
+            public readonly int End;
+            public readonly string[]? Table;
+
+            public R(byte[] data)
+            {
+                D = data;
+                string[]? t = null;
+                int pStart = 0;
+                int pEnd = data.Length;
+                if (data.Length >= 14 && Ascii(data, 0, 8) == "GENOMFLE")
+                {
+                    int tableOffset = I32At(data, 10);
+                    pStart = 14; pEnd = tableOffset;
+                    if (pEnd < pStart || pEnd > data.Length) throw new InvalidDataException("GENOMFLE string table offset out of range");
+                    int p = tableOffset;
+                    if (I32At(data, p) != unchecked((int)0xDEADBEEF)) throw new InvalidDataException("GENOMFLE string table magic mismatch");
+                    p += 4;
+                    int flag = data[p++] & 0xFF;
+                    var list = new List<string>();
+                    if (flag != 0)
+                    {
+                        int count = I32At(data, p); p += 4;
+                        if (count < 0 || count > data.Length) throw new InvalidDataException("GENOMFLE string table count");
+                        for (int i = 0; i < count; i++)
+                        {
+                            int len = U16At(data, p); p += 2;
+                            if (p + len > data.Length) throw new InvalidDataException("GENOMFLE string table truncated");
+                            list.Add(Encoding.Latin1.GetString(data, p, len));
+                            p += len;
+                        }
+                    }
+                    t = list.ToArray();
+                }
+                Table = t; Pos = pStart; End = pEnd;
+            }
+
+            static string Ascii(byte[] d, int o, int n) => Encoding.Latin1.GetString(d, o, n);
+            static int U16At(byte[] d, int p) => (d[p] & 0xFF) | ((d[p + 1] & 0xFF) << 8);
+            static int I32At(byte[] d, int p) => (d[p] & 0xFF) | ((d[p + 1] & 0xFF) << 8) | ((d[p + 2] & 0xFF) << 16) | (d[p + 3] << 24);
+
+            public int U8() { if (Pos >= End) throw new EndOfStreamException(); return D[Pos++] & 0xFF; }
+            public int U16() { if (Pos + 2 > End) throw new EndOfStreamException(); int v = U16At(D, Pos); Pos += 2; return v; }
+            public int I32() { if (Pos + 4 > End) throw new EndOfStreamException(); int v = I32At(D, Pos); Pos += 4; return v; }
+            public int PeekI32() { if (Pos + 4 > End) return -1; return I32At(D, Pos); }
+            public float F32() => BitConverter.ToSingle(BitConverter.GetBytes(I32()), 0);
+            public bool Bool() => U8() != 0;
+            public void Skip(int n) { if (n < 0 || Pos + n > End) throw new InvalidDataException("bad skip=" + n + " at pos=" + Pos + " end=" + End); Pos += n; }
+            public byte[] Bytes(int n) { if (n < 0 || n > End - Pos) throw new InvalidDataException("bad bytes len=" + n + " at pos=" + Pos + " rem=" + (End - Pos)); byte[] b = new byte[n]; Buffer.BlockCopy(D, Pos, b, 0, n); Pos += n; return b; }
+            public void Expect(byte[] e) { for (int i = 0; i < e.Length; i++) { int got = Pos < End ? (D[Pos] & 0xFF) : -1; int want = e[i] & 0xFF; if (got != want) throw new InvalidDataException("bad magic at " + Pos); Pos++; } }
             public string Entry()
             {
+                if (Table != null)
+                {
+                    int idx = U16();
+                    if (idx < 0 || idx >= Table.Length) throw new InvalidDataException("string table index=" + idx + " size=" + Table.Length + " pos=" + (Pos - 2));
+                    return Table[idx];
+                }
                 int len = U16();
-                if (len < 0 || Pos + len > End) { Pos = End; return ""; }
-                string s = Encoding.GetEncoding(1252).GetString(D, Pos, len);
-                Pos += len;
-                return s;
+                if (len < 0 || Pos + len > End) throw new InvalidDataException("bad string len=" + len + " at pos=" + (Pos - 2));
+                string s = Encoding.Latin1.GetString(D, Pos, len); Pos += len; return s;
             }
-            public string Str() { return Entry(); }
+            public void Guid() { Skip(16); }
         }
     }
 }

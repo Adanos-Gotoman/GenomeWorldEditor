@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.IO.Compression;
 using System.Text;
 
@@ -269,6 +270,72 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
             return s;
         }
 
+        // === Minimal API: Open / Unpack / Pack ===
+        public static G3PakArchive Open(string path) => Read(path);
+
+        public void Unpack(string outputDir, string? sourcePath = null)
+        {
+            Directory.CreateDirectory(outputDir);
+            foreach (var e in Entries)
+            {
+                if (e.Size < 0) continue;
+                byte[] data = sourcePath != null ? ReadEntry(e, sourcePath) : Array.Empty<byte>();
+                string rel = (e.Name ?? "").Replace('\\', '/').TrimStart('/');
+                string outPath = Path.Combine(outputDir, rel.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? outputDir);
+                File.WriteAllBytes(outPath, data);
+            }
+        }
+
+        public static void Pack(string inputDir, string outputPakPath)
+        {
+            var files = Directory.GetFiles(inputDir, "*", SearchOption.AllDirectories)
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            using var fs = new FileStream(outputPakPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            using var bw = new BinaryWriter(fs);
+            // header
+            bw.Write(Encoding.ASCII.GetBytes("G3V0"));
+            bw.Write((uint)0); // version
+            bw.Write((uint)0); // product
+            bw.Write((uint)0); // revision
+            bw.Write((uint)0); // encryption
+            bw.Write((uint)0); // compression
+            bw.Write((uint)0); // reserved0
+            bw.Write((uint)0x00010001); // reserved1
+            long tableOffsetPos = fs.Position;
+            bw.Write((ulong)0); // table offset placeholder
+
+            var entries = new List<(string name,long offset,long size,uint compression)>();
+            foreach (var file in files)
+            {
+                string rel = Path.GetRelativePath(inputDir, file).Replace('\\','/');
+                byte[] data = File.ReadAllBytes(file);
+                long offset = fs.Position;
+                fs.Write(data, 0, data.Length);
+                entries.Add((rel, offset, data.Length, 0));
+            }
+
+            long tableOffset = fs.Position;
+            bw.Write((uint)entries.Count);
+            foreach (var e in entries)
+            {
+                byte[] nameBytes = Encoding.Latin1.GetBytes(e.name);
+                bw.Write((ulong)nameBytes.Length);
+                bw.Write(nameBytes);
+                bw.Write((ulong)e.offset);
+                bw.Write((ulong)0); // headerBytes
+                bw.Write((ulong)e.size); // packedSize
+                bw.Write((ulong)e.size); // size
+                bw.Write((uint)0); // encryption
+                bw.Write((uint)e.compression); // compression
+                bw.Write((ulong)0); // attributes
+            }
+
+            fs.Position = tableOffsetPos;
+            bw.Write((ulong)tableOffset);
+        }
+
         private sealed class Cursor
         {
             private readonly byte[] _d;
@@ -317,7 +384,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
                 if (len == 0) return string.Empty;
                 Need((int)len + 1);
                 // G3 PAK names are typically ANSI/Windows-1252; keep ISO-8859-1 compatible behavior.
-                string s = Encoding.GetEncoding(1252).GetString(_d, _pos, (int)len);
+                string s = Encoding.Latin1.GetString(_d, _pos, (int)len);
                 _pos += (int)len + 1;
                 return s;
             }

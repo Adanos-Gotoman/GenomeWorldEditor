@@ -958,6 +958,7 @@ public partial class MainWindow : Window
             } catch { _animItemIndex = -1; _animBaseTransform = System.Numerics.Matrix4x4.Identity; }
             LogAniBoneMatch(mot);
             Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s) item={_animItemIndex}");
+            try { BtnAniPlay.Visibility = Visibility.Visible; BtnAniPause.Visibility = Visibility.Visible; BtnAniStop.Visibility = Visibility.Visible; } catch { }
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"MotionClass: {mot.MotionClass}");
@@ -982,6 +983,7 @@ public partial class MainWindow : Window
             _currentMotion = null;
             _animPlaying = false;
             _animTime = 0f;
+            try { BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
             var result = AssetImport.LoadMeshFile(path);
             var loaded = result.Mesh;
             _actorSkin = result.Skin;
@@ -1111,7 +1113,8 @@ public partial class MainWindow : Window
     private void ClearScene_Click(object sender, RoutedEventArgs e)
     {
         MeshViewport.ClearScene();
-        try { MenuImportAni.IsEnabled = false; } catch { }
+        try { MenuImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+        _currentMotion = null; _animPlaying = false;
         RefreshScenePanels();
         Log("Scene cleared.");
     }
@@ -1123,7 +1126,8 @@ public partial class MainWindow : Window
         _camera.Distance = 25f;
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
-        try { MenuImportAni.IsEnabled = false; } catch { }
+        try { MenuImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+        _currentMotion = null; _animPlaying = false;
         RefreshScenePanels();
         Log("World cleared.");
     }

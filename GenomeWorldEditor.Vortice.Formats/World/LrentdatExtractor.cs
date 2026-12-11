@@ -290,7 +290,7 @@ public sealed class LrentdatExtractor
                 r.Pos = Math.Min(data.Length, r.Pos + Math.Max(0, len));
                 continue;
             }
-            st[i] = Encoding.GetEncoding(1252).GetString(data, r.Pos, len);
+            st[i] = Encoding.Latin1.GetString(data, r.Pos, len);
             r.Pos += len;
         }
         return st;
