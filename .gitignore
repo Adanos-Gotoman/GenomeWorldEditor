@@ -45,3 +45,7 @@ Build/
 
 # Visual Studio
 .vs/
+
+# Local runtime
+gwe_runtime.log
+gwe_settings.txt

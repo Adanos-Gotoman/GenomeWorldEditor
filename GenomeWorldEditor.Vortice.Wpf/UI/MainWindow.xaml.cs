@@ -33,8 +33,15 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (!System.IO.File.Exists(SettingsFilePath)) return;
-            foreach (var line in System.IO.File.ReadAllLines(SettingsFilePath))
+            string[] candidates = new[]
+            {
+                SettingsFilePath,
+                System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_logFile) ?? AppDomain.CurrentDomain.BaseDirectory, "gwe_settings.txt"),
+                System.IO.Path.Combine(Environment.CurrentDirectory, "gwe_settings.txt"),
+            };
+            string? found = candidates.FirstOrDefault(System.IO.File.Exists);
+            if (found == null) return;
+            foreach (var line in System.IO.File.ReadAllLines(found))
             {
                 if (line.StartsWith("root=", StringComparison.OrdinalIgnoreCase))
                 {
@@ -42,6 +49,7 @@ public partial class MainWindow : Window
                     if (Directory.Exists(p)) _resolver.AddRoot(p);
                 }
             }
+            Log($"Settings loaded: {found} roots={_resolver.Roots.Count}");
         }
         catch { }
     }
