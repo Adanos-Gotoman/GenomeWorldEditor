@@ -1,494 +1,226 @@
-[23:59:54] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[23:59:54] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
-[23:59:54] Data browser: 25 items in D:\Data\Data (filter='')
-[23:59:57] Import Actor: open dialog
-[23:59:58] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
-[23:59:58]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
-[23:59:58]   XactParser(FXA): subs=2
-[23:59:58]   parsed: subs=2
-[23:59:58]   applied G3 Z-up transform
-[23:59:59]   fuzzy material match: G3_Animation_Monster_Aligator -> D:\Data\Data\_compiledMaterial\G3_Animation_Monster_Aligator_01.xshmat
-[23:59:59]   texture bound: G3_Animation_Monster_Aligator_
-[23:59:59]   fuzzy material match: monster_zaeh -> D:\Data\Data\_compiledMaterial\monster_zaehne.xshmat
-[23:59:59]   texture bound: monster_zaeh
-[23:59:59] Textures bound: 2/2 (roots=9 paks=0)
-[23:59:59] Actor loaded - Import ANI enabled.
-[23:59:59] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
-[00:00:00] Gizmo: ON
-[00:00:00] Gizmo mode: Rotate
-[00:00:39] Transform reset to identity
-[00:00:45] Transform reset to identity
-[00:00:50] Transform reset to identity
-[00:00:54] Transform reset to identity
-[00:02:00] Reset view
-[00:02:00]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
-[00:02:01] Gizmo: OFF
-[00:02:04] Import ANI: open dialog
-[00:02:06] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
-[00:02:06]   [xmot] ParseG3: bytes=11644 name=Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
-[00:02:06]   [xmot] header: ver=5 resSize=0 prio=7,4921775E+31 nativeSize=21314 nativeTime=128005703000000000 secondTime=128005703000000000 pos=44
-[00:02:06]   [xmot] effects: count=0 pos=46
-[00:02:06]   [xmot] LMA tag='LMA ' size=11585 end=11635 pos=54
-[00:02:06]   [xmot] LMA ver=1.1
-[00:02:06]   [xmot] LMA flag=0 (expect 0=motion)
-[00:02:06]   [xmot] CHUNK id=1 csize=92 cver=3 cstart=69 cend=161
-[00:02:06]   [xmot] MOTION_PART node='Aligator' posePos=(0,0,0) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=138 cver=3 cstart=173 cend=311
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Right_Arm_Arm_1_New Layer_NEWIKGoalHelper' posePos=(-29,81,3,792,-111,619) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=138 cver=3 cstart=323 cend=461
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Right_Leg_Leg_1_New Layer_NEWIKGoalHelper' posePos=(-51,642,12,559,46,06) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=473 cend=610
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Left_Leg_Leg_1_New Layer_NEWIKGoalHelper' posePos=(26,37,12,559,78,091) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=622 cend=759
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Left_Arm_Arm_1_New Layer_NEWIKGoalHelper' posePos=(78,721,3,791,-64,405) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=771 cend=908
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Spine_Spine_1_New Layer_GradientRotation' posePos=(-0,908,-0,-13,759) poseRot=(0,022,-0,006,-0,039,0,999) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=135 cver=3 cstart=920 cend=1055
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Tail_Tail_1_New Layer_GradientRotation' posePos=(0,0,-0) poseRot=(-0,015,0,058,-0,253,0,966) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1067 cend=1171
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Tail_Tail_5' posePos=(62,017,0,0) poseRot=(-0,028,0,108,-0,252,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1183 cend=1287
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Tail_Tail_4' posePos=(62,823,0,-0) poseRot=(-0,004,0,026,-0,154,0,988) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1299 cend=1403
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Tail_Tail_3' posePos=(59,779,0,-0) poseRot=(-0,002,0,023,-0,103,0,994) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1415 cend=1519
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Tail_Tail_2' posePos=(63,449,0,0) poseRot=(0,003,-0,048,-0,052,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1531 cend=1635
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Tail_Tail_1' posePos=(-0,0,-0) poseRot=(-0,013,0,1,0) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=1647 cend=1757
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_3' posePos=(8,973,0,0) poseRot=(0,089,0,045,-0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=1769 cend=1879
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_2' posePos=(9,285,0,0) poseRot=(0,32,0,069,-0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=1891 cend=2001
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_1' posePos=(7,49,6,822,-5,555) poseRot=(0,061,0,047,0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2013 cend=2141
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe4_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2153 cend=2263
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_3' posePos=(8,59,-0,0) poseRot=(0,087,0,106,-0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2275 cend=2385
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_2' posePos=(10,163,0,0) poseRot=(0,096,0,095,-0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2397 cend=2507
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_1' posePos=(12,773,2,888,-2,882) poseRot=(-0,071,-0,101,0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2519 cend=2647
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe3_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2659 cend=2769
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_3' posePos=(9,251,-0,0) poseRot=(0,065,0,109,-0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2781 cend=2891
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_2' posePos=(10,663,-0,0) poseRot=(0,063,0,096,0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2903 cend=3013
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_1' posePos=(17,373,-3,28,-2,169) poseRot=(-0,063,-0,123,0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=3025 cend=3153
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe2_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3165 cend=3275
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_3' posePos=(8,866,-0,0) poseRot=(-0,018,0,073,-0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3287 cend=3397
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_2' posePos=(9,991,-0,-0) poseRot=(-0,013,0,057,-0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3409 cend=3519
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_1' posePos=(16,655,-7,765,-0,765) poseRot=(-0,008,-0,103,-0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=3531 cend=3659
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3671 cend=3781
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Foot_Foot_1' posePos=(34,35,-0,003,0,007) poseRot=(0,137,-0,38,-0,082,0,911) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=3793 cend=3901
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Leg_Leg_2' posePos=(34,206,-0,-0) poseRot=(-0,507,0,556,-0,464,0,467) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=3913 cend=4021
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Leg_Leg_1' posePos=(37,92,3,81,-15,89) poseRot=(0,048,-0,626,0,426,0,652) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=4033 cend=4141
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Leg_Hip_1' posePos=(-0,-0,-0) poseRot=(0,198,0,701,0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4153 cend=4262
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_3' posePos=(8,973,-0,-0) poseRot=(-0,089,0,045,0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4274 cend=4383
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_2' posePos=(9,285,-0,-0) poseRot=(-0,32,0,069,0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4395 cend=4504
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_1' posePos=(7,49,-6,822,-5,555) poseRot=(-0,061,0,047,-0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=4516 cend=4644
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe4_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4656 cend=4765
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_3' posePos=(8,59,-0,-0) poseRot=(-0,087,0,106,0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4777 cend=4886
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_2' posePos=(10,163,-0,0) poseRot=(-0,096,0,095,0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4898 cend=5007
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_1' posePos=(12,773,-2,888,-2,882) poseRot=(0,071,-0,101,-0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=5019 cend=5147
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe3_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5159 cend=5268
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_3' posePos=(9,25,-0,-0) poseRot=(-0,065,0,109,0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5280 cend=5389
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_2' posePos=(10,663,0,0) poseRot=(-0,063,0,096,-0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5401 cend=5510
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_1' posePos=(17,373,3,28,-2,169) poseRot=(0,063,-0,123,-0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=5522 cend=5650
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe2_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5662 cend=5771
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_3' posePos=(8,866,0,-0) poseRot=(0,018,0,073,0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5783 cend=5892
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_2' posePos=(9,991,0,0) poseRot=(0,013,0,057,0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5904 cend=6013
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_1' posePos=(16,655,7,765,-0,765) poseRot=(0,008,-0,103,0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=6025 cend=6153
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6165 cend=6274
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Foot_Foot_1' posePos=(34,35,0,003,-0,004) poseRot=(-0,189,-0,772,0,075,0,603) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=6286 cend=6393
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Leg_Leg_2' posePos=(34,206,-0,-0) poseRot=(0,132,0,914,0,339,0,179) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=6405 cend=6512
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Leg_Leg_1' posePos=(37,918,-3,812,-15,892) poseRot=(0,145,-0,78,-0,231,0,563) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=6524 cend=6631
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Leg_Hip_1' posePos=(-0,0,-0) poseRot=(-0,198,0,701,-0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=135 cver=3 cstart=6643 cend=6778
-[00:02:06]   [xmot] MOTION_PART node='!FH_Aligator_Head_Neck_1_New Layer_GradientRotation' posePos=(0,0,-0) poseRot=(0,162,-0,044,-0,091,0,982) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=105 cver=3 cstart=6790 cend=6895
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Head_Mouth_1' posePos=(6,26,-0,14,617) poseRot=(-0,0,026,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=6907 cend=7011
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Head_Head_1' posePos=(17,471,-0,-13,105) poseRot=(0,-0,1,-0,0,995) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=7023 cend=7127
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Head_Neck_2' posePos=(13,5,-0,-0) poseRot=(0,162,-0,044,-0,091,0,982) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=7139 cend=7243
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Head_Neck_1' posePos=(37,462,0,002,-0,274) poseRot=(0,157,0,006,-0,099,0,983) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7255 cend=7368
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_3' posePos=(6,692,0,-0) poseRot=(0,032,0,199,-0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7380 cend=7493
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_2' posePos=(7,261,0,-0) poseRot=(0,008,-0,146,0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7505 cend=7618
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_1' posePos=(13,244,5,934,2,998) poseRot=(0,081,-0,072,0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=7630 cend=7718
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger3_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7730 cend=7843
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_3' posePos=(6,977,-0,0) poseRot=(-0,138,0,121,0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7855 cend=7968
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_2' posePos=(8,842,0,-0) poseRot=(0,227,-0,142,0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7980 cend=8093
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_1' posePos=(16,066,0,723,0,868) poseRot=(-0,014,0,005,0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=8105 cend=8153
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger2_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=8165 cend=8278
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_3' posePos=(7,128,-0,0) poseRot=(-0,383,0,137,0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=8290 cend=8403
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_2' posePos=(9,161,-0,0) poseRot=(-0,259,0,062,0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=8415 cend=8528
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_1' posePos=(17,622,-6,054,-2,143) poseRot=(0,435,-0,094,-0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=8540 cend=8668
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=8680 cend=8790
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Hand_Hand_1' posePos=(31,635,0,0) poseRot=(-0,268,-0,278,0,111,0,916) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=8802 cend=8910
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Arm_Arm_2' posePos=(30,502,0,0) poseRot=(-0,029,0,116,-0,596,0,794) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=8922 cend=9030
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Arm_Arm_1' posePos=(17,579,9,755,9,091) poseRot=(-0,705,-0,609,0,157,0,326) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=9042 cend=9155
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Right_Arm_Shoulder_1' posePos=(36,887,11,375,-11,192) poseRot=(0,17,0,961,0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9167 cend=9279
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_3' posePos=(6,692,0,-0) poseRot=(-0,032,0,199,0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9291 cend=9403
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_2' posePos=(7,261,-0,-0) poseRot=(-0,008,-0,146,-0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9415 cend=9527
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_1' posePos=(13,244,-5,934,2,998) poseRot=(-0,081,-0,072,-0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=9539 cend=9627
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger3_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9639 cend=9751
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_3' posePos=(6,977,-0,-0) poseRot=(0,138,0,121,-0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9763 cend=9875
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_2' posePos=(8,842,-0,-0) poseRot=(-0,227,-0,142,-0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9887 cend=9999
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_1' posePos=(16,066,-0,723,0,868) poseRot=(0,014,0,005,-0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=10011 cend=10059
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger2_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10071 cend=10183
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_3' posePos=(7,128,-0,-0) poseRot=(0,383,0,137,-0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10195 cend=10307
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_2' posePos=(9,161,-0,-0) poseRot=(0,259,0,062,-0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10319 cend=10431
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_1' posePos=(17,622,6,054,-2,143) poseRot=(-0,435,-0,094,0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=10443 cend=10571
-[00:02:06]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:06]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=10583 cend=10692
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Hand_Hand_1' posePos=(31,635,-0,005,0,005) poseRot=(0,057,-0,061,0,117,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=10704 cend=10811
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Arm_Arm_2' posePos=(30,502,0,-0) poseRot=(0,115,0,031,0,791,0,6) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=10823 cend=10930
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Arm_Arm_1' posePos=(17,581,-9,752,9,091) poseRot=(0,857,-0,385,-0,252,0,232) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10942 cend=11054
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Left_Arm_Shoulder_1' posePos=(36,887,-11,375,-11,192) poseRot=(-0,17,0,961,-0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11066 cend=11172
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Spine_Spine_4' posePos=(33,346,-0,-0) poseRot=(0,02,0,043,-0,04,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11184 cend=11290
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Spine_Spine_3' posePos=(33,222,-0,-0) poseRot=(0,019,0,06,-0,04,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11302 cend=11408
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Spine_Spine_2' posePos=(33,271,-0,-0) poseRot=(0,021,0,008,-0,039,0,999) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11420 cend=11526
-[00:02:06]   [xmot] MOTION_PART node='Aligator_Spine_Spine_1' posePos=(-0,001,44,364,59,324) poseRot=(-0,488,0,472,0,488,0,549) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] CHUNK id=1 csize=97 cver=3 cstart=11538 cend=11635
-[00:02:06]   [xmot] MOTION_PART node='Aligator_ROOT' posePos=(0,0,0) poseRot=(0,1,0,0) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:06]   [xmot] SUMMARY tracks=80 duration=0,4 keyStep=0,033 OPEN OK
-[00:02:06] ANI loaded: Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=80 duration=0,4s
-[00:02:06] ANI playback: started (duration=0,4s) item=0
-[00:02:21] Import ANI: open dialog
-[00:02:23] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_Stand_None_Fist_P0_HoldRight_Begin_N_Fwd_00_%_00_P0_0.xmot
-[00:02:23]   [xmot] ParseG3: bytes=15636 name=Alligator_Stand_None_Fist_P0_HoldRight_Begin_N_Fwd_00_%_00_P0_0.xmot
-[00:02:23]   [xmot] header: ver=5 resSize=0 prio=7,5632095E+28 nativeSize=27335 nativeTime=127876086440000000 secondTime=127876086440000000 pos=44
-[00:02:23]   [xmot] effects: count=0 pos=46
-[00:02:23]   [xmot] LMA tag='LMA ' size=15577 end=15627 pos=54
-[00:02:23]   [xmot] LMA ver=1.1
-[00:02:23]   [xmot] LMA flag=0 (expect 0=motion)
-[00:02:23]   [xmot] CHUNK id=1 csize=92 cver=3 cstart=69 cend=161
-[00:02:23]   [xmot] MOTION_PART node='Aligator' posePos=(0,0,0) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=138 cver=3 cstart=173 cend=311
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Right_Arm_Arm_1_New Layer_NEWIKGoalHelper' posePos=(-42,637,3,792,-109,622) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=138 cver=3 cstart=323 cend=461
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Right_Leg_Leg_1_New Layer_NEWIKGoalHelper' posePos=(-51,424,12,559,69,054) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=473 cend=610
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Left_Leg_Leg_1_New Layer_NEWIKGoalHelper' posePos=(51,424,12,559,69,054) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=622 cend=759
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Left_Arm_Arm_1_New Layer_NEWIKGoalHelper' posePos=(42,637,3,791,-109,622) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=771 cend=908
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Spine_Spine_1_New Layer_GradientRotation' posePos=(-0,0,0) poseRot=(-0,-0,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=104 cver=1 cstart=920 cend=1024
-[00:02:23]   [xmot] KEY_TRACK node='!FH_Aligator_Spine_Spine_1_New Layer_GradientRotation' n=6 interp='L' kind='P' pos=6 rot=0 scale=0
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=1036 cend=1164
-[00:02:23]   [xmot] KEY_TRACK node='!FH_Aligator_Spine_Spine_1_New Layer_GradientRotation' n=6 interp='L' kind='R' pos=6 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=135 cver=3 cstart=1176 cend=1311
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Tail_Tail_1_New Layer_GradientRotation' posePos=(0,0,-0) poseRot=(0,0,06,-0,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=1323 cend=1451
-[00:02:23]   [xmot] KEY_TRACK node='!FH_Aligator_Tail_Tail_1_New Layer_GradientRotation' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1463 cend=1567
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Tail_Tail_5' posePos=(62,017,0,0) poseRot=(-0,-0,008,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=1579 cend=1707
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Tail_Tail_5' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1719 cend=1823
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Tail_Tail_4' posePos=(62,823,0,-0) poseRot=(0,-0,018,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=1835 cend=1963
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Tail_Tail_4' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1975 cend=2079
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Tail_Tail_3' posePos=(59,779,0,-0) poseRot=(-0,0,015,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2091 cend=2219
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Tail_Tail_3' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=2231 cend=2335
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Tail_Tail_2' posePos=(63,449,0,0) poseRot=(-0,-0,022,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2347 cend=2475
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Tail_Tail_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=2487 cend=2591
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Tail_Tail_1' posePos=(-0,-0,-0) poseRot=(-0,073,0,0,997,-0) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2603 cend=2731
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Tail_Tail_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2743 cend=2853
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_3' posePos=(8,973,0,-0) poseRot=(0,089,0,045,-0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2865 cend=2975
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_2' posePos=(9,285,0,-0) poseRot=(0,32,0,069,-0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2987 cend=3097
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_1' posePos=(7,488,6,824,-5,556) poseRot=(0,061,0,047,0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=3109 cend=3197
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe4_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3209 cend=3319
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_3' posePos=(8,59,-0,0) poseRot=(0,087,0,106,-0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3331 cend=3441
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_2' posePos=(10,163,0,0) poseRot=(0,096,0,095,-0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3453 cend=3563
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_1' posePos=(12,771,2,89,-2,884) poseRot=(-0,071,-0,101,0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=3575 cend=3663
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe3_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3675 cend=3785
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_3' posePos=(9,251,-0,-0) poseRot=(0,065,0,109,-0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3797 cend=3907
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_2' posePos=(10,663,0,-0) poseRot=(0,063,0,096,0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3919 cend=4029
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_1' posePos=(17,371,-3,278,-2,171) poseRot=(-0,063,-0,123,0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=4041 cend=4129
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe2_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=4141 cend=4251
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_3' posePos=(8,866,-0,0) poseRot=(-0,018,0,073,-0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=4263 cend=4373
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_2' posePos=(9,991,-0,0) poseRot=(-0,013,0,057,-0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=4385 cend=4495
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_1' posePos=(16,653,-7,763,-0,766) poseRot=(-0,008,-0,103,-0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=4507 cend=4595
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe1_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=4607 cend=4717
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Foot_Foot_1' posePos=(34,352,0,003,-0,001) poseRot=(0,203,-0,607,-0,222,0,736) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=4729 cend=4857
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Foot_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=4869 cend=4977
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Leg_Leg_2' posePos=(34,206,-0,-0) poseRot=(-0,407,0,667,-0,438,0,445) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=4989 cend=5117
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Leg_Leg_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=5129 cend=5237
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Leg_Leg_1' posePos=(37,92,3,813,-15,888) poseRot=(0,12,-0,554,0,353,0,745) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=5249 cend=5377
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Leg_Leg_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=5389 cend=5497
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Leg_Hip_1' posePos=(-0,-0,-0) poseRot=(0,198,0,701,0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=5509 cend=5597
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Leg_Hip_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5609 cend=5718
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_3' posePos=(8,973,-0,-0) poseRot=(-0,089,0,045,0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5730 cend=5839
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_2' posePos=(9,285,-0,0) poseRot=(-0,32,0,069,0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5851 cend=5960
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_1' posePos=(7,49,-6,822,-5,555) poseRot=(-0,061,0,047,-0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=5972 cend=6060
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe4_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6072 cend=6181
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_3' posePos=(8,59,-0,-0) poseRot=(-0,087,0,106,0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6193 cend=6302
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_2' posePos=(10,163,-0,0) poseRot=(-0,096,0,095,0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6314 cend=6423
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_1' posePos=(12,773,-2,888,-2,882) poseRot=(0,071,-0,101,-0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=6435 cend=6523
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe3_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6535 cend=6644
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_3' posePos=(9,25,-0,0) poseRot=(-0,065,0,109,0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6656 cend=6765
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_2' posePos=(10,663,-0,0) poseRot=(-0,063,0,096,-0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6777 cend=6886
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_1' posePos=(17,373,3,28,-2,169) poseRot=(0,063,-0,123,-0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=6898 cend=6986
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe2_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6998 cend=7107
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_3' posePos=(8,866,0,-0) poseRot=(0,018,0,073,0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=7119 cend=7228
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_2' posePos=(9,991,0,0) poseRot=(0,013,0,057,0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=7240 cend=7349
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_1' posePos=(16,655,7,765,-0,765) poseRot=(0,008,-0,103,0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=7361 cend=7449
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe1_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=7461 cend=7570
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Foot_Foot_1' posePos=(34,35,-0,0) poseRot=(-0,203,-0,607,0,222,0,736) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=7582 cend=7710
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Foot_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=7722 cend=7829
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Leg_Leg_2' posePos=(34,206,-0,-0) poseRot=(0,407,0,667,0,438,0,445) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=7841 cend=7969
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Leg_Leg_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=7981 cend=8088
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Leg_Leg_1' posePos=(37,92,-3,813,-15,888) poseRot=(-0,12,-0,554,-0,353,0,744) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=8100 cend=8228
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Leg_Leg_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=8240 cend=8347
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Leg_Hip_1' posePos=(-0,0,-0) poseRot=(-0,198,0,701,-0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=8359 cend=8447
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Leg_Hip_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=135 cver=3 cstart=8459 cend=8594
-[00:02:23]   [xmot] MOTION_PART node='!FH_Aligator_Head_Neck_1_New Layer_GradientRotation' posePos=(0,-0,-0) poseRot=(0,-0,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=8606 cend=8734
-[00:02:23]   [xmot] KEY_TRACK node='!FH_Aligator_Head_Neck_1_New Layer_GradientRotation' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=105 cver=3 cstart=8746 cend=8851
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Head_Mouth_1' posePos=(6,26,-0,14,617) poseRot=(-0,0,026,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=8863 cend=8991
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Head_Mouth_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=9003 cend=9107
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Head_Head_1' posePos=(17,471,-0,-13,105) poseRot=(0,-0,1,-0,0,995) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=9119 cend=9247
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Head_Head_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=9259 cend=9363
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Head_Neck_2' posePos=(13,5,-0,0) poseRot=(0,-0,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=9375 cend=9503
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Head_Neck_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=9515 cend=9619
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Head_Neck_1' posePos=(37,462,-0,-0,273) poseRot=(0,0,051,0,0,999) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=9631 cend=9759
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Head_Neck_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=9771 cend=9884
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_3' posePos=(6,692,0,-0) poseRot=(0,032,0,199,-0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=9896 cend=10009
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_2' posePos=(7,261,0,0) poseRot=(0,008,-0,146,0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10021 cend=10134
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_1' posePos=(13,244,5,934,2,998) poseRot=(0,081,-0,072,0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=10146 cend=10194
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger3_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10206 cend=10319
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_3' posePos=(6,977,0,0) poseRot=(-0,138,0,121,0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10331 cend=10444
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_2' posePos=(8,842,0,0) poseRot=(0,227,-0,142,0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10456 cend=10569
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_1' posePos=(16,066,0,723,0,868) poseRot=(-0,014,0,005,0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=10581 cend=10629
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger2_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10641 cend=10754
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_3' posePos=(7,128,0,0) poseRot=(-0,383,0,137,0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10766 cend=10879
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_2' posePos=(9,161,0,0) poseRot=(-0,259,0,062,0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=10891 cend=11004
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_1' posePos=(17,622,-6,054,-2,143) poseRot=(0,435,-0,094,-0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=11016 cend=11104
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger1_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=11116 cend=11226
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Hand_Hand_1' posePos=(31,635,0,-0) poseRot=(-0,221,-0,28,0,13,0,925) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=11238 cend=11366
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Hand_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=11378 cend=11486
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Arm_Arm_2' posePos=(30,502,0,0) poseRot=(0,038,0,121,-0,467,0,875) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=11498 cend=11626
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Arm_Arm_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=11638 cend=11746
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Arm_Arm_1' posePos=(17,577,9,758,9,091) poseRot=(-0,519,-0,804,0,064,0,283) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=11758 cend=11886
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Arm_Arm_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=11898 cend=12011
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Right_Arm_Shoulder_1' posePos=(36,887,11,375,-11,192) poseRot=(0,17,0,961,0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=12023 cend=12071
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Right_Arm_Shoulder_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12083 cend=12195
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_3' posePos=(6,692,-0,-0) poseRot=(-0,032,0,199,0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12207 cend=12319
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_2' posePos=(7,261,-0,-0) poseRot=(-0,008,-0,146,-0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12331 cend=12443
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_1' posePos=(13,244,-5,934,2,998) poseRot=(-0,081,-0,072,-0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=12455 cend=12503
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger3_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12515 cend=12627
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_3' posePos=(6,977,-0,-0) poseRot=(0,138,0,121,-0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12639 cend=12751
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_2' posePos=(8,842,-0,-0) poseRot=(-0,227,-0,142,-0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12763 cend=12875
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_1' posePos=(16,067,-0,721,0,872) poseRot=(0,014,0,005,-0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=12887 cend=12935
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger2_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=12947 cend=13059
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_3' posePos=(7,128,-0,-0) poseRot=(0,383,0,137,-0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=13071 cend=13183
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_2' posePos=(9,161,-0,-0) poseRot=(0,259,0,062,-0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=13195 cend=13307
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_1' posePos=(17,621,6,05,-2,143) poseRot=(-0,435,-0,094,0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=13319 cend=13407
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger1_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=13419 cend=13528
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Hand_Hand_1' posePos=(31,634,-0,002,0,001) poseRot=(0,221,-0,28,-0,13,0,925) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=13540 cend=13668
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Hand_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=13680 cend=13787
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Arm_Arm_2' posePos=(30,502,-0,-0) poseRot=(-0,038,0,121,0,467,0,875) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=13799 cend=13927
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Arm_Arm_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=13939 cend=14046
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Arm_Arm_1' posePos=(17,577,-9,758,9,091) poseRot=(0,519,-0,804,-0,064,0,283) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=14058 cend=14186
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Arm_Arm_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=14198 cend=14310
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Left_Arm_Shoulder_1' posePos=(36,887,-11,375,-11,192) poseRot=(-0,17,0,961,-0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=14322 cend=14370
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Left_Arm_Shoulder_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=14382 cend=14488
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Spine_Spine_4' posePos=(33,346,-0,-0) poseRot=(-0,0,049,0,0,999) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=14500 cend=14628
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Spine_Spine_4' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=14640 cend=14746
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Spine_Spine_3' posePos=(33,222,-0,-0) poseRot=(-0,0,066,0,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=14758 cend=14886
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Spine_Spine_3' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=14898 cend=15004
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Spine_Spine_2' posePos=(33,271,-0,-0) poseRot=(0,0,014,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=15016 cend=15144
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Spine_Spine_2' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=15156 cend=15262
-[00:02:23]   [xmot] MOTION_PART node='Aligator_Spine_Spine_1' posePos=(-0,58,157,59,32) poseRot=(-0,483,0,483,0,516,0,516) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] CHUNK id=2 csize=104 cver=1 cstart=15274 cend=15378
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Spine_Spine_1' n=6 interp='L' kind='P' pos=6 rot=0 scale=0
-[00:02:23]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=15390 cend=15518
-[00:02:23]   [xmot] KEY_TRACK node='Aligator_Spine_Spine_1' n=6 interp='L' kind='R' pos=6 rot=6 scale=0
-[00:02:23]   [xmot] CHUNK id=1 csize=97 cver=3 cstart=15530 cend=15627
-[00:02:23]   [xmot] MOTION_PART node='Aligator_ROOT' posePos=(0,0,0) poseRot=(0,1,0,0) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
-[00:02:23]   [xmot] SUMMARY tracks=80 duration=0,2 keyStep=0,033 OPEN OK
-[00:02:23] ANI loaded: Alligator_Stand_None_Fist_P0_HoldRight_Begin_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=80 duration=0,2s
-[00:02:23] ANI playback: started (duration=0,2s) item=0
-[00:02:30] Reset view
-[00:02:30]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
-[00:02:34] World cleared.
+[00:21:25] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[00:21:25] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=1
+[00:21:26] Data browser: 25 items in D:\Data\Data (filter='')
+[00:21:28] Import Actor: open dialog
+[00:21:29] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[00:21:29]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[00:21:29]   XactParser(FXA): subs=2
+[00:21:29]   parsed: subs=2
+[00:21:29]   applied G3 Z-up transform
+[00:21:30]   fuzzy material match: G3_Animation_Monster_Aligator -> D:\Data\Data\_compiledMaterial\G3_Animation_Monster_Aligator_01.xshmat
+[00:21:30]   texture bound: G3_Animation_Monster_Aligator_
+[00:21:30]   fuzzy material match: monster_zaeh -> D:\Data\Data\_compiledMaterial\monster_zaehne.xshmat
+[00:21:30]   texture bound: monster_zaeh
+[00:21:30] Textures bound: 2/2 (roots=9 paks=0)
+[00:21:30] Actor loaded - Import ANI enabled.
+[00:21:30] Mesh loaded: G3_Alligator_Body_01.xact subs=2 center=<-0,06908798  75,13563  44,911327> radius=296,48
+[00:21:30] Gizmo: ON
+[00:21:31] Gizmo mode: Rotate
+[00:23:01] Reset view
+[00:23:01]   camera: target=<-0,06908798  75,13563  44,911327> dist=652,26
+[00:23:02] Transform reset to identity
+[00:23:04] Gizmo: OFF
+[00:23:06] Gizmo: ON
+[00:23:08] Gizmo: OFF
+[00:23:09] Gizmo: ON
+[00:23:11] Pick: cleared (click outside gizmo axis)
+[00:23:13] Pick: cleared (click outside gizmo axis)
+[00:23:16] Import ANI: open dialog
+[00:23:19] Import ANI: D:\Data\Data\_compiledAnimation\Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
+[00:23:19]   [xmot] ParseG3: bytes=11644 name=Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot
+[00:23:19]   [xmot] header: ver=5 resSize=0 prio=7,4921775E+31 nativeSize=21314 nativeTime=128005703000000000 secondTime=128005703000000000 pos=44
+[00:23:19]   [xmot] effects: count=0 pos=46
+[00:23:19]   [xmot] LMA tag='LMA ' size=11585 end=11635 pos=54
+[00:23:19]   [xmot] LMA ver=1.1
+[00:23:19]   [xmot] LMA flag=0 (expect 0=motion)
+[00:23:19]   [xmot] CHUNK id=1 csize=92 cver=3 cstart=69 cend=161
+[00:23:19]   [xmot] MOTION_PART node='Aligator' posePos=(0,0,0) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=138 cver=3 cstart=173 cend=311
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Right_Arm_Arm_1_New Layer_NEWIKGoalHelper' posePos=(-29,81,3,792,-111,619) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=138 cver=3 cstart=323 cend=461
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Right_Leg_Leg_1_New Layer_NEWIKGoalHelper' posePos=(-51,642,12,559,46,06) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=473 cend=610
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Left_Leg_Leg_1_New Layer_NEWIKGoalHelper' posePos=(26,37,12,559,78,091) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=622 cend=759
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Left_Arm_Arm_1_New Layer_NEWIKGoalHelper' posePos=(78,721,3,791,-64,405) poseRot=(0,0,0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=137 cver=3 cstart=771 cend=908
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Spine_Spine_1_New Layer_GradientRotation' posePos=(-0,908,-0,-13,759) poseRot=(0,022,-0,006,-0,039,0,999) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=135 cver=3 cstart=920 cend=1055
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Tail_Tail_1_New Layer_GradientRotation' posePos=(0,0,-0) poseRot=(-0,015,0,058,-0,253,0,966) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1067 cend=1171
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Tail_Tail_5' posePos=(62,017,0,0) poseRot=(-0,028,0,108,-0,252,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1183 cend=1287
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Tail_Tail_4' posePos=(62,823,0,-0) poseRot=(-0,004,0,026,-0,154,0,988) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1299 cend=1403
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Tail_Tail_3' posePos=(59,779,0,-0) poseRot=(-0,002,0,023,-0,103,0,994) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1415 cend=1519
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Tail_Tail_2' posePos=(63,449,0,0) poseRot=(0,003,-0,048,-0,052,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=1531 cend=1635
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Tail_Tail_1' posePos=(-0,0,-0) poseRot=(-0,013,0,1,0) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=1647 cend=1757
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_3' posePos=(8,973,0,0) poseRot=(0,089,0,045,-0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=1769 cend=1879
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_2' posePos=(9,285,0,0) poseRot=(0,32,0,069,-0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=1891 cend=2001
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe4_1' posePos=(7,49,6,822,-5,555) poseRot=(0,061,0,047,0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2013 cend=2141
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe4_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2153 cend=2263
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_3' posePos=(8,59,-0,0) poseRot=(0,087,0,106,-0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2275 cend=2385
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_2' posePos=(10,163,0,0) poseRot=(0,096,0,095,-0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2397 cend=2507
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe3_1' posePos=(12,773,2,888,-2,882) poseRot=(-0,071,-0,101,0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=2519 cend=2647
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe3_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2659 cend=2769
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_3' posePos=(9,251,-0,0) poseRot=(0,065,0,109,-0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2781 cend=2891
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_2' posePos=(10,663,-0,0) poseRot=(0,063,0,096,0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=2903 cend=3013
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe2_1' posePos=(17,373,-3,28,-2,169) poseRot=(-0,063,-0,123,0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=3025 cend=3153
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe2_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3165 cend=3275
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_3' posePos=(8,866,-0,0) poseRot=(-0,018,0,073,-0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3287 cend=3397
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_2' posePos=(9,991,-0,-0) poseRot=(-0,013,0,057,-0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3409 cend=3519
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Toe1_1' posePos=(16,655,-7,765,-0,765) poseRot=(-0,008,-0,103,-0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=3531 cend=3659
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Foot_Toe1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=3671 cend=3781
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Foot_Foot_1' posePos=(34,35,-0,003,0,007) poseRot=(0,137,-0,38,-0,082,0,911) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=3793 cend=3901
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Leg_Leg_2' posePos=(34,206,-0,-0) poseRot=(-0,507,0,556,-0,464,0,467) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=3913 cend=4021
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Leg_Leg_1' posePos=(37,92,3,81,-15,89) poseRot=(0,048,-0,626,0,426,0,652) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=4033 cend=4141
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Leg_Hip_1' posePos=(-0,-0,-0) poseRot=(0,198,0,701,0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4153 cend=4262
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_3' posePos=(8,973,-0,-0) poseRot=(-0,089,0,045,0,174,0,98) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4274 cend=4383
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_2' posePos=(9,285,-0,-0) poseRot=(-0,32,0,069,0,074,0,942) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4395 cend=4504
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe4_1' posePos=(7,49,-6,822,-5,555) poseRot=(-0,061,0,047,-0,499,0,863) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=4516 cend=4644
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe4_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4656 cend=4765
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_3' posePos=(8,59,-0,-0) poseRot=(-0,087,0,106,0,055,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4777 cend=4886
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_2' posePos=(10,163,-0,0) poseRot=(-0,096,0,095,0,052,0,989) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=4898 cend=5007
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe3_1' posePos=(12,773,-2,888,-2,882) poseRot=(0,071,-0,101,-0,225,0,967) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=5019 cend=5147
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe3_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5159 cend=5268
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_3' posePos=(9,25,-0,-0) poseRot=(-0,065,0,109,0,059,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5280 cend=5389
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_2' posePos=(10,663,0,0) poseRot=(-0,063,0,096,-0,017,0,993) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5401 cend=5510
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe2_1' posePos=(17,373,3,28,-2,169) poseRot=(0,063,-0,123,-0,085,0,987) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=5522 cend=5650
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe2_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5662 cend=5771
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_3' posePos=(8,866,0,-0) poseRot=(0,018,0,073,0,001,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5783 cend=5892
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_2' posePos=(9,991,0,0) poseRot=(0,013,0,057,0,003,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=5904 cend=6013
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Toe1_1' posePos=(16,655,7,765,-0,765) poseRot=(0,008,-0,103,0,302,0,948) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=6025 cend=6153
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Foot_Toe1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=6165 cend=6274
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Foot_Foot_1' posePos=(34,35,0,003,-0,004) poseRot=(-0,189,-0,772,0,075,0,603) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=6286 cend=6393
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Leg_Leg_2' posePos=(34,206,-0,-0) poseRot=(0,132,0,914,0,339,0,179) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=6405 cend=6512
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Leg_Leg_1' posePos=(37,918,-3,812,-15,892) poseRot=(0,145,-0,78,-0,231,0,563) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=6524 cend=6631
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Leg_Hip_1' posePos=(-0,0,-0) poseRot=(-0,198,0,701,-0,423,0,539) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=135 cver=3 cstart=6643 cend=6778
+[00:23:19]   [xmot] MOTION_PART node='!FH_Aligator_Head_Neck_1_New Layer_GradientRotation' posePos=(0,0,-0) poseRot=(0,162,-0,044,-0,091,0,982) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=105 cver=3 cstart=6790 cend=6895
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Head_Mouth_1' posePos=(6,26,-0,14,617) poseRot=(-0,0,026,-0,1) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=6907 cend=7011
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Head_Head_1' posePos=(17,471,-0,-13,105) poseRot=(0,-0,1,-0,0,995) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=7023 cend=7127
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Head_Neck_2' posePos=(13,5,-0,-0) poseRot=(0,162,-0,044,-0,091,0,982) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=104 cver=3 cstart=7139 cend=7243
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Head_Neck_1' posePos=(37,462,0,002,-0,274) poseRot=(0,157,0,006,-0,099,0,983) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7255 cend=7368
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_3' posePos=(6,692,0,-0) poseRot=(0,032,0,199,-0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7380 cend=7493
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_2' posePos=(7,261,0,-0) poseRot=(0,008,-0,146,0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7505 cend=7618
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger3_1' posePos=(13,244,5,934,2,998) poseRot=(0,081,-0,072,0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=7630 cend=7718
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger3_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7730 cend=7843
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_3' posePos=(6,977,-0,0) poseRot=(-0,138,0,121,0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7855 cend=7968
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_2' posePos=(8,842,0,-0) poseRot=(0,227,-0,142,0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=7980 cend=8093
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger2_1' posePos=(16,066,0,723,0,868) poseRot=(-0,014,0,005,0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=8105 cend=8153
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger2_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=8165 cend=8278
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_3' posePos=(7,128,-0,0) poseRot=(-0,383,0,137,0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=8290 cend=8403
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_2' posePos=(9,161,-0,0) poseRot=(-0,259,0,062,0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=8415 cend=8528
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Finger1_1' posePos=(17,622,-6,054,-2,143) poseRot=(0,435,-0,094,-0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=8540 cend=8668
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Right_Hand_Finger1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=110 cver=3 cstart=8680 cend=8790
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Hand_Hand_1' posePos=(31,635,0,0) poseRot=(-0,268,-0,278,0,111,0,916) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=8802 cend=8910
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Arm_Arm_2' posePos=(30,502,0,0) poseRot=(-0,029,0,116,-0,596,0,794) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=108 cver=3 cstart=8922 cend=9030
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Arm_Arm_1' posePos=(17,579,9,755,9,091) poseRot=(-0,705,-0,609,0,157,0,326) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=113 cver=3 cstart=9042 cend=9155
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Right_Arm_Shoulder_1' posePos=(36,887,11,375,-11,192) poseRot=(0,17,0,961,0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9167 cend=9279
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_3' posePos=(6,692,0,-0) poseRot=(-0,032,0,199,0,08,0,976) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9291 cend=9403
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_2' posePos=(7,261,-0,-0) poseRot=(-0,008,-0,146,-0,289,0,946) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9415 cend=9527
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger3_1' posePos=(13,244,-5,934,2,998) poseRot=(-0,081,-0,072,-0,468,0,877) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=88 cver=1 cstart=9539 cend=9627
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger3_1' n=4 interp='L' kind='R' pos=0 rot=4 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9639 cend=9751
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_3' posePos=(6,977,-0,-0) poseRot=(0,138,0,121,-0,094,0,979) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9763 cend=9875
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_2' posePos=(8,842,-0,-0) poseRot=(-0,227,-0,142,-0,064,0,961) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=9887 cend=9999
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger2_1' posePos=(16,066,-0,723,0,868) poseRot=(0,014,0,005,-0,128,0,992) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=48 cver=1 cstart=10011 cend=10059
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger2_1' n=2 interp='L' kind='R' pos=0 rot=2 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10071 cend=10183
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_3' posePos=(7,128,-0,-0) poseRot=(0,383,0,137,-0,054,0,912) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10195 cend=10307
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_2' posePos=(9,161,-0,-0) poseRot=(0,259,0,062,-0,046,0,963) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10319 cend=10431
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Finger1_1' posePos=(17,622,6,054,-2,143) poseRot=(-0,435,-0,094,0,022,0,895) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=2 csize=128 cver=1 cstart=10443 cend=10571
+[00:23:19]   [xmot] KEY_TRACK node='Aligator_Left_Hand_Finger1_1' n=6 interp='L' kind='R' pos=0 rot=6 scale=0
+[00:23:19]   [xmot] CHUNK id=1 csize=109 cver=3 cstart=10583 cend=10692
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Hand_Hand_1' posePos=(31,635,-0,005,0,005) poseRot=(0,057,-0,061,0,117,0,99) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=10704 cend=10811
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Arm_Arm_2' posePos=(30,502,0,-0) poseRot=(0,115,0,031,0,791,0,6) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=107 cver=3 cstart=10823 cend=10930
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Arm_Arm_1' posePos=(17,581,-9,752,9,091) poseRot=(0,857,-0,385,-0,252,0,232) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=112 cver=3 cstart=10942 cend=11054
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Left_Arm_Shoulder_1' posePos=(36,887,-11,375,-11,192) poseRot=(-0,17,0,961,-0,038,0,215) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11066 cend=11172
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Spine_Spine_4' posePos=(33,346,-0,-0) poseRot=(0,02,0,043,-0,04,0,998) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11184 cend=11290
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Spine_Spine_3' posePos=(33,222,-0,-0) poseRot=(0,019,0,06,-0,04,0,997) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11302 cend=11408
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Spine_Spine_2' posePos=(33,271,-0,-0) poseRot=(0,021,0,008,-0,039,0,999) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=106 cver=3 cstart=11420 cend=11526
+[00:23:19]   [xmot] MOTION_PART node='Aligator_Spine_Spine_1' posePos=(-0,001,44,364,59,324) poseRot=(-0,488,0,472,0,488,0,549) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] CHUNK id=1 csize=97 cver=3 cstart=11538 cend=11635
+[00:23:19]   [xmot] MOTION_PART node='Aligator_ROOT' posePos=(0,0,0) poseRot=(0,1,0,0) poseScale=(1,1,1) bindPos=(0,0,0) bindRot=(0,0,0,1) bindScale=(0,0,0)
+[00:23:19]   [xmot] SUMMARY tracks=80 duration=0,4 keyStep=0,033 OPEN OK
+[00:23:19] ANI loaded: Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot class=G3 Motion (LMA 1.1) joints=80 duration=0,4s
+[00:23:19] ANI playback: started (duration=0,4s) item=-1
