@@ -956,6 +956,12 @@ public partial class MainWindow : Window
         return string.Equals(p, r, StringComparison.OrdinalIgnoreCase);
     }
 
+    private void DataClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        DataFilterBox.Text = "";
+        DataBrowserRefresh_Click(sender, e);
+    }
+
     private void DataUp_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -974,7 +980,7 @@ public partial class MainWindow : Window
                 if (!p.StartsWith(r, StringComparison.OrdinalIgnoreCase)) return;
             }
             _dataCurrentDir = parentPath;
-            DataFilterBox.Text = "";
+            // keep search text (user asked to continue searching)
             DataBrowserRefresh_Click(sender, e);
         }
         catch (Exception ex) { Log("Data up error: " + ex.Message); }
@@ -1008,23 +1014,68 @@ public partial class MainWindow : Window
 
             DataPathText.Text = _dataCurrentDir;
             int n = 0;
+            // Back entry
+            if (!IsAtOrAboveDataRoot(_dataCurrentDir))
+            {
+                var parent = System.IO.Directory.GetParent(_dataCurrentDir);
+                if (parent != null)
+                    DataList.Items.Add(new DataListItem { Name = "Back", Location = "UP", FullPath = parent.FullName, IsFolder = true, IsBack = true, Thumbnail = MakeBackThumb() });
+            }
+
+            // Global search mode: when filter is set, search whole catalog
+            if (filter.Length > 0)
+            {
+                var roots = _resolver.Roots.ToList();
+                if (roots.Count == 0 && !string.IsNullOrEmpty(_dataCurrentDir)) roots.Add(_dataCurrentDir);
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var root in roots)
+                {
+                    if (!System.IO.Directory.Exists(root)) continue;
+                    foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.*", System.IO.SearchOption.AllDirectories))
+                    {
+                        string name = System.IO.Path.GetFileName(file);
+                        if (name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        if (!seen.Add(file)) continue;
+                        var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
+                        item.Thumbnail = (n < 300) ? TryMakeThumbnail(name) : MakeTypeThumb(extLabel(name));
+                        DataList.Items.Add(item);
+                        n++; if (n > 3000) break;
+                    }
+                    if (n > 3000) break;
+                }
+                Log($"Data browser search: {n} items (filter='{filter}')");
+                return;
+            }
+
             Func<string,string> key = x => System.IO.Path.GetFileName(x) ?? "";
-            Func<string,(int,string)> sortKey = x => { var n = key(x); return (n.StartsWith("_") ? 0 : 1, n.ToLowerInvariant()); };
+            Func<string,(int,string,int)> sortKey = x => {
+                var nm = key(x);
+                var ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
+                bool isAnim = _dataCurrentDir != null && _dataCurrentDir.IndexOf("compiledanimation", StringComparison.OrdinalIgnoreCase) >= 0;
+                int extOrder = 0;
+                if (isAnim) extOrder = ext == ".xact" ? 0 : ext == ".xmot" ? 1 : 2;
+                return (nm.StartsWith("_") ? 0 : 1, extOrder, 0);
+            };
             // folders
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(sortKey))
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => { var nm = System.IO.Path.GetFileName(x) ?? ""; return (nm.StartsWith("_") ? 0 : 1, nm.ToLowerInvariant()); }))
             {
                 string name = System.IO.Path.GetFileName(dir);
-                if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 DataList.Items.Add(new DataListItem { Name = name, Location = "DIR", FullPath = dir, IsFolder = true, Thumbnail = MakeTypeThumb("DIR") });
-                n++; if (n > 10000) break;
+                n++; if (n > 5000) break;
             }
             // files
-            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderBy(sortKey))
+            bool animFolder = _dataCurrentDir.IndexOf("compiledanimation", StringComparison.OrdinalIgnoreCase) >= 0;
+            var filesEnum = System.IO.Directory.EnumerateFiles(_dataCurrentDir)
+                .OrderBy(x => {
+                    var nm = System.IO.Path.GetFileName(x) ?? "";
+                    var ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
+                    int extOrder = animFolder ? (ext == ".xact" ? 0 : ext == ".xmot" ? 1 : 2) : 0;
+                    return (nm.StartsWith("_") ? 0 : 1, extOrder, nm.ToLowerInvariant());
+                });
+            foreach (var file in filesEnum)
             {
                 string name = System.IO.Path.GetFileName(file);
-                if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
-                // avoid freeze on huge folders (e.g. _compiledAnimation): generate thumbs only for first N
                 item.Thumbnail = (n < 300) ? TryMakeThumbnail(name) : MakeTypeThumb(extLabel(name));
                 DataList.Items.Add(item);
                 n++; if (n > 5000) break;
@@ -1042,7 +1093,8 @@ public partial class MainWindow : Window
             if (it.IsFolder && !string.IsNullOrEmpty(it.FullPath))
             {
                 _dataCurrentDir = it.FullPath;
-                DataFilterBox.Text = "";
+                // keep search when going back; clear when entering normal folder? user asked keep until cleared
+                // but entering a folder with active global search is confusing; keep it.
                 DataBrowserRefresh_Click(sender, e);
                 return;
             }
@@ -1089,8 +1141,35 @@ public partial class MainWindow : Window
         public string Location { get; set; } = "";
         public string? FullPath { get; set; }
         public bool IsFolder { get; set; }
+        public bool IsBack { get; set; }
         public ImageSource? Thumbnail { get; set; }
         public override string ToString() => $"{Name}  [{Location}]";
+    }
+
+    private static ImageSource MakeBackThumb()
+    {
+        try
+        {
+            int w=64,h=64;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(50,50,55)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h), 6, 6);
+                var geo = new StreamGeometry();
+                using (var gc = geo.Open())
+                {
+                    gc.BeginFigure(new Point(42,18), false, false);
+                    gc.LineTo(new Point(22,32), true, false);
+                    gc.LineTo(new Point(42,46), true, false);
+                }
+                geo.Freeze();
+                dc.DrawGeometry(null, new Pen(Brushes.LightGray, 3), geo);
+                dc.DrawLine(new Pen(Brushes.LightGray, 3), new Point(22,32), new Point(46,32));
+            }
+            var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);
+            rtb.Render(dv); rtb.Freeze(); return rtb;
+        }
+        catch { return MakeTypeThumb(".."); }
     }
 
     private ImageSource? TryMakeThumbnail(string name)
@@ -1181,14 +1260,16 @@ public partial class MainWindow : Window
             var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
             try { if (DataList.Items.Count < 60) Log($"Thumb: {name} min={min} max={max} radius={radius:0.##} tris={totalTris}"); } catch { }
 
-            // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4), fit full mesh
-            float yaw = 0.6f, pitch = 0.4f, dist = radius * 10.0f;
+            // camera like reset focus: look at center, fit whole mesh (orthographic fit)
+            float yaw = 0.6f, pitch = 0.4f;
             float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
             float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
-            var eye = center + new System.Numerics.Vector3(cp*cy, cp*sy, sp) * dist;
-            var forward = System.Numerics.Vector3.Normalize(center - eye);
-            var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(forward, new System.Numerics.Vector3(0,0,1)));
-            var up = System.Numerics.Vector3.Cross(right, forward);
+            var forward = System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(-cp*cy, -cp*sy, -sp));
+            // same as camera: eye = center + dir*dist, forward = center-eye
+            var dir = new System.Numerics.Vector3(cp*cy, cp*sy, sp);
+            var eyeDir = System.Numerics.Vector3.Normalize(dir);
+            var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(-eyeDir, new System.Numerics.Vector3(0,0,1)));
+            var up = System.Numerics.Vector3.Cross(right, -eyeDir);
 
             int W=128,H=128;
             var buf = new byte[W*H*4];
@@ -1196,15 +1277,33 @@ public partial class MainWindow : Window
             for(int i=0;i<zbuf.Length;i++) zbuf[i]=float.MaxValue;
             for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int o=(y*W+x)*4; buf[o]=45; buf[o+1]=45; buf[o+2]=48; buf[o+3]=255; }
 
+            // compute fit scale from projected bounds
+            float minX=float.MaxValue,maxX=float.MinValue,minY=float.MaxValue,maxY=float.MinValue;
+            foreach (var sm in mesh.SubMeshes)
+            {
+                var pos=sm.Positions;
+                for(int i=0;i+2<pos.Count;i+=3)
+                {
+                    var p = new System.Numerics.Vector3(pos[i],pos[i+1],pos[i+2]) - center;
+                    float x = System.Numerics.Vector3.Dot(p,right);
+                    float y = System.Numerics.Vector3.Dot(p,up);
+                    if (x<minX) minX=x; if (x>maxX) maxX=x;
+                    if (y<minY) minY=y; if (y>maxY) maxY=y;
+                }
+            }
+            float extX = Math.Max(0.001f, maxX-minX);
+            float extY = Math.Max(0.001f, maxY-minY);
+            float scale = Math.Min((W*0.82f)/extX, (H*0.82f)/extY);
+            float midX = (minX+maxX)*0.5f;
+            float midY = (minY+maxY)*0.5f;
+
             System.Numerics.Vector2 Project(System.Numerics.Vector3 p, out float z)
             {
-                var d = p - eye;
-                float x = System.Numerics.Vector3.Dot(d,right);
-                float y = System.Numerics.Vector3.Dot(d,up);
-                z = System.Numerics.Vector3.Dot(d,forward);
-                if (z <= 0.001f) z = 0.001f;
-                float f = (W * 0.14f) * (dist / z);
-                return new System.Numerics.Vector2(W*0.5f + x*f, H*0.5f - y*f);
+                var d = p - center;
+                float x = System.Numerics.Vector3.Dot(d,right) - midX;
+                float y = System.Numerics.Vector3.Dot(d,up) - midY;
+                z = System.Numerics.Vector3.Dot(d, -eyeDir); // depth
+                return new System.Numerics.Vector2(W*0.5f + x*scale, H*0.5f - y*scale);
             }
 
             foreach (var sm in mesh.SubMeshes)

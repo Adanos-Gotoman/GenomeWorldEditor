@@ -107,8 +107,8 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                    <Button Content="Up" DockPanel.Dock="Left" Padding="8,2" Margin="0,0,4,0" Click="DataUp_Click"/>
-                    <Button Content="Refresh" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataBrowserRefresh_Click"/>
+                    <Button Content="&#x232B;" ToolTip="Clear search" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataClearSearch_Click"/>
+                    <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataBrowserRefresh_Click"/>
                     <ToggleButton x:Name="BtnDataIcons" Content="Icons" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataViewMode_Click"/>
                     <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
                 </DockPanel>
