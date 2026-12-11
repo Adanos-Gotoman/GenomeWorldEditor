@@ -273,14 +273,15 @@ public partial class MainWindow : Form
                     sb.AppendLine($"[{i}] {j.Name} type={j.Type} parentKeys={j.ParentKeys.Count} childKeys={j.ChildKeys.Count} k03={j.Keys03.Count} k04={j.Keys04.Count}");
                 }
             }
-            else if (ext == ".xact" || ext == "._xact")
+            else if (ext == ".xact" || ext == "._xact" || ext == ".xmac" || ext == "._xmac")
             {
                 var act = XactParser.Parse(path);
-                sb.AppendLine($"Magic={act.Magic}");
-                sb.AppendLine($"Mesh refs: {act.MeshHints.Count}");
-                for (int i = 0; i < Math.Min(act.MeshHints.Count, 80); i++) sb.AppendLine("  mesh: " + act.MeshHints[i]);
-                sb.AppendLine($"Material refs: {act.MaterialHints.Count}");
-                for (int i = 0; i < Math.Min(act.MaterialHints.Count, 80); i++) sb.AppendLine("  mat: " + act.MaterialHints[i]);
+                sb.AppendLine($"SubMeshes={act.SubMeshes.Count}");
+                for (int i = 0; i < Math.Min(act.SubMeshes.Count, 120); i++)
+                {
+                    var sm = act.SubMeshes[i];
+                    sb.AppendLine($"  [{i}] mat={sm.MaterialName} verts={sm.Positions.Count/3} tris={sm.Indices.Count/3}");
+                }
             }
             else
             {

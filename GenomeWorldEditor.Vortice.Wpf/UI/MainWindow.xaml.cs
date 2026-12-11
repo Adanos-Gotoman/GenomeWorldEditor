@@ -1183,7 +1183,7 @@ public partial class MainWindow : Window
             Pen gy = new Pen(Brushes.MediumSeaGreen, 2.0);
             Pen bz = new Pen(Brushes.CornflowerBlue, 2.0);
             dc.DrawLine(rx, p0, px); dc.DrawLine(gy, p0, py); dc.DrawLine(bz, p0, pz);
-            void Arrow(Point tip, Vector dir, Brush b)
+            void Arrow(Point tip, System.Windows.Vector dir, Brush b)
             {
                 double len=Math.Sqrt(dir.X*dir.X+dir.Y*dir.Y); if(len<0.001) return;
                 dir/=len; var n=new System.Windows.Vector(-dir.Y,dir.X);
