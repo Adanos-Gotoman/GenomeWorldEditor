@@ -26,6 +26,8 @@ public partial class MainWindow : Window
     private float _animTime;
     private bool _animPlaying;
     private DateTime _animLastTick = DateTime.UtcNow;
+    private System.Numerics.Matrix4x4 _animBaseTransform = System.Numerics.Matrix4x4.Identity;
+    private int _animItemIndex = -1;
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
@@ -369,6 +371,31 @@ public partial class MainWindow : Window
                 _animTime += dt;
                 float dur = _currentMotion.Duration > 0.001f ? _currentMotion.Duration : 1f;
                 if (_animTime > dur) _animTime = _animTime % dur; // loop
+
+                // basic playback: apply root-like track to whole model (no skeletal skinning yet)
+                try
+                {
+                    var sc = MeshViewport.CurrentScene;
+                    if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
+                    {
+                        XmotData.Joint? root = null;
+                        foreach (var j in _currentMotion.Joints)
+                        {
+                            if (j.PositionKeys.Count > 0 || j.RotationKeys.Count > 0) { root = j; break; }
+                        }
+                        if (root != null)
+                        {
+                            var pos = root.SamplePosition(_animTime);
+                            var rot = root.SampleRotation(_animTime);
+                            var scl = root.SampleScale(_animTime);
+                            var m = System.Numerics.Matrix4x4.CreateScale(scl)
+                                  * System.Numerics.Matrix4x4.CreateFromQuaternion(rot)
+                                  * System.Numerics.Matrix4x4.CreateTranslation(pos);
+                            sc.Items[_animItemIndex].Transform = m * _animBaseTransform;
+                        }
+                    }
+                }
+                catch { }
             }
         }
         if (WindowState != WindowState.Minimized) renderer.OnRender();
@@ -679,7 +706,14 @@ public partial class MainWindow : Window
             _animTime = 0f;
             _animPlaying = mot.Joints.Count > 0;
             _animLastTick = DateTime.UtcNow;
-            Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s)");
+            try {
+                var sc = MeshViewport.CurrentScene;
+                _animItemIndex = sc?.SelectedIndex ?? -1;
+                if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
+                    _animBaseTransform = sc.Items[_animItemIndex].Transform;
+                else _animBaseTransform = System.Numerics.Matrix4x4.Identity;
+            } catch { _animItemIndex = -1; _animBaseTransform = System.Numerics.Matrix4x4.Identity; }
+            Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s) item={_animItemIndex}");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"MotionClass: {mot.MotionClass}");
