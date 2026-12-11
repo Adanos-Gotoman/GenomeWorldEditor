@@ -193,11 +193,15 @@ internal sealed class GizmoRenderer : ISceneLayer
     private static void AddRing(List<VertexPositionColor> tris, Vector3 center, Vector3 axis, float radius, Vortice.Mathematics.Color4 col, int seg)
     {
         GetBasis(axis, out var u, out var v);
+        // upper hemisphere only (UE-style): make v point toward +Z when possible
+        if (MathF.Abs(axis.Z) > 0.9f) { u = Vector3.UnitX; v = Vector3.UnitY; } // Z ring: XY plane, front half
+        else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
+        int halfSeg = Math.Max(8, seg / 2);
         float tubeR = Math.Max(0.01f, radius * 0.03f);
-        for (int i = 0; i < seg; i++)
+        for (int i = 0; i < halfSeg; i++)
         {
-            float a0 = (i / (float)seg) * MathF.PI * 2f;
-            float a1 = ((i + 1) / (float)seg) * MathF.PI * 2f;
+            float a0 = (i / (float)halfSeg) * MathF.PI;
+            float a1 = ((i + 1) / (float)halfSeg) * MathF.PI;
             Vector3 p0 = center + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * radius;
             Vector3 p1 = center + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * radius;
             Vector3 dir = Vector3.Normalize(p1 - p0);

@@ -553,6 +553,8 @@ public partial class MainWindow : Window
                                                 // screen-relative rotation: drag follows mouse direction on screen.
                                                 var tangent = new System.Numerics.Vector2(-scr.Y, scr.X);
                                                 float rotAmount = dx * tangent.X + dy * tangent.Y;
+                                                // X/Y axes have inverted convention in this coordinate setup
+                                                if (_dragAxis == 0 || _dragAxis == 1) rotAmount = -rotAmount;
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
@@ -595,6 +597,34 @@ public partial class MainWindow : Window
             DeviceInfo.Text = "No selection";
             Log("Pick: no selection");
         }
+    }
+
+    private void AniPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentMotion == null) { Log("ANI: no animation loaded"); return; }
+        _animPlaying = true;
+        _animLastTick = DateTime.UtcNow;
+        Log($"ANI play (t={_animTime:0.###}s)");
+    }
+
+    private void AniPause_Click(object sender, RoutedEventArgs e)
+    {
+        _animPlaying = false;
+        Log($"ANI pause (t={_animTime:0.###}s)");
+    }
+
+    private void AniStop_Click(object sender, RoutedEventArgs e)
+    {
+        _animPlaying = false;
+        _animTime = 0f;
+        try
+        {
+            var sc = MeshViewport.CurrentScene;
+            if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
+                sc.Items[_animItemIndex].Transform = _animBaseTransform;
+        }
+        catch { }
+        Log("ANI stop/reset");
     }
 
     private void OpenPak_Click(object sender, RoutedEventArgs e)
