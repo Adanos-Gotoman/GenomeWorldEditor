@@ -211,17 +211,20 @@ internal sealed class GizmoRenderer : ISceneLayer
     private static void AddRing(List<VertexPositionColor> tris, Vector3 center, Vector3 axis, float radius, Vortice.Mathematics.Color4 col, int seg)
     {
         GetBasis(axis, out var u, out var v);
+        bool isZ = MathF.Abs(axis.Z) > 0.9f;
         // upper hemisphere only (UE-style): make v point toward +Z when possible
-        if (MathF.Abs(axis.Z) > 0.9f) { u = Vector3.UnitX; v = Vector3.UnitY; } // Z ring: XY plane, front half
+        if (isZ) { u = Vector3.UnitX; v = -Vector3.UnitY; } // Z ring: opposite side
         else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
         int halfSeg = Math.Max(8, seg / 2);
         float tubeR = Math.Max(0.01f, radius * 0.03f);
         var fill = new Vortice.Mathematics.Color4(0.75f, 0.75f, 0.75f, 0.15f); // light gray, 85% transparent
-        // filled semicircle (triangle fan)
-        for (int i = 0; i < halfSeg; i++)
+        float angleStart = 0f;
+        float angleEnd = isZ ? (MathF.PI * 0.5f) : MathF.PI; // Z: only quarter intersecting X/Y quarters
+        int arcSeg = isZ ? Math.Max(6, halfSeg / 2) : halfSeg;
+        for (int i = 0; i < arcSeg; i++)
         {
-            float a0 = (i / (float)halfSeg) * MathF.PI;
-            float a1 = ((i + 1) / (float)halfSeg) * MathF.PI;
+            float a0 = angleStart + (i / (float)arcSeg) * (angleEnd - angleStart);
+            float a1 = angleStart + ((i + 1) / (float)arcSeg) * (angleEnd - angleStart);
             Vector3 p0 = center + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * radius;
             Vector3 p1 = center + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * radius;
             // double-sided fill
@@ -236,12 +239,14 @@ internal sealed class GizmoRenderer : ISceneLayer
             GetBasis(dir, out var tu, out var tv);
             AddCylinder(tris, p0, p1, tubeR, tu, tv, col, 6);
         }
-        // diameter line
-        Vector3 d0 = center + u * radius;
-        Vector3 d1 = center - u * radius;
+        // diameter line (close the arc)
+        Vector3 d0 = center + (u * MathF.Cos(angleStart) + v * MathF.Sin(angleStart)) * radius;
+        Vector3 d1 = center + (u * MathF.Cos(angleEnd) + v * MathF.Sin(angleEnd)) * radius;
         Vector3 ddir = Vector3.Normalize(d1 - d0);
         GetBasis(ddir, out var du, out var dv);
-        AddCylinder(tris, d0, d1, tubeR * 0.7f, du, dv, col, 6);
+        AddCylinder(tris, center, d0, tubeR * 0.7f, du, dv, col, 6);
+        GetBasis(Vector3.Normalize(d1 - center), out var du2, out var dv2);
+        AddCylinder(tris, center, d1, tubeR * 0.7f, du2, dv2, col, 6);
     }
 
     private static void AddBox(List<VertexPositionColor> verts, LoadedScene.Item it, Vortice.Mathematics.Color4 col)

@@ -149,16 +149,19 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
         {
-            // pick near ring (upper hemisphere arcs, same as draw)
+            // pick near ring (same as draw)
             for (int i = 0; i < 3; i++)
             {
                 GetBasis(dirs[i], out var u, out var v);
-                if (MathF.Abs(dirs[i].Z) > 0.9f) { u = Vector3.UnitX; v = Vector3.UnitY; }
+                bool isZ = MathF.Abs(dirs[i].Z) > 0.9f;
+                if (isZ) { u = Vector3.UnitX; v = -Vector3.UnitY; }
                 else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
-                for (int k = 0; k < 24; k++)
+                float angleEnd = isZ ? (MathF.PI * 0.5f) : MathF.PI;
+                int segCount = isZ ? 12 : 24;
+                for (int k = 0; k < segCount; k++)
                 {
-                    float a0 = (k / 24f) * MathF.PI;
-                    float a1 = ((k + 1) / 24f) * MathF.PI;
+                    float a0 = (k / (float)segCount) * angleEnd;
+                    float a1 = ((k + 1) / (float)segCount) * angleEnd;
                     var w0 = c + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * size;
                     var w1 = c + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * size;
                     var p0 = Project(w0, width, height, cam);
