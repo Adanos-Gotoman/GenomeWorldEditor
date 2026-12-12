@@ -1051,7 +1051,7 @@ public partial class MainWindow : Window
                         progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
                 MeshViewport.SetScene(scene); RefreshScenePanels();
                 _camera.Target = scene.Center;
-                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
                 Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
                 win.SetStatus($"Done. items={scene.Items.Count}");
                 win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -1159,7 +1159,7 @@ public partial class MainWindow : Window
             MeshViewport.Select(0);
             _camera.Target = loaded.Center;
             RefreshScenePanels();
-            _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
+            if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
             try { MenuImportAni.IsEnabled = result.IsActor && _actorSkin != null; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = MenuImportAni.IsEnabled; } catch { }
             if (result.IsActor)
             {
@@ -1185,7 +1185,7 @@ public partial class MainWindow : Window
                 var scene = WorldImport.BuildSceneFromIndex(index);
                 MeshViewport.SetScene(scene); RefreshScenePanels();
                 _camera.Target = scene.Center;
-                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
                 Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             }
             catch (Exception ex) { Log("Build world from PAK error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
@@ -2209,7 +2209,7 @@ public partial class MainWindow : Window
                 if (scene.Items.Count > 0)
                 {
                     _camera.Target = scene.Center;
-                    _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                    if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
                 }
                 Log($"Proxy landscapes loaded into scene: {loaded.Count}/{paths.Count}");
                 try { win.Close(); } catch { }
@@ -2361,7 +2361,7 @@ public partial class MainWindow : Window
             if (scene.Items.Count > 0)
             {
                 _camera.Target = scene.Center;
-                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             }
             Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
             try { win?.Close(); } catch { }
