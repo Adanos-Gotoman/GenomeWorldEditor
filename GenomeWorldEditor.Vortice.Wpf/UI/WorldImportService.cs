@@ -252,8 +252,8 @@ internal sealed class WorldImportService
                 if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
                 {
                     var m = (float[])inst.WorldMatrix.Clone();
-                    ShiftMatrixCoordsG3(m);
-                    transform = new Matrix4x4(m[0],m[4],m[8],m[12], m[1],m[5],m[9],m[13], m[2],m[6],m[10],m[14], m[3],m[7],m[11],m[15]);
+                    // ShiftMatrixCoordsG3(m); // disabled: caused world mirroring; revisit with proper basis
+                    transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
                 }
                 var c2 = Vector3.Transform(meshCopy.Center, transform);
                 scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c2, OriginalWorldCenter = c2, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
@@ -337,13 +337,8 @@ internal sealed class WorldImportService
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
                 var m = (float[])inst.WorldMatrix.Clone();
-                ShiftMatrixCoordsG3(m); // G3-style basis like actor/mesh imports (column-major)
-                // Convert G3 column-major float[16] to .NET row-major Matrix4x4
-                transform = new Matrix4x4(
-                    m[0], m[4], m[8],  m[12],
-                    m[1], m[5], m[9],  m[13],
-                    m[2], m[6], m[10], m[14],
-                    m[3], m[7], m[11], m[15]);
+                // ShiftMatrixCoordsG3(m); // disabled: caused world mirroring; revisit with proper basis
+                transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
             scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });

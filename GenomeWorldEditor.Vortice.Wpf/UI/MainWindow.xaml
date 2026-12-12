@@ -204,6 +204,7 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Import world landscape" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportWorldLandscape_Click"/>
                                 <Button Content="Myrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click"/>
                                 <Button Content="Nordmar" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportNordmar_Click"/>
                                 <Button Content="Varant" Padding="8,4" Click="ProxyImportVarant_Click"/>

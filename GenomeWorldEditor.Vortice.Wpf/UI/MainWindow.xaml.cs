@@ -2163,11 +2163,12 @@ public partial class MainWindow : Window
     // --- Proxy Level data ---
     private readonly System.Collections.Generic.List<string> _proxyLandscapePaths = new();
 
+    private void ProxyImportWorldLandscape_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes(null, loadIntoScene: true);
     private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Myrtana");
     private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Nordmar");
     private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Varant");
 
-    private void ImportProxyLandscapes(string region)
+    private void ImportProxyLandscapes(string? region, bool loadIntoScene = false)
     {
         try
         {
@@ -2180,19 +2181,21 @@ public partial class MainWindow : Window
                 foreach (var p in Directory.EnumerateFiles(root, "*.xcmsh", SearchOption.AllDirectories))
                 {
                     string n = p.Replace('\\','/');
-                    if (n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (!string.IsNullOrEmpty(region) && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     if (n.IndexOf("landscape", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) < 0) continue;
                     hits.Add(p);
                 }
             }
-            hits = hits.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(500).ToList();
+            hits = hits.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(1000).ToList();
             foreach (var p in hits)
             {
                 _proxyLandscapePaths.Add(p);
                 ProxyLandscapesList.Items.Add(System.IO.Path.GetFileName(p));
             }
-            Log($"Proxy landscapes ({region}): {hits.Count}");
-            if (hits.Count == 0) Log($"  No landscape .xcmsh found for {region} under configured roots.");
+            string label = string.IsNullOrEmpty(region) ? "World" : region;
+            Log($"Proxy landscapes ({label}): {hits.Count}");
+            if (hits.Count == 0) Log($"  No landscape .xcmsh found for {label} under configured roots.");
+            // "Import world landscape" fills the list; double-click loads/focuses individual landscapes.
         }
         catch (Exception ex) { Log("ProxyImportLandscapes error: " + ex.Message); }
     }
