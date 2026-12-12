@@ -74,7 +74,10 @@ public sealed class CameraSettings
     private Matrix4x4 ViewProjection(Vector3 eye, Vector3 target, float aspect)
     {
         var view = Matrix4x4.CreateLookAt(eye, target, new Vector3(UpX, UpY, UpZ));
-        var projection = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4, aspect, 0.1f, 100000f);
+        float dist = Math.Max(1f, (eye - target).Length());
+        float near = Math.Clamp(dist / 1000f, 0.05f, 50f);
+        float far = Math.Clamp(dist * 5000f, 50000f, 5000000f);
+        var projection = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4, aspect, near, far);
         return view * projection;
     }
 }

@@ -274,6 +274,9 @@ public partial class MainWindow : Window
         LocationChanged += (_, __) => NudgeViewportOverlay();
         SizeChanged += (_, __) => NudgeViewportOverlay();
         try { ViewportHost.SizeChanged += (_, __) => NudgeViewportOverlay(); } catch { }
+        Deactivated += (_, __) => { try { if (ViewportOverlayPopup != null) ViewportOverlayPopup.IsOpen = false; } catch { } };
+        Activated += (_, __) => { try { if (ViewportOverlayPopup != null && _activeTab == "world") { ViewportOverlayPopup.IsOpen = true; NudgeViewportOverlay(); } } catch { } };
+        StateChanged += (_, __) => { try { if (ViewportOverlayPopup != null) { bool show = _activeTab == "world" && WindowState != WindowState.Minimized && IsActive; ViewportOverlayPopup.IsOpen = show; if (show) NudgeViewportOverlay(); } } catch { } };
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
@@ -2066,7 +2069,7 @@ public partial class MainWindow : Window
         var beforeC = it.WorldCenter;
         // Reset rotation/scale but keep current world position (do not teleport to origin).
         var pos = it.WorldCenter;
-        it.Transform = System.Numerics.Matrix4x4.CreateTranslation(pos);
+        it.Transform = System.Numerics.Matrix4x4.CreateTranslation(pos - it.Mesh.Center);
         it.WorldCenter = pos;
         _undo.Push((sc.SelectedIndex, beforeT, it.Transform, beforeC, it.WorldCenter));
         _redo.Clear();
