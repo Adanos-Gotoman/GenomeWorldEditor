@@ -132,15 +132,13 @@ internal sealed class WorldImportService
                         int resolvedNodes = 0, missingNodes = 0, resolvedLrents = 0, missingLrents = 0;
                         foreach (string nf in sec.NodeFiles)
                         {
-                            var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                            if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
+                            var b = TryReadChildFile(nf);
                             if (b != null) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report); }
                             else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf}"); }
                         }
                         foreach (string lf in sec.LrentdatFiles)
                         {
-                            var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                            if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
+                            var b = TryReadChildFile(lf);
                             if (b != null) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report); }
                             else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf}"); }
                         }
@@ -166,21 +164,13 @@ internal sealed class WorldImportService
                 try { srcDir = Path.GetDirectoryName(name); } catch { srcDir = null; }
                 foreach (string nf in sec.NodeFiles)
                 {
-                    var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                    if (b == null && !string.IsNullOrEmpty(srcDir))
-                    {
-                        try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
-                    }
+                    var b = TryReadChildFile(nf);
                     if (b != null) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report); }
                     else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf} (srcDir={srcDir})"); }
                 }
                 foreach (string lf in sec.LrentdatFiles)
                 {
-                    var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                    if (b == null && !string.IsNullOrEmpty(srcDir))
-                    {
-                        try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
-                    }
+                    var b = TryReadChildFile(lf);
                     if (b != null) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report); }
                     else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf} (srcDir={srcDir})"); }
                 }
@@ -201,12 +191,12 @@ internal sealed class WorldImportService
                             var sec2 = SecDat.Read(secdatBytes);
                             foreach (string nf in sec2.NodeFiles)
                             {
-                                var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
+                                var b = TryReadChildFile(nf);
                                 if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
                             }
                             foreach (string lf in sec2.LrentdatFiles)
                             {
-                                var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
+                                var b = TryReadChildFile(lf);
                                 if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
                             }
                             recovered = true;
@@ -291,6 +281,31 @@ internal sealed class WorldImportService
         }
         _log($"World scene build: placed={scene.Items.Count} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
         return scene;
+    }
+
+    // Resolve a child node/lrent file by exact name, PAK, or basename search in roots.
+    private byte[]? TryReadChildFile(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        try { var b = _resolver.ReadBytesByName(name); if (b != null) return b; } catch { }
+        try { var b = _paks.ReadByName(name); if (b != null) return b; } catch { }
+        try
+        {
+            string fn = Path.GetFileName(name);
+            if (string.IsNullOrEmpty(fn)) return null;
+            foreach (var root in _resolver.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                try
+                {
+                    var hits = Directory.EnumerateFiles(root, fn, SearchOption.AllDirectories).Take(1).ToList();
+                    if (hits.Count > 0) return File.ReadAllBytes(hits[0]);
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return null;
     }
 
     internal static void ShiftMatrixCoordsG3(float[] a)

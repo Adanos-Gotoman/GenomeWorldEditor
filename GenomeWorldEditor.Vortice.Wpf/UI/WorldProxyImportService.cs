@@ -239,7 +239,7 @@ internal sealed class WorldProxyImportService
                 min = new Vector3(landscape.WorldCenter.X - landscape.WorldRadius, landscape.WorldCenter.Y - landscape.WorldRadius, landscape.WorldCenter.Z - landscape.WorldRadius);
                 max = new Vector3(landscape.WorldCenter.X + landscape.WorldRadius, landscape.WorldCenter.Y + landscape.WorldRadius, landscape.WorldCenter.Z + landscape.WorldRadius);
             }
-            else if (landscape.Mesh != null && landscape.Mesh.LocalMax.X > 0f)
+            else if (landscape.Mesh != null && (landscape.Mesh.LocalMax.X > 0f || landscape.Mesh.LocalMax.Y > 0f || landscape.Mesh.LocalMax.Z > 0f))
             {
                 min = landscape.Mesh.LocalMin;
                 max = landscape.Mesh.LocalMax;

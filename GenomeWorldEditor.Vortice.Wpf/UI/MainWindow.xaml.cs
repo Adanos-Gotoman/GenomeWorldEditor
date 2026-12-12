@@ -256,9 +256,27 @@ public partial class MainWindow : Window
     private bool _dragged;
     private int _dragAxis = -1;
 
+    private void NudgeViewportOverlay()
+    {
+        try
+        {
+            if (ViewportOverlayPopup == null || !ViewportOverlayPopup.IsOpen) return;
+            var o = ViewportOverlayPopup.HorizontalOffset;
+            ViewportOverlayPopup.HorizontalOffset = o + 0.1;
+            ViewportOverlayPopup.HorizontalOffset = o;
+        }
+        catch { }
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+        LocationChanged += (_, __) => NudgeViewportOverlay();
+        SizeChanged += (_, __) => NudgeViewportOverlay();
+        try { ViewportHost.SizeChanged += (_, __) => NudgeViewportOverlay(); } catch { }
+        Deactivated += (_, __) => { try { if (ViewportOverlayPopup != null) ViewportOverlayPopup.IsOpen = false; } catch { } };
+        Activated += (_, __) => { try { if (ViewportOverlayPopup != null && _activeTab == "world") { ViewportOverlayPopup.IsOpen = true; NudgeViewportOverlay(); } } catch { } };
+        StateChanged += (_, __) => { try { if (ViewportOverlayPopup != null) { bool show = _activeTab == "world" && WindowState != WindowState.Minimized && IsActive; ViewportOverlayPopup.IsOpen = show; if (show) NudgeViewportOverlay(); } } catch { } };
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
@@ -389,6 +407,8 @@ public partial class MainWindow : Window
 
     private void RenderFrame(object? sender, EventArgs e)
     {
+        try { if (CullRadiusSlider != null) SceneCulling.Radius = (float)CullRadiusSlider.Value; } catch { }
+
         if (_animPlaying && _currentMotion != null)
         {
             var now = DateTime.UtcNow;
@@ -2322,13 +2342,20 @@ public partial class MainWindow : Window
             Log($"Import sectors for landscape (bbox): {landscape?.Name}");
             var svc = new WorldProxyImportService(_resolver, _paks, Log);
             var secdatFiles = svc.ResolveSecdats(landscape);
-            var win = new WorldProgressWindow("Import sectors (bbox)") { Owner = this };
-            win.Show();
+            WorldProgressWindow? win = null;
+            void EnsureWin(string title)
+            {
+                if (win == null)
+                {
+                    win = new WorldProgressWindow(title) { Owner = this };
+                    win.Show();
+                }
+            }
             var prog = new Progress<(double v, double m, string status, string line)>(p =>
             {
-                if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
-                if (p.m > 0) win.SetProgress(p.v, p.m);
-                if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+                if (!string.IsNullOrEmpty(p.status)) { EnsureWin("Import sectors (bbox)"); win!.SetStatus(p.status); }
+                if (p.m > 0) { EnsureWin("Import sectors (bbox)"); win!.SetProgress(p.v, p.m); }
+                if (!string.IsNullOrEmpty(p.line)) { EnsureWin("Import sectors (bbox)"); win!.AddLine(p.line); }
             });
             var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
                 report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
@@ -2342,7 +2369,7 @@ public partial class MainWindow : Window
                 _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             }
             Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
-            try { win.Close(); } catch { }
+            try { win?.Close(); } catch { }
         }
         catch (Exception ex) { Log("ImportSectorsForLandscape error: " + ex.Message); }
     }
@@ -2591,6 +2618,16 @@ public partial class MainWindow : Window
         tb.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
         sp.AppendChild(tb);
         return new DataTemplate { VisualTree = sp };
+    }
+
+    private void ToggleCull_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (CullRadiusSlider != null)
+                CullRadiusSlider.Visibility = ((System.Windows.Controls.Primitives.ToggleButton)sender).IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch { }
     }
 
     private void ToggleTextures_Click(object sender, RoutedEventArgs e)

@@ -322,6 +322,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         for (int i = 0; i < s.Items.Count; i++)
         {
             var it = s.Items[i];
+            if (!SceneCulling.IsVisible(it, cam)) continue;
             if (RayHitsSphere(n, dir, it.WorldCenter, it.WorldRadius, out float tHit) && tHit < bestT) { bestT = tHit; best = i; }
         }
         return best;
@@ -428,6 +429,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 for (int i = 0; i < _sceneGpu.Count; i++)
                 {
                     var gi = _sceneGpu[i];
+                    if (i < _currentScene.Items.Count && !SceneCulling.IsVisible(_currentScene.Items[i], cam)) continue;
                     Matrix4x4 world = (_currentScene.Items.Count > i) ? _currentScene.Items[i].Transform : gi.Transform;
                     _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
                     for (int j = 0; j < gi.Subs.Count; j++)
