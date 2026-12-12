@@ -225,7 +225,7 @@ internal sealed class WorldImportService
         var scene = new LoadedScene();
         var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
         var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
-        int max = Math.Min(index.Instances.Count, 5000);
+        int max = index.Instances.Count; // load all (was capped at 5000)
         int skipped = 0, sptSkipped = 0;
         for (int i = 0; i < max; i++)
         {
@@ -324,7 +324,7 @@ internal sealed class WorldImportService
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
-            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, WorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
+            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
         }
         if (scene.Items.Count > 0)
         {

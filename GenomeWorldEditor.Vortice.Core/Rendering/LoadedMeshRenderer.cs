@@ -68,8 +68,10 @@ public sealed class LoadedScene
     {
         public LoadedMeshData Mesh = new LoadedMeshData();
         public Matrix4x4 Transform = Matrix4x4.Identity;
+        public Matrix4x4 OriginalTransform = Matrix4x4.Identity;
         public byte[]? TextureDds;
         public Vector3 WorldCenter;
+        public Vector3 OriginalWorldCenter;
         public float WorldRadius = 1f;
         public Vector3 LocalMin;
         public Vector3 LocalMax;

@@ -1148,7 +1148,7 @@ public partial class MainWindow : Window
             _actorSkin = result.Skin;
 
             var scene = new LoadedScene();
-            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
+            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, OriginalWorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
             scene.Center = loaded.Center;
             scene.Radius = loaded.Radius;
             MeshViewport.SetScene(scene); RefreshScenePanels();
@@ -1387,6 +1387,62 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("Data up error: " + ex.Message); }
     }
 
+    private string _dataSortMode = "name"; // name|size|format
+
+    private void DataSort_Click(object sender, RoutedEventArgs e)
+    {
+        _dataSortMode = _dataSortMode switch { "name" => "size", "size" => "format", _ => "name" };
+        try { BtnDataSort.Content = _dataSortMode switch { "name" => "⇅ Name", "size" => "⇅ Size", "format" => "⇅ Format", _ => "⇅ Name" }; } catch { }
+        ApplyDataSortFilter();
+    }
+
+    private void DataSortFilter_Changed(object sender, RoutedEventArgs e)
+    {
+        ApplyDataSortFilter();
+    }
+
+    private void ApplyDataSortFilter()
+    {
+        try
+        {
+            var items = DataList.Items.OfType<DataListItem>().ToList();
+            if (items.Count == 0) return;
+            bool hideLrgeo = ChkHideLrgeo?.IsChecked == true;
+            IEnumerable<DataListItem> q = items;
+            if (hideLrgeo)
+                q = q.Where(it => !it.Name.EndsWith(".lrgeo", StringComparison.OrdinalIgnoreCase) && !it.Name.EndsWith(".lrgeodat", StringComparison.OrdinalIgnoreCase));
+            // keep Back/roots/folders stable at top when sorting by name? we'll sort within groups
+            var back = q.Where(x => x.IsBack).ToList();
+            var dirs = q.Where(x => !x.IsBack && x.IsFolder).ToList();
+            var files = q.Where(x => !x.IsBack && !x.IsFolder).ToList();
+
+            System.Func<DataListItem, object> key = _dataSortMode switch
+            {
+                "size" => it => GetDataItemSize(it),
+                "format" => it => (object)(System.IO.Path.GetExtension(it.Name) ?? "").ToLowerInvariant(),
+                _ => it => (object)(it.Name ?? "").ToLowerInvariant()
+            };
+            dirs = dirs.OrderBy(key).ThenBy(x => (x.Name ?? "").ToLowerInvariant()).ToList();
+            files = files.OrderBy(key).ThenBy(x => (x.Name ?? "").ToLowerInvariant()).ToList();
+
+            DataList.Items.Clear();
+            foreach (var it in back) DataList.Items.Add(it);
+            foreach (var it in dirs) DataList.Items.Add(it);
+            foreach (var it in files) DataList.Items.Add(it);
+        }
+        catch { }
+    }
+
+    private long GetDataItemSize(DataListItem it)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(it.FullPath) && System.IO.File.Exists(it.FullPath)) return new System.IO.FileInfo(it.FullPath).Length;
+        }
+        catch { }
+        return 0;
+    }
+
     private void DataBrowserRefresh_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -1532,6 +1588,7 @@ public partial class MainWindow : Window
                         if (start + batch < rest.Count)
                             Dispatcher.BeginInvoke(new Action(() => AddRestBatch(start + batch)), System.Windows.Threading.DispatcherPriority.Background);
                         else
+                            ApplyDataSortFilter();
                             Log($"Data browser: background load complete (+{added} items) in {capturedDir}");
                     }
                     catch (Exception ex) { Log("Data browser bg load error: " + ex.Message); }
@@ -1547,7 +1604,8 @@ public partial class MainWindow : Window
                     DataList.Items.Add(item);
                     n++; if (n > 8000) break;
                 }
-                Log($"Data browser: {n} items in {_dataCurrentDir} (filter='{filter}')");
+                ApplyDataSortFilter();
+                Log($"Data browser: {DataList.Items.Count} items in {_dataCurrentDir} (filter='{filter}', sort={_dataSortMode})");
             }
         }
         catch (Exception ex) { Log("Data browser error: " + ex.Message); }
@@ -2067,13 +2125,12 @@ public partial class MainWindow : Window
         var it = sc.Items[sc.SelectedIndex];
         var beforeT = it.Transform;
         var beforeC = it.WorldCenter;
-        // Reset rotation/scale but keep current world position (do not teleport to origin).
-        var pos = it.WorldCenter;
-        it.Transform = System.Numerics.Matrix4x4.CreateTranslation(pos - it.Mesh.Center);
-        it.WorldCenter = pos;
+        // Reset to original local transform (as imported/placed in world).
+        it.Transform = it.OriginalTransform;
+        it.WorldCenter = it.OriginalWorldCenter;
         _undo.Push((sc.SelectedIndex, beforeT, it.Transform, beforeC, it.WorldCenter));
         _redo.Clear();
-        Log("Transform reset (kept position)");
+        Log("Transform reset to original");
     }
 
     private static ImageSource MakeCrossIcon()
