@@ -47,15 +47,23 @@
             </MenuItem>
         </Menu>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,6,8,6">
-            <Button Content="World" Padding="12,6" Margin="0,0,6,0" Click="WorldTab_Click"/>
-            <Button Content="Animation admin" Padding="12,6" Margin="0,0,6,0" Click="AnimationAdminTab_Click"/>
-            <Button Content="3D Viewer" Padding="12,6" Margin="0,0,6,0" Click="Viewer3DTab_Click"/>
-            <Button Content="Scripts" Padding="12,6" Margin="0,0,6,0" Click="ScriptsTab_Click"/>
-            <Button Content="PAK" Padding="12,6" Margin="0,0,6,0" Click="PakTab_Click"/>
-        </StackPanel>
+        <DockPanel Grid.Row="1" Margin="8,6,8,6">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button x:Name="TabWorldBtn" Content="World" Padding="12,6" Margin="0,0,6,0" Click="WorldTab_Click"/>
+                <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="12,6" Margin="0,0,6,0" Click="AnimationAdminTab_Click"/>
+                <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="12,6" Margin="0,0,6,0" Click="Viewer3DTab_Click"/>
+                <Button x:Name="TabScriptsBtn" Content="Scripts" Padding="12,6" Margin="0,0,6,0" Click="ScriptsTab_Click"/>
+                <Button x:Name="TabPakBtn" Content="PAK" Padding="12,6" Margin="0,0,6,0" Click="PakTab_Click"/>
+            </StackPanel>
+            <StackPanel x:Name="WorldActionsPanel" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Build World" Padding="10,6" Margin="8,0,6,0" Click="BuildWorld_Click"/>
+                <Button Content="Clear Scene" Padding="10,6" Margin="0,0,6,0" Click="ClearScene_Click"/>
+                <Button Content="Clear World" Padding="10,6" Click="ClearWorld_Click"/>
+            </StackPanel>
+        </DockPanel>
 
         <Grid Grid.Row="2" Margin="8,0,8,8">
+            <Grid x:Name="WorldViewPanel" Visibility="Visible">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="6" />
@@ -69,29 +77,29 @@
 
             <Grid Grid.Row="0" Grid.Column="0" Background="#2B2B2B">
                 <interop:WpfSwapChainHost x:Name="ViewportHost" StretchSwapChain="True" Focusable="True" />
-                <!-- top-right controls -->
-                <Popup x:Name="ViewportOverlay" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
-                    <StackPanel Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
-                            <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
-                            <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
-                            <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>
-                        </StackPanel>
-                        <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed">
-                            <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
-                            <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                            <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
-                            <Button x:Name="BtnGizmoResetTransform" Width="30" Height="26" Background="#CC3333" Foreground="White" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
-                        </StackPanel>
+
+                <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
+                        <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
+                        <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
+                        <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>
                     </StackPanel>
-                </Popup>
-                <!-- viewport labels removed -->
-                <!-- bottom-right reset view -->
-                <Popup x:Name="ViewportOverlayBottomRight" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
-                    <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="0,0,8,8" Click="ResetView_Click" ToolTip="Reset view"/>
-                </Popup>
-                <!-- device label removed -->
+                    <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed">
+                        <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
+                        <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
+                        <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                        <Button x:Name="BtnGizmoResetTransform" Width="30" Height="26" Background="#CC3333" Foreground="White" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="ViewportOverlayLeft" Margin="10,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                           Foreground="#D8D8D8" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
+                <TextBlock x:Name="ViewportOverlayBottomLeft" Margin="10,0,0,10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                           Foreground="#A8A8A8" FontSize="11" IsHitTestVisible="False" Text="Device: -" />
+
+                <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="0,0,8,8"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="ResetView_Click" ToolTip="Reset view"/>
             </Grid>
 
             <GridSplitter Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
@@ -106,7 +114,7 @@
                 </Grid.RowDefinitions>
 
                 <GroupBox Grid.Row="0" Header="Scene Meshes" Foreground="#DDD" BorderBrush="#555" Margin="0,0,0,0">
-                    <ListBox x:Name="SceneMeshesList" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" SelectionChanged="SceneMeshesList_SelectionChanged" />
+                    <ListBox x:Name="SceneMeshesList" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" />
                 </GroupBox>
 
                 <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
@@ -175,6 +183,48 @@
                     </Grid>
                 </Grid>
             </Border>
+        </Grid>
+
+            <Grid x:Name="ScriptsViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+                <TextBox x:Name="ScriptsTextBox" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="13" Foreground="#DCDCDC" Background="#1A1A1A" BorderThickness="0" Padding="8" TextWrapping="NoWrap"/>
+            </Grid>
+
+            <Grid x:Name="PakViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+                <StackPanel Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <TextBlock Text="PAK" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Open PAK..." Padding="10,6" Margin="0,0,8,0" Click="OpenPak_Click"/>
+                        <Button Content="PAK Browser..." Padding="10,6" Margin="0,0,8,0" Click="PakBrowser_Click"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Unpack PAK..." Padding="10,6" Margin="0,0,8,0" Click="UnpackPak_Click"/>
+                        <Button Content="Pack Folder..." Padding="10,6" Margin="0,0,8,0" Click="PackPak_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="AnimAdminViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+                <StackPanel Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <TextBlock Text="Animation admin" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,8,0" Click="ImportActor_Click"/>
+                        <Button x:Name="BtnAnimAdminImportAni" Content="Import ANI..." Padding="10,6" Margin="0,0,8,0" Click="ImportAni_Click" IsEnabled="False"/>
+                    </StackPanel>
+                    <TextBlock Text="Импорт ANI доступен только после импорта актора. Просмотр/таймлайн — во вкладке World (общий viewport)." Foreground="#999" TextWrapping="Wrap" MaxWidth="700"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="Viewer3DViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+                <StackPanel Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <TextBlock Text="3D Viewer" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Import Mesh..." Padding="10,6" Margin="0,0,8,0" Click="ImportMesh_Click"/>
+                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,8,0" Click="ImportActor_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="Импорт отображается во вкладке World (общий viewport)." Foreground="#999" TextWrapping="Wrap" MaxWidth="700"/>
+                </StackPanel>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

@@ -88,27 +88,54 @@ internal sealed class WorldImportService
         else if (ext == ".lrentdat")
         {
             var refs = LrentdatExtractor.ExtractRefs(data);
+            int meshRefs = 0, actorRefs = 0;
             foreach (var ent in refs)
             {
                 if (!string.IsNullOrEmpty(ent.MeshFile))
+                {
                     index.Add(new WorldIndex.Inst(name, ent.MeshFile, ent.WorldMatrix, false, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+                    meshRefs++;
+                }
                 if (!string.IsNullOrEmpty(ent.ActorFile))
+                {
                     index.Add(new WorldIndex.Inst(name, ent.ActorFile, ent.WorldMatrix, true, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+                    actorRefs++;
+                }
             }
             if (refs.Count == 0)
             {
                 var wf = WorldFile.Open(data, name);
-                foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? "")); }
+                foreach (var ent in wf.Ents)
+                {
+                    if (!string.IsNullOrEmpty(ent.Mesh))
+                    {
+                        index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? ""));
+                        meshRefs++;
+                    }
+                }
+                report?.Invoke($"lrentdat fallback WorldFile: {name} ents={wf.Ents.Count} meshRefs={meshRefs}");
             }
+            report?.Invoke($"lrentdat: {System.IO.Path.GetFileName(name)} refs={refs.Count} mesh={meshRefs} actor={actorRefs} (+{index.Instances.Count - before})");
         }
         else if (ext == ".secdat" || ext == ".sec")
         {
-            var sec = SecDat.Read(data);
-            if (_paks != null)
+            try
             {
-                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) LoadWorldIndexFromBytes(index, nf, b, report); }
-                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) LoadWorldIndexFromBytes(index, lf, b, report); }
+                var sec = SecDat.Read(data);
+                foreach (string nf in sec.NodeFiles)
+                {
+                    var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
+                    if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                    else report?.Invoke($"missing child node: {nf}");
+                }
+                foreach (string lf in sec.LrentdatFiles)
+                {
+                    var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
+                    if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
+                    else report?.Invoke($"missing child lrent: {lf}");
+                }
             }
+            catch (Exception ex) { report?.Invoke($"secdat parse warning {name}: {ex.Message}"); }
         }
         return index.Instances.Count - before;
     }
@@ -148,7 +175,8 @@ internal sealed class WorldImportService
             Matrix4x4 transform = Matrix4x4.Identity;
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
-                var m = inst.WorldMatrix;
+                var m = (float[])inst.WorldMatrix.Clone();
+                ShiftMatrixCoordsG3(m); // G3 coordinate basis (Android Xact.Mat.shiftMatrixCoords)
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
@@ -164,5 +192,13 @@ internal sealed class WorldImportService
         }
         _log($"World scene build: placed={scene.Items.Count} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
         return scene;
+    }
+
+    // Port of Android Xact.Mat.shiftMatrixCoords: converts G3 matrix basis to viewer basis.
+    internal static void ShiftMatrixCoordsG3(float[] a)
+    {
+        if (a == null || a.Length < 16) return;
+        static void Swap(float[] arr, int i, int j) { (arr[i], arr[j]) = (arr[j], arr[i]); }
+        Swap(a, 1, 2); Swap(a, 4, 8); Swap(a, 5, 10); Swap(a, 6, 9); Swap(a, 7, 11); Swap(a, 13, 14);
     }
 }

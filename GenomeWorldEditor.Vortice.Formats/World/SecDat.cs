@@ -32,11 +32,19 @@ public sealed class SecDat
             for (int i = 0; i < nodeCount; i++) s.NodeFiles.Add(ReadEntry(r, st));
             return s;
         }
+
+        // Raw secdat: [u16 version][i32 lrentCount][i32 nodeCount][entries...]
+        // Some *.sec files are not this format; fail softly with a clear exception.
+        if (data.Length < 10) throw new InvalidDataException($"SecDat: file too small ({data.Length} bytes)");
         var raw = new SecDat { Version = r.U16() };
         int lc = r.I32();
         int nc = r.I32();
-        if (lc < 0 || lc > 1_000_000) throw new InvalidDataException(string.Format("bad lrentdatCount={0}", lc));
-        if (nc < 0 || nc > 1_000_000) throw new InvalidDataException(string.Format("bad nodeCount={0}", nc));
+        if (lc < 0 || lc > 200000 || nc < 0 || nc > 200000)
+            throw new InvalidDataException($"SecDat: not a secdat/sec container (ver={raw.Version} lrent={lc} node={nc})");
+        // sanity: remaining bytes must be able to hold count*2 at least
+        long remaining = data.Length - r.Pos;
+        if (remaining < (long)(lc + nc) * 2)
+            throw new InvalidDataException($"SecDat: truncated (ver={raw.Version} lrent={lc} node={nc} remaining={remaining})");
         for (int i = 0; i < lc; i++) raw.LrentdatFiles.Add(r.EntryRaw());
         for (int i = 0; i < nc; i++) raw.NodeFiles.Add(r.EntryRaw());
         return raw;

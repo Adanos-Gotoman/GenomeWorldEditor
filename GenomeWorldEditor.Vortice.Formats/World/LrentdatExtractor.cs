@@ -44,8 +44,10 @@ public sealed class LrentdatExtractor
                     string v = m.MeshRefs[j];
                     if (string.IsNullOrEmpty(v)) continue;
                     string lower = v.ToLowerInvariant();
-                    if (lower.EndsWith(".xact") || lower.EndsWith("._xact") || lower.EndsWith(".fxa")) r.ActorFile = v;
-                    else r.MeshFile = v;
+                    if (lower.EndsWith(".xact") || lower.EndsWith("._xact") || lower.EndsWith(".xmac") || lower.EndsWith("._xmac") || lower.EndsWith(".fxa"))
+                        r.ActorFile = v;
+                    else
+                        r.MeshFile = v;
                 }
                 refs.Add(r);
             }
@@ -260,14 +262,16 @@ public sealed class LrentdatExtractor
         string lower = val.ToLowerInvariant();
         if (propName == "ResourceFileName" || propName == "ResourceFilePath" || propName == "MeshFileName")
         {
-            if (lower.EndsWith(".xcmsh") || lower.EndsWith(".xlmsh") || lower.EndsWith("._xcmsh") || lower.EndsWith("._xlmsh"))
+            if (lower.EndsWith(".xcmsh") || lower.EndsWith(".xlmsh") || lower.EndsWith("._xcmsh") || lower.EndsWith("._xlmsh") || lower.EndsWith(".xnvmsh"))
                 em.MeshRefs.Add(val);
-            else if (lower.EndsWith(".xact") || lower.EndsWith("._xact") || lower.EndsWith(".fxa"))
-                em.AnimRefs.Add(val);
+            else if (lower.EndsWith(".xact") || lower.EndsWith("._xact") || lower.EndsWith(".xmac") || lower.EndsWith("._xmac") || lower.EndsWith(".fxa"))
+                em.MeshRefs.Add(val); // actor/anim refs; classified later by extension
             else if (className.Contains("VisualAnimation") || className.Contains("Animation"))
                 em.AnimRefs.Add(val);
             else if (className.Contains("Mesh") || className.Contains("Visual"))
                 em.MeshRefs.Add(val);
+            else
+                em.MeshRefs.Add(val); // keep unknown resource refs so we can try to resolve them
         }
         if (propName == "FacialAnimFilePath" && !string.IsNullOrEmpty(val)) em.AnimRefs.Add(val);
     }

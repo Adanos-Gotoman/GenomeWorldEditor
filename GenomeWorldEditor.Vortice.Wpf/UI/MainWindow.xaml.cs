@@ -261,65 +261,12 @@ public partial class MainWindow : Window
 
     private void UpdateViewportOverlaysVisibility()
     {
-        try
-        {
-            bool show = IsVisible && WindowState != WindowState.Minimized && IsActive;
-            if (ViewportOverlay != null) ViewportOverlay.IsOpen = show;
-            if (show) PositionOverlay();
-        }
-        catch { }
+        // Overlays are in-layout elements now (not Popups), so they do not float over other windows.
     }
 
     private void PositionOverlay()
     {
-        try
-        {
-            if (ViewportHost == null) return;
-            double w = ViewportHost.ActualWidth;
-            if (w <= 0) return;
-            if (ViewportOverlay != null)
-            {
-                ViewportOverlay.PlacementTarget = ViewportHost;
-                ViewportOverlay.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
-                ViewportOverlay.HorizontalOffset = Math.Max(0, w - 160);
-                ViewportOverlay.VerticalOffset = 8;
-                if (ViewportOverlay.IsOpen)
-                {
-                    var ho = ViewportOverlay.HorizontalOffset;
-                    ViewportOverlay.HorizontalOffset = ho + 0.1;
-                    ViewportOverlay.HorizontalOffset = ho;
-                }
-            }
-            {
-                {
-                }
-            }
-            {
-                {
-                }
-            }
-            if (ViewportOverlayBottomRight != null)
-            {
-                ViewportOverlayBottomRight.PlacementTarget = ViewportHost;
-                ViewportOverlayBottomRight.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
-                double bw = 90, bh = 30;
-                if (ViewportOverlayBottomRight.Child is FrameworkElement fe)
-                {
-                    fe.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-                    if (fe.DesiredSize.Width > 0) bw = fe.DesiredSize.Width;
-                    if (fe.DesiredSize.Height > 0) bh = fe.DesiredSize.Height;
-                }
-                ViewportOverlayBottomRight.HorizontalOffset = Math.Max(0, ViewportHost.ActualWidth - bw - 8);
-                ViewportOverlayBottomRight.VerticalOffset = Math.Max(0, ViewportHost.ActualHeight - bh - 8);
-                if (ViewportOverlayBottomRight.IsOpen)
-                {
-                    var ho = ViewportOverlayBottomRight.HorizontalOffset;
-                    ViewportOverlayBottomRight.HorizontalOffset = ho + 0.1;
-                    ViewportOverlayBottomRight.HorizontalOffset = ho;
-                }
-            }
-        }
-        catch { }
+        // No-op: overlays are laid out by WPF.
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -330,6 +277,7 @@ public partial class MainWindow : Window
         {
             var info = renderer.OnInit(ViewportHost, ViewportHost);
             Log($"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}");
+            try { ViewportOverlayBottomLeft.Text = $"Device: {info.AdapterName}  |  FL: {info.FeatureLevel}"; } catch { }
             initialized = true;
             frameTimer.Start();
         }
@@ -411,6 +359,32 @@ public partial class MainWindow : Window
                 if (!_aniScrubbing) AniTimeline.Value = 0;
             }
         } catch { }
+        UpdateViewportStats();
+    }
+
+    private void UpdateViewportStats()
+    {
+        try
+        {
+            var sc = MeshViewport.CurrentScene;
+            int verts = 0, tris = 0, items = sc?.Items.Count ?? 0;
+            if (sc != null)
+            {
+                foreach (var it in sc.Items)
+                {
+                    var mesh = it.Mesh;
+                    if (mesh?.SubMeshes == null) continue;
+                    foreach (var sm in mesh.SubMeshes)
+                    {
+                        verts += sm.Vertices?.Length ?? 0;
+                        tris += (sm.Indices?.Length ?? 0) / 3;
+                    }
+                }
+            }
+            if (ViewportOverlayLeft != null)
+                ViewportOverlayLeft.Text = $"Verts: {verts}  Tris: {tris}  Items: {items}";
+        }
+        catch { }
     }
 
     private void DrawCommand_Click(object sender, RoutedEventArgs e)
@@ -863,18 +837,66 @@ public partial class MainWindow : Window
                 int added = WorldImport.LoadWorldIndexFromBytes(index, path, data, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
                 if (ext == ".secdat" || ext == ".sec")
                 {
-                    var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
-                    string dir = Path.GetDirectoryName(path) ?? "";
-                    foreach (var nf in sec.NodeFiles)
+                    try
                     {
-                        string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf);
-                        if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2), report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sibling: {p2}")); }
+                        var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+                        string dir = Path.GetDirectoryName(path) ?? "";
+                        int pulled = 0;
+                        foreach (var nf in sec.NodeFiles)
+                        {
+                            string leaf = Path.GetFileName(nf) ?? nf;
+                            string p2 = Path.Combine(dir, leaf);
+                            byte[]? b2 = File.Exists(p2) ? File.ReadAllBytes(p2) : _paks.ReadByName(leaf);
+                            if (b2 == null) { string? rp = _resolver.ResolveByName(leaf); if (rp != null && File.Exists(rp)) b2 = File.ReadAllBytes(rp); }
+                            if (b2 != null) { added += WorldImport.LoadWorldIndexFromBytes(index, leaf, b2, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); pulled++; ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child node: {leaf}")); }
+                            else ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child node missing: {leaf}"));
+                        }
+                        foreach (var lf in sec.LrentdatFiles)
+                        {
+                            string leaf = Path.GetFileName(lf) ?? lf;
+                            string p2 = Path.Combine(dir, leaf);
+                            byte[]? b2 = File.Exists(p2) ? File.ReadAllBytes(p2) : _paks.ReadByName(leaf);
+                            if (b2 == null) { string? rp = _resolver.ResolveByName(leaf); if (rp != null && File.Exists(rp)) b2 = File.ReadAllBytes(rp); }
+                            if (b2 != null) { added += WorldImport.LoadWorldIndexFromBytes(index, leaf, b2, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); pulled++; ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child lrent: {leaf}")); }
+                            else ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child lrent missing: {leaf}"));
+                        }
+                        ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector children pulled: {pulled} (nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count})"));
                     }
-                    foreach (var lf in sec.LrentdatFiles)
+                    catch (Exception secEx)
                     {
-                        string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf);
-                        if (File.Exists(p2)) { added += WorldImport.LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2), report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sibling: {p2}")); }
+                        ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector parse warning: {secEx.Message}"));
                     }
+                }
+                // Fallback: some .sec/.secdat may not be containers; try as node/lrent/world data if nothing indexed.
+                if (added == 0 && (ext == ".sec" || ext == ".secdat"))
+                {
+                    try
+                    {
+                        int extra = WorldImport.LoadWorldIndexFromBytes(index, path, data, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
+                        added += extra;
+                        ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"fallback world parse: +{extra}"));
+                    }
+                    catch (Exception fex) { ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"fallback parse failed: {fex.Message}")); }
+                }
+                // Also try to find sibling lrentdat/node next to .sec with same basename
+                if (added == 0 && ext == ".sec")
+                {
+                    try
+                    {
+                        string dir = Path.GetDirectoryName(path) ?? "";
+                        string baseName = Path.GetFileNameWithoutExtension(path) ?? "";
+                        foreach (var candExt in new[] { ".lrentdat", ".node" })
+                        {
+                            string p2 = Path.Combine(dir, baseName + candExt);
+                            if (File.Exists(p2))
+                            {
+                                byte[] b2 = File.ReadAllBytes(p2);
+                                added += WorldImport.LoadWorldIndexFromBytes(index, p2, b2, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
+                                ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sibling by basename: {p2}"));
+                            }
+                        }
+                    }
+                    catch { }
                 }
                 return (index, added, data, ext);
             });
@@ -998,7 +1020,7 @@ public partial class MainWindow : Window
             _camera.Target = loaded.Center;
             RefreshScenePanels();
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
-            try { MenuImportAni.IsEnabled = result.IsActor && _actorSkin != null; } catch { }
+            try { MenuImportAni.IsEnabled = result.IsActor && _actorSkin != null; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = MenuImportAni.IsEnabled; } catch { }
             if (result.IsActor)
             {
                 Log("Actor loaded - Import ANI enabled.");
@@ -1125,7 +1147,7 @@ public partial class MainWindow : Window
     private void ClearScene_Click(object sender, RoutedEventArgs e)
     {
         MeshViewport.ClearScene();
-        try { MenuImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+        try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
         _currentMotion = null; _animPlaying = false;
         RefreshScenePanels();
         Log("Scene cleared.");
@@ -1138,7 +1160,7 @@ public partial class MainWindow : Window
         _camera.Distance = 25f;
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
-        try { MenuImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+        try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
         _currentMotion = null; _animPlaying = false;
         RefreshScenePanels();
         Log("World cleared.");
@@ -2062,6 +2084,19 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("SceneMeshesList select error: " + ex.Message); }
     }
 
+    private void SceneMeshesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        try
+        {
+            if (SceneMeshesList.SelectedIndex < 0) return;
+            MeshViewport.Select(SceneMeshesList.SelectedIndex);
+            RefreshObjectParams();
+            MeshViewport.FocusSelected(_camera);
+            Log($"Focus scene item #{SceneMeshesList.SelectedIndex}");
+        }
+        catch (Exception ex) { Log("SceneMeshesList focus error: " + ex.Message); }
+    }
+
     private void RefreshScenePanels()
     {
         try
@@ -2277,87 +2312,26 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("ProxySectorList error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Proxy Sector List"); }
     }
 
-    private void WorldTab_Click(object sender, RoutedEventArgs e)
+    private void SetMainTab(string tab)
     {
-        Activate();
-    }
-
-    private void AnimationAdminTab_Click(object sender, RoutedEventArgs e)
-    {
-        var w = new Window { Owner = this, Title = "Animation admin", Width = 520, Height = 220, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
-        var sp = new StackPanel { Margin = new Thickness(12) };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,0,8) };
-        var btnActor = new Button { Content = "Import Actor...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        var btnAni = new Button { Content = "Import ANI...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0), IsEnabled = _actorSkin != null };
-        btnActor.Click += (_, __) => { ImportActor_Click(this, new RoutedEventArgs()); btnAni.IsEnabled = _actorSkin != null; };
-        btnAni.Click += (_, __) => { ImportAni_Click(this, new RoutedEventArgs()); };
-        row.Children.Add(btnActor); row.Children.Add(btnAni);
-        sp.Children.Add(row);
-        sp.Children.Add(new TextBlock { Text = "Импорт ANI доступен только после импорта актора.", Foreground = System.Windows.Media.Brushes.Gray, TextWrapping = TextWrapping.Wrap });
-        w.Content = sp;
-        w.Show();
-    }
-
-    private void Viewer3DTab_Click(object sender, RoutedEventArgs e)
-    {
-        var w = new Window { Owner = this, Title = "3D Viewer", Width = 420, Height = 180, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
-        var sp = new StackPanel { Margin = new Thickness(12) };
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        var btnMesh = new Button { Content = "Import Mesh...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        var btnActor = new Button { Content = "Import Actor...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        btnMesh.Click += (_, __) => ImportMesh_Click(this, new RoutedEventArgs());
-        btnActor.Click += (_, __) => ImportActor_Click(this, new RoutedEventArgs());
-        row.Children.Add(btnMesh); row.Children.Add(btnActor);
-        sp.Children.Add(row);
-        w.Content = sp;
-        w.Show();
-    }
-
-    private void ScriptsTab_Click(object sender, RoutedEventArgs e)
-    {
-        var w = new Window { Owner = this, Title = "Scripts", Width = 1000, Height = 700, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
-        var grid = new Grid();
-        var tb = new TextBox
+        try
         {
-            AcceptsReturn = true,
-            AcceptsTab = true,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-            FontSize = 13,
-            Foreground = System.Windows.Media.Brushes.Gainsboro,
-            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1a,0x1a,0x1a)),
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(8),
-            TextWrapping = TextWrapping.NoWrap
-        };
-        grid.Children.Add(tb);
-        w.Content = grid;
-        w.Show();
+            if (WorldViewPanel != null) WorldViewPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
+            if (ScriptsViewPanel != null) ScriptsViewPanel.Visibility = tab == "scripts" ? Visibility.Visible : Visibility.Collapsed;
+            if (PakViewPanel != null) PakViewPanel.Visibility = tab == "pak" ? Visibility.Visible : Visibility.Collapsed;
+            if (AnimAdminViewPanel != null) AnimAdminViewPanel.Visibility = tab == "anim" ? Visibility.Visible : Visibility.Collapsed;
+            if (Viewer3DViewPanel != null) Viewer3DViewPanel.Visibility = tab == "viewer" ? Visibility.Visible : Visibility.Collapsed;
+            if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
+            if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
+        }
+        catch { }
     }
 
-    private void PakTab_Click(object sender, RoutedEventArgs e)
-    {
-        var w = new Window { Owner = this, Title = "PAK", Width = 520, Height = 240, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
-        var sp = new StackPanel { Margin = new Thickness(12) };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,0,8) };
-        var btnOpen = new Button { Content = "Open PAK...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        var btnBrowse = new Button { Content = "PAK Browser...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        btnOpen.Click += (_, __) => OpenPak_Click(this, new RoutedEventArgs());
-        btnBrowse.Click += (_, __) => PakBrowser_Click(this, new RoutedEventArgs());
-        row.Children.Add(btnOpen); row.Children.Add(btnBrowse);
-        sp.Children.Add(row);
-
-        var row2 = new StackPanel { Orientation = Orientation.Horizontal };
-        var btnUnpack = new Button { Content = "Unpack PAK...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        var btnPack = new Button { Content = "Pack Folder...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
-        btnUnpack.Click += (_, __) => UnpackPak_Click(this, new RoutedEventArgs());
-        btnPack.Click += (_, __) => PackPak_Click(this, new RoutedEventArgs());
-        row2.Children.Add(btnUnpack); row2.Children.Add(btnPack);
-        sp.Children.Add(row2);
-        w.Content = sp;
-        w.Show();
-    }
+    private void WorldTab_Click(object sender, RoutedEventArgs e) => SetMainTab("world");
+    private void AnimationAdminTab_Click(object sender, RoutedEventArgs e) => SetMainTab("anim");
+    private void Viewer3DTab_Click(object sender, RoutedEventArgs e) => SetMainTab("viewer");
+    private void ScriptsTab_Click(object sender, RoutedEventArgs e) => SetMainTab("scripts");
+    private void PakTab_Click(object sender, RoutedEventArgs e) => SetMainTab("pak");
 
     private void UnpackPak_Click(object sender, RoutedEventArgs e)
     {
