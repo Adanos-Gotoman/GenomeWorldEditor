@@ -14,8 +14,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="6" />
-            <RowDefinition Height="140" MinHeight="80" />
         </Grid.RowDefinitions>
 
         <Menu Grid.Row="0">
@@ -57,14 +55,19 @@
             <Button Content="PAK" Padding="12,6" Margin="0,0,6,0" Click="PakTab_Click"/>
         </StackPanel>
 
-        <Grid Grid.Row="2" Margin="8,0,8,0">
+        <Grid Grid.Row="2" Margin="8,0,8,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="6" />
                 <ColumnDefinition Width="380" MinWidth="260" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="6" />
+                <RowDefinition Height="160" MinHeight="90" />
+            </Grid.RowDefinitions>
 
-            <Grid Grid.Column="0" Background="#2B2B2B">
+            <Grid Grid.Row="0" Grid.Column="0" Background="#2B2B2B">
                 <interop:WpfSwapChainHost x:Name="ViewportHost" StretchSwapChain="True" Focusable="True" />
                 <!-- top-right controls -->
                 <Popup x:Name="ViewportOverlay" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
@@ -91,9 +94,9 @@
                 <!-- device label removed -->
             </Grid>
 
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
+            <GridSplitter Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
 
-            <Grid Grid.Column="2" Background="#1E1E1E">
+            <Grid Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" Background="#1E1E1E">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" MinHeight="80"/>
                     <RowDefinition Height="6"/>
@@ -112,26 +115,16 @@
                     <ListBox x:Name="SectorDataList" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
                 </GroupBox>
 
-                <!-- bottom splitter removed; logger attached to right panel -->
+                <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
 
                 <GroupBox Grid.Row="4" Header="Object Params" Foreground="#DDD" BorderBrush="#555" Margin="0,0,0,0">
                     <ListBox x:Name="ObjectParamsList" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" FontFamily="Consolas" FontSize="11" />
                 </GroupBox>
-
-
             </Grid>
-        </Grid>
 
-        <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
+            <GridSplitter Grid.Row="1" Grid.Column="0" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
 
-        <Grid Grid.Row="4" Margin="8,0,8,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="380" MinWidth="260" />
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="6">
+            <Border Grid.Row="2" Grid.Column="0" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="6">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
