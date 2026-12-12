@@ -15,6 +15,7 @@ public sealed class DemoScene
 
     public CameraSettings Camera { get; } = new();
     public IDrawTarget DrawTarget => sceneState;
+    public ViewportContext Context => sceneState.Context;
 
     /// <summary>Creates a renderer for this demo scene.</summary>
     /// <param name="waitForVBlank">

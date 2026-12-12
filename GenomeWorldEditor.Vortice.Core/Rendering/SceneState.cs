@@ -7,11 +7,24 @@ internal interface ISceneVisibility
     bool IsVisible(string name);
 }
 
+public sealed class ViewportContext
+{
+    public LoadedScene? Scene;
+    public LoadedMeshData? PendingMesh;
+    public LoadedScene? PendingScene;
+    public LoadedMeshData? CurrentMesh;
+    public byte[]? PendingDds;
+    public bool PendingClear;
+    public readonly object Sync = new();
+}
+
 internal sealed class SceneState : IDrawTarget, ISceneVisibility
 {
     private const string All = "drawAll";
     private readonly HashSet<string> elementNames;
     private string? selectedName;
+
+    public ViewportContext Context { get; } = new();
 
     public SceneState(IEnumerable<DrawCommand> elements)
     {

@@ -20,6 +20,8 @@ public static class MeshViewport
     public static int ActiveGizmoAxis { get; set; } = -1;
     public static int SceneVertexCount { get; internal set; }
     public static int SceneTriangleCount { get; internal set; }
+    public static ViewportContext ActiveContext { get; set; } = new();
+
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
@@ -87,39 +89,34 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     internal static SceneLayer Registration { get; } = new(
         [new DrawCommand(Cmd, "Draw loaded mesh")], device => new LoadedMeshRenderer(device));
 
-    private static LoadedMeshData? _pendingMesh;
-    private static LoadedScene? _pendingScene;
-    private static byte[]? _pendingDds;
-    private static bool _pendingClear;
-    private static readonly object _lock = new();
-    private static LoadedScene? _activeScene;
+    private static ViewportContext Ctx => MeshViewport.ActiveContext;
 
-    public static LoadedScene? CurrentScene { get { lock(_lock) return _activeScene; } }
+    public static LoadedScene? CurrentScene { get { var vctx = Ctx; lock(vctx.Sync) return vctx.Scene; } }
 
     public static void SetMesh(LoadedMeshData? data)
     {
-        lock (_lock) { _pendingMesh = data; _pendingScene = null; _activeScene = null; _pendingClear = data == null; }
+        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingMesh = data; vctx.PendingScene = null; vctx.Scene = null; vctx.CurrentMesh = null; vctx.PendingClear = data == null; }
     }
     public static void SetScene(LoadedScene? scene)
     {
-        lock (_lock) { _pendingScene = scene; _pendingMesh = null; _activeScene = scene; _pendingClear = scene == null; }
+        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingScene = scene; vctx.PendingMesh = null; vctx.Scene = scene; vctx.PendingClear = scene == null; }
     }
     public static void SetTextureDds(byte[]? ddsBytes)
     {
-        lock (_lock) _pendingDds = ddsBytes;
+        var vctx = Ctx; lock (vctx.Sync) vctx.PendingDds = ddsBytes;
     }
     public static void ClearAll()
     {
-        lock (_lock) { _pendingClear = true; _pendingMesh = null; _pendingScene = null; _pendingDds = null; _activeScene = null; }
+        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingClear = true; vctx.PendingMesh = null; vctx.PendingScene = null; vctx.PendingDds = null; vctx.Scene = null; vctx.CurrentMesh = null; }
     }
     public static void Select(int index)
     {
-        lock (_lock) { if (_activeScene != null) _activeScene.SelectedIndex = index; }
+        var vctx = Ctx; lock (vctx.Sync) { if (vctx.Scene != null) vctx.Scene.SelectedIndex = index; }
     }
     public static void FocusSelected(CameraSettings cam)
     {
         LoadedScene? s; LoadedMeshData? m;
-        lock(_lock) { s = _activeScene; m = _current; }
+        var vctx = Ctx; lock(vctx.Sync) { s = vctx.Scene; m = vctx.CurrentMesh; }
         if (s != null)
         {
             if (s.SelectedIndex >= 0 && s.SelectedIndex < s.Items.Count)
@@ -142,7 +139,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static int PickGizmoAxis(float sx, float sy, float width, float height, CameraSettings cam)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
+        var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
         var it = s.Items[s.SelectedIndex];
         float size = Math.Max(0.1f, cam.Distance * 0.12f); // match drawn gizmo (constant screen size)
@@ -201,7 +198,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
+        var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return 0;
         var it = s.Items[s.SelectedIndex];
         var p0 = Project(it.WorldCenter, width, height, cam);
@@ -238,7 +235,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static void MoveSelected(Vector3 delta)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
+        var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
         var it = s.Items[s.SelectedIndex];
         it.Transform = Matrix4x4.CreateTranslation(delta) * it.Transform;
@@ -247,7 +244,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static void RotateSelected(int axis, float radians)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
+        var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
         var it = s.Items[s.SelectedIndex];
         Vector3 c = it.WorldCenter;
@@ -262,7 +259,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static void ScaleSelected(int axis, float factor)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
+        var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
         var it = s.Items[s.SelectedIndex];
         if (factor < 0.01f) factor = 0.01f;
@@ -278,7 +275,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static bool IsNearSelected(float sx, float sy, float width, float height, CameraSettings cam, float marginPx = 30f)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
+        var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return false;
         var it = s.Items[s.SelectedIndex];
         var p0 = Project(it.WorldCenter, width, height, cam);
@@ -294,8 +291,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
     {
-        LoadedScene? s; LoadedMeshData? m;
-        lock(_lock) { s = _activeScene; m = _current; }
+        var vctx = Ctx; LoadedScene? s; LoadedMeshData? m;
+        lock(vctx.Sync) { s = vctx.Scene; m = vctx.CurrentMesh; }
         if (width <= 0 || height <= 0) return -1;
         // build ray in world space
         float x = (2f * sx / width - 1f);
@@ -357,8 +354,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<GpuSub> _gpu = new();
     private readonly List<GpuItem> _sceneGpu = new();
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
-    private static LoadedMeshData? _current;
-    private static LoadedScene? _currentScene;
+    private LoadedMeshData? _current;
+    private LoadedScene? _currentScene;
 
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
@@ -399,14 +396,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
         if (!visibility.IsVisible(Cmd)) return;
+        var sceneCtx = (visibility as SceneState)?.Context ?? MeshViewport.ActiveContext;
         LoadedMeshData? pendingMesh;
         LoadedScene? pendingScene;
         byte[]? pendingDds;
         bool pendingClear;
-        lock (_lock) { pendingMesh = _pendingMesh; _pendingMesh = null; pendingScene = _pendingScene; _pendingScene = null; pendingDds = _pendingDds; _pendingDds = null; pendingClear = _pendingClear; _pendingClear = false; }
+        lock (sceneCtx.Sync) { pendingMesh = sceneCtx.PendingMesh; sceneCtx.PendingMesh = null; pendingScene = sceneCtx.PendingScene; sceneCtx.PendingScene = null; pendingDds = sceneCtx.PendingDds; sceneCtx.PendingDds = null; pendingClear = sceneCtx.PendingClear; sceneCtx.PendingClear = false; }
         if (pendingClear) { ClearGpu(); ClearScene(); _current = null; _currentScene = null; }
-        if (pendingScene != null) UploadScene(pendingScene);
-        else if (pendingMesh != null) Upload(pendingMesh);
+        if (pendingScene != null) { UploadScene(pendingScene); _currentScene = pendingScene; _current = null; }
+        else if (pendingMesh != null) { Upload(pendingMesh); _current = pendingMesh; _currentScene = null; }
         if (pendingDds != null) UploadTexture(pendingDds);
 
         var ctx = frame.Context;

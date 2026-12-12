@@ -210,7 +210,9 @@
                     <ColumnDefinition Width="6" />
                     <ColumnDefinition Width="320" MinWidth="220" />
                 </Grid.ColumnDefinitions>
-                <Grid x:Name="AnimViewportSlot" Grid.Column="0" Background="#2B2B2B"/>
+                <Grid x:Name="AnimViewportSlot" Grid.Column="0" Background="#2B2B2B">
+                    <interop:WpfSwapChainHost x:Name="ViewportHostAnim" StretchSwapChain="True" Focusable="True" />
+                </Grid>
                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
                 <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
                     <StackPanel>
@@ -229,7 +231,9 @@
                     <ColumnDefinition Width="6" />
                     <ColumnDefinition Width="320" MinWidth="220" />
                 </Grid.ColumnDefinitions>
-                <Grid x:Name="ViewerViewportSlot" Grid.Column="0" Background="#2B2B2B"/>
+                <Grid x:Name="ViewerViewportSlot" Grid.Column="0" Background="#2B2B2B">
+                    <interop:WpfSwapChainHost x:Name="ViewportHostViewer" StretchSwapChain="True" Focusable="True" />
+                </Grid>
                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
                 <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
                     <StackPanel>

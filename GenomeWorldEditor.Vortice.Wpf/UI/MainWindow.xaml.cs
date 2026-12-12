@@ -18,9 +18,20 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class MainWindow : Window
 {
-    private readonly IDrawTarget drawTarget;
-    private readonly IRenderer renderer;
-    private readonly CameraSettings _camera;
+    private readonly DemoScene _demoWorld = new();
+    private readonly DemoScene _demoAnim = new();
+    private readonly DemoScene _demoViewer = new();
+    private IRenderer _rendererWorld = null!;
+    private IRenderer _rendererAnim = null!;
+    private IRenderer _rendererViewer = null!;
+    private IDrawTarget drawTarget => ActiveDrawTarget;
+    private IRenderer renderer => ActiveRenderer;
+    private CameraSettings _camera;
+
+    private IDrawTarget ActiveDrawTarget => _activeTab == "anim" ? _demoAnim.DrawTarget : _activeTab == "viewer" ? _demoViewer.DrawTarget : _demoWorld.DrawTarget;
+    private IRenderer ActiveRenderer => _activeTab == "anim" ? _rendererAnim : _activeTab == "viewer" ? _rendererViewer : _rendererWorld;
+    private CameraSettings ActiveCamera => _activeTab == "anim" ? _demoAnim.Camera : _activeTab == "viewer" ? _demoViewer.Camera : _demoWorld.Camera;
+    private ViewportContext ActiveContext => _activeTab == "anim" ? _demoAnim.Context : _activeTab == "viewer" ? _demoViewer.Context : _demoWorld.Context;
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
     private XmotData? _currentMotion;
     private float _animTime;
@@ -156,12 +167,15 @@ public partial class MainWindow : Window
         return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_runtime.log");
     }
 
+    private System.Windows.FrameworkElement ActiveViewportHostElement => _activeTab == "anim" ? (System.Windows.FrameworkElement)ViewportHostAnim : _activeTab == "viewer" ? (System.Windows.FrameworkElement)ViewportHostViewer : (System.Windows.FrameworkElement)ViewportHost;
+
     private bool IsOverViewport(System.Windows.Input.MouseEventArgs e)
     {
         try
         {
-            var pos = e.GetPosition(ViewportHost);
-            return pos.X >= 0 && pos.Y >= 0 && pos.X <= ViewportHost.ActualWidth && pos.Y <= ViewportHost.ActualHeight;
+            var host = ActiveViewportHostElement;
+            var pos = e.GetPosition(host);
+            return pos.X >= 0 && pos.Y >= 0 && pos.X <= host.ActualWidth && pos.Y <= host.ActualHeight;
         }
         catch { return false; }
     }
@@ -253,10 +267,11 @@ public partial class MainWindow : Window
         try { BtnGizmoScale.Content= new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale), Width=22, Height=22 }; } catch { }
         try { BtnGizmoResetTransform.Content = new System.Windows.Controls.Image { Source = MakeCrossIcon(), Width=18, Height=18 }; } catch { }
         try { if (_resolver.Roots.Count > 0) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
-        var scene = new DemoScene();
-        _camera = scene.Camera;
-        drawTarget = scene.DrawTarget;
-        renderer = scene.CreateRenderer(waitForVBlank: false);
+        _camera = _demoWorld.Camera;
+        _rendererWorld = _demoWorld.CreateRenderer(waitForVBlank: false);
+        _rendererAnim = _demoAnim.CreateRenderer(waitForVBlank: false);
+        _rendererViewer = _demoViewer.CreateRenderer(waitForVBlank: false);
+        MeshViewport.ActiveContext = _demoWorld.Context;
         frameTimer.Tick += RenderFrame;
         this.KeyDown += (_, e) => {
             if (e.Key == System.Windows.Input.Key.F) MeshViewport.FocusSelected(_camera);
@@ -269,15 +284,21 @@ public partial class MainWindow : Window
             if (e.Key == System.Windows.Input.Key.PageDown) MeshViewport.MoveSelected(new System.Numerics.Vector3(0,-step,0));
         };
 
-        ViewportHost.MouseWheel += Viewport_MouseWheel;
-        ViewportHost.MouseDown += Viewport_MouseDown;
-        ViewportHost.MouseUp += Viewport_MouseUp;
-        ViewportHost.MouseMove += Viewport_MouseMove;
+        void HookHost(System.Windows.FrameworkElement host)
+        {
+            host.MouseWheel += Viewport_MouseWheel;
+            host.MouseDown += Viewport_MouseDown;
+            host.MouseUp += Viewport_MouseUp;
+            host.MouseMove += Viewport_MouseMove;
+        }
+        HookHost(ViewportHost);
+        HookHost(ViewportHostAnim);
+        HookHost(ViewportHostViewer);
         // also window-level previews (HwndHost can swallow events)
-        this.PreviewMouseWheel += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseWheel(ViewportHost, e); } };
-        this.PreviewMouseDown += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseDown(ViewportHost, e); } };
-        this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseUp(ViewportHost, e); } };
-        this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseMove(ViewportHost, e); } };
+        this.PreviewMouseWheel += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseWheel(ActiveViewportHostElement, e); } };
+        this.PreviewMouseDown += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseDown(ActiveViewportHostElement, e); } };
+        this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseUp(ActiveViewportHostElement, e); } };
+        this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseMove(ActiveViewportHostElement, e); } };
         this.PreviewKeyDown += Window_PreviewKeyDown;
         try { DataFilterBox.KeyDown += (s,e) => { if (e.Key == System.Windows.Input.Key.Enter) { DataBrowserRefresh_Click(s,e); e.Handled = true; } }; } catch { }
         this.StateChanged += (_, _) => UpdateViewportOverlaysVisibility();
@@ -323,15 +344,19 @@ public partial class MainWindow : Window
         if (initialized) return;
         try
         {
-            var info = renderer.OnInit(ViewportHost, ViewportHost);
-            Log($"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}");
-            try { ViewportOverlayBottomLeft.Text = $"Device: {info.AdapterName}  |  FL: {info.FeatureLevel}"; } catch { }
+            var infoW = _rendererWorld.OnInit(ViewportHost, ViewportHost);
+            Log($"Device(world): {infoW.AdapterName}  |  Feature level: {infoW.FeatureLevel}");
+            try { _rendererAnim.OnInit(ViewportHostAnim, ViewportHostAnim); Log("Renderer(anim): OK"); } catch (Exception ex) { Log("Renderer(anim) init failed: " + ex.Message); }
+            try { _rendererViewer.OnInit(ViewportHostViewer, ViewportHostViewer); Log("Renderer(viewer): OK"); } catch (Exception ex) { Log("Renderer(viewer) init failed: " + ex.Message); }
+            try { ViewportOverlayBottomLeft.Text = $"Device: {infoW.AdapterName}  |  FL: {infoW.FeatureLevel}"; } catch { }
             initialized = true;
             frameTimer.Start();
         }
         catch
         {
-            renderer.Dispose();
+            try { _rendererWorld.Dispose(); } catch { }
+            try { _rendererAnim.Dispose(); } catch { }
+            try { _rendererViewer.Dispose(); } catch { }
             throw;
         }
     }
@@ -340,8 +365,12 @@ public partial class MainWindow : Window
     {
         frameTimer.Stop();
         frameTimer.Tick -= RenderFrame;
-        renderer.Dispose();
-        ViewportHost.Dispose();
+        try { _rendererWorld.Dispose(); } catch { }
+        try { _rendererAnim.Dispose(); } catch { }
+        try { _rendererViewer.Dispose(); } catch { }
+        try { ViewportHost.Dispose(); } catch { }
+        try { ViewportHostAnim.Dispose(); } catch { }
+        try { ViewportHostViewer.Dispose(); } catch { }
         base.OnClosed(e);
     }
 
@@ -391,7 +420,12 @@ public partial class MainWindow : Window
                 catch (Exception exAnim) { Log("ANI tick error: " + exAnim.Message); _animPlaying = false; }
             }
         }
-        if (WindowState != WindowState.Minimized) renderer.OnRender();
+        if (WindowState != WindowState.Minimized)
+        {
+            try { _rendererWorld.OnRender(); } catch { }
+            try { _rendererAnim.OnRender(); } catch { }
+            try { _rendererViewer.OnRender(); } catch { }
+        }
         try
         {
             if (_currentMotion != null)
@@ -2435,10 +2469,8 @@ public partial class MainWindow : Window
             if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
 
-            if (tab == "world") MoveViewportTo(WorldViewPanel);
-            else if (tab == "anim") MoveViewportTo(AnimViewportSlot);
-            else if (tab == "viewer") MoveViewportTo(ViewerViewportSlot);
-            // scripts/pak: keep viewport where it is (hidden)
+            _camera = ActiveCamera;
+            MeshViewport.ActiveContext = ActiveContext;
 
             bool showWorldOverlays = tab == "world";
             if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
