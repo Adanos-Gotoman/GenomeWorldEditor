@@ -85,6 +85,10 @@ internal sealed class WorldProxyImportService
                     catch { }
                     list.Add((p, mesh));
                 }
+                else
+                {
+                    prog?.Invoke(((double)(i + 1), (double)total, $"Loading landscapes {i + 1}/{total}...", $"skip {Path.GetFileName(p)}: mesh null"));
+                }
                 prog?.Invoke(((double)(i + 1), (double)total, $"Loading landscapes {i + 1}/{total}...", Path.GetFileName(p) ?? p));
             }
             catch (Exception ex)

@@ -152,9 +152,9 @@
                                    Foreground="#D8D8D8" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
                         <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                                 <ToggleButton x:Name="BtnCull" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" Click="ToggleCull_Click"/>
                                 <Slider x:Name="CullRadiusSlider" Minimum="100" Maximum="50000" Value="5000" Width="80" Margin="0,0,4,0" Visibility="Collapsed"/>
+                                <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                                 <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                                 <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
                                 <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>

@@ -2358,7 +2358,12 @@ public partial class MainWindow : Window
                 if (!string.IsNullOrEmpty(p.line)) { EnsureWin("Import sectors (bbox)"); win!.AddLine(p.line); }
             });
             var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
-                report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
+                report: s =>
+                {
+                    // Do not list individual file names in the progress window (indexed:/skip: lines).
+                    string line = (s != null && (s.StartsWith("indexed:") || s.StartsWith("skip:"))) ? null : s;
+                    ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", line ?? ""));
+                },
                 progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, ""))));
             foreach (var f in files.Take(500)) ProxySectorList.Items.Add(f);
             MeshViewport.SetScene(scene);
