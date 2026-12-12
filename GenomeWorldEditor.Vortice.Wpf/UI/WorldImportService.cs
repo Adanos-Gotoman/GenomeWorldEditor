@@ -284,6 +284,26 @@ internal sealed class WorldImportService
                             }
                             catch { }
                         }
+                        // Last resort: try loading the xshmat and taking any non-normal/spec hint as diffuse
+                        if (matInfo != null && matInfo.DiffuseDds == null && !string.IsNullOrWhiteSpace(src.MaterialName))
+                        {
+                            try
+                            {
+                                byte[]? matBytes = _resolver.ReadBytesByName(src.MaterialName);
+                                if (matBytes != null)
+                                {
+                                    var md = GenomeWorldEditor.Dx11.Formats.Materials.XshmatParser.Parse(matBytes);
+                                    foreach (var hint in md.TextureHints)
+                                    {
+                                        var l = (hint ?? string.Empty).ToLowerInvariant();
+                                        if (l.Contains("norm") || l.Contains("_nm") || l.Contains("nrm") || l.Contains("spec") || l.Contains("_sp")) continue;
+                                        var dds = _resolver.TryLoadTextureByNameDirect(hint) ?? _resolver.TryLoadTextureByBaseName(Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(hint)));
+                                        if (dds != null && dds.Length > 0) { matInfo.DiffuseDds = dds; break; }
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
                         texCache[src.MaterialName] = matInfo;
                     }
                 }
