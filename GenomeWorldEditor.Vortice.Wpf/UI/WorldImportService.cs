@@ -292,7 +292,7 @@ internal sealed class WorldImportService
                                 byte[]? matBytes = _resolver.ReadBytesByName(src.MaterialName);
                                 if (matBytes != null)
                                 {
-                                    var md = GenomeWorldEditor.Dx11.Formats.Materials.XshmatParser.Parse(matBytes);
+                                    var md = GenomeWorldEditor.Dx11.Formats.Mesh.XshmatParser.Parse(matBytes);
                                     foreach (var hint in md.TextureHints)
                                     {
                                         var l = (hint ?? string.Empty).ToLowerInvariant();
