@@ -153,15 +153,15 @@
                 <DockPanel Grid.Row="0" Margin="4,4,4,4" LastChildFill="False">
                     <TextBlock x:Name="ViewportOverlayLeft" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="4,0,8,0"
                                Foreground="#D8D8D8" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
-                    <StackPanel x:Name="ViewportOverlay" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="ViewportOverlay" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                         <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                         <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                         <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
                         <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" Margin="0,0,6,0" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>
-                        <StackPanel x:Name="GizmoModePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                            <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,3,0" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
-                            <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,3,0" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                            <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,3,0" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                        <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" VerticalAlignment="Top" Visibility="Collapsed">
+                            <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
+                            <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
+                            <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
                             <Button x:Name="BtnGizmoResetTransform" Width="30" Height="26" Background="#CC3333" Foreground="White" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
                         </StackPanel>
                     </StackPanel>

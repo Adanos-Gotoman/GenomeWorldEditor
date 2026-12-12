@@ -253,9 +253,7 @@ internal sealed class WorldImportService
                 if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
                 {
                     var m = (float[])inst.WorldMatrix.Clone();
-                    bool isLandscape = ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0
-                        || ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!isLandscape) ShiftMatrixCoordsG3(m); // sectors need G3 basis; landscape stays as-is
+                    ShiftMatrixCoordsG3(m); // G3 basis (same as Android), apply to all world objects
                     tr = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
                 }
                 var c2 = Vector3.Transform(meshCopy.Center, tr);
@@ -277,9 +275,7 @@ internal sealed class WorldImportService
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
                 var m = (float[])inst.WorldMatrix.Clone();
-                bool isLandscape = ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0
-                    || ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (!isLandscape) ShiftMatrixCoordsG3(m); // sectors need G3 basis; landscape stays as-is
+                ShiftMatrixCoordsG3(m); // G3 basis (same as Android), apply to all world objects
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);

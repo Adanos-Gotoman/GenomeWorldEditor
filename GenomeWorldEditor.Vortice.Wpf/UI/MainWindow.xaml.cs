@@ -2242,9 +2242,13 @@ public partial class MainWindow : Window
                 });
 
                 var scene = MeshViewport.CurrentScene ?? new LoadedScene();
+                var m = new float[16]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+                WorldImportService.ShiftMatrixCoordsG3(m);
+                var basis = new System.Numerics.Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
                 foreach (var (p, mesh) in loaded)
                 {
-                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = mesh.Center, OriginalWorldCenter = mesh.Center, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = System.IO.Path.GetFileName(p) ?? p });
+                    var c = System.Numerics.Vector3.Transform(mesh.Center, basis);
+                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = System.IO.Path.GetFileName(p) ?? p });
                 }
                 if (scene.Items.Count > 0)
                 {
@@ -2397,13 +2401,12 @@ public partial class MainWindow : Window
                 {
                     var inst = index.Instances[i];
                     if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
-                    float x = inst.WorldMatrix[12];
-                    float y = inst.WorldMatrix[13];
-                    float z = inst.WorldMatrix[14];
-                    // check raw and swapped Y/Z (basis uncertainty)
-                    bool inside =
-                        (x >= min.X && x <= max.X && y >= min.Y && y <= max.Y && z >= min.Z && z <= max.Z) ||
-                        (x >= min.X && x <= max.X && z >= min.Y && z <= max.Y && y >= min.Z && y <= max.Z);
+                    var m = (float[])inst.WorldMatrix.Clone();
+                    WorldImportService.ShiftMatrixCoordsG3(m);
+                    float x = m[12];
+                    float y = m[13];
+                    float z = m[14];
+                    bool inside = (x >= min.X && x <= max.X && y >= min.Y && y <= max.Y && z >= min.Z && z <= max.Z);
                     if (!inside) continue;
                     filtered.Add(inst);
                     if (!string.IsNullOrEmpty(inst.FileUri)) usedFiles.Add(System.IO.Path.GetFileName(inst.FileUri));
