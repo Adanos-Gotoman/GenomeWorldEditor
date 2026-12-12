@@ -87,61 +87,73 @@ internal sealed class WorldImportService
         }
         else if (ext == ".lrentdat" || ext == ".lrent")
         {
-            var refs = LrentdatExtractor.ExtractRefs(data);
-            int meshRefs = 0, actorRefs = 0;
-            foreach (var ent in refs)
+            try
             {
-                if (!string.IsNullOrEmpty(ent.MeshFile))
+                var refs = LrentdatExtractor.ExtractRefs(data);
+                int meshRefs = 0, actorRefs = 0;
+                foreach (var ent in refs)
                 {
-                    index.Add(new WorldIndex.Inst(name, ent.MeshFile, ent.WorldMatrix, false, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
-                    meshRefs++;
-                }
-                if (!string.IsNullOrEmpty(ent.ActorFile))
-                {
-                    index.Add(new WorldIndex.Inst(name, ent.ActorFile, ent.WorldMatrix, true, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
-                    actorRefs++;
-                }
-            }
-            if (refs.Count == 0)
-            {
-                var wf = WorldFile.Open(data, name);
-                foreach (var ent in wf.Ents)
-                {
-                    if (!string.IsNullOrEmpty(ent.Mesh))
+                    if (!string.IsNullOrEmpty(ent.MeshFile))
                     {
-                        index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? ""));
+                        index.Add(new WorldIndex.Inst(name, ent.MeshFile, ent.WorldMatrix, false, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
                         meshRefs++;
                     }
+                    if (!string.IsNullOrEmpty(ent.ActorFile))
+                    {
+                        index.Add(new WorldIndex.Inst(name, ent.ActorFile, ent.WorldMatrix, true, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+                        actorRefs++;
+                    }
                 }
-                report?.Invoke($"lrentdat fallback WorldFile: {name} ents={wf.Ents.Count} meshRefs={meshRefs}");
-            }
-            // Some .lrent files are actually sector containers; try secdat if no refs were extracted.
-            if (refs.Count == 0 && meshRefs == 0 && actorRefs == 0 && ext == ".lrent")
-            {
-                try
+                if (refs.Count == 0)
                 {
-                    var sec = SecDat.Read(data);
-                    foreach (string nf in sec.NodeFiles)
+                    try
                     {
-                        var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                        if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                        var wf = WorldFile.Open(data, name);
+                        foreach (var ent in wf.Ents)
+                        {
+                            if (!string.IsNullOrEmpty(ent.Mesh))
+                            {
+                                index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? ""));
+                                meshRefs++;
+                            }
+                        }
+                        report?.Invoke($"lrentdat fallback WorldFile: {name} ents={wf.Ents.Count} meshRefs={meshRefs}");
                     }
-                    foreach (string lf in sec.LrentdatFiles)
-                    {
-                        var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                        if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
-                    }
-                    report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count}");
+                    catch (Exception wfEx) { report?.Invoke($"lrentdat fallback WorldFile failed {name}: {wfEx.Message}"); }
                 }
-                catch { }
+                // Some .lrent files are actually sector containers; try secdat if no refs were extracted.
+                if (refs.Count == 0 && meshRefs == 0 && actorRefs == 0 && ext == ".lrent")
+                {
+                    try
+                    {
+                        var sec = SecDat.Read(data);
+                        foreach (string nf in sec.NodeFiles)
+                        {
+                            var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
+                            if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                        }
+                        foreach (string lf in sec.LrentdatFiles)
+                        {
+                            var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
+                            if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
+                        }
+                        report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count}");
+                    }
+                    catch { }
+                }
+                report?.Invoke($"lrentdat: {System.IO.Path.GetFileName(name)} refs={refs.Count} mesh={meshRefs} actor={actorRefs} (+{index.Instances.Count - before})");
             }
-            report?.Invoke($"lrentdat: {System.IO.Path.GetFileName(name)} refs={refs.Count} mesh={meshRefs} actor={actorRefs} (+{index.Instances.Count - before})");
+            catch (Exception ex)
+            {
+                report?.Invoke($"lrent parse warning {name}: {ex.Message}");
+            }
         }
         else if (ext == ".secdat" || ext == ".sec")
         {
             try
             {
                 var sec = SecDat.Read(data);
+                report?.Invoke($"secdat: {System.IO.Path.GetFileName(name)} nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count}");
                 foreach (string nf in sec.NodeFiles)
                 {
                     var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
@@ -221,7 +233,28 @@ internal sealed class WorldImportService
                 WpfResourceResolver.MaterialTexInfo? matInfo = null;
                 if (!string.IsNullOrWhiteSpace(src.MaterialName))
                 {
-                    if (!texCache.TryGetValue(src.MaterialName, out matInfo)) { try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; } texCache[src.MaterialName] = matInfo; }
+                    if (!texCache.TryGetValue(src.MaterialName, out matInfo))
+                    {
+                        try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; }
+                        if (matInfo == null || (matInfo.DiffuseDds == null && matInfo.NormalDds == null && matInfo.SpecularDds == null))
+                        {
+                            // Fallback for actors/world refs: material name may be a direct texture or basename.
+                            try
+                            {
+                                byte[]? direct = _resolver.TryLoadTextureByNameDirect(src.MaterialName);
+                                if (direct == null || direct.Length == 0)
+                                {
+                                    string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(src.MaterialName));
+                                    if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(src.MaterialName);
+                                    direct = _resolver.TryLoadTextureByBaseName(baseName);
+                                }
+                                if (direct != null && direct.Length > 0)
+                                    matInfo = new WpfResourceResolver.MaterialTexInfo { DiffuseDds = direct };
+                            }
+                            catch { }
+                        }
+                        texCache[src.MaterialName] = matInfo;
+                    }
                 }
                 subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
             }
@@ -229,7 +262,8 @@ internal sealed class WorldImportService
             Matrix4x4 transform = Matrix4x4.Identity;
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
-                var m = inst.WorldMatrix;
+                var m = (float[])inst.WorldMatrix.Clone();
+                ShiftMatrixCoordsG3(m); // G3-style basis like actor/mesh imports
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
