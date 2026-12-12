@@ -248,15 +248,15 @@ internal sealed class WorldImportService
 
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
-                Matrix4x4 transform = Matrix4x4.Identity;
+                Matrix4x4 tr = Matrix4x4.Identity;
                 if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
                 {
                     var m = (float[])inst.WorldMatrix.Clone();
                     // ShiftMatrixCoordsG3(m); // disabled: caused world mirroring; revisit with proper basis
-                    transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
+                    tr = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
                 }
-                var c2 = Vector3.Transform(meshCopy.Center, transform);
-                scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c2, OriginalWorldCenter = c2, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
+                var c2 = Vector3.Transform(meshCopy.Center, tr);
+                scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = tr, OriginalTransform = tr, WorldCenter = c2, OriginalWorldCenter = c2, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
                 continue;
             }
 
