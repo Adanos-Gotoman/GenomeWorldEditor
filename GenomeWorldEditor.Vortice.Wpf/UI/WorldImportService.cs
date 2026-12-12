@@ -268,6 +268,12 @@ internal sealed class WorldImportService
                         texCache[src.MaterialName] = matInfo;
                     }
                 }
+                if (matInfo?.DiffuseDds == null && !string.IsNullOrWhiteSpace(src.MaterialName))
+                {
+                    // log once per material
+                    if (texCache.TryGetValue("__log__" + src.MaterialName, out _)) { }
+                    else { texCache["__log__" + src.MaterialName] = null; report?.Invoke($"tex miss: mat='{src.MaterialName}'"); }
+                }
                 subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
             }
             meshCopy.SubMeshes = subs;
