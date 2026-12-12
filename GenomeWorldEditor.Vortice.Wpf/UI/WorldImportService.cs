@@ -106,8 +106,8 @@ internal sealed class WorldImportService
             var sec = SecDat.Read(data);
             if (_paks != null)
             {
-                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) { LoadWorldIndexFromBytes(index, nf, b, report); report?.Invoke($"indexed ref: {nf}"); } }
-                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) { LoadWorldIndexFromBytes(index, lf, b, report); report?.Invoke($"indexed ref: {lf}"); } }
+                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) LoadWorldIndexFromBytes(index, nf, b, report); }
+                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) LoadWorldIndexFromBytes(index, lf, b, report); }
             }
         }
         return index.Instances.Count - before;
