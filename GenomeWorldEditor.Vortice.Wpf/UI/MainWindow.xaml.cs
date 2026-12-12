@@ -256,27 +256,9 @@ public partial class MainWindow : Window
     private bool _dragged;
     private int _dragAxis = -1;
 
-    private void NudgeViewportOverlay()
-    {
-        try
-        {
-            if (ViewportOverlayPopup == null || !ViewportOverlayPopup.IsOpen) return;
-            var o = ViewportOverlayPopup.HorizontalOffset;
-            ViewportOverlayPopup.HorizontalOffset = o + 0.1;
-            ViewportOverlayPopup.HorizontalOffset = o;
-        }
-        catch { }
-    }
-
     public MainWindow()
     {
         InitializeComponent();
-        LocationChanged += (_, __) => NudgeViewportOverlay();
-        SizeChanged += (_, __) => NudgeViewportOverlay();
-        try { ViewportHost.SizeChanged += (_, __) => NudgeViewportOverlay(); } catch { }
-        Deactivated += (_, __) => { try { if (ViewportOverlayPopup != null) ViewportOverlayPopup.IsOpen = false; } catch { } };
-        Activated += (_, __) => { try { if (ViewportOverlayPopup != null && _activeTab == "world") { ViewportOverlayPopup.IsOpen = true; NudgeViewportOverlay(); } } catch { } };
-        StateChanged += (_, __) => { try { if (ViewportOverlayPopup != null) { bool show = _activeTab == "world" && WindowState != WindowState.Minimized && IsActive; ViewportOverlayPopup.IsOpen = show; if (show) NudgeViewportOverlay(); } } catch { } };
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
@@ -2358,12 +2340,7 @@ public partial class MainWindow : Window
                 if (!string.IsNullOrEmpty(p.line)) { EnsureWin("Import sectors (bbox)"); win!.AddLine(p.line); }
             });
             var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
-                report: s =>
-                {
-                    // Do not list individual file names in the progress window (indexed:/skip: lines).
-                    string line = (s != null && (s.StartsWith("indexed:") || s.StartsWith("skip:"))) ? null : s;
-                    ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", line ?? ""));
-                },
+                report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
                 progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, ""))));
             foreach (var f in files.Take(500)) ProxySectorList.Items.Add(f);
             MeshViewport.SetScene(scene);
@@ -2968,11 +2945,11 @@ public partial class MainWindow : Window
             if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
 
-            bool showWorldOverlays = tab == "world";
-            if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
-            if (ViewportOverlayLeft != null) ViewportOverlayLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
-            if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
-            if (BtnResetView != null) BtnResetView.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
+            // Viewport overlay pictograms stay always visible (no other window may hide them).
+            if (ViewportOverlay != null) ViewportOverlay.Visibility = Visibility.Visible;
+            if (ViewportOverlayLeft != null) ViewportOverlayLeft.Visibility = Visibility.Visible;
+            if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.Visibility = Visibility.Visible;
+            if (BtnResetView != null) BtnResetView.Visibility = Visibility.Visible;
         }
         catch { }
     }

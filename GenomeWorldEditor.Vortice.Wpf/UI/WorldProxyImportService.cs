@@ -200,6 +200,10 @@ internal sealed class WorldProxyImportService
         var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
         var (index, files, added) = wsvc.BuildIndexFromPaksAndRoots(report: report, progress: null);
         report?.Invoke($"Filtering sectors by landscape bbox... index instances={index.Instances.Count} files={files} added={added}");
+        if (box != null)
+        {
+            _log($"BBox filter: box=[{box[0]},{box[1]},{box[2]} -> {box[3]},{box[4]},{box[5]}]");
+        }
 
         var inside = new List<WorldIndex.Inst>();
         var seen = new HashSet<string>();
@@ -228,6 +232,7 @@ internal sealed class WorldProxyImportService
             if (!string.IsNullOrEmpty(inst.FileUri) && usedSet.Add(inst.FileUri)) usedFiles.Add(inst.FileUri);
         }
         report?.Invoke($"bbox hits={inside.Count} files={usedFiles.Count}");
+        _log($"BBox filter done: inside={inside.Count} (index instances={index.Instances.Count})");
         return (idx, inside, usedFiles);
     }
 
@@ -271,6 +276,7 @@ internal sealed class WorldProxyImportService
             return (new LoadedScene(), 0, new List<string>());
         }
         if (secdatFiles == null) secdatFiles = ResolveSecdats(landscape);
+        _log($"Import sectors by bbox: min={min} max={max} secdatFiles={secdatFiles?.Count ?? 0}");
         var (index, inside, usedFiles) = FilterSectorsByNodeBBox(min, max, secdatFiles, report);
         var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
         var scene = wsvc.BuildSceneFromIndex(index, report, progress);
