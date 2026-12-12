@@ -3358,3 +3358,43 @@ K¿ÄÅ¢NÄÀô}Ä½D PÄC$D   eCCollisionShape       eCColl
 [18:44:58] Open world: D:\Data\Data\Projects_compiled\G3_World_01\Myrtana\Ardea_City\G3_Myrtana_01_Ardea_Dynamic_Objects_01\G3_Myrtana_01_Ardea_Dynamic_Objects_01.secdat
 [18:44:59] World parsed: G3_Myrtana_01_Ardea_Dynamic_Objects_01.secdat instances=0 (+0)
 [18:44:59] World has no renderable instances. File: D:\Data\Data\Projects_compiled\G3_World_01\Myrtana\Ardea_City\G3_Myrtana_01_Ardea_Dynamic_Objects_01\G3_Myrtana_01_Ardea_Dynamic_Objects_01.secdat NodeFiles: 1 LrentdatFiles: 0 
+[18:45:32] Scene cleared.
+[18:45:34] Data browser: 4 items in D:\Data\Data\Projects_compiled\G3_World_01\Myrtana\Ardea_City (filter='')
+[18:45:35] Data browser: 27 items in D:\Data\Data\Projects_compiled\G3_World_01\Myrtana (filter='')
+[18:45:36] Data browser: 16 items in D:\Data\Data\Projects_compiled\G3_World_01 (filter='')
+[18:45:39] Data browser: 6537 items in D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD} (filter='')
+[18:45:55] Data open: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x-105000y0z-105000_CStat.node
+[18:45:55] Open world: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x-105000y0z-105000_CStat.node
+[18:45:55] World parsed: G3_World_01_x-105000y0z-105000_CStat.node instances=85 (+85)
+[18:45:56] World scene build: placed=35 skipped=50 sptSkipped=50 (max=85/85)
+[18:45:56] World scene built: items=35 center=<-103954,44  -106805,984  3051,5532> radius=5648,22
+[18:45:58] Data open: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x-105000y0z-135000_CStat.node
+[18:45:58] Open world: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x-105000y0z-135000_CStat.node
+[18:45:59] World parsed: G3_World_01_x-105000y0z-135000_CStat.node instances=12 (+12)
+[18:45:59] World scene build: placed=5 skipped=7 sptSkipped=7 (max=12/12)
+[18:45:59] World scene built: items=5 center=<-104054,94  -137198,14  4666,862> radius=7706,18
+[18:46:06] Data open: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x25000y0z-195000_CStat.node
+[18:46:06] Open world: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x25000y0z-195000_CStat.node
+[18:46:07] World parsed: G3_World_01_x25000y0z-195000_CStat.node instances=3 (+3)
+[18:46:07] World scene build: placed=3 skipped=0 sptSkipped=0 (max=3/3)
+[18:46:07] World scene built: items=3 center=<-1047,3701  3539,8125  -6180,6562> radius=209745,2
+[18:46:13] Data open: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x25000y0z-185000_CStat.node
+[18:46:13] Open world: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x25000y0z-185000_CStat.node
+[18:46:13] World parsed: G3_World_01_x25000y0z-185000_CStat.node instances=3 (+3)
+[18:46:13] World scene build: placed=3 skipped=0 sptSkipped=0 (max=3/3)
+[18:46:14] World scene built: items=3 center=<-312,1328  1329,2344  -4280,474> radius=198978,1
+[18:46:16] Focus scene item #2
+[18:46:18] Gizmo: OFF
+[18:46:19] Focus scene item #1
+[18:46:23] Data open: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x25000y0z-175000_CStat.node
+[18:46:24] Open world: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x25000y0z-175000_CStat.node
+[18:46:24] World parsed: G3_World_01_x25000y0z-175000_CStat.node instances=3 (+3)
+[18:46:24] World scene build: placed=3 skipped=0 sptSkipped=0 (max=3/3)
+[18:46:24] World scene built: items=3 center=<-1738,8711  3852,7812  -4066,1216> radius=187009,7
+[18:46:25] Focus scene item #1
+[18:46:30] Data open: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x65000y0z135000_CStat.node
+[18:46:30] Open world: D:\Data\Data\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\G3_World_01_x65000y0z135000_CStat.node
+[18:46:30] World parsed: G3_World_01_x65000y0z135000_CStat.node instances=336 (+336)
+[18:46:30] World scene build: placed=223 skipped=113 sptSkipped=112 (max=336/336)
+[18:46:30] World scene built: items=223 center=<64948,57  134677,67  19164,908> radius=9665,49
+[18:46:33] Selected [21] Root center=<62314,406  132423,06  23133,404> r=546,77
