@@ -265,8 +265,6 @@ public partial class MainWindow : Window
         {
             bool show = IsVisible && WindowState != WindowState.Minimized && IsActive;
             if (ViewportOverlay != null) ViewportOverlay.IsOpen = show;
-            if (ViewportOverlayLeft != null) ViewportOverlayLeft.IsOpen = show;
-            if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.IsOpen = show;
             if (show) PositionOverlay();
         }
         catch { }
@@ -292,30 +290,12 @@ public partial class MainWindow : Window
                     ViewportOverlay.HorizontalOffset = ho;
                 }
             }
-            if (ViewportOverlayLeft != null)
             {
-                ViewportOverlayLeft.PlacementTarget = ViewportHost;
-                ViewportOverlayLeft.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
-                ViewportOverlayLeft.HorizontalOffset = 8;
-                ViewportOverlayLeft.VerticalOffset = 8;
-                if (ViewportOverlayLeft.IsOpen)
                 {
-                    var ho = ViewportOverlayLeft.HorizontalOffset;
-                    ViewportOverlayLeft.HorizontalOffset = ho + 0.1;
-                    ViewportOverlayLeft.HorizontalOffset = ho;
                 }
             }
-            if (ViewportOverlayBottomLeft != null)
             {
-                ViewportOverlayBottomLeft.PlacementTarget = ViewportHost;
-                ViewportOverlayBottomLeft.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
-                ViewportOverlayBottomLeft.HorizontalOffset = 8;
-                ViewportOverlayBottomLeft.VerticalOffset = Math.Max(0, ViewportHost.ActualHeight - 28);
-                if (ViewportOverlayBottomLeft.IsOpen)
                 {
-                    var ho = ViewportOverlayBottomLeft.HorizontalOffset;
-                    ViewportOverlayBottomLeft.HorizontalOffset = ho + 0.1;
-                    ViewportOverlayBottomLeft.HorizontalOffset = ho;
                 }
             }
             if (ViewportOverlayBottomRight != null)
@@ -913,6 +893,7 @@ public partial class MainWindow : Window
                 Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
                 win.SetStatus($"Done. items={scene.Items.Count}");
                 win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
+                try { win.Close(); } catch { }
             }
             else
             {
@@ -1129,6 +1110,7 @@ public partial class MainWindow : Window
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             win.SetStatus($"Done. items={scene.Items.Count} radius={scene.Radius:0.##}");
             win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
+            try { win.Close(); } catch { }
         }
         catch (Exception ex)
         {

@@ -299,8 +299,44 @@ internal sealed class WpfResourceResolver
         byte[]? data = ReadBytesByName(meshName);
         if (data == null) return null;
         string ext = Path.GetExtension(meshName ?? "").ToLowerInvariant();
-        XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(data, meshName ?? "")) : XmshParser.Parse(data);
-        return BuildMesh(mesh, meshName ?? "");
+        return LoadMeshFromBytes(data, ext, meshName ?? "");
+    }
+
+    private LoadedMeshData? LoadMeshFromBytes(byte[] data, string ext, string name)
+    {
+        if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
+        {
+            // try actor parser first (G3 FXA)
+            try
+            {
+                var m = XactParser.Parse(data, name);
+                if (m.SubMeshes.Count > 0) { XmshParser.ApplyZUpTransform(m); return BuildMesh(m, name); }
+            }
+            catch { }
+            try
+            {
+                var m = XmshParser.Parse(data);
+                if (m.SubMeshes.Count > 0) return BuildMesh(m, name);
+            }
+            catch { }
+            try
+            {
+                var m = ToXmshData(XactGeometryParser.Parse(data, name));
+                if (m.SubMeshes.Count > 0) { XmshParser.ApplyZUpTransform(m); return BuildMesh(m, name); }
+            }
+            catch { }
+            return null;
+        }
+        try
+        {
+            var mesh = XmshParser.Parse(data);
+            return BuildMesh(mesh, name);
+        }
+        catch
+        {
+            try { var m = ToXmshData(XactGeometryParser.Parse(data, name)); return BuildMesh(m, name); } catch { }
+        }
+        return null;
     }
 
     public byte[]? ReadBytesByName(string? name)
@@ -326,8 +362,8 @@ internal sealed class WpfResourceResolver
     public LoadedMeshData? LoadMeshFromPath(string path)
     {
         string ext = Path.GetExtension(path).ToLowerInvariant();
-        XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(path)) : XmshParser.Parse(path);
-        return BuildMesh(mesh, path);
+        byte[] data = File.ReadAllBytes(path);
+        return LoadMeshFromBytes(data, ext, path);
     }
 
     private static LoadedMeshData BuildMesh(XmshData mesh, string sourceName)
@@ -355,6 +391,7 @@ internal sealed class WpfResourceResolver
             subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
         }
         data.SubMeshes = subs.ToArray();
+        if (subs.Count == 0) return null;
         if (hasPos)
         {
             data.Center = (min + max) * 0.5f;
