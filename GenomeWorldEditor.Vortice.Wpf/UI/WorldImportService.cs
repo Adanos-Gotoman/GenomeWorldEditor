@@ -127,17 +127,24 @@ internal sealed class WorldImportService
                     try
                     {
                         var sec = SecDat.Read(data);
+                        string? srcDir = null;
+                        try { srcDir = Path.GetDirectoryName(name); } catch { srcDir = null; }
+                        int resolvedNodes = 0, missingNodes = 0, resolvedLrents = 0, missingLrents = 0;
                         foreach (string nf in sec.NodeFiles)
                         {
                             var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                            if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                            if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
+                            if (b != null) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report); }
+                            else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf}"); }
                         }
                         foreach (string lf in sec.LrentdatFiles)
                         {
                             var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                            if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
+                            if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
+                            if (b != null) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report); }
+                            else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf}"); }
                         }
-                        report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count}");
+                        report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count} okNodes={resolvedNodes} missNodes={missingNodes}");
                     }
                     catch { }
                 }
@@ -154,18 +161,30 @@ internal sealed class WorldImportService
             {
                 var sec = SecDat.Read(data);
                 report?.Invoke($"secdat: {System.IO.Path.GetFileName(name)} nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count}");
+                int resolvedNodes = 0, missingNodes = 0, resolvedLrents = 0, missingLrents = 0;
+                string? srcDir = null;
+                try { srcDir = Path.GetDirectoryName(name); } catch { srcDir = null; }
                 foreach (string nf in sec.NodeFiles)
                 {
                     var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                    if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
-                    else report?.Invoke($"missing child node: {nf}");
+                    if (b == null && !string.IsNullOrEmpty(srcDir))
+                    {
+                        try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
+                    }
+                    if (b != null) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report); }
+                    else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf} (srcDir={srcDir})"); }
                 }
                 foreach (string lf in sec.LrentdatFiles)
                 {
                     var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                    if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
-                    else report?.Invoke($"missing child lrent: {lf}");
+                    if (b == null && !string.IsNullOrEmpty(srcDir))
+                    {
+                        try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
+                    }
+                    if (b != null) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report); }
+                    else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf} (srcDir={srcDir})"); }
                 }
+                report?.Invoke($"secdat children: nodes ok={resolvedNodes} miss={missingNodes} lrents ok={resolvedLrents} miss={missingLrents}");
             }
             catch (Exception ex)
             {
