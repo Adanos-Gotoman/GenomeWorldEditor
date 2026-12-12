@@ -297,9 +297,27 @@ internal sealed class WpfResourceResolver
         string? path = ResolveByName(meshName);
         if (path != null) return LoadMeshFromPath(path);
         byte[]? data = ReadBytesByName(meshName);
-        if (data == null) return null;
-        string ext = Path.GetExtension(meshName ?? "").ToLowerInvariant();
-        return LoadMeshFromBytes(data, ext, meshName ?? "");
+        if (data == null)
+        {
+            // Try common G3 extension variants (lrent refs may omit or use different extensions).
+            string leaf = Path.GetFileName((meshName ?? string.Empty).Replace('\\', '/'));
+            string baseNoExt = Path.GetFileNameWithoutExtension(leaf);
+            if (!string.IsNullOrWhiteSpace(baseNoExt))
+            {
+                string[] exts = { ".xact", "._xact", ".xmac", "._xmac", ".xcmsh", "._xcmsh", ".xlmsh", "._xlmsh", ".xnvmsh" };
+                foreach (var extTry in exts)
+                {
+                    string cand = baseNoExt + extTry;
+                    path = ResolveByName(cand);
+                    if (path != null) return LoadMeshFromPath(path);
+                    data = ReadBytesByName(cand);
+                    if (data != null) return LoadMeshFromBytes(data, extTry, cand);
+                }
+            }
+            return null;
+        }
+        string ext = Path.GetExtension(meshName ?? string.Empty).ToLowerInvariant();
+        return LoadMeshFromBytes(data, ext, meshName ?? string.Empty);
     }
 
     private LoadedMeshData? LoadMeshFromBytes(byte[] data, string ext, string name)

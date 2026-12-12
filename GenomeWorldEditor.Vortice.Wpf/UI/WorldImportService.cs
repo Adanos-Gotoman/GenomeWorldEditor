@@ -135,7 +135,36 @@ internal sealed class WorldImportService
                     else report?.Invoke($"missing child lrent: {lf}");
                 }
             }
-            catch (Exception ex) { report?.Invoke($"secdat parse warning {name}: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                bool recovered = false;
+                if (ext == ".sec")
+                {
+                    try
+                    {
+                        string baseName = Path.GetFileNameWithoutExtension(name) ?? name;
+                        byte[]? secdatBytes = _resolver.ReadBytesByName(baseName + ".secdat") ?? _paks.ReadByName(baseName + ".secdat");
+                        if (secdatBytes != null)
+                        {
+                            report?.Invoke($"companion .secdat used for {name}");
+                            var sec2 = SecDat.Read(secdatBytes);
+                            foreach (string nf in sec2.NodeFiles)
+                            {
+                                var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
+                                if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                            }
+                            foreach (string lf in sec2.LrentdatFiles)
+                            {
+                                var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
+                                if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
+                            }
+                            recovered = true;
+                        }
+                    }
+                    catch { }
+                }
+                if (!recovered) report?.Invoke($"secdat parse warning {name}: {ex.Message}");
+            }
         }
         return index.Instances.Count - before;
     }
@@ -157,7 +186,12 @@ internal sealed class WorldImportService
                 catch { mesh = null; }
                 meshCache[key] = mesh;
             }
-            if (mesh == null) { skipped++; if (inst.SpeedTree) sptSkipped++; continue; }
+            if (mesh == null)
+            {
+                skipped++; if (inst.SpeedTree) sptSkipped++;
+                if (skipped <= 30) report?.Invoke($"missing ref: {(inst.IsActor ? "actor" : "mesh")} '{inst.Ref}' file={inst.FileUri}");
+                continue;
+            }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
             var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
             var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];

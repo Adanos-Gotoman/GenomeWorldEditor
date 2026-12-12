@@ -75,7 +75,7 @@
                 <RowDefinition Height="160" MinHeight="90" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" Grid.Column="0" Background="#2B2B2B">
+            <Grid x:Name="ViewportPanel" Grid.Row="0" Grid.Column="0" Background="#2B2B2B">
                 <interop:WpfSwapChainHost x:Name="ViewportHost" StretchSwapChain="True" Focusable="True" />
 
                 <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -205,25 +205,41 @@
             </Grid>
 
             <Grid x:Name="AnimAdminViewPanel" Visibility="Collapsed" Background="#1E1E1E">
-                <StackPanel Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
-                    <TextBlock Text="Animation admin" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,8,0" Click="ImportActor_Click"/>
-                        <Button x:Name="BtnAnimAdminImportAni" Content="Import ANI..." Padding="10,6" Margin="0,0,8,0" Click="ImportAni_Click" IsEnabled="False"/>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="320" MinWidth="220" />
+                </Grid.ColumnDefinitions>
+                <Grid x:Name="AnimViewportSlot" Grid.Column="0" Background="#2B2B2B"/>
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
+                <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="Animation admin" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,0,8" Click="ImportActor_Click"/>
+                        <Button x:Name="BtnAnimAdminImportAni" Content="Import ANI..." Padding="10,6" Margin="0,0,0,8" Click="ImportAni_Click" IsEnabled="False"/>
+                        <Separator Margin="0,8,0,8"/>
+                        <TextBlock Text="Viewport общий (тот же рендер), но отображается в этой вкладке." Foreground="#999" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <TextBlock Text="Импорт ANI доступен только после импорта актора. Просмотр/таймлайн — во вкладке World (общий viewport)." Foreground="#999" TextWrapping="Wrap" MaxWidth="700"/>
-                </StackPanel>
+                </Border>
             </Grid>
 
             <Grid x:Name="Viewer3DViewPanel" Visibility="Collapsed" Background="#1E1E1E">
-                <StackPanel Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
-                    <TextBlock Text="3D Viewer" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="Import Mesh..." Padding="10,6" Margin="0,0,8,0" Click="ImportMesh_Click"/>
-                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,8,0" Click="ImportActor_Click"/>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="320" MinWidth="220" />
+                </Grid.ColumnDefinitions>
+                <Grid x:Name="ViewerViewportSlot" Grid.Column="0" Background="#2B2B2B"/>
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
+                <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="3D Viewer" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                        <Button Content="Import Mesh..." Padding="10,6" Margin="0,0,0,8" Click="ImportMesh_Click"/>
+                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,0,8" Click="ImportActor_Click"/>
+                        <Separator Margin="0,8,0,8"/>
+                        <TextBlock Text="Viewport общий (тот же рендер), но отображается в этой вкладке." Foreground="#999" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <TextBlock Text="Импорт отображается во вкладке World (общий viewport)." Foreground="#999" TextWrapping="Wrap" MaxWidth="700"/>
-                </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Grid>

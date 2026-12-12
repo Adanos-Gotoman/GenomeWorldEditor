@@ -802,12 +802,20 @@ public partial class MainWindow : Window
 
     private async void LoadWorldFile(string path)
     {
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        string leafName = System.IO.Path.GetFileName(path) ?? string.Empty;
+        if (ext == ".node" && leafName.IndexOf("sysdyn", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            Log($"Open world: {path} -> SysDyn detected, auto-loading full world");
+            BuildWorld_Click(this, new RoutedEventArgs());
+            return;
+        }
+
         var win = new WorldProgressWindow("Open World") { Owner = this };
         win.Show();
         try
         {
             Log($"Open world: {path}");
-            string ext = Path.GetExtension(path).ToLowerInvariant();
             win.SetStatus($"Reading {System.IO.Path.GetFileName(path)}...");
             int _uiLines = 0; DateTime _uiLast = DateTime.UtcNow;
             var progress = new Progress<(double v,double m,string status,string line)>(p =>
@@ -837,9 +845,8 @@ public partial class MainWindow : Window
                 int added = WorldImport.LoadWorldIndexFromBytes(index, path, data, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
                 if (ext == ".secdat" || ext == ".sec")
                 {
-                    try
+                    void PullSecChildren(GenomeWorldEditor.Dx11.Formats.World.SecDat sec)
                     {
-                        var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
                         string dir = Path.GetDirectoryName(path) ?? "";
                         int pulled = 0;
                         foreach (var nf in sec.NodeFiles)
@@ -862,9 +869,37 @@ public partial class MainWindow : Window
                         }
                         ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector children pulled: {pulled} (nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count})"));
                     }
+
+                    try
+                    {
+                        var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+                        PullSecChildren(sec);
+                    }
                     catch (Exception secEx)
                     {
-                        ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector parse warning: {secEx.Message}"));
+                        bool recovered = false;
+                        if (ext == ".sec")
+                        {
+                            // Android fallback: .sec parse failed -> try companion .secdat
+                            try
+                            {
+                                string dir = Path.GetDirectoryName(path) ?? "";
+                                string baseName = Path.GetFileNameWithoutExtension(path) ?? "";
+                                string secdatPath = Path.Combine(dir, baseName + ".secdat");
+                                byte[]? secdatBytes = File.Exists(secdatPath) ? File.ReadAllBytes(secdatPath) : _paks.ReadByName(baseName + ".secdat");
+                                if (secdatBytes == null) { string? rp = _resolver.ResolveByName(baseName + ".secdat"); if (rp != null && File.Exists(rp)) secdatBytes = File.ReadAllBytes(rp); }
+                                if (secdatBytes != null)
+                                {
+                                    var sec2 = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(secdatBytes);
+                                    ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"companion .secdat loaded: {baseName}.secdat"));
+                                    PullSecChildren(sec2);
+                                    recovered = true;
+                                }
+                            }
+                            catch { }
+                        }
+                        if (!recovered)
+                            ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector parse warning: {secEx.Message}"));
                     }
                 }
                 // Fallback: some .sec/.secdat may not be containers; try as node/lrent/world data if nothing indexed.
@@ -1229,6 +1264,7 @@ public partial class MainWindow : Window
             _dataCurrentDir = parentPath;
             // keep search text (user asked to continue searching)
             DataBrowserRefresh_Click(sender, e);
+            try { if (DataList.Items.Count > 0) DataList.ScrollIntoView(DataList.Items[0]); } catch { }
         }
         catch (Exception ex) { Log("Data up error: " + ex.Message); }
     }
@@ -1410,6 +1446,7 @@ public partial class MainWindow : Window
                 // keep search when going back; clear when entering normal folder? user asked keep until cleared
                 // but entering a folder with active global search is confusing; keep it.
                 DataBrowserRefresh_Click(sender, e);
+                try { if (DataList.Items.Count > 0) DataList.ScrollIntoView(DataList.Items[0]); } catch { }
                 return;
             }
             string? path = it.FullPath;
@@ -2312,6 +2349,23 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("ProxySectorList error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Proxy Sector List"); }
     }
 
+    private void MoveViewportTo(Grid? target)
+    {
+        try
+        {
+            if (ViewportPanel == null || target == null) return;
+            if (ReferenceEquals(ViewportPanel.Parent, target)) return;
+            if (ViewportPanel.Parent is Panel oldParent) oldParent.Children.Remove(ViewportPanel);
+            Grid.SetRow(ViewportPanel, 0);
+            Grid.SetColumn(ViewportPanel, 0);
+            Grid.SetRowSpan(ViewportPanel, 1);
+            Grid.SetColumnSpan(ViewportPanel, 1);
+            ViewportPanel.Margin = new Thickness(0);
+            target.Children.Insert(0, ViewportPanel);
+        }
+        catch (Exception ex) { try { Log("Viewport move error: " + ex.Message); } catch { } }
+    }
+
     private void SetMainTab(string tab)
     {
         try
@@ -2323,6 +2377,11 @@ public partial class MainWindow : Window
             if (Viewer3DViewPanel != null) Viewer3DViewPanel.Visibility = tab == "viewer" ? Visibility.Visible : Visibility.Collapsed;
             if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
+
+            if (tab == "world") MoveViewportTo(WorldViewPanel);
+            else if (tab == "anim") MoveViewportTo(AnimViewportSlot);
+            else if (tab == "viewer") MoveViewportTo(ViewerViewportSlot);
+            // scripts/pak: keep viewport in world (hidden)
         }
         catch { }
     }
