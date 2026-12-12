@@ -360,6 +360,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
     private LoadedMeshData? _current;
     private LoadedScene? _currentScene;
+    private long _frameNo;
 
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
@@ -414,6 +415,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var ctx = frame.Context;
         var cam = frame.Camera;
         float aspect = frame.Aspect;
+        _frameNo++;
 
         _pipeline.Bind(ctx);
         ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
@@ -438,6 +440,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                         uploadedThisFrame++;
                         if (gi == null) continue;
                     }
+                    gi.LastUsedFrame = _frameNo;
                     Matrix4x4 world = item.Transform;
                     _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
                     for (int j = 0; j < gi.Subs.Count; j++)
@@ -450,6 +453,30 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                         ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                         ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
                         ctx.DrawIndexed(g.IndexCount, 0, 0);
+                    }
+                }
+
+                // Streaming eviction: unload GPU buffers for items no longer visible.
+                // Keep a small budget to avoid frame stalls.
+                if ((_frameNo % 30) == 0 && _sceneGpu.Count > 0)
+                {
+                    int evicted = 0;
+                    var toRemove = new List<int>();
+                    foreach (var kv in _sceneGpu)
+                    {
+                        int idx = kv.Key;
+                        bool visible = idx >= 0 && idx < _currentScene.Items.Count && SceneCulling.IsVisible(_currentScene.Items[idx], cam);
+                        if (visible) continue;
+                        // keep recently used a bit (in case of small camera jitter)
+                        if (_frameNo - kv.Value.LastUsedFrame < 120) continue;
+                        toRemove.Add(idx);
+                        evicted++;
+                        if (evicted >= 128) break;
+                    }
+                    for (int r = 0; r < toRemove.Count; r++)
+                    {
+                        int idx = toRemove[r];
+                        if (_sceneGpu.TryGetValue(idx, out var old)) { old.Dispose(); _sceneGpu.Remove(idx); }
                     }
                 }
             }
@@ -651,6 +678,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public Matrix4x4 Transform = Matrix4x4.Identity;
         public readonly List<GpuSub> Subs = new List<GpuSub>();
         public ID3D11ShaderResourceView? Srv; // cached, not owned
+        public long LastUsedFrame;
         public void Dispose()
         {
             for (int i = 0; i < Subs.Count; i++) Subs[i].Dispose();
