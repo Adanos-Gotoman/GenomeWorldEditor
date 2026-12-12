@@ -2216,15 +2216,22 @@ public partial class MainWindow : Window
                 });
                 var loaded = await System.Threading.Tasks.Task.Run(() =>
                 {
+                    _resolver.Paks = _paks;
+                    _resolver.IndexRoots();
                     var list = new System.Collections.Generic.List<(string path, LoadedMeshData mesh)>();
                     for (int i = 0; i < paths.Count; i++)
                     {
                         string p = paths[i];
                         try
                         {
-                            var r = AssetImport.LoadMeshFile(p);
-                            if (r?.Mesh != null) list.Add((p, r.Mesh));
-                            ((IProgress<(double,double,string,string)>)prog).Report((i + 1, paths.Count, $"Loading landscapes {i+1}/{paths.Count}...", System.IO.Path.GetFileName(p) ?? p));
+                            var mesh = _resolver.LoadMeshFromPath(p);
+                            if (mesh != null)
+                            {
+                                try { AssetImport.BindTextures(p, mesh, indexRoots: false); } catch { }
+                                list.Add((p, mesh));
+                            }
+                            if ((i % 10) == 0 || i == paths.Count - 1)
+                                ((IProgress<(double,double,string,string)>)prog).Report((i + 1, paths.Count, $"Loading landscapes {i+1}/{paths.Count}...", System.IO.Path.GetFileName(p) ?? p));
                         }
                         catch (Exception ex)
                         {
@@ -2354,36 +2361,70 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("Landscape menu error: " + ex.Message); }
     }
 
-    private void ImportSectorsForLandscape(LoadedScene.Item landscape)
+    private async void ImportSectorsForLandscape(LoadedScene.Item landscape)
     {
         try
         {
             ProxySectorList.Items.Clear();
-            // approximate: use world index files (.lrentdat/.node) whose names appear in same region and import them
-            // Best effort without full bbox index: list candidate sector files from roots matching landscape region.
-            string name = (landscape.Name ?? landscape.SourceFile ?? "").ToLowerInvariant();
-            string region = name.Contains("nordmar") ? "nordmar" : name.Contains("varant") ? "varant" : name.Contains("myrtana") ? "myrtana" : "";
-            var candidates = new System.Collections.Generic.List<string>();
-            foreach (var root in _resolver.Roots)
+            Log($"Import sectors for landscape (bbox): {landscape.Name}");
+
+            var win = new WorldProgressWindow("Import sectors (bbox)") { Owner = this };
+            win.Show();
+            var prog = new Progress<(double v,double m,string status,string line)>(p =>
             {
-                if (!Directory.Exists(root)) continue;
-                foreach (var p in Directory.EnumerateFiles(root, "*.lrentdat", SearchOption.AllDirectories))
+                if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
+                if (p.m > 0) win.SetProgress(p.v, p.m);
+                if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+            });
+
+            // Landscape bbox in world space (approx from item bounds/center)
+            var min = landscape.WorldCenter - new System.Numerics.Vector3(landscape.WorldRadius);
+            var max = landscape.WorldCenter + new System.Numerics.Vector3(landscape.WorldRadius);
+
+            var result = await System.Threading.Tasks.Task.Run(() =>
+            {
+                _resolver.Paks = _paks;
+                _resolver.IndexRoots();
+                var index = WorldImport.BuildIndexFromPaksAndRoots(
+                    report: s => ((IProgress<(double,double,string,string)>)prog).Report((0,0,"",s)),
+                    progress: (v,m,s) => ((IProgress<(double,double,string,string)>)prog).Report((v,m,s,"")));
+                ((IProgress<(double,double,string,string)>)prog).Report((0,0,"Filtering sectors by landscape bbox...",$"index instances={index.Instances.Count}"));
+
+                // filter by source file candidates near bbox using world matrix translation
+                var filtered = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
+                var usedFiles = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < index.Instances.Count; i++)
                 {
-                    string n = p.Replace('\\','/').ToLowerInvariant();
-                    if (region.Length > 0 && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    candidates.Add(System.IO.Path.GetFileName(p));
+                    var inst = index.Instances[i];
+                    if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
+                    float x = inst.WorldMatrix[12];
+                    float y = inst.WorldMatrix[13];
+                    float z = inst.WorldMatrix[14];
+                    // check raw and swapped Y/Z (basis uncertainty)
+                    bool inside =
+                        (x >= min.X && x <= max.X && y >= min.Y && y <= max.Y && z >= min.Z && z <= max.Z) ||
+                        (x >= min.X && x <= max.X && z >= min.Y && z <= max.Y && y >= min.Z && y <= max.Z);
+                    if (!inside) continue;
+                    filtered.Add(inst);
+                    if (!string.IsNullOrEmpty(inst.FileUri)) usedFiles.Add(System.IO.Path.GetFileName(inst.FileUri));
                 }
-                foreach (var p in Directory.EnumerateFiles(root, "*_CStat.node", SearchOption.AllDirectories))
-                {
-                    string n = p.Replace('\\','/').ToLowerInvariant();
-                    if (region.Length > 0 && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    candidates.Add(System.IO.Path.GetFileName(p));
-                }
+                ((IProgress<(double,double,string,string)>)prog).Report((0,0,"Building sector scene...",$"bbox hits={filtered.Instances.Count} files={usedFiles.Count}"));
+                var scene = WorldImport.BuildSceneFromIndex(filtered,
+                    report: s => ((IProgress<(double,double,string,string)>)prog).Report((0,0,"",s)),
+                    progress: (v,m,s) => ((IProgress<(double,double,string,string)>)prog).Report((v,m,s,"")));
+                return (scene, filteredCount: filtered.Instances.Count, files: usedFiles.OrderBy(x=>x).ToList());
+            });
+
+            foreach (var f in result.files.Take(500)) ProxySectorList.Items.Add(f);
+            MeshViewport.SetScene(result.scene);
+            RefreshScenePanels();
+            if (result.scene.Items.Count > 0)
+            {
+                _camera.Target = result.scene.Center;
+                _camera.Distance = Math.Max(2f, result.scene.Radius * 2.2f);
             }
-            candidates = candidates.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(2000).ToList();
-            foreach (var c in candidates) ProxySectorList.Items.Add(c);
-            Log($"Proxy sectors for landscape '{landscape.Name}': {candidates.Count} candidates (region={region})");
-            if (candidates.Count > 0) Log("  Double-click sector in Proxy sector list to load.");
+            Log($"Proxy sectors imported: instances={result.filteredCount} files={result.files.Count} sceneItems={result.scene.Items.Count}");
+            try { win.Close(); } catch { }
         }
         catch (Exception ex) { Log("ImportSectorsForLandscape error: " + ex.Message); }
     }
