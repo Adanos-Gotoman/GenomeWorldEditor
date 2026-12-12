@@ -2389,10 +2389,10 @@ public partial class MainWindow : Window
             {
                 _resolver.Paks = _paks;
                 _resolver.IndexRoots();
-                var index = WorldImport.BuildIndexFromPaksAndRoots(
+                var (index, files, added) = WorldImport.BuildIndexFromPaksAndRoots(
                     report: s => ((IProgress<(double,double,string,string)>)prog).Report((0,0,"",s)),
                     progress: (v,m,s) => ((IProgress<(double,double,string,string)>)prog).Report((v,m,s,"")));
-                ((IProgress<(double,double,string,string)>)prog).Report((0,0,"Filtering sectors by landscape bbox...",$"index instances={index.Instances.Count}"));
+                ((IProgress<(double,double,string,string)>)prog).Report((0,0,"Filtering sectors by landscape bbox...",$"index instances={index.Instances.Count} files={files} added={added}"));
 
                 // filter by source file candidates near bbox using world matrix translation
                 var filtered = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
