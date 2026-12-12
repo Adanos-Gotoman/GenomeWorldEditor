@@ -293,30 +293,6 @@ internal sealed class WorldImportService
         return scene;
     }
 
-    // Port of Android Xact.Mat.shiftMatrixCoords: converts G3 matrix basis to viewer basis.
-    public (LoadedScene scene, int filteredCount, List<string> files) BuildSceneByBBox(Vector3 min, Vector3 max, Action<string>? report = null, Action<double,double,string>? progress = null)
-    {
-        var (index, files, added) = BuildIndexFromPaksAndRoots(report: report, progress: progress);
-        report?.Invoke($"Filtering sectors by landscape bbox... index instances={index.Instances.Count} files={files} added={added}");
-        var filtered = new WorldIndex();
-        var usedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < index.Instances.Count; i++)
-        {
-            var inst = index.Instances[i];
-            if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
-            var m = (float[])inst.WorldMatrix.Clone();
-            ShiftMatrixCoordsG3(m);
-            float x = m[12]; float y = m[13]; float z = m[14];
-            bool inside = (x >= min.X && x <= max.X && y >= min.Y && y <= max.Y && z >= min.Z && z <= max.Z);
-            if (!inside) continue;
-            filtered.Add(inst);
-            if (!string.IsNullOrEmpty(inst.FileUri)) usedFiles.Add(System.IO.Path.GetFileName(inst.FileUri));
-        }
-        report?.Invoke($"bbox hits={filtered.Instances.Count} files={usedFiles.Count}");
-        var scene = BuildSceneFromIndex(filtered, report: report, progress: progress);
-        return (scene, filtered.Instances.Count, usedFiles.OrderBy(x => x).ToList());
-    }
-
     internal static void ShiftMatrixCoordsG3(float[] a)
     {
         if (a == null || a.Length < 16) return;

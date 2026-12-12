@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Rendering;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+/// <summary>
+/// World proxy import service: landscape discovery/loading and the Android port
+/// of the "load sector by node bbox" selection (GenomeDataViewer.loadWholeSectorForNode).
+/// UI (MainWindow) only calls into this service and updates lists/scene.
+/// </summary>
+internal sealed class WorldProxyImportService
+{
+    private readonly WpfResourceResolver _resolver;
+    private readonly PakStore _paks;
+    private readonly Action<string> _log;
+
+    public WorldProxyImportService(WpfResourceResolver resolver, PakStore paks, Action<string> log)
+    {
+        _resolver = resolver;
+        _paks = paks;
+        _log = log;
+    }
+
+    // ===== Android port: isLandMeshName =====
+    public static bool IsLandMeshName(string? name)
+    {
+        if (name == null) return false;
+        string n = name.ToLowerInvariant();
+        return n.Contains("land") || n.Contains("levelmesh") || n.Contains("terrain") || n.Contains("_lm") || n.Contains("ground");
+    }
+
+    // ===== Android port: aabbContains =====
+    // b = [minG3X, minG3Zup, minG3Ynorth, maxG3X, maxG3Zup, maxG3Ynorth]
+    private static bool AabbContains(float[] b, float gx, float gyNorth, float gzUp, float pad)
+    {
+        if (b == null || b.Length < 6) return false;
+        return gx >= b[0] - pad && gx <= b[3] + pad
+            && gzUp >= b[1] - pad && gzUp <= b[4] + pad
+            && gyNorth >= b[2] - pad && gyNorth <= b[5] + pad;
+    }
+
+    // ===== Landscape discovery (proxy landscapes list) =====
+    public List<string> FindLandscapePaths(string? region)
+    {
+        var hits = new List<string>();
+        foreach (var root in _resolver.Roots)
+        {
+            if (!Directory.Exists(root)) continue;
+            foreach (var p in Directory.EnumerateFiles(root, "*.xcmsh", SearchOption.AllDirectories))
+            {
+                string n = p.Replace('\\', '/');
+                if (!string.IsNullOrEmpty(region) && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (n.IndexOf("landscape", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                hits.Add(p);
+            }
+        }
+        return hits.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(1000).ToList();
+    }
+
+    // ===== Landscape mesh loading (background friendly, one IndexRoots per batch) =====
+    public System.Collections.Generic.List<(string path, LoadedMeshData mesh)> LoadLandscapeMeshes(List<string> paths, Action<(double v, double m, string status, string line)>? prog = null)
+    {
+        _resolver.Paks = _paks;
+        _resolver.IndexRoots();
+        var list = new System.Collections.Generic.List<(string, LoadedMeshData)>();
+        int total = paths.Count;
+        for (int i = 0; i < total; i++)
+        {
+            string p = paths[i];
+            try
+            {
+                var mesh = _resolver.LoadMeshFromPath(p);
+                if (mesh != null)
+                {
+                    try
+                    {
+                        var assetImport = new AssetImportService(_resolver, _paks, s => { });
+                        assetImport.BindTextures(p, mesh, indexRoots: false);
+                    }
+                    catch { }
+                    list.Add((p, mesh));
+                }
+                prog?.Invoke(((double)(i + 1), (double)total, $"Loading landscapes {i + 1}/{total}...", Path.GetFileName(p) ?? p));
+            }
+            catch (Exception ex)
+            {
+                prog?.Invoke(((double)(i + 1), (double)total, $"Loading landscapes {i + 1}/{total}...", $"skip {Path.GetFileName(p)}: {ex.Message}"));
+            }
+        }
+        return list;
+    }
+
+    // ===== secdat resolution for a landscape (best effort) =====
+    public List<string> ResolveSecdats(LoadedScene.Item landscape)
+    {
+        var list = new List<string>();
+        if (landscape == null || string.IsNullOrEmpty(landscape.SourceFile)) return list;
+        string baseName = Path.GetFileNameWithoutExtension(landscape.SourceFile) ?? landscape.SourceFile;
+        string? dir = null;
+        try { dir = Path.GetDirectoryName(landscape.SourceFile); } catch { dir = null; }
+        if (dir != null && Directory.Exists(dir))
+        {
+            foreach (var f in Directory.EnumerateFiles(dir, baseName + ".secdat"))
+            {
+                if (!list.Contains(f)) list.Add(f);
+            }
+        }
+        foreach (var root in _resolver.Roots)
+        {
+            if (!Directory.Exists(root)) continue;
+            try
+            {
+                foreach (var h in Directory.EnumerateFiles(root, baseName + ".secdat", SearchOption.AllDirectories))
+                {
+                    if (!list.Contains(h)) list.Add(h);
+                }
+            }
+            catch { }
+        }
+        return list;
+    }
+
+    private string? ResolveFileByName(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        try
+        {
+            if (_resolver.ReadBytesByName(name) != null) return name;
+        }
+        catch { }
+        try
+        {
+            string fn = Path.GetFileName(name ?? "");
+            if (string.IsNullOrEmpty(fn)) return null;
+            foreach (var root in _resolver.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                try
+                {
+                    var hits = Directory.EnumerateFiles(root, fn, SearchOption.AllDirectories).Take(1).ToList();
+                    if (hits.Count > 0) return hits[0];
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    // ===== Android port: filter world index instances by node bbox =====
+    // Android (loadWholeSectorForNode): box = nb +/- 2000; skip land meshes; aabbContains(box, cx, cy, cz, 0);
+    // optional allowedSources filter (from secdat lrent/node refs); dedup by fileUri|ref|cx,cy,cz.
+    public (WorldIndex index, List<WorldIndex.Inst> inside, List<string> usedFiles) FilterSectorsByNodeBBox(Vector3? min, Vector3? max, List<string>? secdatFiles, Action<string>? report = null)
+    {
+        float[] box = null;
+        if (min.HasValue && max.HasValue)
+        {
+            box = new float[] { min.Value.X - 2000f, min.Value.Y - 2000f, min.Value.Z - 2000f, max.Value.X + 2000f, max.Value.Y + 2000f, max.Value.Z + 2000f };
+        }
+
+        var allowedSources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (secdatFiles != null)
+        {
+            foreach (var su in secdatFiles)
+            {
+                byte[]? sb = null;
+                try { sb = _resolver.ReadBytesByName(su); } catch { }
+                if (sb == null)
+                {
+                    try { if (File.Exists(su)) sb = File.ReadAllBytes(su); } catch { }
+                }
+                if (sb == null) continue;
+                try
+                {
+                    var sec = SecDat.Read(sb);
+                    foreach (var lr in sec.LrentdatFiles)
+                    {
+                        string? u = ResolveFileByName(lr);
+                        if (u != null) allowedSources.Add(u.ToLowerInvariant());
+                    }
+                    foreach (var nr in sec.NodeFiles)
+                    {
+                        string? u = ResolveFileByName(nr);
+                        if (u != null) allowedSources.Add(u.ToLowerInvariant());
+                    }
+                }
+                catch { }
+            }
+        }
+
+        var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
+        var (index, files, added) = wsvc.BuildIndexFromPaksAndRoots(report: report, progress: null);
+        report?.Invoke($"Filtering sectors by landscape bbox... index instances={index.Instances.Count} files={files} added={added}");
+
+        var inside = new List<WorldIndex.Inst>();
+        var seen = new HashSet<string>();
+        for (int i = 0; i < index.Instances.Count; i++)
+        {
+            var inst = index.Instances[i];
+            if (inst == null || inst.Ref == null || inst.Ref.Length == 0) continue;
+            if (IsLandMeshName(inst.Ref)) continue;
+            if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
+            if (box != null && !AabbContains(box, inst.Cx, inst.Cy, inst.Cz, 0f)) continue;
+            if (allowedSources.Count > 0)
+            {
+                string fu = inst.FileUri ?? "";
+                if (!allowedSources.Contains(fu.ToLowerInvariant())) continue;
+            }
+            string k = (inst.FileUri ?? "") + "|" + (inst.Ref ?? "") + "|" + inst.Cx + "," + inst.Cy + "," + inst.Cz;
+            if (!seen.Add(k)) continue;
+            inside.Add(inst);
+        }
+        var idx = new WorldIndex();
+        foreach (var inst in inside) idx.Add(inst);
+        var usedFiles = new List<string>();
+        var usedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var inst in inside)
+        {
+            if (!string.IsNullOrEmpty(inst.FileUri) && usedSet.Add(inst.FileUri)) usedFiles.Add(inst.FileUri);
+        }
+        report?.Invoke($"bbox hits={inside.Count} files={usedFiles.Count}");
+        return (idx, inside, usedFiles);
+    }
+
+    // ===== Import sectors by landscape bbox (Android loadWholeSectorForNode selection) =====
+    public (LoadedScene scene, int filteredCount, List<string> files) ImportSectorsByLandscape(LoadedScene.Item landscape, List<string>? secdatFiles, Action<string>? report = null, Action<double,double,string>? progress = null)
+    {
+        Vector3? min = null;
+        Vector3? max = null;
+        if (landscape != null)
+        {
+            if (landscape.WorldRadius > 0f)
+            {
+                min = new Vector3(landscape.WorldCenter.X - landscape.WorldRadius, landscape.WorldCenter.Y - landscape.WorldRadius, landscape.WorldCenter.Z - landscape.WorldRadius);
+                max = new Vector3(landscape.WorldCenter.X + landscape.WorldRadius, landscape.WorldCenter.Y + landscape.WorldRadius, landscape.WorldCenter.Z + landscape.WorldRadius);
+            }
+            else if (landscape.Mesh != null && landscape.Mesh.LocalMax.X > 0f)
+            {
+                min = landscape.Mesh.LocalMin;
+                max = landscape.Mesh.LocalMax;
+            }
+        }
+        if (min == null || max == null)
+        {
+            if (landscape != null && !string.IsNullOrEmpty(landscape.SourceFile))
+            {
+                try
+                {
+                    var mesh = _resolver.LoadMeshFromPath(landscape.SourceFile);
+                    if (mesh != null)
+                    {
+                        min = mesh.LocalMin;
+                        max = mesh.LocalMax;
+                    }
+                }
+                catch { }
+            }
+        }
+        if (min == null || max == null)
+        {
+            report?.Invoke("Import sectors (bbox): no landscape bounds");
+            return (new LoadedScene(), 0, new List<string>());
+        }
+        if (secdatFiles == null) secdatFiles = ResolveSecdats(landscape);
+        var (index, inside, usedFiles) = FilterSectorsByNodeBBox(min, max, secdatFiles, report);
+        var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
+        var scene = wsvc.BuildSceneFromIndex(index, report, progress);
+        return (scene, inside.Count, usedFiles);
+    }
+}

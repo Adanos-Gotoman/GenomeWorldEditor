@@ -1136,24 +1136,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void LoadMeshFileAddToScene(string path)
-    {
-        try
-        {
-            var result = AssetImport.LoadMeshFile(path);
-            var loaded = result.Mesh;
-            var scene = MeshViewport.CurrentScene ?? new LoadedScene();
-            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, OriginalWorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = System.IO.Path.GetFileName(path) ?? path });
-            var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
-            foreach (var it in scene.Items) { min = System.Numerics.Vector3.Min(min, it.WorldCenter - new System.Numerics.Vector3(it.WorldRadius)); max = System.Numerics.Vector3.Max(max, it.WorldCenter + new System.Numerics.Vector3(it.WorldRadius)); }
-            scene.Center = (min + max) * 0.5f; scene.Radius = (max - min).Length() * 0.5f; if (scene.Radius < 1f) scene.Radius = 1f;
-            MeshViewport.SetScene(scene);
-            RefreshScenePanels();
-            Log($"Landscape added: {System.IO.Path.GetFileName(path) ?? path} subs={loaded.SubMeshes.Length}");
-        }
-        catch (Exception ex) { Log($"Landscape add failed {System.IO.Path.GetFileName(path)}: {ex.Message}"); }
-    }
-
     private void LoadMeshFile(string path)
     {
         try
@@ -2180,21 +2162,10 @@ public partial class MainWindow : Window
     {
         try
         {
+            var svc = new WorldProxyImportService(_resolver, _paks, Log);
+            var hits = svc.FindLandscapePaths(region);
             _proxyLandscapePaths.Clear();
             ProxyLandscapesList.Items.Clear();
-            var hits = new System.Collections.Generic.List<string>();
-            foreach (var root in _resolver.Roots)
-            {
-                if (!Directory.Exists(root)) continue;
-                foreach (var p in Directory.EnumerateFiles(root, "*.xcmsh", SearchOption.AllDirectories))
-                {
-                    string n = p.Replace('\\','/');
-                    if (!string.IsNullOrEmpty(region) && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    if (n.IndexOf("landscape", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    hits.Add(p);
-                }
-            }
-            hits = hits.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(1000).ToList();
             foreach (var p in hits)
             {
                 _proxyLandscapePaths.Add(p);
@@ -2214,33 +2185,8 @@ public partial class MainWindow : Window
                     if (p.m > 0) win.SetProgress(p.v, p.m);
                     if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
                 });
-                var loaded = await System.Threading.Tasks.Task.Run(() =>
-                {
-                    _resolver.Paks = _paks;
-                    _resolver.IndexRoots();
-                    var list = new System.Collections.Generic.List<(string path, LoadedMeshData mesh)>();
-                    for (int i = 0; i < paths.Count; i++)
-                    {
-                        string p = paths[i];
-                        try
-                        {
-                            var mesh = _resolver.LoadMeshFromPath(p);
-                            if (mesh != null)
-                            {
-                                try { AssetImport.BindTextures(p, mesh, indexRoots: false); } catch { }
-                                list.Add((p, mesh));
-                            }
-                            if ((i % 10) == 0 || i == paths.Count - 1)
-                                ((IProgress<(double,double,string,string)>)prog).Report((i + 1, paths.Count, $"Loading landscapes {i+1}/{paths.Count}...", System.IO.Path.GetFileName(p) ?? p));
-                        }
-                        catch (Exception ex)
-                        {
-                            ((IProgress<(double,double,string,string)>)prog).Report((i + 1, paths.Count, $"Loading landscapes {i+1}/{paths.Count}...", $"skip {System.IO.Path.GetFileName(p)}: {ex.Message}"));
-                        }
-                    }
-                    return list;
-                });
-
+                var loaded = await System.Threading.Tasks.Task.Run(() => svc.LoadLandscapeMeshes(paths, p => ((IProgress<(double,double,string,string)>)prog).Report(p)));
+                // UI: add loaded landscapes into the scene (with G3 basis, like other world objects)
                 var scene = MeshViewport.CurrentScene ?? new LoadedScene();
                 var m = new float[16]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
                 WorldImportService.ShiftMatrixCoordsG3(m);
@@ -2258,8 +2204,11 @@ public partial class MainWindow : Window
                 }
                 MeshViewport.SetScene(scene);
                 RefreshScenePanels();
-                _camera.Target = scene.Center;
-                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                if (scene.Items.Count > 0)
+                {
+                    _camera.Target = scene.Center;
+                    _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                }
                 Log($"Proxy landscapes loaded into scene: {loaded.Count}/{paths.Count}");
                 try { win.Close(); } catch { }
             }
@@ -2370,63 +2319,29 @@ public partial class MainWindow : Window
         try
         {
             ProxySectorList.Items.Clear();
-            Log($"Import sectors for landscape (bbox): {landscape.Name}");
-
+            Log($"Import sectors for landscape (bbox): {landscape?.Name}");
+            var svc = new WorldProxyImportService(_resolver, _paks, Log);
+            var secdatFiles = svc.ResolveSecdats(landscape);
             var win = new WorldProgressWindow("Import sectors (bbox)") { Owner = this };
             win.Show();
-            var prog = new Progress<(double v,double m,string status,string line)>(p =>
+            var prog = new Progress<(double v, double m, string status, string line)>(p =>
             {
                 if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
                 if (p.m > 0) win.SetProgress(p.v, p.m);
                 if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
             });
-
-            // Landscape bbox in world space (approx from item bounds/center)
-            var min = landscape.WorldCenter - new System.Numerics.Vector3(landscape.WorldRadius);
-            var max = landscape.WorldCenter + new System.Numerics.Vector3(landscape.WorldRadius);
-
-            var result = await System.Threading.Tasks.Task.Run(() =>
-            {
-                _resolver.Paks = _paks;
-                _resolver.IndexRoots();
-                var (index, files, added) = WorldImport.BuildIndexFromPaksAndRoots(
-                    report: s => ((IProgress<(double,double,string,string)>)prog).Report((0,0,"",s)),
-                    progress: (v,m,s) => ((IProgress<(double,double,string,string)>)prog).Report((v,m,s,"")));
-                ((IProgress<(double,double,string,string)>)prog).Report((0,0,"Filtering sectors by landscape bbox...",$"index instances={index.Instances.Count} files={files} added={added}"));
-
-                // filter by source file candidates near bbox using world matrix translation
-                var filtered = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
-                var usedFiles = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                for (int i = 0; i < index.Instances.Count; i++)
-                {
-                    var inst = index.Instances[i];
-                    if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
-                    var m = (float[])inst.WorldMatrix.Clone();
-                    WorldImportService.ShiftMatrixCoordsG3(m);
-                    float x = m[12];
-                    float y = m[13];
-                    float z = m[14];
-                    bool inside = (x >= min.X && x <= max.X && y >= min.Y && y <= max.Y && z >= min.Z && z <= max.Z);
-                    if (!inside) continue;
-                    filtered.Add(inst);
-                    if (!string.IsNullOrEmpty(inst.FileUri)) usedFiles.Add(System.IO.Path.GetFileName(inst.FileUri));
-                }
-                ((IProgress<(double,double,string,string)>)prog).Report((0,0,"Building sector scene...",$"bbox hits={filtered.Instances.Count} files={usedFiles.Count}"));
-                var scene = WorldImport.BuildSceneFromIndex(filtered,
-                    report: s => ((IProgress<(double,double,string,string)>)prog).Report((0,0,"",s)),
-                    progress: (v,m,s) => ((IProgress<(double,double,string,string)>)prog).Report((v,m,s,"")));
-                return (scene, filteredCount: filtered.Instances.Count, files: usedFiles.OrderBy(x=>x).ToList());
-            });
-
-            foreach (var f in result.files.Take(500)) ProxySectorList.Items.Add(f);
-            MeshViewport.SetScene(result.scene);
+            var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
+                report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
+                progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, ""))));
+            foreach (var f in files.Take(500)) ProxySectorList.Items.Add(f);
+            MeshViewport.SetScene(scene);
             RefreshScenePanels();
-            if (result.scene.Items.Count > 0)
+            if (scene.Items.Count > 0)
             {
-                _camera.Target = result.scene.Center;
-                _camera.Distance = Math.Max(2f, result.scene.Radius * 2.2f);
+                _camera.Target = scene.Center;
+                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             }
-            Log($"Proxy sectors imported: instances={result.filteredCount} files={result.files.Count} sceneItems={result.scene.Items.Count}");
+            Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
             try { win.Close(); } catch { }
         }
         catch (Exception ex) { Log("ImportSectorsForLandscape error: " + ex.Message); }
