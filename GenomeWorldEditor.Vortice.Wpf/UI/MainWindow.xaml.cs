@@ -43,6 +43,54 @@ public partial class MainWindow : Window
     private WorldImportService WorldImport => _worldImport ??= new WorldImportService(_resolver, _paks, Log);
     private readonly string _logFile = ResolveLogFilePath();
     private string? _dataCurrentDir;
+
+    private sealed class ViewTabState
+    {
+        public LoadedScene? Scene;
+        public Vector3 CamTarget = Vector3.Zero;
+        public float CamDistance = 25f;
+        public float CamYaw = 0.6f;
+        public float CamPitch = 0.4f;
+        public XmotData? Motion;
+        public float AnimTime;
+        public bool AnimPlaying;
+        public DateTime AnimLastTick = DateTime.UtcNow;
+        public Matrix4x4 AnimBaseTransform = Matrix4x4.Identity;
+        public int AnimItemIndex = -1;
+        public XactActor? Actor;
+        public object? ActorSkin; // ActorSkinData
+        public Matrix4x4[] RestGlobals = Array.Empty<Matrix4x4>();
+        public Matrix4x4[] InvBind = Array.Empty<Matrix4x4>();
+        public VertexPositionNormalTexture[][] BindPoseVerts = Array.Empty<VertexPositionNormalTexture[]>();
+        public int[][] SubmeshVertToOrg = Array.Empty<int[]>();
+    }
+    private readonly ViewTabState _worldTabState = new();
+    private readonly ViewTabState _animTabState = new();
+    private readonly ViewTabState _viewerTabState = new();
+    private string _activeTab = "world";
+    private ViewTabState CurrentTabState => _activeTab == "anim" ? _animTabState : _activeTab == "viewer" ? _viewerTabState : _worldTabState;
+
+    private void SaveCurrentTabState()
+    {
+        var s = CurrentTabState;
+        s.Scene = MeshViewport.CurrentScene;
+        s.CamTarget = _camera.Target; s.CamDistance = _camera.Distance; s.CamYaw = _camera.Yaw; s.CamPitch = _camera.Pitch;
+        s.Motion = _currentMotion; s.AnimTime = _animTime; s.AnimPlaying = _animPlaying; s.AnimLastTick = _animLastTick;
+        s.AnimBaseTransform = _animBaseTransform; s.AnimItemIndex = _animItemIndex;
+        s.Actor = _currentActor; s.ActorSkin = _actorSkin; s.RestGlobals = _restGlobals; s.InvBind = _invBind; s.BindPoseVerts = _bindPoseVerts; s.SubmeshVertToOrg = _submeshVertToOrg;
+    }
+
+    private void LoadTabState(ViewTabState s)
+    {
+        MeshViewport.SetScene(s.Scene);
+        _camera.Target = s.CamTarget; _camera.Distance = s.CamDistance; _camera.Yaw = s.CamYaw; _camera.Pitch = s.CamPitch;
+        _currentMotion = s.Motion; _animTime = s.AnimTime; _animPlaying = s.AnimPlaying; _animLastTick = s.AnimLastTick;
+        _animBaseTransform = s.AnimBaseTransform; _animItemIndex = s.AnimItemIndex;
+        _currentActor = s.Actor; _actorSkin = s.ActorSkin as ActorSkinData; _restGlobals = s.RestGlobals; _invBind = s.InvBind; _bindPoseVerts = s.BindPoseVerts; _submeshVertToOrg = s.SubmeshVertToOrg;
+        try { MenuImportAni.IsEnabled = _actorSkin != null; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = MenuImportAni.IsEnabled; } catch { }
+        try { bool hasAni = _currentMotion != null; BtnAniPlay.Visibility = hasAni ? Visibility.Visible : Visibility.Collapsed; BtnAniPause.Visibility = hasAni ? Visibility.Visible : Visibility.Collapsed; BtnAniStop.Visibility = hasAni ? Visibility.Visible : Visibility.Collapsed; } catch { }
+        RefreshScenePanels();
+    }
     private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _undo = new();
     private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _redo = new();
     private System.Numerics.Matrix4x4 _dragStartTransform = System.Numerics.Matrix4x4.Identity;
@@ -795,7 +843,7 @@ public partial class MainWindow : Window
 
     private void OpenWorld_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "World files (*.node;*.secdat;*.lrentdat)|*.node;*.secdat;*.lrentdat|All files (*.*)|*.*", Title = "Open world file" };
+        var dlg = new OpenFileDialog { Filter = "World files (*.node;*.secdat;*.sec;*.lrentdat;*.lrent)|*.node;*.secdat;*.sec;*.lrentdat;*.lrent|All files (*.*)|*.*", Title = "Open world file" };
         if (dlg.ShowDialog(this) != true) return;
         LoadWorldFile(dlg.FileName);
     }
@@ -2370,6 +2418,15 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (tab == _activeTab) { /* still allow move */ }
+            else
+            {
+                SaveCurrentTabState();
+                _activeTab = tab;
+                if (tab == "world" || tab == "anim" || tab == "viewer")
+                    LoadTabState(CurrentTabState);
+            }
+
             if (WorldViewPanel != null) WorldViewPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (ScriptsViewPanel != null) ScriptsViewPanel.Visibility = tab == "scripts" ? Visibility.Visible : Visibility.Collapsed;
             if (PakViewPanel != null) PakViewPanel.Visibility = tab == "pak" ? Visibility.Visible : Visibility.Collapsed;
@@ -2381,7 +2438,13 @@ public partial class MainWindow : Window
             if (tab == "world") MoveViewportTo(WorldViewPanel);
             else if (tab == "anim") MoveViewportTo(AnimViewportSlot);
             else if (tab == "viewer") MoveViewportTo(ViewerViewportSlot);
-            // scripts/pak: keep viewport in world (hidden)
+            // scripts/pak: keep viewport where it is (hidden)
+
+            bool showWorldOverlays = tab == "world";
+            if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
+            if (ViewportOverlayLeft != null) ViewportOverlayLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
+            if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
+            if (BtnResetView != null) BtnResetView.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
         }
         catch { }
     }

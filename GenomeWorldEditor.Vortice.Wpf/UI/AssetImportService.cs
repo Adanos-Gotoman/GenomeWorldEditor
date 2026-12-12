@@ -127,7 +127,16 @@ internal sealed class AssetImportService
             if (m.SubMeshes.Count == 0)
             {
                 var (sub, bp, v2o) = BuildActorBatch(m, 0, m.Faces.Length, a, mi);
-                if (sub != null) { subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi); }
+                if (sub != null)
+                {
+                    if (a.Materials.Count > 0)
+                    {
+                        int matId = Math.Min(mi, a.Materials.Count - 1);
+                        var mat = a.Materials[matId];
+                        sub.MaterialName = !string.IsNullOrWhiteSpace(mat.Name) ? mat.Name : (mat.DiffusePath ?? "");
+                    }
+                    subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi);
+                }
             }
             else
             {
@@ -137,7 +146,10 @@ internal sealed class AssetImportService
                     if (sub != null)
                     {
                         if (sm.MaterialId >= 0 && sm.MaterialId < a.Materials.Count)
-                            sub.MaterialName = a.Materials[sm.MaterialId].Name ?? "";
+                        {
+                            var mat = a.Materials[sm.MaterialId];
+                            sub.MaterialName = !string.IsNullOrWhiteSpace(mat.Name) ? mat.Name : (mat.DiffusePath ?? "");
+                        }
                         subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi);
                     }
                 }
@@ -292,6 +304,7 @@ internal sealed class AssetImportService
                 string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
                 var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
                 if ((tex == null || tex.Length == 0) && matName != (sm.MaterialName ?? "")) tex = _resolver.TryLoadTextureDdsForMaterial(matName);
+                if (tex == null || tex.Length == 0) tex = _resolver.TryLoadTextureByNameDirect(sm.MaterialName);
                 if (tex == null || tex.Length == 0)
                 {
                     string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(matName));

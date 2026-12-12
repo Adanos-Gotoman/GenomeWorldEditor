@@ -38,7 +38,7 @@ internal sealed class WorldImportService
                 {
                     string name = (entry.Name ?? "").Replace('\\','/');
                     string ext = Path.GetExtension(name).ToLowerInvariant();
-                    if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat")
+                    if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat" || ext == ".lrent")
                         entries.Add((pak, entry, name, ext));
                 }
             foreach (var it in entries.Where(x => x.ext == ".secdat" || x.ext == ".sec"))
@@ -48,7 +48,7 @@ internal sealed class WorldImportService
                 try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
                 catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
-            foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
+            foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat" || x.ext == ".lrent"))
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
@@ -64,7 +64,7 @@ internal sealed class WorldImportService
             foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
             {
                 string ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat") continue;
+                if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat" && ext != ".lrent") continue;
                 string key = Path.GetFileName(path) ?? path;
                 if (!loaded.Add(key)) continue;
                 try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data, report); files++; _log($"  indexed {path}"); report?.Invoke($"indexed: {path}"); progress?.Invoke(files, 0, $"Indexing world files... {files}"); }
@@ -85,7 +85,7 @@ internal sealed class WorldImportService
             foreach (var m in nf.MeshRefs) index.Add(new WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(name) ?? ""));
             foreach (var s in nf.SptRefs) index.Add(new WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name) ?? "", ""));
         }
-        else if (ext == ".lrentdat")
+        else if (ext == ".lrentdat" || ext == ".lrent")
         {
             var refs = LrentdatExtractor.ExtractRefs(data);
             int meshRefs = 0, actorRefs = 0;
@@ -114,6 +114,26 @@ internal sealed class WorldImportService
                     }
                 }
                 report?.Invoke($"lrentdat fallback WorldFile: {name} ents={wf.Ents.Count} meshRefs={meshRefs}");
+            }
+            // Some .lrent files are actually sector containers; try secdat if no refs were extracted.
+            if (refs.Count == 0 && meshRefs == 0 && actorRefs == 0 && ext == ".lrent")
+            {
+                try
+                {
+                    var sec = SecDat.Read(data);
+                    foreach (string nf in sec.NodeFiles)
+                    {
+                        var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
+                        if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                    }
+                    foreach (string lf in sec.LrentdatFiles)
+                    {
+                        var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
+                        if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
+                    }
+                    report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count}");
+                }
+                catch { }
             }
             report?.Invoke($"lrentdat: {System.IO.Path.GetFileName(name)} refs={refs.Count} mesh={meshRefs} actor={actorRefs} (+{index.Instances.Count - before})");
         }
@@ -209,8 +229,7 @@ internal sealed class WorldImportService
             Matrix4x4 transform = Matrix4x4.Identity;
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
-                var m = (float[])inst.WorldMatrix.Clone();
-                ShiftMatrixCoordsG3(m); // G3 coordinate basis (Android Xact.Mat.shiftMatrixCoords)
+                var m = inst.WorldMatrix;
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
