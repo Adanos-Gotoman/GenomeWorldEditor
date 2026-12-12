@@ -256,27 +256,9 @@ public partial class MainWindow : Window
     private bool _dragged;
     private int _dragAxis = -1;
 
-    private void NudgeViewportOverlay()
-    {
-        try
-        {
-            if (ViewportOverlayPopup == null || !ViewportOverlayPopup.IsOpen) return;
-            var o = ViewportOverlayPopup.HorizontalOffset;
-            ViewportOverlayPopup.HorizontalOffset = o + 0.1;
-            ViewportOverlayPopup.HorizontalOffset = o;
-        }
-        catch { }
-    }
-
     public MainWindow()
     {
         InitializeComponent();
-        LocationChanged += (_, __) => NudgeViewportOverlay();
-        SizeChanged += (_, __) => NudgeViewportOverlay();
-        try { ViewportHost.SizeChanged += (_, __) => NudgeViewportOverlay(); } catch { }
-        Deactivated += (_, __) => { try { if (ViewportOverlayPopup != null) ViewportOverlayPopup.IsOpen = false; } catch { } };
-        Activated += (_, __) => { try { if (ViewportOverlayPopup != null && _activeTab == "world") { ViewportOverlayPopup.IsOpen = true; NudgeViewportOverlay(); } } catch { } };
-        StateChanged += (_, __) => { try { if (ViewportOverlayPopup != null) { bool show = _activeTab == "world" && WindowState != WindowState.Minimized && IsActive; ViewportOverlayPopup.IsOpen = show; if (show) NudgeViewportOverlay(); } } catch { } };
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
@@ -2194,7 +2176,7 @@ public partial class MainWindow : Window
     private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Nordmar", loadIntoScene: true);
     private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Varant", loadIntoScene: true);
 
-    private void ImportProxyLandscapes(string? region, bool loadIntoScene = false)
+    private async void ImportProxyLandscapes(string? region, bool loadIntoScene = false)
     {
         try
         {
@@ -2223,18 +2205,52 @@ public partial class MainWindow : Window
             if (hits.Count == 0) Log($"  No landscape .xcmsh found for {label} under configured roots.");
             if (loadIntoScene && hits.Count > 0)
             {
-                int loaded = 0;
-                foreach (var p in hits)
+                var win = new WorldProgressWindow($"Import landscapes ({label})") { Owner = this };
+                win.Show();
+                var paths = hits.ToList();
+                var prog = new Progress<(double v,double m,string status,string line)>(p =>
                 {
-                    try { LoadMeshFileAddToScene(p); loaded++; }
-                    catch (Exception ex) { Log($"  landscape load failed: {System.IO.Path.GetFileName(p)} ({ex.Message})"); }
-                }
-                Log($"Proxy landscapes loaded into scene: {loaded}/{hits.Count}");
-                if (MeshViewport.CurrentScene != null)
+                    if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
+                    if (p.m > 0) win.SetProgress(p.v, p.m);
+                    if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+                });
+                var loaded = await System.Threading.Tasks.Task.Run(() =>
                 {
-                    _camera.Target = MeshViewport.CurrentScene.Center;
-                    _camera.Distance = Math.Max(2f, MeshViewport.CurrentScene.Radius * 2.2f);
+                    var list = new System.Collections.Generic.List<(string path, LoadedMeshData mesh)>();
+                    for (int i = 0; i < paths.Count; i++)
+                    {
+                        string p = paths[i];
+                        try
+                        {
+                            var r = AssetImport.LoadMeshFile(p);
+                            if (r?.Mesh != null) list.Add((p, r.Mesh));
+                            ((IProgress<(double,double,string,string)>)prog).Report((i + 1, paths.Count, $"Loading landscapes {i+1}/{paths.Count}...", System.IO.Path.GetFileName(p) ?? p));
+                        }
+                        catch (Exception ex)
+                        {
+                            ((IProgress<(double,double,string,string)>)prog).Report((i + 1, paths.Count, $"Loading landscapes {i+1}/{paths.Count}...", $"skip {System.IO.Path.GetFileName(p)}: {ex.Message}"));
+                        }
+                    }
+                    return list;
+                });
+
+                var scene = MeshViewport.CurrentScene ?? new LoadedScene();
+                foreach (var (p, mesh) in loaded)
+                {
+                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = mesh.Center, OriginalWorldCenter = mesh.Center, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = System.IO.Path.GetFileName(p) ?? p });
                 }
+                if (scene.Items.Count > 0)
+                {
+                    var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
+                    foreach (var it in scene.Items) { min = System.Numerics.Vector3.Min(min, it.WorldCenter - new System.Numerics.Vector3(it.WorldRadius)); max = System.Numerics.Vector3.Max(max, it.WorldCenter + new System.Numerics.Vector3(it.WorldRadius)); }
+                    scene.Center = (min + max) * 0.5f; scene.Radius = (max - min).Length() * 0.5f; if (scene.Radius < 1f) scene.Radius = 1f;
+                }
+                MeshViewport.SetScene(scene);
+                RefreshScenePanels();
+                _camera.Target = scene.Center;
+                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                Log($"Proxy landscapes loaded into scene: {loaded.Count}/{paths.Count}");
+                try { win.Close(); } catch { }
             }
         }
         catch (Exception ex) { Log("ProxyImportLandscapes error: " + ex.Message); }
@@ -2952,7 +2968,6 @@ public partial class MainWindow : Window
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
 
             bool showWorldOverlays = tab == "world";
-            if (ViewportOverlayPopup != null) { ViewportOverlayPopup.IsOpen = showWorldOverlays; if (showWorldOverlays) NudgeViewportOverlay(); }
             if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
             if (ViewportOverlayLeft != null) ViewportOverlayLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
             if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
