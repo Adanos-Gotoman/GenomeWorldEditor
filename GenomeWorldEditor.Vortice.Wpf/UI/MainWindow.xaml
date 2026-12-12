@@ -117,10 +117,10 @@
             <Grid x:Name="ViewportPanel" Grid.Row="0" Grid.Column="0" Background="#2B2B2B">
                 <interop:WpfSwapChainHost x:Name="ViewportHost" StretchSwapChain="True" Focusable="True" />
                 <Popup x:Name="ViewportOverlayPopup" IsOpen="True" AllowsTransparency="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" StaysOpen="True">
-                    <Grid Width="{Binding ActualWidth, ElementName=ViewportHost}" Height="{Binding ActualHeight, ElementName=ViewportHost}" IsHitTestVisible="False">
+                    <Grid Width="{Binding ActualWidth, ElementName=ViewportHost}" Height="{Binding ActualHeight, ElementName=ViewportHost}">
                         <TextBlock x:Name="ViewportOverlayLeft" Margin="10,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                    Foreground="#D8D8D8" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
-                        <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="True">
+                        <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                                 <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
@@ -137,7 +137,7 @@
                         <TextBlock x:Name="ViewportOverlayBottomLeft" Margin="10,0,0,10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                    Foreground="#A8A8A8" FontSize="11" IsHitTestVisible="False" Text="Device: -" />
                         <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="0,0,8,8"
-                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="ResetView_Click" ToolTip="Reset view" IsHitTestVisible="True"/>
+                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="ResetView_Click" ToolTip="Reset view"/>
                     </Grid>
                 </Popup>
             </Grid>
@@ -241,9 +241,27 @@
                     <ColumnDefinition Width="6" />
                     <ColumnDefinition Width="320" MinWidth="220" />
                 </Grid.ColumnDefinitions>
-                <Grid x:Name="AnimViewportSlot" Grid.Column="0" Background="#2B2B2B">
-                    <interop:WpfSwapChainHost x:Name="ViewportHostAnim" StretchSwapChain="True" Focusable="True" />
+
+                <Grid Grid.Column="0" Background="#2B2B2B">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid x:Name="AnimViewportSlot" Grid.Row="0" Background="#2B2B2B">
+                        <interop:WpfSwapChainHost x:Name="ViewportHostAnim" StretchSwapChain="True" Focusable="True" />
+                    </Grid>
+                    <Border Grid.Row="1" Background="#1F1F1F" BorderBrush="#333" BorderThickness="0,1,0,0" Padding="12,8">
+                        <StackPanel HorizontalAlignment="Center" MaxWidth="700">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
+                                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play" Padding="14,6" Margin="0,0,8,0" Click="AniPlay_Click" Visibility="Collapsed" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" Visibility="Collapsed" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" Visibility="Collapsed" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                            </StackPanel>
+                            <Slider x:Name="AniTimeline" Minimum="0" Maximum="1" Value="0" MinWidth="420" Margin="0,0,0,0" IsEnabled="False" PreviewMouseDown="AniTimeline_MouseDown" PreviewMouseUp="AniTimeline_MouseUp" ValueChanged="AniTimeline_ValueChanged"/>
+                        </StackPanel>
+                    </Border>
                 </Grid>
+
                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
                 <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
                     <StackPanel>
@@ -252,12 +270,6 @@
                         <Button x:Name="BtnAnimAdminImportAni" Content="Import ANI..." Padding="10,6" Margin="0,0,0,8" Click="ImportAni_Click" IsEnabled="False"/>
                         <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click"/>
                         <Separator Margin="0,8,0,8"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
-                            <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play" Padding="10,4" Margin="0,0,6,0" Click="AniPlay_Click" Visibility="Collapsed"/>
-                            <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="10,4" Margin="0,0,6,0" Click="AniPause_Click" Visibility="Collapsed"/>
-                            <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="10,4" Click="AniStop_Click" Visibility="Collapsed"/>
-                        </StackPanel>
-                        <Slider x:Name="AniTimeline" Minimum="0" Maximum="1" Value="0" Margin="0,0,0,6" IsEnabled="False" PreviewMouseDown="AniTimeline_MouseDown" PreviewMouseUp="AniTimeline_MouseUp" ValueChanged="AniTimeline_ValueChanged"/>
                         <TextBlock Text="Viewport этой вкладки независимый." Foreground="#999" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>

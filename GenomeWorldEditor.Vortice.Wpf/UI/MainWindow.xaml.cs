@@ -256,9 +256,24 @@ public partial class MainWindow : Window
     private bool _dragged;
     private int _dragAxis = -1;
 
+    private void NudgeViewportOverlay()
+    {
+        try
+        {
+            if (ViewportOverlayPopup == null || !ViewportOverlayPopup.IsOpen) return;
+            var o = ViewportOverlayPopup.HorizontalOffset;
+            ViewportOverlayPopup.HorizontalOffset = o + 0.1;
+            ViewportOverlayPopup.HorizontalOffset = o;
+        }
+        catch { }
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+        LocationChanged += (_, __) => NudgeViewportOverlay();
+        SizeChanged += (_, __) => NudgeViewportOverlay();
+        try { ViewportHost.SizeChanged += (_, __) => NudgeViewportOverlay(); } catch { }
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
@@ -2169,6 +2184,22 @@ public partial class MainWindow : Window
         } catch { return MakeTypeThumb("LR"); }
     }
 
+    private static void DrawSecdatShape(DrawingContext dc, double ox, double oy, double scale, Brush fill, Pen pen)
+    {
+        var geo = new StreamGeometry();
+        using (var gc=geo.Open())
+        {
+            gc.BeginFigure(new Point(ox + 10*scale, oy + 22*scale), true, true);
+            gc.LineTo(new Point(ox + 30*scale, oy + 10*scale), true, false);
+            gc.LineTo(new Point(ox + 54*scale, oy + 20*scale), true, false);
+            gc.LineTo(new Point(ox + 50*scale, oy + 46*scale), true, false);
+            gc.LineTo(new Point(ox + 26*scale, oy + 54*scale), true, false);
+            gc.LineTo(new Point(ox + 8*scale,  oy + 42*scale), true, false);
+        }
+        geo.Freeze();
+        dc.DrawGeometry(fill, pen, geo);
+    }
+
     private static ImageSource MakeSecdatThumb()
     {
         try
@@ -2178,20 +2209,8 @@ public partial class MainWindow : Window
             {
                 dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
                 var pen = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,200,140)),1.8);
-                var geo = new StreamGeometry();
-                using (var gc=geo.Open())
-                {
-                    gc.BeginFigure(new Point(10,22), true, true);
-                    gc.LineTo(new Point(30,10), true, false);
-                    gc.LineTo(new Point(54,20), true, false);
-                    gc.LineTo(new Point(50,46), true, false);
-                    gc.LineTo(new Point(26,54), true, false);
-                    gc.LineTo(new Point(8,42), true, false);
-                }
-                geo.Freeze();
-                dc.DrawGeometry(new SolidColorBrush(System.Windows.Media.Color.FromArgb(30,120,200,140)), pen, geo);
-                // fence ticks
-                for(int i=0;i<6;i++){ double x=12+i*8; dc.DrawLine(pen,new Point(x,50), new Point(x,56)); }
+                var fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(30,120,200,140));
+                DrawSecdatShape(dc, 0, 0, 1.0, fill, pen);
             }
             var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
         } catch { return MakeTypeThumb("SEC"); }
@@ -2206,12 +2225,11 @@ public partial class MainWindow : Window
             {
                 dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
                 DrawLeaf(dc, 5,5,14,18);
-                // small secdat icons group
-                Brush b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(30,120,200,140));
-                Pen p = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,200,140)),1.2);
-                dc.DrawRectangle(b,p,new Rect(24,28,14,12));
-                dc.DrawRectangle(b,p,new Rect(40,36,14,12));
-                dc.DrawRectangle(b,p,new Rect(30,44,14,12));
+                var fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(30,120,200,140));
+                var pen = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,200,140)),1.2);
+                DrawSecdatShape(dc, 14, 18, 0.35, fill, pen);
+                DrawSecdatShape(dc, 28, 26, 0.35, fill, pen);
+                DrawSecdatShape(dc, 18, 34, 0.35, fill, pen);
             }
             var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
         } catch { return MakeTypeThumb("SEC"); }
@@ -2650,7 +2668,7 @@ public partial class MainWindow : Window
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
 
             bool showWorldOverlays = tab == "world";
-            if (ViewportOverlayPopup != null) ViewportOverlayPopup.IsOpen = showWorldOverlays;
+            if (ViewportOverlayPopup != null) { ViewportOverlayPopup.IsOpen = showWorldOverlays; if (showWorldOverlays) NudgeViewportOverlay(); }
             if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
             if (ViewportOverlayLeft != null) ViewportOverlayLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
             if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;

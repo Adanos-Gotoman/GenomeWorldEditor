@@ -47,6 +47,7 @@ public sealed class LoadedMeshData
         public VertexPositionNormalTexture[] Vertices = Array.Empty<VertexPositionNormalTexture>();
         public uint[] Indices = Array.Empty<uint>();
         public string MaterialName = string.Empty;
+        public string DiffuseTextureName = string.Empty;
         public byte[]? TextureDds;
         public byte[]? SpecularDds;
         public byte[]? NormalDds;

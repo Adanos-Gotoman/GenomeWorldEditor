@@ -134,6 +134,7 @@ internal sealed class AssetImportService
                         int matId = Math.Min(mi, a.Materials.Count - 1);
                         var mat = a.Materials[matId];
                         sub.MaterialName = !string.IsNullOrWhiteSpace(mat.Name) ? mat.Name : (mat.DiffusePath ?? "");
+                        sub.DiffuseTextureName = mat.DiffusePath ?? "";
                     }
                     subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi);
                 }
@@ -149,6 +150,7 @@ internal sealed class AssetImportService
                         {
                             var mat = a.Materials[sm.MaterialId];
                             sub.MaterialName = !string.IsNullOrWhiteSpace(mat.Name) ? mat.Name : (mat.DiffusePath ?? "");
+                        sub.DiffuseTextureName = mat.DiffusePath ?? "";
                         }
                         subs.Add(sub); bindPose.Add(bp); vertToOrg.Add(v2o); subMeshToActorMesh.Add(mi);
                     }
@@ -305,6 +307,18 @@ internal sealed class AssetImportService
                 var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
                 if ((tex == null || tex.Length == 0) && matName != (sm.MaterialName ?? "")) tex = _resolver.TryLoadTextureDdsForMaterial(matName);
                 if (tex == null || tex.Length == 0) tex = _resolver.TryLoadTextureByNameDirect(sm.MaterialName);
+                if (tex == null || tex.Length == 0 && !string.IsNullOrWhiteSpace(sm.DiffuseTextureName))
+                {
+                    tex = _resolver.TryLoadTextureDdsForMaterial(sm.DiffuseTextureName);
+                    if (tex == null || tex.Length == 0) tex = _resolver.TryLoadTextureByNameDirect(sm.DiffuseTextureName);
+                    if (tex == null || tex.Length == 0)
+                    {
+                        string diffBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(sm.DiffuseTextureName));
+                        if (string.IsNullOrWhiteSpace(diffBase)) diffBase = Path.GetFileNameWithoutExtension(sm.DiffuseTextureName);
+                        tex = _resolver.TryLoadTextureByBaseName(diffBase);
+                    }
+                    if (tex != null && tex.Length > 0) _log($"  texture fallback by diffusePath: {sm.DiffuseTextureName}");
+                }
                 if (tex == null || tex.Length == 0)
                 {
                     string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(matName));
