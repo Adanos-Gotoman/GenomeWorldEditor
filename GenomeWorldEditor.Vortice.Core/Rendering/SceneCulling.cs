@@ -16,6 +16,7 @@ public static class SceneCulling
         if (item == null) return false;
         if (item.Mesh == null || item.Mesh.SubMeshes.Length == 0) return true;
         float d = Vector3.Distance(cam.Target, item.WorldCenter);
-        return d <= Radius;
+        // Softer: keep items whose bounding sphere can intersect the cull radius.
+        return d <= Radius + item.WorldRadius;
     }
 }

@@ -150,16 +150,16 @@
                     <Grid Width="{Binding ActualWidth, ElementName=ViewportHost}" Height="{Binding ActualHeight, ElementName=ViewportHost}">
                         <TextBlock x:Name="ViewportOverlayLeft" Margin="10,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                    Foreground="#D8D8D8" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
-                        <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <StackPanel x:Name="ViewportOverlay" Margin="0,8,8,0" HorizontalAlignment="Center" VerticalAlignment="Bottom">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <ToggleButton x:Name="BtnCull" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" Click="ToggleCull_Click"/>
-                                <Slider x:Name="CullRadiusSlider" Minimum="100" Maximum="50000" Value="5000" Width="80" Margin="0,0,4,0" Visibility="Collapsed"/>
+                                <Slider x:Name="CullRadiusSlider" Minimum="100" Maximum="1000000" Value="5000" Width="80" Margin="0,0,4,0" Visibility="Collapsed"/>
                                 <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                                 <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                                 <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
                                 <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>
                             </StackPanel>
-                            <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed">
+                            <StackPanel x:Name="GizmoModePanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0" Visibility="Collapsed">
                                 <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
                                 <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
                                 <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
@@ -235,9 +235,12 @@
 
                             <Grid Grid.Row="1" Background="#1E1E1E">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="Landscapes" Foreground="#DDD" FontWeight="SemiBold"/>
-                                </Border>
+                                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1" Margin="0,0,6,0">
+                                        <TextBlock Text="Landscapes" Foreground="#DDD" FontWeight="SemiBold"/>
+                                    </Border>
+                                    <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxyLandscapesList_Clear"/>
+                                </StackPanel>
                                 <ListBox x:Name="ProxyLandscapesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick"/>
                             </Grid>
 
@@ -245,9 +248,12 @@
 
                             <Grid Grid.Row="3" Background="#1E1E1E">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="Proxy sector list" Foreground="#DDD" FontWeight="SemiBold"/>
-                                </Border>
+                                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1" Margin="0,0,6,0">
+                                        <TextBlock Text="Proxy sector list" Foreground="#DDD" FontWeight="SemiBold"/>
+                                    </Border>
+                                    <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxySectorList_Clear"/>
+                                </StackPanel>
                                 <ListBox x:Name="ProxySectorList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
                             </Grid>
                         </Grid>

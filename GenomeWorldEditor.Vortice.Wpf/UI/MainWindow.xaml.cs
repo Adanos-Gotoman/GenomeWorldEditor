@@ -2252,6 +2252,19 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("Landscape list RMB error: " + ex.Message); }
     }
 
+    private void ProxyLandscapesList_Clear(object sender, RoutedEventArgs e)
+    {
+        _proxyLandscapePaths.Clear();
+        ProxyLandscapesList.Items.Clear();
+        Log("Proxy landscapes cleared");
+    }
+
+    private void ProxySectorList_Clear(object sender, RoutedEventArgs e)
+    {
+        ProxySectorList.Items.Clear();
+        Log("Proxy sector list cleared");
+    }
+
     private void ProxyLandscapesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         try
@@ -2337,7 +2350,7 @@ public partial class MainWindow : Window
             {
                 if (!string.IsNullOrEmpty(p.status)) { EnsureWin("Import sectors (bbox)"); win!.SetStatus(p.status); }
                 if (p.m > 0) { EnsureWin("Import sectors (bbox)"); win!.SetProgress(p.v, p.m); }
-                if (!string.IsNullOrEmpty(p.line)) { EnsureWin("Import sectors (bbox)"); win!.AddLine(p.line); }
+                if (!string.IsNullOrEmpty(p.line)) { EnsureWin("Import sectors (bbox)"); win!.AddLine(p.line); Log(p.line); }
             });
             var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
                 report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
