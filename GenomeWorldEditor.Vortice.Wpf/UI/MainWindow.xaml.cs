@@ -79,6 +79,7 @@ public partial class MainWindow : Window
     private readonly ViewTabState _animTabState = new();
     private readonly ViewTabState _viewerTabState = new();
     private string _activeTab = "world";
+    private bool _worldGizmoWanted = false;
     private ViewTabState CurrentTabState => _activeTab == "anim" ? _animTabState : _activeTab == "viewer" ? _viewerTabState : _worldTabState;
 
     private void SaveCurrentTabState()
@@ -1306,8 +1307,25 @@ public partial class MainWindow : Window
         Log($"  camera: target={_camera.Target} dist={_camera.Distance:0.##}");
     }
 
-    private void ShowLog_Click(object sender, RoutedEventArgs e) { LogPanel.Visibility = Visibility.Visible; DataPanel.Visibility = Visibility.Collapsed; }
-    private void ShowData_Click(object sender, RoutedEventArgs e) { LogPanel.Visibility = Visibility.Collapsed; DataPanel.Visibility = Visibility.Visible; if (DataList.Items.Count == 0) DataBrowserRefresh_Click(sender, e); }
+    private void StyleDataTab(Button? b, bool active)
+    {
+        if (b == null) return;
+        b.Background = new SolidColorBrush(active ? Color.FromRgb(0x2D,0x2D,0x30) : Color.FromRgb(0x1E,0x1E,0x1E));
+        b.Foreground = new SolidColorBrush(active ? Colors.White : Color.FromRgb(0xCC,0xCC,0xCC));
+        b.BorderBrush = new SolidColorBrush(active ? Color.FromRgb(0x3A,0x96,0xDD) : Color.FromRgb(0x44,0x44,0x44));
+        b.BorderThickness = new Thickness(0,0,0, active ? 2 : 0);
+    }
+    private void ShowLog_Click(object sender, RoutedEventArgs e)
+    {
+        LogPanel.Visibility = Visibility.Visible; DataPanel.Visibility = Visibility.Collapsed;
+        StyleDataTab(BtnShowLog, true); StyleDataTab(BtnShowData, false);
+    }
+    private void ShowData_Click(object sender, RoutedEventArgs e)
+    {
+        LogPanel.Visibility = Visibility.Collapsed; DataPanel.Visibility = Visibility.Visible;
+        StyleDataTab(BtnShowLog, false); StyleDataTab(BtnShowData, true);
+        if (DataList.Items.Count == 0) DataBrowserRefresh_Click(sender, e);
+    }
 
     private string? DataRootBoundary => _resolver.Roots.FirstOrDefault();
 
@@ -1643,6 +1661,11 @@ public partial class MainWindow : Window
             if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("ACT")) : MakeTypeThumb("ACT");
             if (ext == ".xmot" || ext == "._xmot") return MakePlayThumb();
             if (ext == ".pak") return MakeTypeThumb("PAK");
+            if (ext == ".node") return MakeNodeThumb();
+            if (ext == ".lrentdat") return MakeLrentdatThumb();
+            if (ext == ".lrent") return MakeLrentThumb();
+            if (ext == ".secdat") return MakeSecdatThumb();
+            if (ext == ".sec") return MakeSecThumb();
             return null;
         }
         catch { return MakeTypeThumb(extLabel(name)); }
@@ -2024,11 +2047,15 @@ public partial class MainWindow : Window
         var sc = MeshViewport.CurrentScene;
         if (sc == null || sc.SelectedIndex < 0 || sc.SelectedIndex >= sc.Items.Count) return;
         var it = sc.Items[sc.SelectedIndex];
-        _undo.Push((sc.SelectedIndex, it.Transform, System.Numerics.Matrix4x4.Identity, it.WorldCenter, it.Mesh.Center));
+        var beforeT = it.Transform;
+        var beforeC = it.WorldCenter;
+        // Reset rotation/scale but keep current world position (do not teleport to origin).
+        var pos = it.WorldCenter;
+        it.Transform = System.Numerics.Matrix4x4.CreateTranslation(pos);
+        it.WorldCenter = pos;
+        _undo.Push((sc.SelectedIndex, beforeT, it.Transform, beforeC, it.WorldCenter));
         _redo.Clear();
-        it.Transform = System.Numerics.Matrix4x4.Identity;
-        it.WorldCenter = it.Mesh.Center;
-        Log("Transform reset to identity");
+        Log("Transform reset (kept position)");
     }
 
     private static ImageSource MakeCrossIcon()
@@ -2069,6 +2096,125 @@ public partial class MainWindow : Window
             rtb.Render(dv); rtb.Freeze(); return rtb;
         }
         catch { return MakeTypeThumb("ANI"); }
+    }
+
+    private static ImageSource MakeNodeThumb()
+    {
+        try
+        {
+            int w=64,h=64; var dv=new DrawingVisual();
+            using (var dc=dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
+                Brush b = new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,170,220));
+                Pen p = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(70,100,140)),1);
+                void Cube(double x,double y,double s){ dc.DrawRectangle(b,p,new Rect(x,y,s,s)); dc.DrawLine(p,new Point(x,y),new Point(x+s*0.4,y-s*0.4)); dc.DrawLine(p,new Point(x+s,y),new Point(x+s+s*0.4,y-s*0.4)); dc.DrawLine(p,new Point(x+s*0.4,y-s*0.4),new Point(x+s+s*0.4,y-s*0.4)); dc.DrawLine(p,new Point(x+s+s*0.4,y-s*0.4),new Point(x+s+s*0.4,y+s-s*0.4)); dc.DrawLine(p,new Point(x+s,y+s),new Point(x+s+s*0.4,y+s-s*0.4)); }
+                Cube(14,30,14); Cube(32,22,12); Cube(28,38,10);
+            }
+            var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
+        } catch { return MakeTypeThumb("NOD"); }
+    }
+
+    private static void DrawHuman(DrawingContext dc, double cx, double cy, double s, Brush brush, Pen pen)
+    {
+        dc.DrawEllipse(brush, pen, new Point(cx, cy- s*0.55), s*0.18, s*0.18); // head
+        dc.DrawLine(pen, new Point(cx, cy-s*0.35), new Point(cx, cy+s*0.2)); // body
+        dc.DrawLine(pen, new Point(cx-s*0.35, cy-s*0.1), new Point(cx+s*0.35, cy-s*0.1)); // arms
+        dc.DrawLine(pen, new Point(cx, cy+s*0.2), new Point(cx-s*0.25, cy+s*0.7)); // leg
+        dc.DrawLine(pen, new Point(cx, cy+s*0.2), new Point(cx+s*0.25, cy+s*0.7)); // leg
+    }
+
+    private static ImageSource MakeLrentdatThumb()
+    {
+        try
+        {
+            int w=64,h=64; var dv=new DrawingVisual();
+            using (var dc=dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
+                Pen pen = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(220,190,120)),1.6);
+                Brush head = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220,190,120));
+                DrawHuman(dc, 22, 38, 18, head, pen);
+                DrawHuman(dc, 38, 34, 16, head, pen);
+                DrawHuman(dc, 48, 42, 14, head, pen);
+            }
+            var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
+        } catch { return MakeTypeThumb("LRT"); }
+    }
+
+    private static void DrawLeaf(DrawingContext dc, double x, double y, double w, double h)
+    {
+        var fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,140,90));
+        var stroke = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(170,210,170)),1);
+        dc.DrawRectangle(fill, stroke, new Rect(x,y,w,h));
+        dc.DrawLine(stroke, new Point(x+w*0.65,y), new Point(x+w*0.65,y+h*0.35));
+        dc.DrawLine(stroke, new Point(x+w*0.65,y+h*0.35), new Point(x+w,y+h*0.35));
+    }
+
+    private static ImageSource MakeLrentThumb()
+    {
+        try
+        {
+            int w=64,h=64; var dv=new DrawingVisual();
+            using (var dc=dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
+                DrawLeaf(dc, 5,5,14,18);
+                Pen pen = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(220,190,120)),1.5);
+                Brush head = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220,190,120));
+                DrawHuman(dc, 28, 40, 16, head, pen);
+                DrawHuman(dc, 44, 36, 14, head, pen);
+            }
+            var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
+        } catch { return MakeTypeThumb("LR"); }
+    }
+
+    private static ImageSource MakeSecdatThumb()
+    {
+        try
+        {
+            int w=64,h=64; var dv=new DrawingVisual();
+            using (var dc=dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
+                var pen = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,200,140)),1.8);
+                var geo = new StreamGeometry();
+                using (var gc=geo.Open())
+                {
+                    gc.BeginFigure(new Point(10,22), true, true);
+                    gc.LineTo(new Point(30,10), true, false);
+                    gc.LineTo(new Point(54,20), true, false);
+                    gc.LineTo(new Point(50,46), true, false);
+                    gc.LineTo(new Point(26,54), true, false);
+                    gc.LineTo(new Point(8,42), true, false);
+                }
+                geo.Freeze();
+                dc.DrawGeometry(new SolidColorBrush(System.Windows.Media.Color.FromArgb(30,120,200,140)), pen, geo);
+                // fence ticks
+                for(int i=0;i<6;i++){ double x=12+i*8; dc.DrawLine(pen,new Point(x,50), new Point(x,56)); }
+            }
+            var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
+        } catch { return MakeTypeThumb("SEC"); }
+    }
+
+    private static ImageSource MakeSecThumb()
+    {
+        try
+        {
+            int w=64,h=64; var dv=new DrawingVisual();
+            using (var dc=dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(45,45,50)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h),6,6);
+                DrawLeaf(dc, 5,5,14,18);
+                // small secdat icons group
+                Brush b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(30,120,200,140));
+                Pen p = new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(120,200,140)),1.2);
+                dc.DrawRectangle(b,p,new Rect(24,28,14,12));
+                dc.DrawRectangle(b,p,new Rect(40,36,14,12));
+                dc.DrawRectangle(b,p,new Rect(30,44,14,12));
+            }
+            var rtb=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32); rtb.Render(dv); rtb.Freeze(); return rtb;
+        } catch { return MakeTypeThumb("SEC"); }
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource> _typeThumbCache = new();
@@ -2187,7 +2333,15 @@ public partial class MainWindow : Window
     }
     private void ToggleGizmo_Click(object sender, RoutedEventArgs e)
     {
-        MeshViewport.ShowGizmo = BtnGizmo.IsChecked == true;
+        if (_activeTab != "world")
+        {
+            BtnGizmo.IsChecked = false;
+            MeshViewport.ShowGizmo = false;
+            try { GizmoModePanel.Visibility = Visibility.Collapsed; } catch { }
+            return;
+        }
+        _worldGizmoWanted = BtnGizmo.IsChecked == true;
+        MeshViewport.ShowGizmo = _worldGizmoWanted;
         try { GizmoModePanel.Visibility = MeshViewport.ShowGizmo ? Visibility.Visible : Visibility.Collapsed; } catch { }
         Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
     }
@@ -2481,6 +2635,12 @@ public partial class MainWindow : Window
             StyleTab(TabScriptsBtn, tab=="scripts");
             StyleTab(TabPakBtn, tab=="pak");
 
+            if (_activeTab == "world") _worldGizmoWanted = BtnGizmo.IsChecked == true;
+            bool gizmoOn = (tab == "world") && _worldGizmoWanted;
+            MeshViewport.ShowGizmo = gizmoOn;
+            try { BtnGizmo.IsChecked = gizmoOn; } catch { }
+            try { GizmoModePanel.Visibility = gizmoOn ? Visibility.Visible : Visibility.Collapsed; } catch { }
+
             if (WorldViewPanel != null) WorldViewPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (ScriptsViewPanel != null) ScriptsViewPanel.Visibility = tab == "scripts" ? Visibility.Visible : Visibility.Collapsed;
             if (PakViewPanel != null) PakViewPanel.Visibility = tab == "pak" ? Visibility.Visible : Visibility.Collapsed;
@@ -2490,6 +2650,7 @@ public partial class MainWindow : Window
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
 
             bool showWorldOverlays = tab == "world";
+            if (ViewportOverlayPopup != null) ViewportOverlayPopup.IsOpen = showWorldOverlays;
             if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
             if (ViewportOverlayLeft != null) ViewportOverlayLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
             if (ViewportOverlayBottomLeft != null) ViewportOverlayBottomLeft.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;
