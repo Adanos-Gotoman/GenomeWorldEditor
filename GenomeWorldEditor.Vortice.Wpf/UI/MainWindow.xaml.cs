@@ -535,7 +535,15 @@ public partial class MainWindow : Window
                 }
             }
         }
-        // RMB reserved for context menu in future
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
+        {
+            if (sender is FrameworkElement vpR)
+            {
+                var p = e.GetPosition(vpR);
+                int hit = MeshViewport.Pick((float)p.X, (float)p.Y, (float)vpR.ActualWidth, (float)vpR.ActualHeight, _camera);
+                if (hit >= 0) { MeshViewport.Select(hit); RefreshScenePanels(); }
+            }
+        }
     }
     private void Viewport_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
@@ -1144,6 +1152,24 @@ public partial class MainWindow : Window
             Log("ANI import error: " + ex);
             MessageBox.Show(this, ex.ToString(), "ANI import error");
         }
+    }
+
+    private void LoadMeshFileAddToScene(string path)
+    {
+        try
+        {
+            var result = AssetImport.LoadMeshFile(path);
+            var loaded = result.Mesh;
+            var scene = MeshViewport.CurrentScene ?? new LoadedScene();
+            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, OriginalWorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = System.IO.Path.GetFileName(path) ?? path });
+            var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
+            foreach (var it in scene.Items) { min = System.Numerics.Vector3.Min(min, it.WorldCenter - new System.Numerics.Vector3(it.WorldRadius)); max = System.Numerics.Vector3.Max(max, it.WorldCenter + new System.Numerics.Vector3(it.WorldRadius)); }
+            scene.Center = (min + max) * 0.5f; scene.Radius = (max - min).Length() * 0.5f; if (scene.Radius < 1f) scene.Radius = 1f;
+            MeshViewport.SetScene(scene);
+            RefreshScenePanels();
+            Log($"Landscape added: {System.IO.Path.GetFileName(path) ?? path} subs={loaded.SubMeshes.Length}");
+        }
+        catch (Exception ex) { Log($"Landscape add failed {System.IO.Path.GetFileName(path)}: {ex.Message}"); }
     }
 
     private void LoadMeshFile(string path)
@@ -2164,9 +2190,9 @@ public partial class MainWindow : Window
     private readonly System.Collections.Generic.List<string> _proxyLandscapePaths = new();
 
     private void ProxyImportWorldLandscape_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes(null, loadIntoScene: true);
-    private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Myrtana");
-    private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Nordmar");
-    private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Varant");
+    private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Myrtana", loadIntoScene: true);
+    private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Nordmar", loadIntoScene: true);
+    private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Varant", loadIntoScene: true);
 
     private void ImportProxyLandscapes(string? region, bool loadIntoScene = false)
     {
@@ -2195,9 +2221,57 @@ public partial class MainWindow : Window
             string label = string.IsNullOrEmpty(region) ? "World" : region;
             Log($"Proxy landscapes ({label}): {hits.Count}");
             if (hits.Count == 0) Log($"  No landscape .xcmsh found for {label} under configured roots.");
-            // "Import world landscape" fills the list; double-click loads/focuses individual landscapes.
+            if (loadIntoScene && hits.Count > 0)
+            {
+                int loaded = 0;
+                foreach (var p in hits)
+                {
+                    try { LoadMeshFileAddToScene(p); loaded++; }
+                    catch (Exception ex) { Log($"  landscape load failed: {System.IO.Path.GetFileName(p)} ({ex.Message})"); }
+                }
+                Log($"Proxy landscapes loaded into scene: {loaded}/{hits.Count}");
+                if (MeshViewport.CurrentScene != null)
+                {
+                    _camera.Target = MeshViewport.CurrentScene.Center;
+                    _camera.Distance = Math.Max(2f, MeshViewport.CurrentScene.Radius * 2.2f);
+                }
+            }
         }
         catch (Exception ex) { Log("ProxyImportLandscapes error: " + ex.Message); }
+    }
+
+    private void ProxyLandscapesList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        try
+        {
+            var dep = e.OriginalSource as DependencyObject;
+            while (dep != null && dep is not System.Windows.Controls.ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
+            if (dep is System.Windows.Controls.ListBoxItem lbi) lbi.IsSelected = true;
+            int idx = ProxyLandscapesList.SelectedIndex;
+            if (idx < 0 || idx >= _proxyLandscapePaths.Count) return;
+            var menu = new System.Windows.Controls.ContextMenu();
+            var mi = new System.Windows.Controls.MenuItem { Header = "Import sectors for this landscape (bbox)" };
+            mi.Click += (_, __) =>
+            {
+                string fn = System.IO.Path.GetFileName(_proxyLandscapePaths[idx]);
+                var sc = MeshViewport.CurrentScene;
+                LoadedScene.Item? found = null;
+                if (sc != null)
+                {
+                    foreach (var it in sc.Items)
+                    {
+                        var nm = (it.Name ?? "") + " " + (it.SourceFile ?? "");
+                        if (nm.IndexOf(fn, StringComparison.OrdinalIgnoreCase) >= 0) { found = it; break; }
+                    }
+                }
+                ImportSectorsForLandscape(found ?? new LoadedScene.Item { Name = fn, SourceFile = _proxyLandscapePaths[idx] });
+            };
+            menu.Items.Add(mi);
+            ProxyLandscapesList.ContextMenu = menu;
+            menu.IsOpen = true;
+            e.Handled = true;
+        }
+        catch (Exception ex) { Log("Landscape list RMB error: " + ex.Message); }
     }
 
     private void ProxyLandscapesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

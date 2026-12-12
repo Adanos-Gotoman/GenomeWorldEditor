@@ -271,34 +271,37 @@ internal sealed class AssetImportService
         return data;
     }
 
-    public void BindTextures(string meshPath, LoadedMeshData mesh)
+    public void BindTextures(string meshPath, LoadedMeshData mesh, bool indexRoots = true)
     {
         try
         {
             _resolver.Paks = _paks;
-            string? dir = Path.GetDirectoryName(meshPath);
-            if (dir != null)
+            if (indexRoots)
             {
-                _resolver.AddRoot(dir);
-                var cur = new DirectoryInfo(dir);
-                for (int i = 0; i < 6 && cur != null; i++)
+                string? dir = Path.GetDirectoryName(meshPath);
+                if (dir != null)
                 {
-                    bool isDriveRoot = cur.Parent == null;
-                    if (!isDriveRoot) _resolver.AddRoot(cur.FullName);
-                    try
+                    _resolver.AddRoot(dir);
+                    var cur = new DirectoryInfo(dir);
+                    for (int i = 0; i < 6 && cur != null; i++)
                     {
-                        foreach (var sib in cur.GetDirectories())
+                        bool isDriveRoot = cur.Parent == null;
+                        if (!isDriveRoot) _resolver.AddRoot(cur.FullName);
+                        try
                         {
-                            string n = sib.Name.ToLowerInvariant();
-                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled") || n.Equals("data", StringComparison.OrdinalIgnoreCase))
-                                _resolver.AddRoot(sib.FullName);
+                            foreach (var sib in cur.GetDirectories())
+                            {
+                                string n = sib.Name.ToLowerInvariant();
+                                if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled") || n.Equals("data", StringComparison.OrdinalIgnoreCase))
+                                    _resolver.AddRoot(sib.FullName);
+                            }
                         }
+                        catch { /* access denied etc */ }
+                        cur = isDriveRoot ? null : cur.Parent;
                     }
-                    catch { /* access denied etc */ }
-                    cur = isDriveRoot ? null : cur.Parent;
                 }
+                _resolver.IndexRoots();
             }
-            _resolver.IndexRoots();
             int bound = 0;
             string meshBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(Path.GetFileName(meshPath) ?? ""));
             foreach (var sm in mesh.SubMeshes)

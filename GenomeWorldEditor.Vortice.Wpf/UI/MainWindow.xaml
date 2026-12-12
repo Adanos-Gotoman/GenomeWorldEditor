@@ -49,9 +49,30 @@
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="#DDD"/>
-            <Setter Property="Background" Value="#252526"/>
-            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#444" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2D2D30"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3A96DD"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E1E1E"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#444444"/>
+                                <Setter Property="Foreground" Value="#CCCCCC"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="Menu">
             <Setter Property="Background" Value="#1F1F1F"/>
@@ -215,7 +236,7 @@
                                 <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
                                     <TextBlock Text="Landscapes" Foreground="#DDD" FontWeight="SemiBold"/>
                                 </Border>
-                                <ListBox x:Name="ProxyLandscapesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick"/>
+                                <ListBox x:Name="ProxyLandscapesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick"/>
                             </Grid>
 
                             <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />

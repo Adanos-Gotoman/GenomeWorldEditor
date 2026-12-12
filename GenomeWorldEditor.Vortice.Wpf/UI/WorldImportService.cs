@@ -226,6 +226,7 @@ internal sealed class WorldImportService
         var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
         var builtCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
         var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
+        var assetImport = new AssetImportService(_resolver, _paks, s => report?.Invoke(s));
         int max = index.Instances.Count; // load all (was capped at 5000)
         int skipped = 0, sptSkipped = 0;
         for (int i = 0; i < max; i++)
@@ -252,7 +253,7 @@ internal sealed class WorldImportService
                 if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
                 {
                     var m = (float[])inst.WorldMatrix.Clone();
-                    // ShiftMatrixCoordsG3(m); // disabled: caused world mirroring; revisit with proper basis
+                    ShiftMatrixCoordsG3(m); // G3 basis (same as Android)
                     tr = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
                 }
                 var c2 = Vector3.Transform(meshCopy.Center, tr);
@@ -265,79 +266,16 @@ internal sealed class WorldImportService
             for (int si = 0; si < mesh.SubMeshes.Length; si++)
             {
                 var src = mesh.SubMeshes[si];
-                WpfResourceResolver.MaterialTexInfo? matInfo = null;
-                if (!string.IsNullOrWhiteSpace(src.MaterialName))
-                {
-                    if (!texCache.TryGetValue(src.MaterialName, out matInfo))
-                    {
-                        try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; }
-                        if (matInfo == null || (matInfo.DiffuseDds == null && matInfo.NormalDds == null && matInfo.SpecularDds == null))
-                        {
-                            // Fallback for actors/world refs: material name may be a direct texture or basename.
-                            try
-                            {
-                                byte[]? direct = _resolver.TryLoadTextureByNameDirect(src.MaterialName);
-                                if (direct == null || direct.Length == 0)
-                                {
-                                    string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(src.MaterialName));
-                                    if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(src.MaterialName);
-                                    direct = _resolver.TryLoadTextureByBaseName(baseName);
-                                }
-                                if (direct != null && direct.Length > 0)
-                                    matInfo = new WpfResourceResolver.MaterialTexInfo { DiffuseDds = direct };
-                            }
-                            catch { }
-                        }
-                        else if (matInfo.DiffuseDds == null)
-                        {
-                            // got normal/spec from xshmat but diffuse missing - try harder
-                            try
-                            {
-                                string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(src.MaterialName));
-                                if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(src.MaterialName);
-                                var direct = _resolver.TryLoadTextureByBaseName(baseName) ?? _resolver.TryLoadTextureByNameDirect(src.MaterialName);
-                                if (direct != null && direct.Length > 0) matInfo.DiffuseDds = direct;
-                            }
-                            catch { }
-                        }
-                        // Last resort: try loading the xshmat and taking any non-normal/spec hint as diffuse
-                        if (matInfo != null && matInfo.DiffuseDds == null && !string.IsNullOrWhiteSpace(src.MaterialName))
-                        {
-                            try
-                            {
-                                byte[]? matBytes = _resolver.ReadBytesByName(src.MaterialName);
-                                if (matBytes != null)
-                                {
-                                    var md = GenomeWorldEditor.Dx11.Formats.Mesh.XshmatParser.Parse(matBytes);
-                                    foreach (var hint in md.TextureHints)
-                                    {
-                                        var l = (hint ?? string.Empty).ToLowerInvariant();
-                                        if (l.Contains("norm") || l.Contains("_nm") || l.Contains("nrm") || l.Contains("spec") || l.Contains("_sp")) continue;
-                                        var dds = _resolver.TryLoadTextureByNameDirect(hint) ?? _resolver.TryLoadTextureByBaseName(Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(hint)));
-                                        if (dds != null && dds.Length > 0) { matInfo.DiffuseDds = dds; break; }
-                                    }
-                                }
-                            }
-                            catch { }
-                        }
-                        texCache[src.MaterialName] = matInfo;
-                    }
-                }
-                if (matInfo?.DiffuseDds == null && !string.IsNullOrWhiteSpace(src.MaterialName))
-                {
-                    // log once per material
-                    if (texCache.TryGetValue("__log__" + src.MaterialName, out _)) { }
-                    else { texCache["__log__" + src.MaterialName] = null; report?.Invoke($"tex miss: mat='{src.MaterialName}'"); }
-                }
-                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
+                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, DiffuseTextureName = src.DiffuseTextureName };
             }
             meshCopy.SubMeshes = subs;
+            try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
             builtCache[key] = meshCopy;
             Matrix4x4 transform = Matrix4x4.Identity;
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
                 var m = (float[])inst.WorldMatrix.Clone();
-                // ShiftMatrixCoordsG3(m); // disabled: caused world mirroring; revisit with proper basis
+                ShiftMatrixCoordsG3(m); // G3 basis (same as Android)
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
