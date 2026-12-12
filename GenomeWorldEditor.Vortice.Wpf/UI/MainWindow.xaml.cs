@@ -1075,7 +1075,7 @@ public partial class MainWindow : Window
                 }
                 Log("World has no renderable instances. " + sb.ToString().Replace("\n", " "));
                 win.AddLine("No renderable instances.");
-                ShowTextWindow("World: " + (Path.GetFileName(path) ?? string.Empty), sb.ToString());
+                try { win.Close(); } catch { }
             }
         }
         catch (Exception ex) { Log("World open error: " + ex); try { win.AddLine("ERROR: " + ex.Message); } catch { } MessageBox.Show(this, ex.ToString(), "World open error"); }
@@ -2155,12 +2155,26 @@ public partial class MainWindow : Window
     // --- Proxy Level data ---
     private readonly System.Collections.Generic.List<string> _proxyLandscapePaths = new();
 
-    private void ProxyImportWorldLandscape_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes(null, loadIntoScene: true);
-    private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Myrtana", loadIntoScene: true);
-    private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Nordmar", loadIntoScene: true);
-    private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Varant", loadIntoScene: true);
+    private void ProxyImportWorldLandscape_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes(null, loadIntoScene: true, clearScene: false);
+    private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) { ClearScene_Click(sender, e); ImportProxyLandscapes("Myrtana", loadIntoScene: true, clearScene: false); }
+    private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) { ClearScene_Click(sender, e); ImportProxyLandscapes("Nordmar", loadIntoScene: true, clearScene: false); }
+    private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) { ClearScene_Click(sender, e); ImportProxyLandscapes("Varant", loadIntoScene: true, clearScene: false); }
 
-    private async void ImportProxyLandscapes(string? region, bool loadIntoScene = false)
+    private void ProxyImportMyrtana_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e) { ShowProxyRegionMergeMenu("Myrtana", (FrameworkElement)sender); e.Handled = true; }
+    private void ProxyImportNordmar_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e) { ShowProxyRegionMergeMenu("Nordmar", (FrameworkElement)sender); e.Handled = true; }
+    private void ProxyImportVarant_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e) { ShowProxyRegionMergeMenu("Varant", (FrameworkElement)sender); e.Handled = true; }
+
+    private void ShowProxyRegionMergeMenu(string region, FrameworkElement placement)
+    {
+        var menu = new System.Windows.Controls.ContextMenu();
+        var mi = new System.Windows.Controls.MenuItem { Header = "Merge to scene" };
+        mi.Click += (_, __) => ImportProxyLandscapes(region, loadIntoScene: true, clearScene: false);
+        menu.Items.Add(mi);
+        menu.PlacementTarget = placement;
+        menu.IsOpen = true;
+    }
+
+    private async void ImportProxyLandscapes(string? region, bool loadIntoScene = false, bool clearScene = false)
     {
         try
         {
@@ -2188,11 +2202,11 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
                 });
                 var loaded = await System.Threading.Tasks.Task.Run(() => svc.LoadLandscapeMeshes(paths, p => ((IProgress<(double,double,string,string)>)prog).Report(p)));
-                // UI: add loaded landscapes into the scene (with G3 basis, like other world objects)
-                var scene = MeshViewport.CurrentScene ?? new LoadedScene();
-                var m = new float[16]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-                WorldImportService.ShiftMatrixCoordsG3(m);
-                var basis = new System.Numerics.Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
+                // UI: add loaded landscapes into the scene.
+                // Raw landscape xcmsh is already in world coords; do NOT apply ShiftMatrixCoordsG3 basis here
+                // (sectors/node instances get ShiftMatrixCoordsG3 on their world matrix in WorldImportService).
+                var scene = (clearScene ? null : MeshViewport.CurrentScene) ?? new LoadedScene();
+                var basis = System.Numerics.Matrix4x4.Identity;
                 foreach (var (p, mesh) in loaded)
                 {
                     var c = System.Numerics.Vector3.Transform(mesh.Center, basis);

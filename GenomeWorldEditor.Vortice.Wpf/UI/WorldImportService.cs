@@ -247,13 +247,15 @@ internal sealed class WorldImportService
             }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
 
+            bool isLandscapeRef = ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0
+                || ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) >= 0;
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
                 Matrix4x4 tr = Matrix4x4.Identity;
                 if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
                 {
                     var m = (float[])inst.WorldMatrix.Clone();
-                    ShiftMatrixCoordsG3(m); // G3 basis (same as Android), apply to all world objects
+                    if (!isLandscapeRef) ShiftMatrixCoordsG3(m); // sectors mirrored relative to landscape
                     tr = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
                 }
                 var c2 = Vector3.Transform(meshCopy.Center, tr);
@@ -275,7 +277,7 @@ internal sealed class WorldImportService
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
                 var m = (float[])inst.WorldMatrix.Clone();
-                ShiftMatrixCoordsG3(m); // G3 basis (same as Android), apply to all world objects
+                if (!isLandscapeRef) ShiftMatrixCoordsG3(m); // sectors mirrored relative to landscape
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
