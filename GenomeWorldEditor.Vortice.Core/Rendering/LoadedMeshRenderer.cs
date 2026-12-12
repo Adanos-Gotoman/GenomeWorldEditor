@@ -429,36 +429,69 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (_currentScene != null && _currentScene.Items.Count > 0)
             {
                 int uploadedThisFrame = 0;
+                // Collect visible candidates that are not resident yet (distance-prioritized).
+                List<(int idx, float dist)>? toUpload = null;
                 for (int i = 0; i < _currentScene.Items.Count; i++)
                 {
                     var item = _currentScene.Items[i];
                     if (!SceneCulling.IsVisible(item, cam)) continue;
-                    if (!_sceneGpu.TryGetValue(i, out var gi))
+                    if (_sceneGpu.TryGetValue(i, out var gi))
                     {
-                        if (uploadedThisFrame >= 64) continue; // stream in gradually
-                        gi = EnsureSceneGpuItem(_currentScene, i);
+                        gi.LastUsedFrame = _frameNo;
+                        Matrix4x4 world = item.Transform;
+                        _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
+                        for (int j = 0; j < gi.Subs.Count; j++)
+                        {
+                            var g = gi.Subs[j];
+                            ctx.OMSetBlendState(null); // cutout via shader discard; avoids alpha-sort artifacts
+                            var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                            ctx.PSSetShaderResource(0, srv);
+                            ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                            ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                            ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                            ctx.DrawIndexed(g.IndexCount, 0, 0);
+                        }
+                    }
+                    else if (!wireOverlay) // stream-in only once per frame
+                    {
+                        float d = Vector3.Distance(cam.Target, item.WorldCenter);
+                        toUpload ??= new List<(int idx, float dist)>(256);
+                        toUpload.Add((i, d));
+                    }
+                }
+
+                if (!wireOverlay && toUpload != null && toUpload.Count > 0)
+                {
+                    toUpload.Sort((a, b) => a.dist.CompareTo(b.dist));
+                    int budget = 64;
+                    for (int k = 0; k < toUpload.Count && uploadedThisFrame < budget; k++)
+                    {
+                        int idx = toUpload[k].idx;
+                        if (_sceneGpu.ContainsKey(idx)) continue;
+                        var gi = EnsureSceneGpuItem(_currentScene, idx);
                         uploadedThisFrame++;
                         if (gi == null) continue;
-                    }
-                    gi.LastUsedFrame = _frameNo;
-                    Matrix4x4 world = item.Transform;
-                    _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
-                    for (int j = 0; j < gi.Subs.Count; j++)
-                    {
-                        var g = gi.Subs[j];
-                        ctx.OMSetBlendState(null); // cutout via shader discard; avoids alpha-sort artifacts
-                        var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
-                        ctx.PSSetShaderResource(0, srv);
-                        ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
-                        ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
-                        ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
-                        ctx.DrawIndexed(g.IndexCount, 0, 0);
+                        gi.LastUsedFrame = _frameNo;
+                        var item = _currentScene.Items[idx];
+                        Matrix4x4 world = item.Transform;
+                        _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
+                        for (int j = 0; j < gi.Subs.Count; j++)
+                        {
+                            var g = gi.Subs[j];
+                            ctx.OMSetBlendState(null);
+                            var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                            ctx.PSSetShaderResource(0, srv);
+                            ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                            ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                            ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                            ctx.DrawIndexed(g.IndexCount, 0, 0);
+                        }
                     }
                 }
 
                 // Streaming eviction: unload GPU buffers for items no longer visible.
                 // Keep a small budget to avoid frame stalls.
-                if ((_frameNo % 30) == 0 && _sceneGpu.Count > 0)
+                if (!wireOverlay && (_frameNo % 30) == 0 && _sceneGpu.Count > 0)
                 {
                     int evicted = 0;
                     var toRemove = new List<int>();
@@ -472,6 +505,28 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                         toRemove.Add(idx);
                         evicted++;
                         if (evicted >= 128) break;
+                    }
+                    // Hard cap: if still too many resident GPU items, evict farthest non-visible/oldest.
+                    const int MaxResidentGpuItems = 2000;
+                    if (_sceneGpu.Count - toRemove.Count > MaxResidentGpuItems)
+                    {
+                        var candidates = new List<(int idx, float dist, long age)>();
+                        foreach (var kv in _sceneGpu)
+                        {
+                            if (toRemove.Contains(kv.Key)) continue;
+                            int idx = kv.Key;
+                            float d = (idx >= 0 && idx < _currentScene.Items.Count) ? Vector3.Distance(cam.Target, _currentScene.Items[idx].WorldCenter) : float.MaxValue;
+                            candidates.Add((idx, d, _frameNo - kv.Value.LastUsedFrame));
+                        }
+                        candidates.Sort((a, b) => b.dist.CompareTo(a.dist)); // farthest first
+                        int need = (_sceneGpu.Count - toRemove.Count) - MaxResidentGpuItems;
+                        for (int c = 0; c < candidates.Count && need > 0; c++)
+                        {
+                            // don't evict very recently used visible items unless necessary
+                            if (candidates[c].age < 30) continue;
+                            toRemove.Add(candidates[c].idx);
+                            need--;
+                        }
                     }
                     for (int r = 0; r < toRemove.Count; r++)
                     {
