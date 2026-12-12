@@ -224,6 +224,7 @@ internal sealed class WorldImportService
     {
         var scene = new LoadedScene();
         var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
+        var builtCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
         var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
         int max = index.Instances.Count; // load all (was capped at 5000)
         int skipped = 0, sptSkipped = 0;
@@ -244,7 +245,22 @@ internal sealed class WorldImportService
                 continue;
             }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
-            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
+
+            if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
+            {
+                Matrix4x4 transform = Matrix4x4.Identity;
+                if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
+                {
+                    var m = (float[])inst.WorldMatrix.Clone();
+                    ShiftMatrixCoordsG3(m);
+                    transform = new Matrix4x4(m[0],m[4],m[8],m[12], m[1],m[5],m[9],m[13], m[2],m[6],m[10],m[14], m[3],m[7],m[11],m[15]);
+                }
+                var c2 = Vector3.Transform(meshCopy.Center, transform);
+                scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c2, OriginalWorldCenter = c2, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
+                continue;
+            }
+
+            meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax };
             var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
             for (int si = 0; si < mesh.SubMeshes.Length; si++)
             {
@@ -316,12 +332,18 @@ internal sealed class WorldImportService
                 subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
             }
             meshCopy.SubMeshes = subs;
+            builtCache[key] = meshCopy;
             Matrix4x4 transform = Matrix4x4.Identity;
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
                 var m = (float[])inst.WorldMatrix.Clone();
-                ShiftMatrixCoordsG3(m); // G3-style basis like actor/mesh imports
-                transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
+                ShiftMatrixCoordsG3(m); // G3-style basis like actor/mesh imports (column-major)
+                // Convert G3 column-major float[16] to .NET row-major Matrix4x4
+                transform = new Matrix4x4(
+                    m[0], m[4], m[8],  m[12],
+                    m[1], m[5], m[9],  m[13],
+                    m[2], m[6], m[10], m[14],
+                    m[3], m[7], m[11], m[15]);
             }
             var c = Vector3.Transform(meshCopy.Center, transform);
             scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });

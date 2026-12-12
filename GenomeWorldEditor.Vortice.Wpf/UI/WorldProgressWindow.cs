@@ -23,9 +23,14 @@ public sealed class WorldProgressWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        _status = new TextBlock { Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
+        _status = new TextBlock { Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap, IsHitTestVisible = false };
         _bar = new ProgressBar { Height = 18, Minimum = 0, Maximum = 100, IsIndeterminate = true, Margin = new Thickness(0, 0, 0, 8) };
-        _list = new ListBox { Background = new SolidColorBrush(Color.FromRgb(0x1a, 0x1a, 0x1a)), Foreground = Brushes.Gainsboro, BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44)) };
+        _list = new ListBox { Background = new SolidColorBrush(Color.FromRgb(0x1a, 0x1a, 0x1a)), Foreground = Brushes.Gainsboro, BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44)), Focusable = false };
+        Cursor = System.Windows.Input.Cursors.Arrow;
+        var itemStyle = new Style(typeof(ListBoxItem));
+        itemStyle.Setters.Add(new Setter(ListBoxItem.FocusableProperty, false));
+        itemStyle.Setters.Add(new Setter(ListBoxItem.IsHitTestVisibleProperty, false));
+        _list.ItemContainerStyle = itemStyle;
 
         Grid.SetRow(_status, 0);
         Grid.SetRow(_bar, 1);

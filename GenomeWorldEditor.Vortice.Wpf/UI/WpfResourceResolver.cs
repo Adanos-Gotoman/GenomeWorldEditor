@@ -213,12 +213,15 @@ internal sealed class WpfResourceResolver
                 var t = TryLoadTextureByName(b + suf + ext);
                 if (t != null && t.Length > 0) return t;
             }
-        // fuzzy: scan index for files starting with basename
+        // fuzzy: scan index for files starting with basename (prefer diffuse, skip normal/spec)
+        string? normalFallback = null;
         foreach (var kv in _fileIndex)
         {
             string k = kv.Key.ToLowerInvariant();
             if (!k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) continue;
             if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) continue;
+            bool bad = k.Contains("norm") || k.Contains("_nm") || k.Contains("nrm") || k.Contains("spec") || k.Contains("_sp");
+            if (bad) { normalFallback ??= kv.Key; continue; }
             var t = TryLoadTextureByName(kv.Key);
             if (t != null && t.Length > 0) return t;
         }
@@ -227,7 +230,14 @@ internal sealed class WpfResourceResolver
             string k = kv.Key.ToLowerInvariant();
             if (!k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) continue;
             if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) continue;
+            bool bad = k.Contains("norm") || k.Contains("_nm") || k.Contains("nrm") || k.Contains("spec") || k.Contains("_sp");
+            if (bad) { normalFallback ??= kv.Key; continue; }
             var t = TryLoadTextureByName(kv.Key);
+            if (t != null && t.Length > 0) return t;
+        }
+        if (normalFallback != null)
+        {
+            var t = TryLoadTextureByName(normalFallback);
             if (t != null && t.Length > 0) return t;
         }
         return null;
