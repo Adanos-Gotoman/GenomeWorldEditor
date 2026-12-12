@@ -44,6 +44,15 @@
         <Style TargetType="GridSplitter">
             <Setter Property="Background" Value="#2F2F2F"/>
         </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="#DDD"/>
+            <Setter Property="Background" Value="#252526"/>
+            <Setter Property="Padding" Value="10,4"/>
+        </Style>
         <Style TargetType="Menu">
             <Setter Property="Background" Value="#1F1F1F"/>
             <Setter Property="Foreground" Value="#E6E6E6"/>
@@ -101,7 +110,7 @@
             </StackPanel>
         </DockPanel>
 
-        <Grid Grid.Row="2" Margin="8,0,8,8">
+        <Grid Grid.Row="2" Margin="8,6,8,8">
             <Grid x:Name="WorldViewPanel" Visibility="Visible">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -144,42 +153,82 @@
 
             <GridSplitter Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
 
-            <Grid Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" Background="#1E1E1E">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" MinHeight="80"/>
-                    <RowDefinition Height="6"/>
-                    <RowDefinition Height="*" MinHeight="80"/>
-                    <RowDefinition Height="6"/>
-                    <RowDefinition Height="*" MinHeight="80"/>
-                </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" Background="#1E1E1E" Margin="0,4,0,0">
+                <TabControl Background="#1E1E1E" BorderThickness="0">
+                    <TabItem Header="Level data">
+                        <Grid Background="#1E1E1E">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" MinHeight="80"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="*" MinHeight="80"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="*" MinHeight="80"/>
+                            </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Background="#1E1E1E">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                        <TextBlock Text="Scene Meshes" Foreground="#DDD" FontWeight="SemiBold"/>
-                    </Border>
-                    <ListBox x:Name="SceneMeshesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" />
-                </Grid>
+                            <Grid Grid.Row="0" Background="#1E1E1E">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Scene Meshes" Foreground="#DDD" FontWeight="SemiBold"/>
+                                </Border>
+                                <ListBox x:Name="SceneMeshesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" />
+                            </Grid>
 
-                <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
+                            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
 
-                <Grid Grid.Row="2" Background="#1E1E1E">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                        <TextBlock Text="Sector Data (by file)" Foreground="#DDD" FontWeight="SemiBold"/>
-                    </Border>
-                    <ListBox x:Name="SectorDataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" />
-                </Grid>
+                            <Grid Grid.Row="2" Background="#1E1E1E">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Sector Data (by file)" Foreground="#DDD" FontWeight="SemiBold"/>
+                                </Border>
+                                <ListBox x:Name="SectorDataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" />
+                            </Grid>
 
-                <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
+                            <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
 
-                <Grid Grid.Row="4" Background="#1E1E1E">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                        <TextBlock Text="Object Params" Foreground="#DDD" FontWeight="SemiBold"/>
-                    </Border>
-                    <ListBox x:Name="ObjectParamsList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" FontFamily="Consolas" FontSize="11" />
-                </Grid>
+                            <Grid Grid.Row="4" Background="#1E1E1E">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Object Params" Foreground="#DDD" FontWeight="SemiBold"/>
+                                </Border>
+                                <ListBox x:Name="ObjectParamsList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" FontFamily="Consolas" FontSize="11" />
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header="Proxy Level data">
+                        <Grid Background="#1E1E1E">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Myrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click"/>
+                                <Button Content="Nordmar" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportNordmar_Click"/>
+                                <Button Content="Varant" Padding="8,4" Click="ProxyImportVarant_Click"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="1" Background="#1E1E1E">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Landscapes" Foreground="#DDD" FontWeight="SemiBold"/>
+                                </Border>
+                                <ListBox x:Name="ProxyLandscapesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick"/>
+                            </Grid>
+
+                            <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
+
+                            <Grid Grid.Row="3" Background="#1E1E1E">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Proxy sector list" Foreground="#DDD" FontWeight="SemiBold"/>
+                                </Border>
+                                <ListBox x:Name="ProxySectorList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
             </Grid>
 
             <GridSplitter Grid.Row="1" Grid.Column="0" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />

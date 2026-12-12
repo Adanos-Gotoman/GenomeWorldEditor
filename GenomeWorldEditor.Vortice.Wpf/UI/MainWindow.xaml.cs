@@ -337,8 +337,20 @@ public partial class MainWindow : Window
         var gm = new MenuItem { Header = "Gizmo: Move" }; gm.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; Log("Gizmo mode: Move"); };
         var gr = new MenuItem { Header = "Gizmo: Rotate" }; gr.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; Log("Gizmo mode: Rotate"); };
         var gs = new MenuItem { Header = "Gizmo: Scale" }; gs.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; Log("Gizmo mode: Scale"); };
+        var importLandscapeSectors = new MenuItem { Header = "Import sectors for selected landscape (bbox)" };
+        importLandscapeSectors.Click += (_, _) => {
+            var sc = MeshViewport.CurrentScene;
+            if (sc == null || sc.SelectedIndex < 0 || sc.SelectedIndex >= sc.Items.Count) { Log("No landscape selected."); return; }
+            var it = sc.Items[sc.SelectedIndex];
+            string nm = ((it.Name ?? "") + " " + (it.SourceFile ?? "")).ToLowerInvariant();
+            if (nm.Contains("landscape") || nm.Contains("levelmesh") || nm.Contains("terrain"))
+                ImportSectorsForLandscape(it);
+            else
+                Log("Selected object is not recognized as landscape. Use Proxy Level data tab.");
+        };
         cm.Items.Add(focusSel); cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
         cm.Items.Add(new Separator()); cm.Items.Add(gm); cm.Items.Add(gr); cm.Items.Add(gs);
+        cm.Items.Add(new Separator()); cm.Items.Add(importLandscapeSectors);
         ViewportHost.ContextMenu = cm;
         ViewportHost.SizeChanged += (_, _) => PositionOverlay();
         this.LocationChanged += (_, _) => PositionOverlay();
@@ -2146,6 +2158,141 @@ public partial class MainWindow : Window
         }
         var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);
         rtb.Render(dv); rtb.Freeze(); return rtb;
+    }
+
+    // --- Proxy Level data ---
+    private readonly System.Collections.Generic.List<string> _proxyLandscapePaths = new();
+
+    private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Myrtana");
+    private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Nordmar");
+    private void ProxyImportVarant_Click(object sender, RoutedEventArgs e) => ImportProxyLandscapes("Varant");
+
+    private void ImportProxyLandscapes(string region)
+    {
+        try
+        {
+            _proxyLandscapePaths.Clear();
+            ProxyLandscapesList.Items.Clear();
+            var hits = new System.Collections.Generic.List<string>();
+            foreach (var root in _resolver.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (var p in Directory.EnumerateFiles(root, "*.xcmsh", SearchOption.AllDirectories))
+                {
+                    string n = p.Replace('\\','/');
+                    if (n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (n.IndexOf("landscape", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    hits.Add(p);
+                }
+            }
+            hits = hits.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(500).ToList();
+            foreach (var p in hits)
+            {
+                _proxyLandscapePaths.Add(p);
+                ProxyLandscapesList.Items.Add(System.IO.Path.GetFileName(p));
+            }
+            Log($"Proxy landscapes ({region}): {hits.Count}");
+            if (hits.Count == 0) Log($"  No landscape .xcmsh found for {region} under configured roots.");
+        }
+        catch (Exception ex) { Log("ProxyImportLandscapes error: " + ex.Message); }
+    }
+
+    private void ProxyLandscapesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        try
+        {
+            int idx = ProxyLandscapesList.SelectedIndex;
+            if (idx < 0 || idx >= _proxyLandscapePaths.Count) return;
+            string path = _proxyLandscapePaths[idx];
+            // If already loaded in scene, focus it; otherwise load it.
+            var sc = MeshViewport.CurrentScene;
+            if (sc != null)
+            {
+                string fn = System.IO.Path.GetFileName(path);
+                for (int i = 0; i < sc.Items.Count; i++)
+                {
+                    if (string.Equals(System.IO.Path.GetFileName(sc.Items[i].Name), fn, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(sc.Items[i].Name, fn, StringComparison.OrdinalIgnoreCase))
+                    {
+                        MeshViewport.Select(i);
+                        RefreshScenePanels();
+                        MeshViewport.FocusSelected(_camera);
+                        Log($"Focus landscape: {fn}");
+                        return;
+                    }
+                }
+            }
+            LoadMeshFile(path);
+        }
+        catch (Exception ex) { Log("Proxy landscape open error: " + ex.Message); }
+    }
+
+    private void ProxySectorList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        try
+        {
+            if (ProxySectorList.SelectedItem is not string name) return;
+            string? path = _resolver.ResolveByName(name);
+            if (string.IsNullOrEmpty(path))
+            {
+                // try roots
+                foreach (var root in _resolver.Roots)
+                {
+                    var cand = Directory.EnumerateFiles(root, name, SearchOption.AllDirectories).FirstOrDefault();
+                    if (cand != null) { path = cand; break; }
+                }
+            }
+            if (string.IsNullOrEmpty(path)) { Log($"Proxy sector not found: {name}"); return; }
+            LoadWorldFile(path);
+        }
+        catch (Exception ex) { Log("Proxy sector open error: " + ex.Message); }
+    }
+
+    private void ShowLandscapeContextMenu(LoadedScene.Item item)
+    {
+        try
+        {
+            var menu = new System.Windows.Controls.ContextMenu();
+            var mi = new System.Windows.Controls.MenuItem { Header = "Import sectors for landscape (bbox)" };
+            mi.Click += (_, __) => ImportSectorsForLandscape(item);
+            menu.Items.Add(mi);
+            menu.IsOpen = true;
+        }
+        catch (Exception ex) { Log("Landscape menu error: " + ex.Message); }
+    }
+
+    private void ImportSectorsForLandscape(LoadedScene.Item landscape)
+    {
+        try
+        {
+            ProxySectorList.Items.Clear();
+            // approximate: use world index files (.lrentdat/.node) whose names appear in same region and import them
+            // Best effort without full bbox index: list candidate sector files from roots matching landscape region.
+            string name = (landscape.Name ?? landscape.SourceFile ?? "").ToLowerInvariant();
+            string region = name.Contains("nordmar") ? "nordmar" : name.Contains("varant") ? "varant" : name.Contains("myrtana") ? "myrtana" : "";
+            var candidates = new System.Collections.Generic.List<string>();
+            foreach (var root in _resolver.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (var p in Directory.EnumerateFiles(root, "*.lrentdat", SearchOption.AllDirectories))
+                {
+                    string n = p.Replace('\\','/').ToLowerInvariant();
+                    if (region.Length > 0 && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    candidates.Add(System.IO.Path.GetFileName(p));
+                }
+                foreach (var p in Directory.EnumerateFiles(root, "*_CStat.node", SearchOption.AllDirectories))
+                {
+                    string n = p.Replace('\\','/').ToLowerInvariant();
+                    if (region.Length > 0 && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    candidates.Add(System.IO.Path.GetFileName(p));
+                }
+            }
+            candidates = candidates.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(2000).ToList();
+            foreach (var c in candidates) ProxySectorList.Items.Add(c);
+            Log($"Proxy sectors for landscape '{landscape.Name}': {candidates.Count} candidates (region={region})");
+            if (candidates.Count > 0) Log("  Double-click sector in Proxy sector list to load.");
+        }
+        catch (Exception ex) { Log("ImportSectorsForLandscape error: " + ex.Message); }
     }
 
     private static ImageSource MakePlayThumb()
