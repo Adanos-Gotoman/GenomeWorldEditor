@@ -152,7 +152,14 @@ internal sealed class WpfResourceResolver
                 else { byte[]? matBytes = ReadBytesByName(mn); if (matBytes != null) mat = XshmatParser.Parse(matBytes); }
                 if (mat == null) continue;
                 var info = new MaterialTexInfo { HasAlpha = mat.HasAlphaHint };
-                string? diff = mat.DiffuseTexture.Length > 0 ? mat.DiffuseTexture : mat.TextureHints.FirstOrDefault();
+                string? diff = mat.DiffuseTexture;
+                if (string.IsNullOrWhiteSpace(diff))
+                {
+                    diff = mat.TextureHints.FirstOrDefault(h => {
+                        var l = h.ToLowerInvariant();
+                        return !(l.Contains("norm") || l.Contains("_nm") || l.Contains("nrm") || l.Contains("spec") || l.Contains("_sp"));
+                    }) ?? mat.TextureHints.FirstOrDefault();
+                }
                 if (!string.IsNullOrWhiteSpace(diff))
                     info.DiffuseDds = TryLoadTextureByName(diff) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), "._ximg"));
                 if (!string.IsNullOrWhiteSpace(mat.NormalTexture))

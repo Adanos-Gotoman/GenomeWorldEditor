@@ -47,13 +47,13 @@
             </MenuItem>
         </Menu>
 
-        <DockPanel Grid.Row="1" Margin="8,6,8,6">
+        <DockPanel Grid.Row="1" Margin="8,6,8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                <Button x:Name="TabWorldBtn" Content="World" Padding="12,6" Margin="0,0,6,0" Click="WorldTab_Click"/>
-                <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="12,6" Margin="0,0,6,0" Click="AnimationAdminTab_Click"/>
-                <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="12,6" Margin="0,0,6,0" Click="Viewer3DTab_Click"/>
-                <Button x:Name="TabScriptsBtn" Content="Scripts" Padding="12,6" Margin="0,0,6,0" Click="ScriptsTab_Click"/>
-                <Button x:Name="TabPakBtn" Content="PAK" Padding="12,6" Margin="0,0,6,0" Click="PakTab_Click"/>
+                <Button x:Name="TabWorldBtn" Content="World" Padding="14,8" Margin="0,0,2,0" Click="WorldTab_Click" Background="#2D2D30" Foreground="White" BorderBrush="#3A96DD" BorderThickness="0,0,0,2"/>
+                <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="14,8" Margin="0,0,2,0" Click="AnimationAdminTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabScriptsBtn" Content="Scripts" Padding="14,8" Margin="0,0,2,0" Click="ScriptsTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabPakBtn" Content="PAK" Padding="14,8" Margin="0,0,2,0" Click="PakTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
             </StackPanel>
             <StackPanel x:Name="WorldActionsPanel" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Build World" Padding="10,6" Margin="8,0,6,0" Click="BuildWorld_Click"/>

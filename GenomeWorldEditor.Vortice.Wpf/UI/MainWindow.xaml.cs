@@ -2452,14 +2452,34 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (tab == _activeTab) { /* still allow move */ }
-            else
+            if (tab != _activeTab)
             {
                 SaveCurrentTabState();
                 _activeTab = tab;
+                _camera = ActiveCamera;
+                MeshViewport.ActiveContext = ActiveContext;
                 if (tab == "world" || tab == "anim" || tab == "viewer")
                     LoadTabState(CurrentTabState);
             }
+            else
+            {
+                _camera = ActiveCamera;
+                MeshViewport.ActiveContext = ActiveContext;
+            }
+
+            void StyleTab(Button? b, bool active)
+            {
+                if (b == null) return;
+                b.Background = new SolidColorBrush(active ? Color.FromRgb(0x2D,0x2D,0x30) : Color.FromRgb(0x1E,0x1E,0x1E));
+                b.Foreground = new SolidColorBrush(active ? Colors.White : Color.FromRgb(0xCC,0xCC,0xCC));
+                b.BorderBrush = new SolidColorBrush(active ? Color.FromRgb(0x3A,0x96,0xDD) : Color.FromRgb(0x44,0x44,0x44));
+                b.BorderThickness = new Thickness(0,0,0, active ? 2 : 0);
+            }
+            StyleTab(TabWorldBtn, tab=="world");
+            StyleTab(TabAnimBtn, tab=="anim");
+            StyleTab(TabViewerBtn, tab=="viewer");
+            StyleTab(TabScriptsBtn, tab=="scripts");
+            StyleTab(TabPakBtn, tab=="pak");
 
             if (WorldViewPanel != null) WorldViewPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (ScriptsViewPanel != null) ScriptsViewPanel.Visibility = tab == "scripts" ? Visibility.Visible : Visibility.Collapsed;
@@ -2468,9 +2488,6 @@ public partial class MainWindow : Window
             if (Viewer3DViewPanel != null) Viewer3DViewPanel.Visibility = tab == "viewer" ? Visibility.Visible : Visibility.Collapsed;
             if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
-
-            _camera = ActiveCamera;
-            MeshViewport.ActiveContext = ActiveContext;
 
             bool showWorldOverlays = tab == "world";
             if (ViewportOverlay != null) ViewportOverlay.Visibility = showWorldOverlays ? Visibility.Visible : Visibility.Collapsed;

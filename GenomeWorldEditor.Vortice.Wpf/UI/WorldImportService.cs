@@ -253,6 +253,18 @@ internal sealed class WorldImportService
                             }
                             catch { }
                         }
+                        else if (matInfo.DiffuseDds == null)
+                        {
+                            // got normal/spec from xshmat but diffuse missing - try harder
+                            try
+                            {
+                                string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(src.MaterialName));
+                                if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(src.MaterialName);
+                                var direct = _resolver.TryLoadTextureByBaseName(baseName) ?? _resolver.TryLoadTextureByNameDirect(src.MaterialName);
+                                if (direct != null && direct.Length > 0) matInfo.DiffuseDds = direct;
+                            }
+                            catch { }
+                        }
                         texCache[src.MaterialName] = matInfo;
                     }
                 }
