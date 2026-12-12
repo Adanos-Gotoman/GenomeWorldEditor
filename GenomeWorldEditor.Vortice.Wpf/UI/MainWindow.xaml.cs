@@ -349,7 +349,7 @@ public partial class MainWindow : Window
         try
         {
             var info = renderer.OnInit(ViewportHost, ViewportHost);
-            DeviceInfo.Text = $"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}";
+            Log($"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}");
             initialized = true;
             frameTimer.Start();
         }
@@ -418,8 +418,18 @@ public partial class MainWindow : Window
         if (WindowState != WindowState.Minimized) renderer.OnRender();
         try
         {
-            string anim = (_currentMotion != null && _animPlaying) ? $"  ANI: {_animTime:0.00}/{Math.Max(0.001f,_currentMotion.Duration):0.00}s" : "";
-            SceneStatsText.Text = $"V: {MeshViewport.SceneVertexCount:N0}  T: {MeshViewport.SceneTriangleCount:N0}{anim}";
+            if (_currentMotion != null)
+            {
+                AniTimeline.IsEnabled = true;
+                AniTimeline.Maximum = Math.Max(0.001, _currentMotion.Duration);
+                if (!_aniScrubbing) AniTimeline.Value = Math.Min(AniTimeline.Maximum, _animTime);
+            }
+            else
+            {
+                AniTimeline.IsEnabled = false;
+                AniTimeline.Maximum = 1;
+                if (!_aniScrubbing) AniTimeline.Value = 0;
+            }
         } catch { }
     }
 
@@ -497,7 +507,7 @@ public partial class MainWindow : Window
                     {
                         // any click outside gizmo axis clears selection (even bbox hit)
                         MeshViewport.Select(-1);
-                        DeviceInfo.Text = "No selection";
+                        // no-op
                         Log("Pick: cleared (click outside gizmo axis)");
                     }
                     else
@@ -608,11 +618,11 @@ public partial class MainWindow : Window
         if (scene != null && idx >= 0 && idx < scene.Items.Count)
         {
             var it = scene.Items[idx];
-            DeviceInfo.Text = $"Selected [{idx}] {it.Name} center={it.WorldCenter} r={it.WorldRadius:0.##}";
+            Log($"Selected [{idx}] {it.Name} center={it.WorldCenter} r={it.WorldRadius:0.##}");
         }
         else
         {
-            DeviceInfo.Text = "No selection";
+            // no-op
             Log("Pick: no selection");
         }
     }
@@ -845,11 +855,21 @@ public partial class MainWindow : Window
             Log($"Open world: {path}");
             string ext = Path.GetExtension(path).ToLowerInvariant();
             win.SetStatus($"Reading {System.IO.Path.GetFileName(path)}...");
+            int _uiLines = 0; DateTime _uiLast = DateTime.UtcNow;
             var progress = new Progress<(double v,double m,string status,string line)>(p =>
             {
                 if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
                 if (p.m > 0) win.SetProgress(p.v, p.m);
-                if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+                if (!string.IsNullOrEmpty(p.line))
+                {
+                    _uiLines++;
+                    var now = DateTime.UtcNow;
+                    if (_uiLines < 200 || (now - _uiLast).TotalMilliseconds > 250)
+                    {
+                        _uiLast = now;
+                        win.AddLine(p.line);
+                    }
+                }
             });
 
             var result = await System.Threading.Tasks.Task.Run(() =>
@@ -997,9 +1017,9 @@ public partial class MainWindow : Window
             _camera.Target = loaded.Center;
             RefreshScenePanels();
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
+            try { MenuImportAni.IsEnabled = result.IsActor && _actorSkin != null; } catch { }
             if (result.IsActor)
             {
-                try { MenuImportAni.IsEnabled = true; } catch { }
                 Log("Actor loaded - Import ANI enabled.");
             }
             Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={loaded.SubMeshes.Length} center={loaded.Center} radius={loaded.Radius:0.##}");
@@ -1061,11 +1081,21 @@ public partial class MainWindow : Window
         {
             Log("Build World: start");
             win.SetStatus("Indexing world files...");
+            int _uiLines = 0; DateTime _uiLast = DateTime.UtcNow;
             var progress = new Progress<(double v,double m,string status,string line)>(p =>
             {
                 if (!string.IsNullOrEmpty(p.status)) win.SetStatus(p.status);
                 if (p.m > 0) win.SetProgress(p.v, p.m);
-                if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
+                if (!string.IsNullOrEmpty(p.line))
+                {
+                    _uiLines++;
+                    var now = DateTime.UtcNow;
+                    if (_uiLines < 200 || (now - _uiLast).TotalMilliseconds > 250)
+                    {
+                        _uiLast = now;
+                        win.AddLine(p.line);
+                    }
+                }
             });
             var result = await System.Threading.Tasks.Task.Run(() =>
             {
@@ -2263,6 +2293,142 @@ public partial class MainWindow : Window
             ShowTextWindow("Proxy Sector List", sb.ToString());
         }
         catch (Exception ex) { Log("ProxySectorList error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Proxy Sector List"); }
+    }
+
+    private void WorldTab_Click(object sender, RoutedEventArgs e)
+    {
+        Activate();
+    }
+
+    private void AnimationAdminTab_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new Window { Owner = this, Title = "Animation admin", Width = 520, Height = 220, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
+        var sp = new StackPanel { Margin = new Thickness(12) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,0,8) };
+        var btnActor = new Button { Content = "Import Actor...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        var btnAni = new Button { Content = "Import ANI...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0), IsEnabled = _actorSkin != null };
+        btnActor.Click += (_, __) => { ImportActor_Click(this, new RoutedEventArgs()); btnAni.IsEnabled = _actorSkin != null; };
+        btnAni.Click += (_, __) => { ImportAni_Click(this, new RoutedEventArgs()); };
+        row.Children.Add(btnActor); row.Children.Add(btnAni);
+        sp.Children.Add(row);
+        sp.Children.Add(new TextBlock { Text = "Импорт ANI доступен только после импорта актора.", Foreground = System.Windows.Media.Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+        w.Content = sp;
+        w.Show();
+    }
+
+    private void Viewer3DTab_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new Window { Owner = this, Title = "3D Viewer", Width = 420, Height = 180, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
+        var sp = new StackPanel { Margin = new Thickness(12) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var btnMesh = new Button { Content = "Import Mesh...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        var btnActor = new Button { Content = "Import Actor...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        btnMesh.Click += (_, __) => ImportMesh_Click(this, new RoutedEventArgs());
+        btnActor.Click += (_, __) => ImportActor_Click(this, new RoutedEventArgs());
+        row.Children.Add(btnMesh); row.Children.Add(btnActor);
+        sp.Children.Add(row);
+        w.Content = sp;
+        w.Show();
+    }
+
+    private void ScriptsTab_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new Window { Owner = this, Title = "Scripts", Width = 1000, Height = 700, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
+        var grid = new Grid();
+        var tb = new TextBox
+        {
+            AcceptsReturn = true,
+            AcceptsTab = true,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+            FontSize = 13,
+            Foreground = System.Windows.Media.Brushes.Gainsboro,
+            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1a,0x1a,0x1a)),
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(8),
+            TextWrapping = TextWrapping.NoWrap
+        };
+        grid.Children.Add(tb);
+        w.Content = grid;
+        w.Show();
+    }
+
+    private void PakTab_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new Window { Owner = this, Title = "PAK", Width = 520, Height = 240, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1e,0x1e,0x1e)) };
+        var sp = new StackPanel { Margin = new Thickness(12) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,0,8) };
+        var btnOpen = new Button { Content = "Open PAK...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        var btnBrowse = new Button { Content = "PAK Browser...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        btnOpen.Click += (_, __) => OpenPak_Click(this, new RoutedEventArgs());
+        btnBrowse.Click += (_, __) => PakBrowser_Click(this, new RoutedEventArgs());
+        row.Children.Add(btnOpen); row.Children.Add(btnBrowse);
+        sp.Children.Add(row);
+
+        var row2 = new StackPanel { Orientation = Orientation.Horizontal };
+        var btnUnpack = new Button { Content = "Unpack PAK...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        var btnPack = new Button { Content = "Pack Folder...", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,0,8,0) };
+        btnUnpack.Click += (_, __) => UnpackPak_Click(this, new RoutedEventArgs());
+        btnPack.Click += (_, __) => PackPak_Click(this, new RoutedEventArgs());
+        row2.Children.Add(btnUnpack); row2.Children.Add(btnPack);
+        sp.Children.Add(row2);
+        w.Content = sp;
+        w.Show();
+    }
+
+    private void UnpackPak_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new OpenFileDialog { Filter = "G3 PAK (*.pak;*.p00)|*.pak;*.p00|All files (*.*)|*.*", Title = "Open PAK to unpack" };
+            if (dlg.ShowDialog(this) != true) return;
+            var outDlg = new OpenFolderDialog { Title = "Select output folder" };
+            if (outDlg.ShowDialog(this) != true) return;
+            var arch = GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Open(dlg.FileName);
+            arch.Unpack(outDlg.FolderName, dlg.FileName);
+            Log($"PAK unpacked: {dlg.FileName} -> {outDlg.FolderName} ({arch.Entries.Count} entries)");
+            MessageBox.Show(this, $"Unpacked {arch.Entries.Count} entries to\n{outDlg.FolderName}", "PAK Unpack");
+        }
+        catch (Exception ex) { Log("PAK unpack error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "PAK Unpack"); }
+    }
+
+    private void PackPak_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var inDlg = new OpenFolderDialog { Title = "Select folder to pack" };
+            if (inDlg.ShowDialog(this) != true) return;
+            var dlg = new SaveFileDialog { Filter = "G3 PAK (*.pak)|*.pak|All files (*.*)|*.*", Title = "Save PAK" };
+            if (dlg.ShowDialog(this) != true) return;
+            GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Pack(inDlg.FolderName, dlg.FileName);
+            Log($"PAK packed: {inDlg.FolderName} -> {dlg.FileName}");
+            MessageBox.Show(this, $"Packed to\n{dlg.FileName}", "PAK Pack");
+        }
+        catch (Exception ex) { Log("PAK pack error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "PAK Pack"); }
+    }
+
+    private bool _aniScrubbing;
+    private void AniTimeline_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) { _aniScrubbing = true; }
+    private void AniTimeline_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e) { _aniScrubbing = false; }
+    private void AniTimeline_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        try
+        {
+            if (!_aniScrubbing || _currentMotion == null) return;
+            _animTime = (float)AniTimeline.Value;
+            if (_animTime < 0) _animTime = 0;
+            if (_actorSkin != null) ApplyActorSkinning();
+            else
+            {
+                var sc = MeshViewport.CurrentScene;
+                if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
+                {
+                    // fallback handled by render tick; just update time
+                }
+            }
+        }
+        catch { }
     }
 
     private static void ShowTextWindow(string title, string text)
