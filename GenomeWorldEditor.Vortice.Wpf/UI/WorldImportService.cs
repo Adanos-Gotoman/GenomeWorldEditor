@@ -189,7 +189,7 @@ internal sealed class WorldImportService
             if (mesh == null)
             {
                 skipped++; if (inst.SpeedTree) sptSkipped++;
-                if (skipped <= 30) report?.Invoke($"missing ref: {(inst.IsActor ? "actor" : "mesh")} '{inst.Ref}' file={inst.FileUri}");
+                if (skipped <= 30) report?.Invoke($"missing ref: {(inst.Actor ? "actor" : "mesh")} '{inst.Ref}' file={inst.FileUri}");
                 continue;
             }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
