@@ -136,14 +136,15 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     float nx = r.ReadF32(); float ny = r.ReadF32(); float nz = r.ReadF32(); // normals (discard)
                     // Every channel is in the stream. Reading only the first one shifts the
                     // rest of the vertex (torso unwraps on actors with a second UV set).
-                    // V is negated once, the same way XactActor stores channel 0.
+                    // Channel 0 is stored as authored. Negating V here flips every actor the
+                    // world/lrentdat path draws; Import Actor (XactActor) flips on its own.
                     for (int ch = 0; ch < numChannels; ch++)
                     {
                         float uu = r.ReadF32(); float vv = r.ReadF32();
                         if (ch == 0 && splitUV != null && (i * 2 + 1) < splitUV.Length)
                         {
                             splitUV[i * 2] = uu;
-                            splitUV[i * 2 + 1] = -vv;
+                            splitUV[i * 2 + 1] = vv;
                         }
                     }
                 }

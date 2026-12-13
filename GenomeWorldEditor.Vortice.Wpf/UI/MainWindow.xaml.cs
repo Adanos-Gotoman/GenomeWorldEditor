@@ -2032,7 +2032,7 @@ public partial class MainWindow : Window
                 foreach (var (p, mesh) in loaded)
                 {
                     var c = System.Numerics.Vector3.Transform(mesh.Center, basis);
-                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = System.IO.Path.GetFileName(p) ?? p });
+                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = System.IO.Path.GetFileName(p) ?? p, SourceFile = p });
                 }
                 if (scene.Items.Count > 0)
                 {

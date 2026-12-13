@@ -642,6 +642,8 @@ internal sealed class WpfResourceResolver
         if (subs.Count == 0) return null;
         if (hasPos)
         {
+            data.LocalMin = min;
+            data.LocalMax = max;
             data.Center = (min + max) * 0.5f;
             Vector3 ext2 = max - min;
             data.Radius = Math.Max(ext2.X, Math.Max(ext2.Y, ext2.Z)) * 0.5f;

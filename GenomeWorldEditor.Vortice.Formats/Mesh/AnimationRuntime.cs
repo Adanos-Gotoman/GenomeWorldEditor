@@ -21,9 +21,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     if (done[i]) continue;
                     var node = actor.Nodes[i];
                     if (node.Parent >= 0 && !done[node.Parent]) continue;
-                    Matrix4x4 local = node.Transform;
-                    XmotData.Joint? t = motion != null ? FindTrack(motion, node.Name) : null;
-                    if (t != null) ApplyXmot(ref local, node, t, time);
+                    Matrix4x4 local = LocalMatrix(node, motion, time);
                     Matrix4x4 parent = node.Parent >= 0 ? g[node.Parent] : Matrix4x4.Identity;
                     g[i] = local * parent; // row-vector: childWorld = local * parentWorld
                     done[i] = true; progress = true;
@@ -33,9 +31,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             for (int i = 0; i < n; i++) if (!done[i])
             {
                 var node = actor.Nodes[i];
-                Matrix4x4 local = node.Transform;
-                XmotData.Joint? t = motion != null ? FindTrack(motion, node.Name) : null;
-                if (t != null) ApplyXmot(ref local, node, t, time);
+                Matrix4x4 local = LocalMatrix(node, motion, time);
                 g[i] = node.Parent >= 0 && node.Parent < n ? local * g[node.Parent] : local;
             }
             return g;
@@ -62,9 +58,50 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         }
 
         /// <summary>
+        /// Max exports each deform bone as Name_ROOT (pivot) + Name (keys) + Name_END (length to the next joint).
+        /// The .xmot keys are already in the space of the previous animated bone, so they include that pivot and length.
+        /// Leaving the helper bind pose in the chain applies it twice and folds the torso and legs in half.
+        /// Helpers with no track become identity while a motion is playing. The bind pose (motion == null) keeps them,
+        /// so the rest mesh stays put.
+        /// </summary>
+        private static Matrix4x4 LocalMatrix(XactActor.Node node, XmotData? motion, float time)
+        {
+            if (motion != null && IsBindHelper(node.Name))
+            {
+                XmotData.Joint? exact = ExactTrack(motion, node.Name);
+                if (exact == null) return Matrix4x4.Identity;
+                Matrix4x4 helped = node.Transform;
+                ApplyXmot(ref helped, node, exact, time);
+                return helped;
+            }
+            Matrix4x4 local = node.Transform;
+            if (motion != null)
+            {
+                XmotData.Joint? t = FindTrack(motion, node.Name);
+                if (t != null) ApplyXmot(ref local, node, t, time);
+            }
+            return local;
+        }
+
+        private static bool IsBindHelper(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.EndsWith("_ROOT", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith("_END", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static XmotData.Joint? ExactTrack(XmotData motion, string nodeName)
+        {
+            for (int i = 0; i < motion.Joints.Count; i++)
+                if (string.Equals(motion.Joints[i].Name, nodeName, StringComparison.OrdinalIgnoreCase))
+                    return motion.Joints[i];
+            return null;
+        }
+
+        /// <summary>
         /// EMFX SkeletalMotionInstance::CalcNodeTransform writes the sampled track,
         /// or the motion pose when that track has no keys. It does not add a delta
-        /// on top of the actor bind. Node::UpdateLocalTM then builds scale * rotation * translation.
+        /// on top of the actor bind.
         /// </summary>
         private static void ApplyXmot(ref Matrix4x4 local, XactActor.Node node, XmotData.Joint t, float time)
         {

@@ -74,14 +74,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="Menu">
-            <Setter Property="Background" Value="#1F1F1F"/>
-            <Setter Property="Foreground" Value="#E6E6E6"/>
-        </Style>
-        <Style TargetType="MenuItem">
-            <Setter Property="Foreground" Value="#E6E6E6"/>
-            <Setter Property="Background" Value="#1F1F1F"/>
-        </Style>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>

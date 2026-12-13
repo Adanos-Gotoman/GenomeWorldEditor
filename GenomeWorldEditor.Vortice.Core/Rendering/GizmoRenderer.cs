@@ -49,7 +49,7 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             var col = new Vortice.Mathematics.Color4(1f, 1f, 0.2f, 1f);
             var selCol = new Vortice.Mathematics.Color4(1f, 0.5f, 0.1f, 1f);
-            int max = Math.Min(scene.Items.Count, 200);
+            int max = scene.Items.Count;
             for (int i = 0; i < max; i++)
             {
                 var it = scene.Items[i];
@@ -249,16 +249,28 @@ internal sealed class GizmoRenderer : ISceneLayer
         AddCylinder(tris, center, d1, tubeR * 0.7f, du2, dv2, col, 6);
     }
 
+    private static bool HasExtent(Vector3 min, Vector3 max)
+    {
+        Vector3 e = max - min;
+        return e.LengthSquared() > 1f;
+    }
+
     private static void AddBox(List<VertexPositionColor> verts, LoadedScene.Item it, Vortice.Mathematics.Color4 col)
     {
         // compute world AABB from local bounds transformed
         Vector3 lmin = it.LocalMin;
         Vector3 lmax = it.LocalMax;
-        if (lmax.X < lmin.X && lmax.Y < lmin.Y && lmax.Z < lmin.Z)
+        if (!HasExtent(lmin, lmax) && it.Mesh != null && HasExtent(it.Mesh.LocalMin, it.Mesh.LocalMax))
         {
-            float r = it.WorldRadius;
-            lmin = it.Mesh.Center - new Vector3(r);
-            lmax = it.Mesh.Center + new Vector3(r);
+            lmin = it.Mesh.LocalMin;
+            lmax = it.Mesh.LocalMax;
+        }
+        if (!HasExtent(lmin, lmax))
+        {
+            float r = it.WorldRadius > 1f ? it.WorldRadius : 1f;
+            Vector3 c = it.Mesh != null ? it.Mesh.Center : Vector3.Zero;
+            lmin = c - new Vector3(r);
+            lmax = c + new Vector3(r);
         }
         Span<Vector3> corners = stackalloc Vector3[8];
         corners[0] = new(lmin.X,lmin.Y,lmin.Z); corners[1] = new(lmax.X,lmin.Y,lmin.Z);

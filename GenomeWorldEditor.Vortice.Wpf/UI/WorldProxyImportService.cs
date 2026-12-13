@@ -241,47 +241,88 @@ internal sealed class WorldProxyImportService
     // ===== Import sectors by landscape bbox (Android loadWholeSectorForNode selection) =====
     public (LoadedScene scene, int filteredCount, List<string> files) ImportSectorsByLandscape(LoadedScene.Item landscape, List<string>? secdatFiles, Action<string>? report = null, Action<double,double,string>? progress = null)
     {
-        Vector3? min = null;
-        Vector3? max = null;
-        if (landscape != null)
+        if (!TryLandscapeAabb(landscape, out var min, out var max) && landscape != null && !string.IsNullOrEmpty(landscape.SourceFile))
         {
-            if (landscape.WorldRadius > 0f)
+            try
             {
-                min = new Vector3(landscape.WorldCenter.X - landscape.WorldRadius, landscape.WorldCenter.Y - landscape.WorldRadius, landscape.WorldCenter.Z - landscape.WorldRadius);
-                max = new Vector3(landscape.WorldCenter.X + landscape.WorldRadius, landscape.WorldCenter.Y + landscape.WorldRadius, landscape.WorldCenter.Z + landscape.WorldRadius);
+                var mesh = _resolver.LoadMeshFromPath(landscape.SourceFile);
+                if (mesh != null) TryMeshAabb(mesh, Matrix4x4.Identity, out min, out max);
             }
-            else if (landscape.Mesh != null && (landscape.Mesh.LocalMax.X > 0f || landscape.Mesh.LocalMax.Y > 0f || landscape.Mesh.LocalMax.Z > 0f))
-            {
-                min = landscape.Mesh.LocalMin;
-                max = landscape.Mesh.LocalMax;
-            }
+            catch { }
         }
-        if (min == null || max == null)
-        {
-            if (landscape != null && !string.IsNullOrEmpty(landscape.SourceFile))
-            {
-                try
-                {
-                    var mesh = _resolver.LoadMeshFromPath(landscape.SourceFile);
-                    if (mesh != null)
-                    {
-                        min = mesh.LocalMin;
-                        max = mesh.LocalMax;
-                    }
-                }
-                catch { }
-            }
-        }
-        if (min == null || max == null)
+        if (!HasExtent(min, max))
         {
             report?.Invoke("Import sectors (bbox): no landscape bounds");
             return (new LoadedScene(), 0, new List<string>());
         }
         if (secdatFiles == null) secdatFiles = ResolveSecdats(landscape);
-        _log($"Import sectors by bbox: min={min} max={max} secdatFiles={secdatFiles?.Count ?? 0}");
+        var ext = max - min;
+        _log($"Import sectors by bbox: min={min} max={max} ext={ext} secdatFiles={secdatFiles?.Count ?? 0}");
         var (index, inside, usedFiles) = FilterSectorsByNodeBBox(min, max, secdatFiles, report);
         var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
         var scene = wsvc.BuildSceneFromIndex(index, report, progress);
         return (scene, inside.Count, usedFiles);
     }
+
+    // Chunk AABB in render space (X, up, north). The old center±radius cube covered a sphere
+    // around the cell and, with a default radius, the origin. Android keeps objects inside the node box.
+    private static bool TryLandscapeAabb(LoadedScene.Item landscape, out Vector3 min, out Vector3 max)
+    {
+        min = default;
+        max = default;
+        if (landscape == null) return false;
+        if (HasExtent(landscape.LocalMin, landscape.LocalMax))
+            return TransformAabb(landscape.LocalMin, landscape.LocalMax, landscape.Transform, out min, out max);
+        return TryMeshAabb(landscape.Mesh, landscape.Transform, out min, out max);
+    }
+
+    private static bool TryMeshAabb(LoadedMeshData mesh, Matrix4x4 transform, out Vector3 min, out Vector3 max)
+    {
+        min = default;
+        max = default;
+        if (mesh == null) return false;
+        if (HasExtent(mesh.LocalMin, mesh.LocalMax))
+            return TransformAabb(mesh.LocalMin, mesh.LocalMax, transform, out min, out max);
+        var lo = new Vector3(float.MaxValue);
+        var hi = new Vector3(float.MinValue);
+        bool any = false;
+        if (mesh.SubMeshes != null)
+        {
+            foreach (var sm in mesh.SubMeshes)
+            {
+                if (sm?.Vertices == null) continue;
+                for (int i = 0; i < sm.Vertices.Length; i++)
+                {
+                    var p = sm.Vertices[i].Position;
+                    lo = Vector3.Min(lo, p);
+                    hi = Vector3.Max(hi, p);
+                    any = true;
+                }
+            }
+        }
+        if (!any || !HasExtent(lo, hi)) return false;
+        return TransformAabb(lo, hi, transform, out min, out max);
+    }
+
+    private static bool TransformAabb(Vector3 lmin, Vector3 lmax, Matrix4x4 tr, out Vector3 min, out Vector3 max)
+    {
+        min = new Vector3(float.MaxValue);
+        max = new Vector3(float.MinValue);
+        var corners = new[]
+        {
+            new Vector3(lmin.X, lmin.Y, lmin.Z), new Vector3(lmax.X, lmin.Y, lmin.Z),
+            new Vector3(lmax.X, lmin.Y, lmax.Z), new Vector3(lmin.X, lmin.Y, lmax.Z),
+            new Vector3(lmin.X, lmax.Y, lmin.Z), new Vector3(lmax.X, lmax.Y, lmin.Z),
+            new Vector3(lmax.X, lmax.Y, lmax.Z), new Vector3(lmin.X, lmax.Y, lmax.Z)
+        };
+        for (int i = 0; i < corners.Length; i++)
+        {
+            var w = Vector3.Transform(corners[i], tr);
+            min = Vector3.Min(min, w);
+            max = Vector3.Max(max, w);
+        }
+        return HasExtent(min, max);
+    }
+
+    private static bool HasExtent(Vector3 min, Vector3 max) => (max - min).LengthSquared() > 1f;
 }
