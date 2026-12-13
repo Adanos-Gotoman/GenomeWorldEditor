@@ -58,13 +58,12 @@ internal sealed class GizmoRenderer : ISceneLayer
             }
             else
             {
-                var frustum = SceneCulling.BuildFrustum(frame.Camera, frame.Aspect);
                 int max = scene.Items.Count;
                 for (int i = 0; i < max; i++)
                 {
                     var it = scene.Items[i];
                     if (it.Hidden || it.ViewportOnly) continue;
-                    if (!SceneCulling.IsVisible(it, frame.Camera, frustum)) continue;
+                    if (!SceneCulling.IsVisible(it, frame.Camera)) continue;
                     AddBox(lines, it, col);
                 }
             }
@@ -73,7 +72,7 @@ internal sealed class GizmoRenderer : ISceneLayer
         if (drawGizmo)
         {
             var it = scene.Items[scene.SelectedIndex];
-            Vector3 c = it.WorldCenter;
+            Vector3 c = LoadedMeshRenderer.ItemCenter(it);
             // constant screen size: scale with camera distance
             float len = Math.Max(0.1f, frame.Camera.Distance * 0.12f);
             float shaftR = Math.Max(0.01f, len * 0.03f);
@@ -84,7 +83,7 @@ internal sealed class GizmoRenderer : ISceneLayer
             var colZ = new Vortice.Mathematics.Color4(0.2f,0.4f,1f,1);
             var colA = new Vortice.Mathematics.Color4(1f,1f,0.2f,1); // active highlight
             int active = MeshViewport.ActiveGizmoAxis;
-            var dirs = new[] { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
+            var dirs = new[] { Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ };
             var cols = new[] { active==0?colA:colX, active==1?colA:colY, active==2?colA:colZ };
 
             if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)

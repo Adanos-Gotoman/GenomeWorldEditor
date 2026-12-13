@@ -3,15 +3,23 @@ using System.Numerics;
 namespace GenomeWorldEditor.Dx11.Rendering;
 
 /// <summary>
-/// View cull: distance from the look-at point, then the camera frustum.
-/// Items outside the view stay out of the GPU upload path.
+/// View cull: distance from the camera eye, then the view cone.
+/// The item bounding box is not part of the test. A huge mesh radius was
+/// pulling vegetation from the next region into the draw, and hiding houses
+/// whose box sat just outside a plane.
 /// </summary>
 public static class SceneCulling
 {
-    /// <summary>Horizontal draw distance around the camera eye, in Gothic centimeters.</summary>
+    /// <summary>Draw distance from the camera eye, in Gothic centimeters.</summary>
     public static float Radius = 150000f;
 
-    /// <summary>Extra meters kept resident past the draw frustum so a turn does not pop.</summary>
+    /// <summary>Objects this close to the eye stay loaded in every direction, so the street and a cave under the camera do not pop.</summary>
+    public const float NearBubble = 20000f;
+
+    /// <summary>Half-angle of the load cone. Wider than the 45 degree vertical lens so the screen edge stays filled.</summary>
+    public const float ViewHalfAngle = 50f * MathF.PI / 180f;
+
+    /// <summary>Extra meters kept resident past the draw cone so a turn does not pop.</summary>
     public const float PrefetchPad = 5000f;
 
     public readonly struct Frustum
@@ -53,20 +61,36 @@ public static class SceneCulling
             Norm(c3 + c0), Norm(c3 - c0), Norm(c3 + c1), Norm(c3 - c1), Norm(c2), Norm(c3 - c2));
     }
 
-    public static bool IsVisible(LoadedScene.Item item, CameraSettings cam, in Frustum frustum)
-        => Test(item, cam, frustum, 0f);
-
-    /// <summary>Draw stays tight. Upload and eviction use this wider test so meshes are already on the GPU.</summary>
-    public static bool IsPrefetch(LoadedScene.Item item, CameraSettings cam, in Frustum frustum)
-        => Test(item, cam, frustum, PrefetchPad);
-
-    static bool Test(LoadedScene.Item item, CameraSettings cam, in Frustum frustum, float pad)
+    public static bool IsVisible(LoadedScene.Item item, CameraSettings cam)
     {
         if (item == null) return false;
-        if (item.Mesh == null || item.Mesh.SubMeshes.Length == 0) return true;
-        float reach = Radius + item.WorldRadius + pad;
-        if (Vector3.DistanceSquared(cam.Target, item.WorldCenter) > reach * reach) return false;
-        return frustum.ContainsSphere(item.WorldCenter, item.WorldRadius + pad);
+        Vector3 eye = cam.GetEye();
+        return InView(eye, Look(cam, eye), item.WorldCenter, Radius, NearBubble, ViewHalfAngle);
+    }
+
+    /// <summary>
+    /// Center only. reach is the slider distance. nearBubble keeps the ground under the eye.
+    /// halfAngleRad is the cone around the look direction. WorldRadius is intentionally unused.
+    /// </summary>
+    public static bool InView(Vector3 eye, Vector3 lookUnit, Vector3 center, float reach, float nearBubble, float halfAngleRad)
+    {
+        Vector3 d = center - eye;
+        float dist2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z;
+        if (dist2 <= nearBubble * nearBubble) return true;
+        if (reach < 1f || dist2 > reach * reach) return false;
+        float forward = d.X * lookUnit.X + d.Y * lookUnit.Y + d.Z * lookUnit.Z;
+        if (forward <= 0f) return false;
+        float lat2 = dist2 - forward * forward;
+        if (lat2 < 0f) lat2 = 0f;
+        float allow = forward * MathF.Tan(halfAngleRad);
+        return lat2 <= allow * allow;
+    }
+
+    public static Vector3 Look(CameraSettings cam, Vector3 eye)
+    {
+        Vector3 look = cam.Target - eye;
+        if (look.LengthSquared() < 1e-8f) return new Vector3(-1f, 0f, 0f);
+        return Vector3.Normalize(look);
     }
 
     static Vector4 Norm(Vector4 p)

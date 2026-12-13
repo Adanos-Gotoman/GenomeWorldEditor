@@ -219,8 +219,12 @@
                             <Button x:Name="BtnGizmoResetTransform" Width="30" Height="26" Background="#CC3333" Foreground="White" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
                         </StackPanel>
                     </StackPanel>
-                    <Button x:Name="BtnResetView" Grid.Column="2" HorizontalAlignment="Right" Content="Reset view" Padding="10,4" Margin="8,0,0,0"
-                            VerticalAlignment="Center" Click="ResetView_Click" ToolTip="Reset view"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Slider x:Name="FlySpeedSlider" Minimum="100" Maximum="500000" Value="8000" Width="120" Margin="0,0,8,0"
+                                VerticalAlignment="Center" ToolTip="Camera speed, cm/s"/>
+                        <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="8,0,0,0"
+                                VerticalAlignment="Center" Click="ResetView_Click" ToolTip="Reset view"/>
+                    </StackPanel>
                 </Grid>
             </Grid>
 

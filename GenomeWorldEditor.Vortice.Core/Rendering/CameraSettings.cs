@@ -53,6 +53,22 @@ public sealed class CameraSettings
         if (Pitch < -limit) Pitch = -limit;
     }
 
+    /// <summary>Turn in place. The eye stays where it is; only the look direction changes.</summary>
+    public void LookFromEye(float dYaw, float dPitch)
+    {
+        Vector3 eye = GetEye();
+        Orbit(dYaw, dPitch);
+        AnchorEye(eye);
+    }
+
+    /// <summary>Keep this eye after a yaw, pitch, or zoom change. The look-at point is just a point ahead of the eye.</summary>
+    public void AnchorEye(Vector3 eye)
+    {
+        float cp = MathF.Cos(Pitch);
+        Vector3 offset = new Vector3(cp * MathF.Cos(Yaw), cp * MathF.Sin(Yaw), MathF.Sin(Pitch)) * Distance;
+        Target = eye - offset;
+    }
+
     public void Pan(float dx, float dy)
     {
         Vector3 eye = GetEye();
@@ -64,8 +80,8 @@ public sealed class CameraSettings
     }
 
     /// <summary>
-    /// Move the orbit rig. Forward is the direction from the eye to the target, the same vector GetEye already uses.
-    /// Right is Cross(forward, up), the same cross as Pan, so A/D match the screen.
+    /// Slide the eye along the look and the screen-right. The look-at point moves with the eye,
+    /// so the camera is not pinned to an object or an orbit target.
     /// </summary>
     public void MoveFly(float forward, float strafe, float seconds, float speed)
     {
@@ -80,7 +96,8 @@ public sealed class CameraSettings
         else
             right = Vector3.Normalize(right);
         float step = speed * seconds;
-        Target += look * (forward * step) + right * (strafe * step);
+        Vector3 delta = look * (forward * step) + right * (strafe * step);
+        Target += delta;
     }
 
     public void Zoom(float delta)

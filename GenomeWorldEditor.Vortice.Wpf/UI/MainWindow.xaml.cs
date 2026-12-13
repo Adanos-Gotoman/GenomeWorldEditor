@@ -238,7 +238,7 @@ public partial class MainWindow : Window
         float dx = (float)(p.X - _flyLast.X);
         float dy = (float)(p.Y - _flyLast.Y);
         if (dx * dx + dy * dy < 0.25f) return;
-        _camera.Orbit(-dx * 0.01f, dy * 0.01f);
+        _camera.LookFromEye(-dx * 0.01f, dy * 0.01f);
         double cx = host.ActualWidth * 0.5;
         double cy = host.ActualHeight * 0.5;
         if (cx < 1 || cy < 1) { _flyLast = p; return; }
@@ -263,7 +263,8 @@ public partial class MainWindow : Window
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.D)) strafe += 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.A)) strafe -= 1f;
         if (forward == 0f && strafe == 0f) return;
-        float speed = MathF.Max(200f, _camera.Distance * 2f);
+        float speed = 8000f;
+        try { if (FlySpeedSlider != null) speed = MathF.Max(100f, (float)FlySpeedSlider.Value); } catch { }
         _camera.MoveFly(forward, strafe, dt, speed);
     }
 
@@ -356,7 +357,7 @@ public partial class MainWindow : Window
         MeshViewport.ActiveContext = _demoWorld.Context;
         frameTimer.Tick += RenderFrame;
         this.KeyDown += (_, e) => {
-            if (e.Key == System.Windows.Input.Key.F) MeshViewport.FocusSelected(_camera);
+            if (e.Key == System.Windows.Input.Key.F && !_flyMode) MeshViewport.FocusSelected(_camera);
             float step = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0 ? 10f : 1f;
             if (e.Key == System.Windows.Input.Key.Left) MeshViewport.MoveSelected(new System.Numerics.Vector3(-step,0,0));
             if (e.Key == System.Windows.Input.Key.Right) MeshViewport.MoveSelected(new System.Numerics.Vector3(step,0,0));
@@ -726,8 +727,6 @@ public partial class MainWindow : Window
                                                 // screen-relative rotation: drag follows mouse direction on screen.
                                                 var tangent = new System.Numerics.Vector2(-scr.Y, scr.X);
                                                 float rotAmount = dx * tangent.X + dy * tangent.Y;
-                                                // X/Y axes have inverted convention in this coordinate setup
-                                                if (_dragAxis == 0 || _dragAxis == 1) rotAmount = -rotAmount;
                                                 MeshViewport.RotateSelected(_dragAxis, rotAmount * 0.01f);
                                             }
                                             break;
@@ -751,6 +750,13 @@ public partial class MainWindow : Window
     }
     private void Viewport_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
+        if (_flyMode)
+        {
+            var eye = _camera.GetEye();
+            _camera.Zoom(e.Delta);
+            _camera.AnchorEye(eye);
+            return;
+        }
         _camera.Zoom(e.Delta);
     }
 

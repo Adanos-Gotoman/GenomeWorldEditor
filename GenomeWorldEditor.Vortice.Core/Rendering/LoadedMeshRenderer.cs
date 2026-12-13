@@ -160,8 +160,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
         var it = s.Items[s.SelectedIndex];
         float size = Math.Max(0.1f, cam.Distance * 0.12f); // match drawn gizmo (constant screen size)
+        it.WorldCenter = ItemCenter(it);
         Vector3 c = it.WorldCenter;
-        Vector3[] dirs = { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
+        Vector3[] dirs = { Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ };
         int best = -1; float bestDist = 7f; // pixels (tight to avoid wrong axis)
 
         if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
@@ -211,15 +212,23 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         v = Vector3.Normalize(Vector3.Cross(axis, u));
     }
 
-    public static Vector3 AxisVector(int axis) => axis switch { 0 => -Vector3.UnitX, 1 => -Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
+    public static Vector3 AxisVector(int axis) => axis switch { 0 => Vector3.UnitX, 1 => Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
+
+    /// <summary>World position of the mesh bounds center. The gizmo is drawn here, and rotate/scale pivot here.</summary>
+    public static Vector3 ItemCenter(LoadedScene.Item it)
+    {
+        Vector3 local = it.Mesh != null ? it.Mesh.Center : Vector3.Zero;
+        return Vector3.Transform(local, it.Transform);
+    }
 
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam)
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return 0;
         var it = s.Items[s.SelectedIndex];
-        var p0 = Project(it.WorldCenter, width, height, cam);
-        var p1 = Project(it.WorldCenter + AxisVector(axis), width, height, cam);
+        Vector3 c = ItemCenter(it);
+        var p0 = Project(c, width, height, cam);
+        var p1 = Project(c + AxisVector(axis), width, height, cam);
         if (p0 == null || p1 == null) return 0;
         Vector2 axis2 = p1.Value - p0.Value;
         if (axis2.LengthSquared() < 0.0001f) return 0;
@@ -255,8 +264,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
         var it = s.Items[s.SelectedIndex];
-        it.Transform = Matrix4x4.CreateTranslation(delta) * it.Transform;
-        it.WorldCenter += delta;
+        // Row-vector: post-multiply so delta is world space and the mesh follows the gizmo.
+        it.Transform = it.Transform * Matrix4x4.CreateTranslation(delta);
+        it.WorldCenter = ItemCenter(it);
         _pickEpoch++;
     }
 
@@ -265,14 +275,16 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
         var it = s.Items[s.SelectedIndex];
-        Vector3 c = it.WorldCenter;
+        Vector3 c = ItemCenter(it);
         Matrix4x4 rot = axis switch {
             0 => Matrix4x4.CreateRotationX(radians),
             1 => Matrix4x4.CreateRotationY(radians),
             2 => Matrix4x4.CreateRotationZ(radians),
             _ => Matrix4x4.Identity
         };
+        // Spin around the current world center. The center itself does not move.
         it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * rot * Matrix4x4.CreateTranslation(c);
+        it.WorldCenter = ItemCenter(it);
     }
 
     public static void ScaleSelected(int axis, float factor)
@@ -281,7 +293,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
         var it = s.Items[s.SelectedIndex];
         if (factor < 0.01f) factor = 0.01f;
-        Vector3 c = it.WorldCenter;
+        Vector3 c = ItemCenter(it);
         Vector3 scale = axis switch {
             0 => new Vector3(factor, 1, 1),
             1 => new Vector3(1, factor, 1),
@@ -289,7 +301,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _ => new Vector3(factor, factor, factor)
         };
         it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
-        // keep gizmo size stable (do not scale WorldRadius)
+        it.WorldCenter = ItemCenter(it);
     }
     public static bool IsNearSelected(float sx, float sy, float width, float height, CameraSettings cam, float marginPx = 30f)
     {
@@ -502,6 +514,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<int> _loose = new();
     private readonly List<int> _cellPending = new();
     private Vector3 _streamEye;
+    private Vector3 _streamLook = new Vector3(-1f, 0f, 0f);
     private float _streamRadius = SceneCulling.Radius;
     private readonly List<int> _visibleIdx = new();
     private readonly List<int> _evict = new();
@@ -695,20 +708,23 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (_grid.Count == 0 && _oversized.Count == 0 && _terrain.Count == 0 && _loose.Count == 0 && _water.Count == 0)
             BuildGrid(scene);
         Vector3 eye = cam.GetEye();
+        Vector3 look = SceneCulling.Look(cam, eye);
         _streamEye = eye;
+        _streamLook = look;
         _streamRadius = SceneCulling.Radius;
         for (int i = 0; i < _terrain.Count; i++)
             ConsiderTerrain(scene, _terrain[i], eye);
         for (int i = 0; i < _water.Count; i++)
             QueuePinned(scene, _water[i]);
-        CollectDisk(scene, eye, _streamRadius);
+        CollectView(scene, eye, look, _streamRadius);
     }
 
     /// <summary>
-    /// Sector objects inside a horizontal disk around the camera. Height is ignored, so a cave under the eye still loads.
-    /// The landscape rectangle is not the gate: standing next to a cell was leaving its neighbors, and anything whose center sat just outside the mesh box, unloaded.
+    /// Sector objects in front of the camera, within the draw distance. The query walks a disk
+    /// so the grid stays simple, then the view cone drops everything outside the lens.
+    /// A mesh bounding radius is not added: that was loading the next region.
     /// </summary>
-    private void CollectDisk(LoadedScene scene, Vector3 eye, float radius)
+    private void CollectView(LoadedScene scene, Vector3 eye, Vector3 look, float radius)
     {
         float reach = radius + GridQueryMargin;
         int x0 = (int)MathF.Floor((eye.X - reach) / GridCell);
@@ -721,25 +737,23 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             {
                 if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
                 for (int i = 0; i < bucket.Count; i++)
-                    ConsiderDisk(scene, bucket[i], eye, radius);
+                    ConsiderView(scene, bucket[i], eye, look, radius);
             }
         }
         for (int i = 0; i < _oversized.Count; i++)
-            ConsiderDisk(scene, _oversized[i], eye, radius);
+            ConsiderView(scene, _oversized[i], eye, look, radius);
     }
 
-    private void ConsiderDisk(LoadedScene scene, int idx, Vector3 eye, float radius)
+    private void ConsiderView(LoadedScene scene, int idx, Vector3 eye, Vector3 look, float radius)
     {
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
         if (item.Hidden || item.Mesh == null || item.Terrain || item.Water) return;
-        float dx = item.WorldCenter.X - eye.X;
-        float dy = item.WorldCenter.Y - eye.Y;
-        float lim = radius + item.WorldRadius;
-        if (dx * dx + dy * dy > lim * lim) return;
+        if (!SceneCulling.InView(eye, look, item.WorldCenter, radius, SceneCulling.NearBubble, SceneCulling.ViewHalfAngle)) return;
         _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
-        OfferUpload(idx, dx * dx + dy * dy, _uploadBest, ref _bestCount, UploadBudget);
+        Vector3 d = item.WorldCenter - eye;
+        OfferUpload(idx, d.LengthSquared(), _uploadBest, ref _bestCount, UploadBudget);
     }
 
     private void QueuePinned(LoadedScene scene, int idx)
@@ -790,10 +804,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 continue;
             }
             if (item.Terrain || item.Water) continue;
-            float dx = item.WorldCenter.X - _streamEye.X;
-            float dy = item.WorldCenter.Y - _streamEye.Y;
-            float lim = _streamRadius + item.WorldRadius + 8000f;
-            if (dx * dx + dy * dy <= lim * lim) continue;
+            if (SceneCulling.InView(_streamEye, _streamLook, item.WorldCenter, _streamRadius + 8000f, SceneCulling.NearBubble + 5000f, SceneCulling.ViewHalfAngle + 8f * MathF.PI / 180f))
+                continue;
             _evict.Add(idx);
         }
         for (int i = 0; i < _evict.Count; i++) ReleaseItem(_evict[i]);
