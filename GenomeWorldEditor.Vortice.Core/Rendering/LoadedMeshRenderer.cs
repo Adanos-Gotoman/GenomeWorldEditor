@@ -23,6 +23,7 @@ public static class MeshViewport
     public static ViewportContext ActiveContext { get; set; } = new();
 
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
+    public static void InvalidateItemVertices(int itemIndex) => LoadedMeshRenderer.InvalidateItemVertices(itemIndex);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
     public static LoadedScene? CurrentScene => LoadedMeshRenderer.CurrentScene;
@@ -102,7 +103,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static void SetScene(LoadedScene? scene)
     {
-        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingScene = scene; vctx.PendingMesh = null; vctx.Scene = scene; vctx.PendingClear = scene == null; }
+        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingScene = scene; vctx.PendingMesh = null; vctx.Scene = scene; vctx.PendingClear = scene == null; vctx.PendingVertexItem = -1; }
+    }
+
+    public static void InvalidateItemVertices(int itemIndex)
+    {
+        var vctx = Ctx; lock (vctx.Sync) { if (itemIndex >= 0) vctx.PendingVertexItem = itemIndex; }
     }
     public static void SetTextureDds(byte[]? ddsBytes)
     {
@@ -357,6 +363,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private ID3D11ShaderResourceView _whiteSrv = null!;
     private readonly List<GpuSub> _gpu = new();
     private readonly List<GpuItem> _sceneGpu = new();
+    private readonly Dictionary<int, GpuSub> _sharedGeom = new();
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
     private LoadedMeshData? _current;
     private LoadedScene? _currentScene;
@@ -405,10 +412,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         LoadedScene? pendingScene;
         byte[]? pendingDds;
         bool pendingClear;
-        lock (sceneCtx.Sync) { pendingMesh = sceneCtx.PendingMesh; sceneCtx.PendingMesh = null; pendingScene = sceneCtx.PendingScene; sceneCtx.PendingScene = null; pendingDds = sceneCtx.PendingDds; sceneCtx.PendingDds = null; pendingClear = sceneCtx.PendingClear; sceneCtx.PendingClear = false; }
+        int dirtyItem;
+        lock (sceneCtx.Sync) { pendingMesh = sceneCtx.PendingMesh; sceneCtx.PendingMesh = null; pendingScene = sceneCtx.PendingScene; sceneCtx.PendingScene = null; pendingDds = sceneCtx.PendingDds; sceneCtx.PendingDds = null; pendingClear = sceneCtx.PendingClear; sceneCtx.PendingClear = false; dirtyItem = sceneCtx.PendingVertexItem; sceneCtx.PendingVertexItem = -1; }
         if (pendingClear) { ClearGpu(); ClearScene(); _current = null; _currentScene = null; }
         if (pendingScene != null) { UploadScene(pendingScene); _currentScene = pendingScene; _current = null; }
         else if (pendingMesh != null) { Upload(pendingMesh); _current = pendingMesh; _currentScene = null; }
+        else if (dirtyItem >= 0) UpdateItemVertices(frame.Context, dirtyItem);
         if (pendingDds != null) UploadTexture(pendingDds);
 
         var ctx = frame.Context;
@@ -424,19 +433,20 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             ctx.RSSetState(wireOverlay ? _rsWire : _rsSolid);
             WriteMaterial(ctx, wireOverlay ? new Vector4(1f, 0.15f, 0.15f, 1f) : new Vector4(0, 0, 0, 0));
-            if (_sceneGpu.Count > 0 && _currentScene != null)
+            if (_currentScene != null)
             {
-                for (int i = 0; i < _sceneGpu.Count; i++)
+                for (int i = 0; i < _currentScene.Items.Count; i++)
                 {
-                    var gi = _sceneGpu[i];
-                    if (i < _currentScene.Items.Count && !SceneCulling.IsVisible(_currentScene.Items[i], cam)) continue;
-                    Matrix4x4 world = (_currentScene.Items.Count > i) ? _currentScene.Items[i].Transform : gi.Transform;
-                    _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
-                    for (int j = 0; j < gi.Subs.Count; j++)
+                    var item = _currentScene.Items[i];
+                    if (item.Mesh == null || !SceneCulling.IsVisible(item, cam)) continue;
+                    _transform.Write(ctx, item.Transform * cam.CubeViewProjection(aspect));
+                    for (int s = 0; s < item.Mesh.SubMeshes.Length; s++)
                     {
-                        var g = gi.Subs[j];
-                        ctx.OMSetBlendState(null); // cutout via shader discard; avoids alpha-sort artifacts
-                        var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                        var sm = item.Mesh.SubMeshes[s];
+                        if (sm.Vertices.Length == 0 || sm.Indices.Length == 0) continue;
+                        var g = GetSharedGeom(sm);
+                        ctx.OMSetBlendState(null);
+                        var srv = MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv;
                         ctx.PSSetShaderResource(0, srv);
                         ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                         ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
@@ -507,36 +517,55 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         int v = 0, t = 0;
         for (int i = 0; i < scene.Items.Count; i++)
         {
-            var item = scene.Items[i];
-            var gi = new GpuItem { Transform = item.Transform };
-            if (item.TextureDds != null && item.TextureDds.Length > 0)
+            var mesh = scene.Items[i].Mesh;
+            if (mesh == null) continue;
+            for (int s = 0; s < mesh.SubMeshes.Length; s++)
             {
-                gi.Srv = GetOrCreateSrv(item.TextureDds);
-            }
-            for (int s = 0; s < item.Mesh.SubMeshes.Length; s++)
-            {
-                var sm = item.Mesh.SubMeshes[s];
+                var sm = mesh.SubMeshes[s];
                 if (sm.Vertices.Length == 0 || sm.Indices.Length == 0) continue;
-                var g = new GpuSub();
-                g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
-                g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
-                g.IndexCount = (uint)sm.Indices.Length;
-                g.Alpha = sm.AlphaBlend;
-                if (sm.TextureDds != null && sm.TextureDds.Length > 0)
-                {
-                    g.Srv = GetOrCreateSrv(sm.TextureDds);
-                    if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
-                }
-                if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
-                gi.Subs.Add(g);
+                int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices);
+                if (_sharedGeom.ContainsKey(id)) continue;
+                GetSharedGeom(sm);
                 v += sm.Vertices.Length;
                 t += sm.Indices.Length / 3;
             }
-            if (gi.Subs.Count > 0) _sceneGpu.Add(gi);
-            else gi.Dispose();
         }
         MeshViewport.SceneVertexCount = v;
         MeshViewport.SceneTriangleCount = t;
+    }
+
+    private GpuSub GetSharedGeom(LoadedMeshData.Sub sm)
+    {
+        int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices);
+        if (_sharedGeom.TryGetValue(id, out var existing)) return existing;
+        var g = new GpuSub();
+        g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
+        g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
+        g.IndexCount = (uint)sm.Indices.Length;
+        g.Alpha = sm.AlphaBlend || sm.Alpha;
+        if (sm.TextureDds != null && sm.TextureDds.Length > 0)
+        {
+            g.Srv = GetOrCreateSrv(sm.TextureDds);
+            if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
+        }
+        if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
+        _sharedGeom[id] = g;
+        return g;
+    }
+
+    private void UpdateItemVertices(ID3D11DeviceContext1 ctx, int item)
+    {
+        if (_currentScene == null || item < 0 || item >= _currentScene.Items.Count) return;
+        var mesh = _currentScene.Items[item].Mesh;
+        if (mesh == null) return;
+        for (int s = 0; s < mesh.SubMeshes.Length; s++)
+        {
+            var sm = mesh.SubMeshes[s];
+            if (sm.Vertices.Length == 0) continue;
+            int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices);
+            if (_sharedGeom.TryGetValue(id, out var g))
+                ctx.UpdateSubresource(sm.Vertices, g.VB);
+        }
     }
 
     private ID3D11ShaderResourceView? GetOrCreateSrv(byte[] ddsBytes)
@@ -569,6 +598,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         for (int i = 0; i < _sceneGpu.Count; i++) _sceneGpu[i].Dispose();
         _sceneGpu.Clear();
+        foreach (var g in _sharedGeom.Values) g.Dispose();
+        _sharedGeom.Clear();
         _currentScene = null;
         MeshViewport.SceneVertexCount = 0;
         MeshViewport.SceneTriangleCount = 0;

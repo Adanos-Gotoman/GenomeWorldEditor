@@ -38,7 +38,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public int[] FirstWeightIndexPerVertex = Array.Empty<int>(); public int[] SkinBoneIds = Array.Empty<int>();
             public int SkinWeightCount;
         }
-        public sealed class Material { public string Name = ""; public string DiffusePath = ""; }
+        public sealed class Material { public string Name = ""; public string DiffusePath = ""; public string NormalPath = ""; public string SpecularPath = ""; }
         public string Name = ""; public int Version; public int ResourceSize; public float Priority; public long NativeFileTime; public int NativeFileSize;
         public Vector3 BoundsMin, BoundsMax;
         public readonly List<Node> Nodes = new(); public readonly List<Mesh> Meshes = new(); public readonly List<Material> Materials = new();
@@ -109,7 +109,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     node.IsBone = IsBoneName(node.Name);
                     node.OrgPos = pos; node.OrgRot = rot; node.OrgScale = scale; node.OrgScaleOrient = scaleOrient; node.OrgShear = shear;
                     node.Transform = Mat.BuildLocalMatrix(pos, rot, scale, scaleOrient, shear);
-                    Mat.ShiftMatrixCoords(ref node.Transform);
+                    GenomeCoords.ShiftMatrix(ref node.Transform);
                     node.Position = new Vector3(node.Transform.M41, node.Transform.M42, node.Transform.M43);
                     node.Rotation = Mat.ToQuat(node.Transform);
                     nodes.Add(node); parentNames.Add(parentName);
@@ -140,7 +140,14 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     if (a.Materials.Count > 0)
                     {
                         var mat = a.Materials[a.Materials.Count - 1];
-                        if (u8Type == 1) mat.DiffusePath = texPath;
+                        // EMFX StandardMaterialLayer: 1 ambient, 2 diffuse, 3 specular, 5 bump.
+                        // A type-1 path is only a color map when the file name is not a normal or specular.
+                        if (u8Type == 2 || (u8Type == 1 && TextureRoles.IsColor(texPath)))
+                        {
+                            if (u8Type == 2 || string.IsNullOrEmpty(mat.DiffusePath)) mat.DiffusePath = texPath;
+                        }
+                        else if (u8Type == 5 || TextureRoles.IsNormal(texPath)) mat.NormalPath = texPath;
+                        else if (u8Type == 3 || TextureRoles.IsSpecular(texPath)) mat.SpecularPath = texPath;
                     }
                 }
                 g.Seek((int)dataEnd);
@@ -196,7 +203,12 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     m.Verts[i * 3] = x; m.Verts[i * 3 + 1] = y; m.Verts[i * 3 + 2] = z;
                     float nx = g.ReadFloat(), ny = g.ReadFloat(), nz = g.ReadFloat();
                     m.VNormals[i * 3] = nx; m.VNormals[i * 3 + 1] = ny; m.VNormals[i * 3 + 2] = nz;
-                    if (m.NumChannels > 0) { float uu = g.ReadFloat(), vv = g.ReadFloat(); m.TVerts[i * 2] = uu; m.TVerts[i * 2 + 1] = -vv; }
+                    for (int ch = 0; ch < m.NumChannels; ch++)
+                    {
+                        float uu = g.ReadFloat(), vv = g.ReadFloat();
+                        if (ch == 0) { m.TVerts[i * 2] = uu; m.TVerts[i * 2 + 1] = -vv; }
+                        else if (ch == 1 && m.TVerts1.Length >= (i + 1) * 2) { m.TVerts1[i * 2] = uu; m.TVerts1[i * 2 + 1] = -vv; }
+                    }
                     m.OrgVertex[i] = org;
                 }
                 int[] face = new int[sm.IndexCount];
@@ -215,7 +227,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             for (int i = 0; i + 2 < m.OrgVerts.Length; i += 3) { float t = m.OrgVerts[i + 1]; m.OrgVerts[i + 1] = m.OrgVerts[i + 2]; m.OrgVerts[i + 2] = t; }
             for (int i = 0; i + 2 < m.Verts.Length; i += 3) { float t = m.Verts[i + 1]; m.Verts[i + 1] = m.Verts[i + 2]; m.Verts[i + 2] = t; }
             for (int i = 0; i + 2 < m.VNormals.Length; i += 3) { float t = m.VNormals[i + 1]; m.VNormals[i + 1] = m.VNormals[i + 2]; m.VNormals[i + 2] = t; }
-            for (int i = 0; i + 1 < m.TVerts.Length; i += 2) m.TVerts[i + 1] = -m.TVerts[i + 1];
+            // V is flipped once, above, while the channel is read. A second flip put the unwrap back upside down.
             for (int i = 0; i + 2 < m.TVFaces.Length; i += 3) { int t = m.TVFaces[i]; m.TVFaces[i] = m.TVFaces[i + 2]; m.TVFaces[i + 2] = t; }
             for (int i = 0; i + 2 < m.Faces.Length; i += 3) { int t = m.Faces[i]; m.Faces[i] = m.Faces[i + 2]; m.Faces[i + 2] = t; }
             for (int i = 0; i + 2 < m.VNFaces.Length; i += 3) { int t = m.VNFaces[i]; m.VNFaces[i] = m.VNFaces[i + 2]; m.VNFaces[i + 2] = t; }
@@ -262,12 +274,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public static class Mat
         {
             public static Matrix4x4 Identity => Matrix4x4.Identity;
-            public static void ShiftMatrixCoords(ref Matrix4x4 m)
-            {
-                // same swaps as Java Mat.shiftMatrixCoords
-                Swap(ref m.M12, ref m.M13); Swap(ref m.M21, ref m.M31); Swap(ref m.M22, ref m.M33); Swap(ref m.M23, ref m.M32); Swap(ref m.M24, ref m.M34); Swap(ref m.M42, ref m.M43);
-            }
-            static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }
+            public static void ShiftMatrixCoords(ref Matrix4x4 m) => GenomeCoords.ShiftMatrix(ref m);
             public static Matrix4x4 BuildLocalMatrix(Vector3 pos, Quaternion rot, Vector3 scale, Quaternion scaleOrient, Vector3 shear)
             {
                 var S = Matrix4x4.CreateScale(scale);

@@ -1,3 +1,4 @@
+using GenomeWorldEditor.Dx11.Formats;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -80,27 +81,14 @@ public sealed class SecDat
         return idx >= 0 && idx < st.Length && st[idx] != null ? st[idx] : "";
     }
 
-    private sealed class R
+    private sealed class R : BinCursor
     {
-        private readonly byte[] _d;
-        public int Pos;
-        public R(byte[] d) { _d = d; }
-        public bool HasMagic(string m)
-        {
-            if (_d.Length < m.Length) return false;
-            for (int i = 0; i < m.Length; i++) if (_d[i] != (byte)m[i]) return false;
-            return true;
-        }
-        public int U8() => _d[Pos++] & 0xff;
-        public int U16() { int v = (_d[Pos] & 0xff) | ((_d[Pos + 1] & 0xff) << 8); Pos += 2; return v; }
-        public int I32() { int v = (_d[Pos] & 0xff) | ((_d[Pos + 1] & 0xff) << 8) | ((_d[Pos + 2] & 0xff) << 16) | (_d[Pos + 3] << 24); Pos += 4; return v; }
+        public R(byte[] d) : base(d) { }
         public string EntryRaw()
         {
             int len = U16();
-            if (len < 0 || Pos + len > _d.Length) throw new InvalidDataException(string.Format("bad entry len={0} pos={1}", len, Pos - 2));
-            string s = Encoding.Latin1.GetString(_d, Pos, len);
-            Pos += len;
-            return s;
+            if (len < 0 || Pos + len > D.Length) throw new InvalidDataException(string.Format("bad entry len={0} pos={1}", len, Pos - 2));
+            return Latin1(len);
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using GenomeWorldEditor.Dx11.Formats.Mesh;
 using GenomeWorldEditor.Dx11.Formats.World;
 using GenomeWorldEditor.Dx11.Rendering;
 
@@ -249,15 +250,7 @@ internal sealed class WorldImportService
 
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
-                Matrix4x4 tr = Matrix4x4.Identity;
-                if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
-                {
-                    var m = (float[])inst.WorldMatrix.Clone();
-                    ShiftMatrixCoordsG3(m); // G3 basis (same as Android), apply to all world objects
-                    tr = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
-                }
-                var c2 = Vector3.Transform(meshCopy.Center, tr);
-                scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = tr, OriginalTransform = tr, WorldCenter = c2, OriginalWorldCenter = c2, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
+                Place(scene, meshCopy, inst);
                 continue;
             }
 
@@ -271,15 +264,7 @@ internal sealed class WorldImportService
             meshCopy.SubMeshes = subs;
             try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
             builtCache[key] = meshCopy;
-            Matrix4x4 transform = Matrix4x4.Identity;
-            if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
-            {
-                var m = (float[])inst.WorldMatrix.Clone();
-                ShiftMatrixCoordsG3(m); // G3 basis (same as Android), apply to all world objects
-                transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
-            }
-            var c = Vector3.Transform(meshCopy.Center, transform);
-            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, OriginalTransform = transform, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = meshCopy.Radius, LocalMin = meshCopy.LocalMin, LocalMax = meshCopy.LocalMax, Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "" });
+            Place(scene, meshCopy, inst);
         }
         if (scene.Items.Count > 0)
         {
@@ -293,10 +278,116 @@ internal sealed class WorldImportService
         return scene;
     }
 
-    internal static void ShiftMatrixCoordsG3(float[] a)
+    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst)
     {
-        if (a == null || a.Length < 16) return;
-        static void Swap(float[] arr, int i, int j) { (arr[i], arr[j]) = (arr[j], arr[i]); }
-        Swap(a, 1, 2); Swap(a, 4, 8); Swap(a, 5, 10); Swap(a, 6, 9); Swap(a, 7, 11); Swap(a, 13, 14);
+        Matrix4x4 tr = Matrix4x4.Identity;
+        if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
+        {
+            var m = (float[])inst.WorldMatrix.Clone();
+            GenomeCoords.ShiftMatrix(m);
+            tr = new Matrix4x4(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
+        }
+        var c = Vector3.Transform(mesh.Center, tr);
+        scene.Items.Add(new LoadedScene.Item
+        {
+            Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
+            WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
+            Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = ""
+        });
+    }
+
+    public (WorldIndex index, int added, byte[] data) IndexOpenedFile(string path, Action<string>? report = null)
+    {
+        byte[] data = File.ReadAllBytes(path);
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        _resolver.Paks = _paks;
+        _resolver.IndexRoots();
+        var index = new WorldIndex();
+        int added = LoadWorldIndexFromBytes(index, path, data, report);
+        if (ext != ".secdat" && ext != ".sec") return (index, added, data);
+
+        void Pull(SecDat sec)
+        {
+            string dir = Path.GetDirectoryName(path) ?? "";
+            int pulled = 0;
+            void Take(string listed, string label)
+            {
+                string leaf = Path.GetFileName(listed) ?? listed;
+                string beside = Path.Combine(dir, leaf);
+                byte[]? bytes = File.Exists(beside) ? File.ReadAllBytes(beside) : _paks.ReadByName(leaf);
+                if (bytes == null)
+                {
+                    string? resolved = _resolver.ResolveByName(leaf);
+                    if (resolved != null && File.Exists(resolved)) bytes = File.ReadAllBytes(resolved);
+                }
+                if (bytes != null)
+                {
+                    added += LoadWorldIndexFromBytes(index, leaf, bytes, report);
+                    pulled++;
+                    report?.Invoke($"child {label}: {leaf}");
+                }
+                else report?.Invoke($"child {label} missing: {leaf}");
+            }
+            foreach (var nf in sec.NodeFiles) Take(nf, "node");
+            foreach (var lf in sec.LrentdatFiles) Take(lf, "lrent");
+            report?.Invoke($"sector children pulled: {pulled} (nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count})");
+        }
+
+        try { Pull(SecDat.Read(data)); }
+        catch (Exception secEx)
+        {
+            bool recovered = false;
+            if (ext == ".sec")
+            {
+                try
+                {
+                    string dir = Path.GetDirectoryName(path) ?? "";
+                    string baseName = Path.GetFileNameWithoutExtension(path) ?? "";
+                    string secdatPath = Path.Combine(dir, baseName + ".secdat");
+                    byte[]? secdatBytes = File.Exists(secdatPath) ? File.ReadAllBytes(secdatPath) : _paks.ReadByName(baseName + ".secdat");
+                    if (secdatBytes == null)
+                    {
+                        string? resolved = _resolver.ResolveByName(baseName + ".secdat");
+                        if (resolved != null && File.Exists(resolved)) secdatBytes = File.ReadAllBytes(resolved);
+                    }
+                    if (secdatBytes != null)
+                    {
+                        report?.Invoke($"companion .secdat loaded: {baseName}.secdat");
+                        Pull(SecDat.Read(secdatBytes));
+                        recovered = true;
+                    }
+                }
+                catch { }
+            }
+            if (!recovered) report?.Invoke($"sector parse warning: {secEx.Message}");
+        }
+
+        if (added == 0)
+        {
+            try
+            {
+                int extra = LoadWorldIndexFromBytes(index, path, data, report);
+                added += extra;
+                report?.Invoke($"fallback world parse: +{extra}");
+            }
+            catch (Exception fex) { report?.Invoke($"fallback parse failed: {fex.Message}"); }
+        }
+        if (added == 0 && ext == ".sec")
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(path) ?? "";
+                string baseName = Path.GetFileNameWithoutExtension(path) ?? "";
+                foreach (var candExt in new[] { ".lrentdat", ".node" })
+                {
+                    string beside = Path.Combine(dir, baseName + candExt);
+                    if (!File.Exists(beside)) continue;
+                    added += LoadWorldIndexFromBytes(index, beside, File.ReadAllBytes(beside), report);
+                    report?.Invoke($"sibling by basename: {beside}");
+                }
+            }
+            catch { }
+        }
+        return (index, added, data);
     }
 }

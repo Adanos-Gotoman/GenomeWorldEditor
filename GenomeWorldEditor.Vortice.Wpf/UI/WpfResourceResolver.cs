@@ -153,15 +153,11 @@ internal sealed class WpfResourceResolver
                 if (mat == null) continue;
                 var info = new MaterialTexInfo { HasAlpha = mat.HasAlphaHint };
                 string? diff = mat.DiffuseTexture;
-                bool diffLooksWrong = !string.IsNullOrWhiteSpace(diff) && (diff.ToLowerInvariant().Contains("norm") || diff.ToLowerInvariant().Contains("_nm") || diff.ToLowerInvariant().Contains("nrm") || diff.ToLowerInvariant().Contains("spec") || diff.ToLowerInvariant().Contains("_sp"));
-                if (string.IsNullOrWhiteSpace(diff) || diffLooksWrong)
+                if (!TextureRoles.IsColor(diff))
                 {
-                    var better = mat.TextureHints.FirstOrDefault(h => {
-                        var l = h.ToLowerInvariant();
-                        return !(l.Contains("norm") || l.Contains("_nm") || l.Contains("nrm") || l.Contains("spec") || l.Contains("_sp"));
-                    });
+                    var better = mat.TextureHints.FirstOrDefault(TextureRoles.IsColor);
                     if (!string.IsNullOrWhiteSpace(better)) diff = better;
-                    else if (string.IsNullOrWhiteSpace(diff)) diff = mat.TextureHints.FirstOrDefault();
+                    else diff = null;
                 }
                 if (!string.IsNullOrWhiteSpace(diff))
                     info.DiffuseDds = TryLoadTextureByName(diff) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), "._ximg"));
@@ -172,6 +168,7 @@ internal sealed class WpfResourceResolver
                 if (info.DiffuseDds != null || info.NormalDds != null || info.SpecularDds != null) return info;
                 foreach (var hint in mat.TextureHints)
                 {
+                    if (!TextureRoles.IsColor(hint)) continue;
                     var tex = TryLoadTextureByName(hint) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(hint), ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(hint), "._ximg"));
                     if (tex != null && tex.Length > 0) { info.DiffuseDds = tex; return info; }
                 }
@@ -213,34 +210,27 @@ internal sealed class WpfResourceResolver
                 var t = TryLoadTextureByName(b + suf + ext);
                 if (t != null && t.Length > 0) return t;
             }
-        // fuzzy: scan index for files starting with basename (prefer diffuse, skip normal/spec)
-        string? normalFallback = null;
         foreach (var kv in _fileIndex)
         {
-            string k = kv.Key.ToLowerInvariant();
-            if (!k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) continue;
-            bool bad = k.Contains("norm") || k.Contains("_nm") || k.Contains("nrm") || k.Contains("spec") || k.Contains("_sp");
-            if (bad) { normalFallback ??= kv.Key; continue; }
+            if (!IsColorTextureKey(kv.Key, b)) continue;
             var t = TryLoadTextureByName(kv.Key);
             if (t != null && t.Length > 0) return t;
         }
         foreach (var kv in _pakIndex)
         {
-            string k = kv.Key.ToLowerInvariant();
-            if (!k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) continue;
-            bool bad = k.Contains("norm") || k.Contains("_nm") || k.Contains("nrm") || k.Contains("spec") || k.Contains("_sp");
-            if (bad) { normalFallback ??= kv.Key; continue; }
+            if (!IsColorTextureKey(kv.Key, b)) continue;
             var t = TryLoadTextureByName(kv.Key);
             if (t != null && t.Length > 0) return t;
         }
-        if (normalFallback != null)
-        {
-            var t = TryLoadTextureByName(normalFallback);
-            if (t != null && t.Length > 0) return t;
-        }
         return null;
+    }
+
+    private static bool IsColorTextureKey(string key, string basename)
+    {
+        string k = key.ToLowerInvariant();
+        if (!k.StartsWith(basename, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) return false;
+        return TextureRoles.IsColor(k);
     }
 
     private byte[]? TryLoadTextureByName(string? name)

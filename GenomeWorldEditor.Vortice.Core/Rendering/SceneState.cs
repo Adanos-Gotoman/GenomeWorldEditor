@@ -15,6 +15,7 @@ public sealed class ViewportContext
     public LoadedMeshData? CurrentMesh;
     public byte[]? PendingDds;
     public bool PendingClear;
+    public int PendingVertexItem = -1;
     public readonly object Sync = new();
 }
 

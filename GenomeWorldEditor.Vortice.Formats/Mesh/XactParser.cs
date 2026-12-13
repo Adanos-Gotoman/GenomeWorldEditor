@@ -1,3 +1,4 @@
+using GenomeWorldEditor.Dx11.Formats;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -209,29 +210,19 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             return data[0] == (byte)'G' && data[1] == (byte)'E' && data[2] == (byte)'N' && data[3] == (byte)'O' && data[4] == (byte)'M' && data[5] == (byte)'F' && data[6] == (byte)'L' && data[7] == (byte)'E';
         }
 
-        private sealed class R
+        private sealed class R : BinCursor
         {
-            private readonly byte[] _d; public int Pos; public R(byte[] d){_d=d;}
-            public void Seek(int p){ Pos=p; }
-            public void Skip(int n){ Pos+=n; }
-            public byte ReadByte(){ return _d[Pos++]; }
-            public ushort ReadU16(){ var v=BitConverter.ToUInt16(_d,Pos); Pos+=2; return v; }
-            public short ReadI16(){ var v=BitConverter.ToInt16(_d,Pos); Pos+=2; return v; }
-            public uint ReadU32(){ var v=BitConverter.ToUInt32(_d,Pos); Pos+=4; return v; }
-            public int ReadI32(){ var v=BitConverter.ToInt32(_d,Pos); Pos+=4; return v; }
-            public long ReadI64(){ var v=BitConverter.ToInt64(_d,Pos); Pos+=8; return v; }
-            public float ReadF32(){ var v=BitConverter.ToSingle(_d,Pos); Pos+=4; return v; }
-            public void ReadV3(){ Pos+=12; }
-            public string ReadS32()
-            {
-                int len = ReadU16();
-                if (len <= 0) return string.Empty;
-                if (Pos + len > _d.Length) { Pos = _d.Length; return string.Empty; }
-                string s = Encoding.Latin1.GetString(_d, Pos, len);
-                Pos += len;
-                return s;
-            }
-            public string ReadString() { return ReadS32(); }
+            public R(byte[] d) : base(d) { }
+            public byte ReadByte() => (byte)U8();
+            public ushort ReadU16() => (ushort)U16();
+            public short ReadI16() => (short)I16();
+            public uint ReadU32() => U32();
+            public int ReadI32() => I32();
+            public long ReadI64() => I64();
+            public float ReadF32() => F32();
+            public void ReadV3() { Pos += 12; }
+            public string ReadS32() => Latin1(ReadU16());
+            public string ReadString() => ReadS32();
         }
     }
 }

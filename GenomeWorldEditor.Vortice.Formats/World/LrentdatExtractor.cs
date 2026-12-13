@@ -1,3 +1,4 @@
+using GenomeWorldEditor.Dx11.Formats;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -311,33 +312,11 @@ public sealed class LrentdatExtractor
         return -1;
     }
 
-    private sealed class R
+    private sealed class R : BinCursor
     {
-        public readonly byte[] D;
-        public int Pos;
         public string[] St;
-        public R(byte[] d) { D = d; }
-
-        public bool HasMagic(string m)
-        {
-            if (D.Length < m.Length) return false;
-            for (int i = 0; i < m.Length; i++) if (D[i] != (byte)m[i]) return false;
-            return true;
-        }
-        public bool PeekMagic(string m)
-        {
-            if (Pos + m.Length > D.Length) return false;
-            for (int i = 0; i < m.Length; i++) if (D[Pos + i] != (byte)m[i]) return false;
-            return true;
-        }
-        public void Skip(int n) => Pos = Math.Min(D.Length, Math.Max(0, Pos + n));
-        public int U8() => D[Pos++] & 0xff;
-        public int I16() { short v = (short)((D[Pos] & 0xff) | (D[Pos + 1] << 8)); Pos += 2; return v; }
-        public int U16() { int v = (D[Pos] & 0xff) | ((D[Pos + 1] & 0xff) << 8); Pos += 2; return v; }
-        public int I32() { int v = (D[Pos] & 0xff) | ((D[Pos + 1] & 0xff) << 8) | ((D[Pos + 2] & 0xff) << 16) | (D[Pos + 3] << 24); Pos += 4; return v; }
-        public int PeekI32() { if (Pos + 4 > D.Length) return -1; return (D[Pos] & 0xff) | ((D[Pos + 1] & 0xff) << 8) | ((D[Pos + 2] & 0xff) << 16) | (D[Pos + 3] << 24); }
-        public long U32() { long v = ((long)D[Pos] & 0xff) | (((long)D[Pos + 1] & 0xff) << 8) | (((long)D[Pos + 2] & 0xff) << 16) | (((long)D[Pos + 3] & 0xff) << 24); Pos += 4; return v; }
-        public float F32() => BitConverter.Int32BitsToSingle(I32());
+        public R(byte[] d) : base(d) { }
+        public override void Skip(int n) => Pos = Math.Min(D.Length, Math.Max(0, Pos + n));
         public string ReadEntry()
         {
             int idx = U16();

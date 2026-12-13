@@ -211,34 +211,18 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         }
         private static int[] ReadU32ArrayAsInt(GenomeReader g, int n) => ReadU32Array(g, n);
 
-        // Z-up mode (Gothic 3): mirror X + rotate 90° around X (user-reported correction)
+        // Z-up (Gothic 3) -> Y-up. Axis swap only; mirroring X reflects the world across the origin.
         private static void ApplyMaxRisenCoordShift(GMeshResource mesh)
         {
             foreach (var e in mesh.Elements)
             {
-                for (int i = 0; i + 2 < e.Positions.Length; i += 3)
-                {
-                    float x = e.Positions[i]; float y = e.Positions[i + 1]; float z = e.Positions[i + 2];
-                    e.Positions[i] = -x; e.Positions[i + 1] = -z; e.Positions[i + 2] = y;
-                }
-                for (int i = 0; i + 2 < e.Normals.Length; i += 3)
-                {
-                    float x = e.Normals[i]; float y = e.Normals[i + 1]; float z = e.Normals[i + 2];
-                    e.Normals[i] = -x; e.Normals[i + 1] = -z; e.Normals[i + 2] = y;
-                }
+                for (int i = 0; i + 2 < e.Positions.Length; i += 3) GenomeCoords.SwapYz(e.Positions, i);
+                for (int i = 0; i + 2 < e.Normals.Length; i += 3) GenomeCoords.SwapYz(e.Normals, i);
             }
-            // bounds
-            float minX = mesh.BoundsMin[0]; float maxX = mesh.BoundsMax[0];
-            float minY = mesh.BoundsMin[1]; float maxY = mesh.BoundsMax[1];
-            float minZ = mesh.BoundsMin[2]; float maxZ = mesh.BoundsMax[2];
-            mesh.BoundsMin[0] = -maxX; mesh.BoundsMax[0] = -minX;
-            mesh.BoundsMin[1] = -maxZ; mesh.BoundsMax[1] = -minZ;
-            mesh.BoundsMin[2] = minY;  mesh.BoundsMax[2] = maxY;
-            for (int i = 0; i < 3; i++) { if (mesh.BoundsMin[i] > mesh.BoundsMax[i]) { float x = mesh.BoundsMin[i]; mesh.BoundsMin[i] = mesh.BoundsMax[i]; mesh.BoundsMax[i] = x; } }
+            GenomeCoords.SwapYzBounds(mesh.BoundsMin, mesh.BoundsMax);
         }
-        private static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }
 
-        /// <summary>Apply same G3 Z-up correction used for xcmsh meshes to parsed XmshData (for actor/xact imports).</summary>
+        /// <summary>Same G3 Z-up correction used for xcmsh, for actor/xact imports that are still in file space.</summary>
         public static void ApplyZUpTransform(XmshData mesh)
         {
             if (mesh == null) return;
@@ -246,8 +230,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             {
                 for (int i = 0; i + 2 < sm.Positions.Count; i += 3)
                 {
-                    float x = sm.Positions[i]; float y = sm.Positions[i + 1]; float z = sm.Positions[i + 2];
-                    sm.Positions[i] = -x; sm.Positions[i + 1] = -z; sm.Positions[i + 2] = y;
+                    float y = sm.Positions[i + 1];
+                    sm.Positions[i + 1] = sm.Positions[i + 2];
+                    sm.Positions[i + 2] = y;
                 }
             }
         }

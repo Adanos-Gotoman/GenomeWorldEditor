@@ -23,7 +23,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     if (node.Parent >= 0 && !done[node.Parent]) continue;
                     Matrix4x4 local = node.Transform;
                     XmotData.Joint? t = motion != null ? FindTrack(motion, node.Name) : null;
-                    if (t != null) ApplyXmot(ref local, node, actor, t, time);
+                    if (t != null) ApplyXmot(ref local, node, t, time);
                     Matrix4x4 parent = node.Parent >= 0 ? g[node.Parent] : Matrix4x4.Identity;
                     g[i] = local * parent; // row-vector: childWorld = local * parentWorld
                     done[i] = true; progress = true;
@@ -35,7 +35,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 var node = actor.Nodes[i];
                 Matrix4x4 local = node.Transform;
                 XmotData.Joint? t = motion != null ? FindTrack(motion, node.Name) : null;
-                if (t != null) ApplyXmot(ref local, node, actor, t, time);
+                if (t != null) ApplyXmot(ref local, node, t, time);
                 g[i] = node.Parent >= 0 && node.Parent < n ? local * g[node.Parent] : local;
             }
             return g;
@@ -61,35 +61,18 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             return best >= 0 ? motion.Joints[best] : null;
         }
 
-        private static void ApplyXmot(ref Matrix4x4 local, XactActor.Node node, XactActor actor, XmotData.Joint t, float time)
+        /// <summary>
+        /// EMFX SkeletalMotionInstance::CalcNodeTransform writes the sampled track,
+        /// or the motion pose when that track has no keys. It does not add a delta
+        /// on top of the actor bind. Node::UpdateLocalTM then builds scale * rotation * translation.
+        /// </summary>
+        private static void ApplyXmot(ref Matrix4x4 local, XactActor.Node node, XmotData.Joint t, float time)
         {
-            Vector3 sp = t.SamplePosition(time);
-            Quaternion sq = t.SampleRotation(time);
-            Vector3 ss = t.SampleScale(time);
-            Quaternion so = node.OrgScaleOrient;
-            Vector3 shv = node.OrgShear;
-
-            bool forceUsePose = node.Parent < 0;
-            if (!forceUsePose && node.Parent >= 0 && node.Parent < actor.Nodes.Count)
-            {
-                if (actor.Nodes[node.Parent].Parent < 0) forceUsePose = true;
-            }
-            Vector3 basePos = forceUsePose ? t.PosePosition : node.OrgPos;
-            Vector3 baseScale = forceUsePose ? t.PoseScale : node.OrgScale;
-            Quaternion baseRot = forceUsePose ? t.PoseRotation : node.OrgRot;
-
-            Vector3 outPos = new Vector3(basePos.X + (sp.X - t.PosePosition.X), basePos.Y + (sp.Y - t.PosePosition.Y), basePos.Z + (sp.Z - t.PosePosition.Z));
-            Vector3 outScale = new Vector3(baseScale.X + (ss.X - t.PoseScale.X), baseScale.Y + (ss.Y - t.PoseScale.Y), baseScale.Z + (ss.Z - t.PoseScale.Z));
-
-            Matrix4x4 poseR = Matrix4x4.CreateFromQuaternion(Norm(t.PoseRotation));
-            Matrix4x4 sampR = Matrix4x4.CreateFromQuaternion(Norm(sq));
-            Matrix4x4 baseR = Matrix4x4.CreateFromQuaternion(Norm(baseRot));
-            Matrix4x4 invPoseR; Matrix4x4.Invert(poseR, out invPoseR);
-            Matrix4x4 outRotM = baseR * invPoseR * sampR;
-            Quaternion outRot = XactActor.Mat.ToQuat(outRotM);
-
-            Matrix4x4 o = XactActor.Mat.BuildLocalMatrix(outPos, outRot, outScale, so, shv);
-            XactActor.Mat.ShiftMatrixCoords(ref o);
+            Vector3 pos = t.PositionKeys.Count > 0 ? t.SamplePosition(time) : t.PosePosition;
+            Quaternion rot = t.RotationKeys.Count > 0 ? t.SampleRotation(time) : t.PoseRotation;
+            Vector3 scale = t.ScaleKeys.Count > 0 ? t.SampleScale(time) : t.PoseScale;
+            Matrix4x4 o = XactActor.Mat.BuildLocalMatrix(pos, Norm(rot), scale, node.OrgScaleOrient, node.OrgShear);
+            GenomeCoords.ShiftMatrix(ref o);
             local = o;
         }
 

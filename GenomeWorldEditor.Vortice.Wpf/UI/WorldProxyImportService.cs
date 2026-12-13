@@ -213,6 +213,8 @@ internal sealed class WorldProxyImportService
             if (inst == null || inst.Ref == null || inst.Ref.Length == 0) continue;
             if (IsLandMeshName(inst.Ref)) continue;
             if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
+            // Box is render-space (X, up, north). AabbContains compares file (X, north, up)
+            // against that box: up lands on Y, north lands on Z. Same swap as GenomeCoords.
             if (box != null && !AabbContains(box, inst.Cx, inst.Cy, inst.Cz, 0f)) continue;
             if (allowedSources.Count > 0)
             {

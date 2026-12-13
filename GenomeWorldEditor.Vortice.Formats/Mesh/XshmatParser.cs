@@ -158,9 +158,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             bool isTex = low.EndsWith(".ximg") || low.EndsWith("._ximg") || low.EndsWith(".dds") || low.EndsWith(".tga") || low.EndsWith(".png") || low.EndsWith(".jpg") || low.Contains(".ximg") || low.Contains("._ximg") || low.Contains(".dds");
             if (isTex)
             {
-                if (res.DiffuseTexture.Length == 0 && (low.Contains("diff") || low.Contains("albedo") || low.Contains("_d.") || low.Contains("_c.") || (!low.Contains("norm") && !low.Contains("spec")))) res.DiffuseTexture = s;
-                if (res.NormalTexture.Length == 0 && (low.Contains("norm") || low.Contains("_n.") || low.Contains("nrm"))) res.NormalTexture = s;
-                if (res.SpecularTexture.Length == 0 && (low.Contains("spec") || low.Contains("_s."))) res.SpecularTexture = s;
+                if (TextureRoles.IsNormal(s)) { if (res.NormalTexture.Length == 0) res.NormalTexture = s; }
+                else if (TextureRoles.IsSpecular(s)) { if (res.SpecularTexture.Length == 0) res.SpecularTexture = s; }
+                else if (res.DiffuseTexture.Length == 0) res.DiffuseTexture = s;
                 if (low.Contains("alpha") || low.Contains("mask") || low.Contains("opacity")) res.HasAlphaHint = true;
             }
             if (low.Contains("alpha") || low.Contains("opacity") || low.Contains("blend")) res.HasAlphaHint = true;

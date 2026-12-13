@@ -1,3 +1,4 @@
+using GenomeWorldEditor.Dx11.Formats;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -335,23 +336,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             d[o] = (byte)(v & 0xFF); d[o + 1] = (byte)((v >> 8) & 0xFF); d[o + 2] = (byte)((v >> 16) & 0xFF); d[o + 3] = (byte)((v >> 24) & 0xFF);
         }
 
-        private sealed class R
+        private sealed class R : BinCursor
         {
-            public readonly byte[] D;
-            public int Pos;
             public int CountOff;
             public int LinksStart;
             public int LinksEnd;
             public string[] Table;
             public readonly List<int[]> Links = new List<int[]>();
 
-            public R(byte[] d) { D = d; }
-            public int U8() { return D[Pos++] & 0xFF; }
-            public int U16() { int v = (D[Pos] & 0xFF) | ((D[Pos + 1] & 0xFF) << 8); Pos += 2; return v; }
-            public uint U32() { uint v = (uint)(D[Pos] & 0xFF) | ((uint)(D[Pos + 1] & 0xFF) << 8) | ((uint)(D[Pos + 2] & 0xFF) << 16) | ((uint)(D[Pos + 3] & 0xFF) << 24); Pos += 4; return v; }
-            public int I32() { return (int)U32(); }
-            public float F32() { float f = BitConverter.ToSingle(D, Pos); Pos += 4; return f; }
-            public void Skip(int n) { Pos += n; }
+            public R(byte[] d) : base(d) { }
             public string Str()
             {
                 if (Table != null)

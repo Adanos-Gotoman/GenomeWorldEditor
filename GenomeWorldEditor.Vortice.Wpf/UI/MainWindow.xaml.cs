@@ -691,92 +691,7 @@ public partial class MainWindow : Window
     private void ApplyActorSkinning()
     {
         if (_actorSkin == null || _currentMotion == null) return;
-        var scene = MeshViewport.CurrentScene;
-        if (scene == null || _animItemIndex < 0 || _animItemIndex >= scene.Items.Count) return;
-        var item = scene.Items[_animItemIndex];
-        var actor = _actorSkin.Actor;
-        var globals = AnimationRuntime.ComputeGlobals(actor, _currentMotion, _animTime);
-
-        for (int si = 0; si < item.Mesh.SubMeshes.Length && si < _actorSkin.BindPose.Length; si++)
-        {
-            var sub = item.Mesh.SubMeshes[si];
-            var bind = _actorSkin.BindPose[si];
-            var v2o = _actorSkin.VertToOrg[si];
-            int mi = si < _actorSkin.SubMeshToActorMesh.Length ? _actorSkin.SubMeshToActorMesh[si] : 0;
-            if (mi < 0 || mi >= actor.Meshes.Count) continue;
-            var am = actor.Meshes[mi];
-            Span<int> bIdx = stackalloc int[4];
-            Span<float> bW = stackalloc float[4];
-
-            for (int vi = 0; vi < sub.Vertices.Length && vi < bind.Length; vi++)
-            {
-                int org = vi < v2o.Length ? v2o[vi] : -1;
-                var bp = bind[vi];
-                if (org < 0 || org >= am.FirstWeightIndexPerVertex.Length || am.SkinBoneIds.Length == 0)
-                {
-                    sub.Vertices[vi] = bp;
-                    continue;
-                }
-                int start = am.FirstWeightIndexPerVertex[org];
-                int end = (org + 1 < am.FirstWeightIndexPerVertex.Length) ? am.FirstWeightIndexPerVertex[org + 1] : am.SkinWeightCount;
-                if (end > am.SkinWeights.Length) end = am.SkinWeights.Length;
-
-                Matrix4x4 skin = Matrix4x4.Identity;
-                bool hasSkin = false;
-                float sum = 0f;
-                // collect up to 4 strongest
-                int count = 0; float minW = float.MaxValue; int minI = 0;
-                for (int wi = start; wi < end && wi < am.SkinWeights.Length; wi++)
-                {
-                    int remappedBone = wi < am.SkinBoneIndices.Length ? am.SkinBoneIndices[wi] : -1;
-                    int bone = remappedBone >= 0 && remappedBone < am.SkinBoneIds.Length ? am.SkinBoneIds[remappedBone] : remappedBone;
-                    float w = am.SkinWeights[wi];
-                    if (bone < 0 || bone >= globals.Length || w <= 1e-6f) continue;
-                    if (count < 4) { bIdx[count] = bone; bW[count] = w; if (w < minW) { minW = w; minI = count; } count++; }
-                    else if (w > minW) { bIdx[minI] = bone; bW[minI] = w; minW = bW[0]; minI = 0; for (int j = 1; j < 4; j++) if (bW[j] < minW) { minW = bW[j]; minI = j; } }
-                }
-                if (count > 0)
-                {
-                    for (int j = 0; j < count; j++) sum += bW[j];
-                    if (sum > 1e-6f)
-                    {
-                        skin = default;
-                        for (int j = 0; j < count; j++)
-                        {
-                            float w = bW[j] / sum;
-                            var smat = _actorSkin.InvBind[bIdx[j]] * globals[bIdx[j]];
-                            skin = Matrix4x4AddWeighted(skin, smat, w);
-                        }
-                        hasSkin = true;
-                    }
-                }
-                if (!hasSkin)
-                {
-                    int node = Math.Min(am.Node, globals.Length - 1);
-                    if (node >= 0 && node < _actorSkin.InvBind.Length) skin = _actorSkin.InvBind[node] * globals[node];
-                    else skin = Matrix4x4.Identity;
-                    hasSkin = true;
-                }
-
-                Vector3 sp = Vector3.Transform(bp.Position, skin);
-                Vector3 sn = Vector3.TransformNormal(bp.Normal, skin);
-                float nl = sn.Length();
-                if (nl > 1e-6f) sn /= nl; else sn = Vector3.UnitZ;
-                sub.Vertices[vi] = new VertexPositionNormalTexture(sp, sn, bp.TextureCoordinate);
-            }
-        }
-
-        // reupload scene to GPU
-        MeshViewport.SetScene(scene); RefreshScenePanels();
-    }
-
-    private static Matrix4x4 Matrix4x4AddWeighted(Matrix4x4 acc, Matrix4x4 m, float w)
-    {
-        acc.M11 += m.M11 * w; acc.M12 += m.M12 * w; acc.M13 += m.M13 * w; acc.M14 += m.M14 * w;
-        acc.M21 += m.M21 * w; acc.M22 += m.M22 * w; acc.M23 += m.M23 * w; acc.M24 += m.M24 * w;
-        acc.M31 += m.M31 * w; acc.M32 += m.M32 * w; acc.M33 += m.M33 * w; acc.M34 += m.M34 * w;
-        acc.M41 += m.M41 * w; acc.M42 += m.M42 * w; acc.M43 += m.M43 * w; acc.M44 += m.M44 * w;
-        return acc;
+        ActorSkinning.Apply(_actorSkin, _currentMotion, _animTime, _animItemIndex);
     }
 
     private void LogAniBoneMatch(XmotData mot)
@@ -941,104 +856,9 @@ public partial class MainWindow : Window
 
             var result = await System.Threading.Tasks.Task.Run(() =>
             {
-                byte[] data = File.ReadAllBytes(path);
-                _resolver.Paks = _paks;
-                _resolver.IndexRoots();
-
-                var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
-                ((IProgress<(double,double,string,string)>)progress).Report((0,0,"Indexing world file...",$"index: {path}"));
-                int added = WorldImport.LoadWorldIndexFromBytes(index, path, data, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
-                if (ext == ".secdat" || ext == ".sec")
-                {
-                    void PullSecChildren(GenomeWorldEditor.Dx11.Formats.World.SecDat sec)
-                    {
-                        string dir = Path.GetDirectoryName(path) ?? "";
-                        int pulled = 0;
-                        foreach (var nf in sec.NodeFiles)
-                        {
-                            string leaf = Path.GetFileName(nf) ?? nf;
-                            string p2 = Path.Combine(dir, leaf);
-                            byte[]? b2 = File.Exists(p2) ? File.ReadAllBytes(p2) : _paks.ReadByName(leaf);
-                            if (b2 == null) { string? rp = _resolver.ResolveByName(leaf); if (rp != null && File.Exists(rp)) b2 = File.ReadAllBytes(rp); }
-                            if (b2 != null) { added += WorldImport.LoadWorldIndexFromBytes(index, leaf, b2, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); pulled++; ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child node: {leaf}")); }
-                            else ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child node missing: {leaf}"));
-                        }
-                        foreach (var lf in sec.LrentdatFiles)
-                        {
-                            string leaf = Path.GetFileName(lf) ?? lf;
-                            string p2 = Path.Combine(dir, leaf);
-                            byte[]? b2 = File.Exists(p2) ? File.ReadAllBytes(p2) : _paks.ReadByName(leaf);
-                            if (b2 == null) { string? rp = _resolver.ResolveByName(leaf); if (rp != null && File.Exists(rp)) b2 = File.ReadAllBytes(rp); }
-                            if (b2 != null) { added += WorldImport.LoadWorldIndexFromBytes(index, leaf, b2, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s))); pulled++; ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child lrent: {leaf}")); }
-                            else ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"child lrent missing: {leaf}"));
-                        }
-                        ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector children pulled: {pulled} (nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count})"));
-                    }
-
-                    try
-                    {
-                        var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
-                        PullSecChildren(sec);
-                    }
-                    catch (Exception secEx)
-                    {
-                        bool recovered = false;
-                        if (ext == ".sec")
-                        {
-                            // Android fallback: .sec parse failed -> try companion .secdat
-                            try
-                            {
-                                string dir = Path.GetDirectoryName(path) ?? "";
-                                string baseName = Path.GetFileNameWithoutExtension(path) ?? "";
-                                string secdatPath = Path.Combine(dir, baseName + ".secdat");
-                                byte[]? secdatBytes = File.Exists(secdatPath) ? File.ReadAllBytes(secdatPath) : _paks.ReadByName(baseName + ".secdat");
-                                if (secdatBytes == null) { string? rp = _resolver.ResolveByName(baseName + ".secdat"); if (rp != null && File.Exists(rp)) secdatBytes = File.ReadAllBytes(rp); }
-                                if (secdatBytes != null)
-                                {
-                                    var sec2 = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(secdatBytes);
-                                    ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"companion .secdat loaded: {baseName}.secdat"));
-                                    PullSecChildren(sec2);
-                                    recovered = true;
-                                }
-                            }
-                            catch { }
-                        }
-                        if (!recovered)
-                            ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sector parse warning: {secEx.Message}"));
-                    }
-                }
-                // Fallback: some .sec/.secdat may not be containers; try as node/lrent/world data if nothing indexed.
-                if (added == 0 && (ext == ".sec" || ext == ".secdat"))
-                {
-                    try
-                    {
-                        int extra = WorldImport.LoadWorldIndexFromBytes(index, path, data, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
-                        added += extra;
-                        ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"fallback world parse: +{extra}"));
-                    }
-                    catch (Exception fex) { ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"fallback parse failed: {fex.Message}")); }
-                }
-                // Also try to find sibling lrentdat/node next to .sec with same basename
-                if (added == 0 && ext == ".sec")
-                {
-                    try
-                    {
-                        string dir = Path.GetDirectoryName(path) ?? "";
-                        string baseName = Path.GetFileNameWithoutExtension(path) ?? "";
-                        foreach (var candExt in new[] { ".lrentdat", ".node" })
-                        {
-                            string p2 = Path.Combine(dir, baseName + candExt);
-                            if (File.Exists(p2))
-                            {
-                                byte[] b2 = File.ReadAllBytes(p2);
-                                added += WorldImport.LoadWorldIndexFromBytes(index, p2, b2, report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)));
-                                ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",$"sibling by basename: {p2}"));
-                            }
-                        }
-                    }
-                    catch { }
-                }
-                return (index, added, data, ext);
+                ((IProgress<(double,double,string,string)>)progress).Report((0, 0, "Indexing world file...", $"index: {path}"));
+                var indexed = WorldImport.IndexOpenedFile(path, s => ((IProgress<(double,double,string,string)>)progress).Report((0, 0, "", s)));
+                return (index: indexed.index, added: indexed.added, data: indexed.data, ext);
             });
 
             Log($"World parsed: {Path.GetFileName(path) ?? path} instances={result.index.Instances.Count} (+{result.added})");
@@ -2188,11 +2008,9 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
                 });
                 var loaded = await System.Threading.Tasks.Task.Run(() => svc.LoadLandscapeMeshes(paths, p => ((IProgress<(double,double,string,string)>)prog).Report(p)));
-                // UI: add loaded landscapes into the scene (with G3 basis, like other world objects)
+                // Landscape vertices are already in render space (see GenomeCoords). Identity keeps them there.
                 var scene = MeshViewport.CurrentScene ?? new LoadedScene();
-                var m = new float[16]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-                WorldImportService.ShiftMatrixCoordsG3(m);
-                var basis = new System.Numerics.Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
+                var basis = System.Numerics.Matrix4x4.Identity;
                 foreach (var (p, mesh) in loaded)
                 {
                     var c = System.Numerics.Vector3.Transform(mesh.Center, basis);
