@@ -381,19 +381,24 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private long _frameNo;
     private const float GridCell = 8000f;
     private const float GridQueryMargin = 15000f;
-    private const int UploadBudget = 32;
-    private const int TerrainUploadBudget = 24;
+    private const int UploadBudget = 128;
+    private const int TerrainUploadBudget = 64;
     private const int MaxResidentGpuItems = 1000;
     private const int EvictGraceFrames = 90;
     private readonly Dictionary<long, List<int>> _grid = new();
     private readonly List<int> _oversized = new();
     private readonly List<int> _terrain = new();
+    private readonly List<Vector3> _terrainMin = new();
+    private readonly List<Vector3> _terrainMax = new();
+    private readonly List<int> _loose = new();
     private readonly List<int> _visibleIdx = new();
     private readonly List<int> _evict = new();
     private readonly (int idx, float dist)[] _uploadBest = new (int, float)[UploadBudget];
     private readonly (int idx, float dist)[] _terrainBest = new (int, float)[TerrainUploadBudget];
     private int _bestCount;
     private int _terrainBestCount;
+    private int[] _mark = System.Array.Empty<int>();
+    private int _markId;
 
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
@@ -402,7 +407,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             _pipeline = ShaderPipeline.Create(device, "Cube.hlsl", VertexPositionNormalTexture.InputElements);
             _transform = new MatrixBuffer(device);
-            _materialCb = device.CreateConstantBuffer<Vector4>();
+            _materialCb = device.CreateConstantBuffer<MaterialCb>();
             _sampler = device.CreateSamplerState(new SamplerDescription
             {
                 Filter = Filter.Anisotropic,
@@ -410,11 +415,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 AddressV = TextureAddressMode.Wrap,
                 AddressW = TextureAddressMode.Wrap,
                 MaxAnisotropy = 16,
-                MipLODBias = -1.0f,
+                MipLODBias = 0f,
                 ComparisonFunc = ComparisonFunction.Never,
                 MinLOD = 0,
-                // Grazing triangles must not fall through to the 1x1 mip.
-                MaxLOD = 3f
+                // Lower mips blur the picture and turn alpha cards into white blobs.
+                MaxLOD = 0f
             });
             var bd = new BlendDescription();
             bd.RenderTarget[0] = new RenderTargetBlendDescription
@@ -470,21 +475,23 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         ctx.VSSetConstantBuffer(0, _transform.Buffer);
         ctx.PSSetSampler(0, _sampler);
 
-        var frustum = SceneCulling.BuildFrustum(cam, aspect);
         Matrix4x4 relVp = cam.RelativeViewProjection(aspect, out Vector3 eye);
         Matrix4x4 eyeShift = Matrix4x4.CreateTranslation(-eye);
         if (_currentScene != null && _currentScene.Items.Count > 0)
-            CollectVisible(cam, frustum);
+            CollectVisible(cam);
 
         void DrawGpuItem(int index, GpuItem gi, bool wireOverlay)
         {
             var item = _currentScene!.Items[index];
+            if (item.Hidden) return;
             gi.LastUsedFrame = _frameNo;
             _transform.Write(ctx, item.Transform * eyeShift * relVp);
             for (int j = 0; j < gi.Subs.Count; j++)
             {
                 var g = gi.Subs[j];
-                ctx.OMSetBlendState(null);
+                ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
+                if (!wireOverlay)
+                    WriteMaterial(ctx, Vector4.Zero, g.Alpha ? 0.45f : 0.02f);
                 var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                 ctx.PSSetShaderResource(0, srv);
                 ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
@@ -498,7 +505,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             ctx.RSSetState(wireOverlay ? _rsWire : _rsSolid);
             bool waterState = false;
-            WriteMaterial(ctx, wireOverlay ? new Vector4(1f, 0.15f, 0.15f, 1f) : Vector4.Zero);
+            WriteMaterial(ctx, wireOverlay ? new Vector4(1f, 0.15f, 0.15f, 1f) : Vector4.Zero, 0.02f);
             if (_currentScene != null && _currentScene.Items.Count > 0)
             {
                 for (int n = 0; n < _visibleIdx.Count; n++)
@@ -529,7 +536,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 }
                 DrawPending(_uploadBest, _bestCount);
                 DrawPending(_terrainBest, _terrainBestCount);
-                if (!wireOverlay) EvictHidden(cam, frustum);
+                if (!wireOverlay) EvictHidden(cam);
             }
             else if (_gpu.Count > 0)
             {
@@ -537,7 +544,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 for (int i = 0; i < _gpu.Count; i++)
                 {
                     var g = _gpu[i];
-                    ctx.OMSetBlendState(null);
+                    ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
+                    if (!wireOverlay)
+                        WriteMaterial(ctx, Vector4.Zero, g.Alpha ? 0.45f : 0.02f);
                     ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
                     ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
@@ -553,44 +562,93 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             DrawPass(true);
     }
 
-    private void CollectVisible(CameraSettings cam, in SceneCulling.Frustum frustum)
+    private void CollectVisible(CameraSettings cam)
     {
         _visibleIdx.Clear();
         _bestCount = 0;
         _terrainBestCount = 0;
         var scene = _currentScene;
         if (scene == null) return;
-        if (_grid.Count == 0 && _oversized.Count == 0 && _terrain.Count == 0)
+        if (_grid.Count == 0 && _oversized.Count == 0 && _terrain.Count == 0 && _loose.Count == 0)
             BuildGrid(scene);
         Vector3 eye = cam.GetEye();
-        float reach = SceneCulling.Radius + GridQueryMargin;
-        int x0 = (int)MathF.Floor((cam.Target.X - reach) / GridCell);
-        int x1 = (int)MathF.Floor((cam.Target.X + reach) / GridCell);
-        int y0 = (int)MathF.Floor((cam.Target.Y - reach) / GridCell);
-        int y1 = (int)MathF.Floor((cam.Target.Y + reach) / GridCell);
-        for (int x = x0; x <= x1; x++)
-        {
-            for (int y = y0; y <= y1; y++)
-            {
-                long key = ((long)x << 32) ^ (uint)y;
-                if (!_grid.TryGetValue(key, out var bucket)) continue;
-                for (int i = 0; i < bucket.Count; i++)
-                    Consider(scene, bucket[i], cam, eye, frustum);
-            }
-        }
-        for (int i = 0; i < _oversized.Count; i++)
-            Consider(scene, _oversized[i], cam, eye, frustum);
         for (int i = 0; i < _terrain.Count; i++)
             ConsiderTerrain(scene, _terrain[i], eye);
+
+        if (_terrain.Count == 0)
+        {
+            float reach = SceneCulling.Radius + GridQueryMargin;
+            float reach2 = reach * reach;
+            foreach (var kv in _grid)
+            {
+                BucketCenter(kv.Key, out float cx, out float cy);
+                float dx = cx - cam.Target.X;
+                float dy = cy - cam.Target.Y;
+                if (dx * dx + dy * dy > reach2) continue;
+                var bucket = kv.Value;
+                for (int i = 0; i < bucket.Count; i++)
+                    ConsiderDistance(scene, bucket[i], cam, eye);
+            }
+            for (int i = 0; i < _oversized.Count; i++)
+                ConsiderDistance(scene, _oversized[i], cam, eye);
+            return;
+        }
+
+        if (++_markId == int.MaxValue) { _markId = 1; System.Array.Clear(_mark); }
+        if (_mark.Length < scene.Items.Count) _mark = new int[scene.Items.Count];
+        int stamp = _markId;
+        float pad = SceneCulling.Radius;
+        for (int t = 0; t < _terrain.Count; t++)
+        {
+            if (DistToAabb(cam.Target, _terrainMin[t], _terrainMax[t]) > pad
+                && DistToAabb(eye, _terrainMin[t], _terrainMax[t]) > pad)
+                continue;
+            var mn = _terrainMin[t];
+            var mx = _terrainMax[t];
+            int x0 = (int)MathF.Floor(mn.X / GridCell);
+            int x1 = (int)MathF.Floor(mx.X / GridCell);
+            int y0 = (int)MathF.Floor(mn.Y / GridCell);
+            int y1 = (int)MathF.Floor(mx.Y / GridCell);
+            for (int x = x0; x <= x1; x++)
+            {
+                for (int y = y0; y <= y1; y++)
+                {
+                    if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
+                    for (int i = 0; i < bucket.Count; i++)
+                    {
+                        int idx = bucket[i];
+                        if ((uint)idx >= (uint)_mark.Length || _mark[idx] == stamp) continue;
+                        var item = scene.Items[idx];
+                        if (item.Hidden || item.Mesh == null || item.Terrain)
+                        {
+                            _mark[idx] = stamp;
+                            continue;
+                        }
+                        var c = item.WorldCenter;
+                        if (c.X < mn.X || c.X > mx.X || c.Y < mn.Y || c.Y > mx.Y || c.Z < mn.Z - 8000f || c.Z > mx.Z + 8000f)
+                            continue;
+                        _mark[idx] = stamp;
+                        _visibleIdx.Add(idx);
+                        if (_sceneGpu.ContainsKey(idx)) continue;
+                        OfferUpload(idx, Vector3.DistanceSquared(eye, c), _uploadBest, ref _bestCount, UploadBudget);
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < _loose.Count; i++)
+            ConsiderDistance(scene, _loose[i], cam, eye);
+        for (int i = 0; i < _oversized.Count; i++)
+            ConsiderDistance(scene, _oversized[i], cam, eye);
     }
 
-    private void Consider(LoadedScene scene, int idx, CameraSettings cam, Vector3 eye, in SceneCulling.Frustum frustum)
+    private void ConsiderDistance(LoadedScene scene, int idx, CameraSettings cam, Vector3 eye)
     {
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
-        if (item.Hidden || item.Mesh == null || !SceneCulling.IsPrefetch(item, cam, frustum)) return;
-        if (SceneCulling.IsVisible(item, cam, frustum))
-            _visibleIdx.Add(idx);
+        if (item.Hidden || item.Mesh == null) return;
+        float reach = SceneCulling.Radius + item.WorldRadius;
+        if (Vector3.DistanceSquared(cam.Target, item.WorldCenter) > reach * reach) return;
+        _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
         OfferUpload(idx, Vector3.DistanceSquared(eye, item.WorldCenter), _uploadBest, ref _bestCount, UploadBudget);
     }
@@ -618,7 +676,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (dist < best[worst].dist) best[worst] = (idx, dist);
     }
 
-    private void EvictHidden(CameraSettings cam, in SceneCulling.Frustum frustum)
+    private void EvictHidden(CameraSettings cam)
     {
         if (_sceneGpu.Count == 0 || _currentScene == null) return;
         _evict.Clear();
@@ -628,8 +686,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             bool inRange = (uint)idx < (uint)_currentScene.Items.Count;
             var item = inRange ? _currentScene.Items[idx] : null;
             if (item != null && item.Terrain && !item.Hidden) continue;
-            bool keep = item != null && !item.Hidden && SceneCulling.IsPrefetch(item, cam, frustum);
-            if (keep) continue;
             if (_frameNo - kv.Value.LastUsedFrame < EvictGraceFrames) continue;
             _evict.Add(idx);
             if (_evict.Count >= 64) break;
@@ -672,28 +728,116 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _grid.Clear();
         _oversized.Clear();
         _terrain.Clear();
+        _terrainMin.Clear();
+        _terrainMax.Clear();
+        _loose.Clear();
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var item = scene.Items[i];
-            if (item.Terrain)
+            if (!item.Terrain) continue;
+            _terrain.Add(i);
+            WorldAabb(item, out var mn, out var mx);
+            _terrainMin.Add(mn);
+            _terrainMax.Add(mx);
+        }
+        var bins = new Dictionary<long, List<int>>();
+        const float bin = 20000f;
+        for (int t = 0; t < _terrain.Count; t++)
+        {
+            int x0 = (int)MathF.Floor(_terrainMin[t].X / bin);
+            int x1 = (int)MathF.Floor(_terrainMax[t].X / bin);
+            int y0 = (int)MathF.Floor(_terrainMin[t].Y / bin);
+            int y1 = (int)MathF.Floor(_terrainMax[t].Y / bin);
+            for (int x = x0; x <= x1; x++)
             {
-                _terrain.Add(i);
-                continue;
+                for (int y = y0; y <= y1; y++)
+                {
+                    long key = GridKey(x, y);
+                    if (!bins.TryGetValue(key, out var list))
+                    {
+                        list = new List<int>(4);
+                        bins[key] = list;
+                    }
+                    list.Add(t);
+                }
             }
+        }
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var item = scene.Items[i];
+            if (item.Terrain) continue;
             if (item.WorldRadius > GridQueryMargin)
             {
                 _oversized.Add(i);
                 continue;
             }
-            int ix = (int)MathF.Floor(item.WorldCenter.X / GridCell);
-            int iy = (int)MathF.Floor(item.WorldCenter.Y / GridCell);
-            long key = ((long)ix << 32) ^ (uint)iy;
+            bool inside = false;
+            var c = item.WorldCenter;
+            long bkey = GridKey((int)MathF.Floor(c.X / bin), (int)MathF.Floor(c.Y / bin));
+            if (bins.TryGetValue(bkey, out var hits))
+            {
+                for (int h = 0; h < hits.Count; h++)
+                {
+                    int t = hits[h];
+                    var mn = _terrainMin[t];
+                    var mx = _terrainMax[t];
+                    if (c.X >= mn.X && c.X <= mx.X && c.Y >= mn.Y && c.Y <= mx.Y && c.Z >= mn.Z - 8000f && c.Z <= mx.Z + 8000f)
+                    {
+                        inside = true;
+                        break;
+                    }
+                }
+            }
+            if (!inside) _loose.Add(i);
+            int ix = (int)MathF.Floor(c.X / GridCell);
+            int iy = (int)MathF.Floor(c.Y / GridCell);
+            long key = GridKey(ix, iy);
             if (!_grid.TryGetValue(key, out var bucket))
             {
                 bucket = new List<int>(8);
                 _grid[key] = bucket;
             }
             bucket.Add(i);
+        }
+    }
+
+    private static long GridKey(int x, int y) => ((long)x << 32) ^ (uint)y;
+
+    private static void BucketCenter(long key, out float x, out float y)
+    {
+        int ix = (int)(key >> 32);
+        int iy = (int)(uint)key;
+        x = (ix + 0.5f) * GridCell;
+        y = (iy + 0.5f) * GridCell;
+    }
+
+    private static float DistToAabb(Vector3 p, Vector3 min, Vector3 max)
+    {
+        float dx = p.X < min.X ? min.X - p.X : (p.X > max.X ? p.X - max.X : 0f);
+        float dy = p.Y < min.Y ? min.Y - p.Y : (p.Y > max.Y ? p.Y - max.Y : 0f);
+        float dz = p.Z < min.Z ? min.Z - p.Z : (p.Z > max.Z ? p.Z - max.Z : 0f);
+        return MathF.Sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    private static void WorldAabb(LoadedScene.Item it, out Vector3 min, out Vector3 max)
+    {
+        var lo = it.LocalMin;
+        var hi = it.LocalMax;
+        if ((hi - lo).LengthSquared() <= 1f)
+        {
+            var r = new Vector3(it.WorldRadius);
+            min = it.WorldCenter - r;
+            max = it.WorldCenter + r;
+            return;
+        }
+        min = new Vector3(float.MaxValue);
+        max = new Vector3(float.MinValue);
+        var m = it.Transform;
+        for (int i = 0; i < 8; i++)
+        {
+            var p = Vector3.Transform(new Vector3((i & 1) == 0 ? lo.X : hi.X, (i & 2) == 0 ? lo.Y : hi.Y, (i & 4) == 0 ? lo.Z : hi.Z), m);
+            min = Vector3.Min(min, p);
+            max = Vector3.Max(max, p);
         }
     }
 
@@ -863,6 +1007,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _grid.Clear();
         _oversized.Clear();
         _terrain.Clear();
+        _terrainMin.Clear();
+        _terrainMax.Clear();
+        _loose.Clear();
         _visibleIdx.Clear();
         _currentScene = null;
         MeshViewport.SceneVertexCount = 0;
@@ -886,10 +1033,16 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 2, 2);
     }
 
-    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 v)
+    private struct MaterialCb
+    {
+        public Vector4 Overlay;
+        public Vector4 Extra;
+    }
+
+    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut)
     {
         var mapped = context.Map(_materialCb, 0, MapMode.WriteDiscard);
-        *(Vector4*)mapped.DataPointer.ToPointer() = v;
+        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb { Overlay = overlay, Extra = new Vector4(alphaCut, 0f, 0f, 0f) };
         context.Unmap(_materialCb, 0);
         context.PSSetConstantBuffer(1, _materialCb);
     }

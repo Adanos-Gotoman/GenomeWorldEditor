@@ -79,7 +79,7 @@
                 <Button DockPanel.Dock="Left" Content="{Binding EyeGlyph}" FontFamily="Segoe MDL2 Assets"
                         FontSize="14" Width="22" Height="22" Padding="0" Margin="0,0,6,0"
                         Background="Transparent" BorderThickness="0" Foreground="#E6E6E6"
-                        ToolTip="Show or hide" Click="EyeToggle_Click"/>
+                        ToolTip="Show or hide" PreviewMouseLeftButtonDown="EyeToggle_PreviewMouseDown"/>
                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="#D0D0D0" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </DataTemplate>

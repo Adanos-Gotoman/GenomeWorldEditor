@@ -2561,16 +2561,18 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("SceneMeshesList focus error: " + ex.Message); }
     }
 
-    private void EyeToggle_Click(object sender, RoutedEventArgs e)
+    private void EyeToggle_PreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         try
         {
             if (sender is not System.Windows.Controls.Button btn || btn.DataContext is not EyeRow row) return;
             e.Handled = true;
-            var scene = MeshViewport.CurrentScene;
-            if (scene == null) return;
-            SetRowHidden(scene, row, !RowIsHidden(scene, row));
+            var scene = _demoWorld.Context.Scene ?? MeshViewport.CurrentScene;
+            if (scene == null) { Log("Eye toggle: no scene"); return; }
+            bool hidden = !RowIsHidden(scene, row);
+            SetRowHidden(scene, row, hidden);
             SyncEyeGlyphs(scene);
+            Log(hidden ? $"Hidden: {row.Label}" : $"Shown: {row.Label}");
         }
         catch (Exception ex) { Log("Eye toggle error: " + ex.Message); }
     }

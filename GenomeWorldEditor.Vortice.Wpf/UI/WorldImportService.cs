@@ -231,7 +231,7 @@ internal sealed class WorldImportService
         var placedSig = new HashSet<string>(StringComparer.Ordinal);
         var waterCells = new HashSet<long>();
         int max = index.Instances.Count; // load all (was capped at 5000)
-        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0, lodSkipped = 0, xardas = 0;
+        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0, lodSkipped = 0, xardas = 0, terrainPlaced = 0;
         byte[]? waterFallback = null;
         for (int i = 0; i < max; i++)
         {
@@ -266,10 +266,12 @@ internal sealed class WorldImportService
             bool namedTerrain = IsNamedTerrain(inst.Ref) || IsNamedTerrain(inst.EntityName);
             bool shiftMatrix = !(namedTerrain && IsIdentityPlacement(inst.WorldMatrix));
             if (water && !waterCells.Add(WaterCell(inst.WorldMatrix, shiftMatrix))) { dupSkipped++; continue; }
+            bool terrain = IsLandscapeCell(key) || IsLandscapeCell(inst.EntityName);
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
-                Place(scene, meshCopy, inst, shiftMatrix, water);
+                Place(scene, meshCopy, inst, shiftMatrix, water, terrain);
                 if (water) waterProxy++;
+                if (terrain) terrainPlaced++;
                 if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
                 continue;
             }
@@ -285,8 +287,9 @@ internal sealed class WorldImportService
             try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
             if (water) EnsureWaterColor(meshCopy);
             builtCache[key] = meshCopy;
-            Place(scene, meshCopy, inst, shiftMatrix, water);
+            Place(scene, meshCopy, inst, shiftMatrix, water, terrain);
             if (water) waterProxy++;
+            if (terrain) terrainPlaced++;
             if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
         }
         if (scene.Items.Count > 0)
@@ -312,7 +315,7 @@ internal sealed class WorldImportService
             scene.Radius = (maxv - min).Length() * 0.5f;
             if (scene.Radius < 1f) scene.Radius = 1f;
         }
-        _log($"World scene build: placed={scene.Items.Count} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} xardas={xardas} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
+        _log($"World scene build: placed={scene.Items.Count} terrain={terrainPlaced} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} xardas={xardas} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
         return scene;
 
         void EnsureWaterColor(LoadedMeshData mesh)
@@ -353,16 +356,37 @@ internal sealed class WorldImportService
             || name.Contains("levelmesh", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Compiled terrain cells live under lod/. Sector import must not stack a second copy.</summary>
+    /// <summary>Lowpoly world and explicit LOD1/LOD2 meshes. Landscape_Cell is the real ground, even though the files sit in a folder named lod.</summary>
     static bool IsLandscapeLod(string? name)
     {
         if (string.IsNullOrEmpty(name)) return false;
         string n = name.Replace('\\', '/');
-        if (n.Contains("/lod/", StringComparison.OrdinalIgnoreCase)) return true;
         int slash = n.LastIndexOf('/');
         string file = slash >= 0 ? n[(slash + 1)..] : n;
-        if (file.Contains("Landscape_Cell", StringComparison.OrdinalIgnoreCase)) return true;
         if (file.Contains("Lowpoly", StringComparison.OrdinalIgnoreCase)) return true;
+        return IsExplicitLod(file);
+    }
+
+    static bool IsLandscapeCell(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.Replace('\\', '/');
+        int slash = n.LastIndexOf('/');
+        string file = slash >= 0 ? n[(slash + 1)..] : n;
+        return file.Contains("Landscape_Cell", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool IsExplicitLod(string file)
+    {
+        for (int i = 0; i + 3 < file.Length; i++)
+        {
+            char c0 = file[i], c1 = file[i + 1], c2 = file[i + 2];
+            bool lod = (c0 == 'L' || c0 == 'l') && (c1 == 'O' || c1 == 'o') && (c2 == 'D' || c2 == 'd');
+            if (!lod) continue;
+            int j = i + 3;
+            if (j < file.Length && file[j] == '_') j++;
+            if (j < file.Length && char.IsDigit(file[j])) return true;
+        }
         return false;
     }
 
@@ -436,7 +460,7 @@ internal sealed class WorldImportService
             MathF.Round(m[14]).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool water)
+    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool water, bool terrain)
     {
         Matrix4x4 tr = Matrix4x4.Identity;
         if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
@@ -453,7 +477,7 @@ internal sealed class WorldImportService
             Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
             WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
             Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "",
-            Water = water
+            Water = water, Terrain = terrain
         });
     }
 
