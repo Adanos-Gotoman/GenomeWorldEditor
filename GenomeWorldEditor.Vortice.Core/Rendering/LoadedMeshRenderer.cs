@@ -362,11 +362,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private ID3D11Texture2D _whiteTex = null!;
     private ID3D11ShaderResourceView _whiteSrv = null!;
     private readonly List<GpuSub> _gpu = new();
-    private readonly List<GpuItem> _sceneGpu = new();
-    private readonly Dictionary<int, GpuSub> _sharedGeom = new();
+    private readonly Dictionary<int, GpuItem> _sceneGpu = new();
+    private readonly Dictionary<(int verts, int indices), GpuSub> _sharedGeom = new();
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
     private LoadedMeshData? _current;
     private LoadedScene? _currentScene;
+    private long _frameNo;
 
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
@@ -423,6 +424,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var ctx = frame.Context;
         var cam = frame.Camera;
         float aspect = frame.Aspect;
+        _frameNo++;
 
         _pipeline.Bind(ctx);
         ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
@@ -433,25 +435,112 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             ctx.RSSetState(wireOverlay ? _rsWire : _rsSolid);
             WriteMaterial(ctx, wireOverlay ? new Vector4(1f, 0.15f, 0.15f, 1f) : new Vector4(0, 0, 0, 0));
-            if (_currentScene != null)
+            if (_currentScene != null && _currentScene.Items.Count > 0)
             {
+                int uploadedThisFrame = 0;
+                // Collect visible candidates that are not resident yet (distance-prioritized).
+                List<(int idx, float dist)>? toUpload = null;
                 for (int i = 0; i < _currentScene.Items.Count; i++)
                 {
                     var item = _currentScene.Items[i];
                     if (item.Mesh == null || !SceneCulling.IsVisible(item, cam)) continue;
-                    _transform.Write(ctx, item.Transform * cam.CubeViewProjection(aspect));
-                    for (int s = 0; s < item.Mesh.SubMeshes.Length; s++)
+                    if (_sceneGpu.TryGetValue(i, out var gi))
                     {
-                        var sm = item.Mesh.SubMeshes[s];
-                        if (sm.Vertices.Length == 0 || sm.Indices.Length == 0) continue;
-                        var g = GetSharedGeom(sm);
-                        ctx.OMSetBlendState(null);
-                        var srv = MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv;
-                        ctx.PSSetShaderResource(0, srv);
-                        ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
-                        ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
-                        ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
-                        ctx.DrawIndexed(g.IndexCount, 0, 0);
+                        gi.LastUsedFrame = _frameNo;
+                        Matrix4x4 world = item.Transform;
+                        _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
+                        for (int j = 0; j < gi.Subs.Count; j++)
+                        {
+                            var g = gi.Subs[j];
+                            ctx.OMSetBlendState(null); // cutout via shader discard; avoids alpha-sort artifacts
+                            var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                            ctx.PSSetShaderResource(0, srv);
+                            ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                            ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                            ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                            ctx.DrawIndexed(g.IndexCount, 0, 0);
+                        }
+                    }
+                    else if (!wireOverlay) // stream-in only once per frame
+                    {
+                        float d = Vector3.Distance(cam.Target, item.WorldCenter);
+                        toUpload ??= new List<(int idx, float dist)>(256);
+                        toUpload.Add((i, d));
+                    }
+                }
+
+                if (!wireOverlay && toUpload != null && toUpload.Count > 0)
+                {
+                    toUpload.Sort((a, b) => a.dist.CompareTo(b.dist));
+                    int budget = 64;
+                    for (int k = 0; k < toUpload.Count && uploadedThisFrame < budget; k++)
+                    {
+                        int idx = toUpload[k].idx;
+                        if (_sceneGpu.ContainsKey(idx)) continue;
+                        var gi = EnsureSceneGpuItem(_currentScene, idx);
+                        uploadedThisFrame++;
+                        if (gi == null) continue;
+                        gi.LastUsedFrame = _frameNo;
+                        var item = _currentScene.Items[idx];
+                        Matrix4x4 world = item.Transform;
+                        _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
+                        for (int j = 0; j < gi.Subs.Count; j++)
+                        {
+                            var g = gi.Subs[j];
+                            ctx.OMSetBlendState(null);
+                            var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                            ctx.PSSetShaderResource(0, srv);
+                            ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                            ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                            ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                            ctx.DrawIndexed(g.IndexCount, 0, 0);
+                        }
+                    }
+                }
+
+                // Streaming eviction: unload GPU buffers for items no longer visible.
+                // Keep a small budget to avoid frame stalls.
+                if (!wireOverlay && (_frameNo % 30) == 0 && _sceneGpu.Count > 0)
+                {
+                    int evicted = 0;
+                    var toRemove = new List<int>();
+                    foreach (var kv in _sceneGpu)
+                    {
+                        int idx = kv.Key;
+                        bool visible = idx >= 0 && idx < _currentScene.Items.Count && SceneCulling.IsVisible(_currentScene.Items[idx], cam);
+                        if (visible) continue;
+                        // keep recently used a bit (in case of small camera jitter)
+                        if (_frameNo - kv.Value.LastUsedFrame < 120) continue;
+                        toRemove.Add(idx);
+                        evicted++;
+                        if (evicted >= 128) break;
+                    }
+                    // Hard cap: if still too many resident GPU items, evict farthest non-visible/oldest.
+                    const int MaxResidentGpuItems = 2000;
+                    if (_sceneGpu.Count - toRemove.Count > MaxResidentGpuItems)
+                    {
+                        var candidates = new List<(int idx, float dist, long age)>();
+                        foreach (var kv in _sceneGpu)
+                        {
+                            if (toRemove.Contains(kv.Key)) continue;
+                            int idx = kv.Key;
+                            float d = (idx >= 0 && idx < _currentScene.Items.Count) ? Vector3.Distance(cam.Target, _currentScene.Items[idx].WorldCenter) : float.MaxValue;
+                            candidates.Add((idx, d, _frameNo - kv.Value.LastUsedFrame));
+                        }
+                        candidates.Sort((a, b) => b.dist.CompareTo(a.dist)); // farthest first
+                        int need = (_sceneGpu.Count - toRemove.Count) - MaxResidentGpuItems;
+                        for (int c = 0; c < candidates.Count && need > 0; c++)
+                        {
+                            // don't evict very recently used visible items unless necessary
+                            if (candidates[c].age < 30) continue;
+                            toRemove.Add(candidates[c].idx);
+                            need--;
+                        }
+                    }
+                    for (int r = 0; r < toRemove.Count; r++)
+                    {
+                        int idx = toRemove[r];
+                        ReleaseItem(idx);
                     }
                 }
             }
@@ -514,6 +603,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         ClearGpu();
         ClearScene();
         _currentScene = scene;
+        // Lazy upload: do not create GPU buffers for all items at once.
         int v = 0, t = 0;
         for (int i = 0; i < scene.Items.Count; i++)
         {
@@ -522,10 +612,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             for (int s = 0; s < mesh.SubMeshes.Length; s++)
             {
                 var sm = mesh.SubMeshes[s];
-                if (sm.Vertices.Length == 0 || sm.Indices.Length == 0) continue;
-                int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices);
-                if (_sharedGeom.ContainsKey(id)) continue;
-                GetSharedGeom(sm);
                 v += sm.Vertices.Length;
                 t += sm.Indices.Length / 3;
             }
@@ -534,11 +620,19 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         MeshViewport.SceneTriangleCount = t;
     }
 
-    private GpuSub GetSharedGeom(LoadedMeshData.Sub sm)
+    private static (int verts, int indices) GeomKey(LoadedMeshData.Sub sm) =>
+        (System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices),
+         System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Indices));
+
+    private GpuSub AcquireSharedGeom(LoadedMeshData.Sub sm)
     {
-        int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices);
-        if (_sharedGeom.TryGetValue(id, out var existing)) return existing;
-        var g = new GpuSub();
+        var id = GeomKey(sm);
+        if (_sharedGeom.TryGetValue(id, out var existing))
+        {
+            existing.Refs++;
+            return existing;
+        }
+        var g = new GpuSub { Refs = 1 };
         g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
         g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
         g.IndexCount = (uint)sm.Indices.Length;
@@ -553,6 +647,26 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return g;
     }
 
+    private void ReleaseSharedGeom(GpuSub g)
+    {
+        if (--g.Refs > 0) return;
+        (int verts, int indices)? remove = null;
+        foreach (var kv in _sharedGeom)
+        {
+            if (ReferenceEquals(kv.Value, g)) { remove = kv.Key; break; }
+        }
+        if (remove != null) _sharedGeom.Remove(remove.Value);
+        g.Dispose();
+    }
+
+    private void ReleaseItem(int idx)
+    {
+        if (!_sceneGpu.TryGetValue(idx, out var old)) return;
+        for (int s = 0; s < old.Subs.Count; s++) ReleaseSharedGeom(old.Subs[s]);
+        old.Subs.Clear();
+        _sceneGpu.Remove(idx);
+    }
+
     private void UpdateItemVertices(ID3D11DeviceContext1 ctx, int item)
     {
         if (_currentScene == null || item < 0 || item >= _currentScene.Items.Count) return;
@@ -562,10 +676,28 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             var sm = mesh.SubMeshes[s];
             if (sm.Vertices.Length == 0) continue;
-            int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sm.Vertices);
-            if (_sharedGeom.TryGetValue(id, out var g))
+            if (_sharedGeom.TryGetValue(GeomKey(sm), out var g))
                 ctx.UpdateSubresource(sm.Vertices, g.VB);
         }
+    }
+
+    private GpuItem? EnsureSceneGpuItem(LoadedScene scene, int i)
+    {
+        if (i < 0 || i >= scene.Items.Count) return null;
+        if (_sceneGpu.TryGetValue(i, out var existing)) return existing;
+        var item = scene.Items[i];
+        if (item.Mesh == null) return null;
+        var gi = new GpuItem { Transform = item.Transform };
+        if (item.TextureDds != null && item.TextureDds.Length > 0)
+            gi.Srv = GetOrCreateSrv(item.TextureDds);
+        for (int s = 0; s < item.Mesh.SubMeshes.Length; s++)
+        {
+            var sm = item.Mesh.SubMeshes[s];
+            if (sm.Vertices.Length == 0 || sm.Indices.Length == 0) continue;
+            gi.Subs.Add(AcquireSharedGeom(sm));
+        }
+        _sceneGpu[i] = gi;
+        return gi;
     }
 
     private ID3D11ShaderResourceView? GetOrCreateSrv(byte[] ddsBytes)
@@ -596,7 +728,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     private void ClearScene()
     {
-        for (int i = 0; i < _sceneGpu.Count; i++) _sceneGpu[i].Dispose();
         _sceneGpu.Clear();
         foreach (var g in _sharedGeom.Values) g.Dispose();
         _sharedGeom.Clear();
@@ -657,17 +788,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
         public ID3D11ShaderResourceView? SpecSrv; // cached
         public bool Alpha;
-        public void Dispose() { IB?.Dispose(); VB?.Dispose(); }
+        public int Refs;
+        public void Dispose() { IB?.Dispose(); IB = null!; VB?.Dispose(); VB = null!; }
     }
     private sealed class GpuItem : IDisposable
     {
         public Matrix4x4 Transform = Matrix4x4.Identity;
         public readonly List<GpuSub> Subs = new List<GpuSub>();
         public ID3D11ShaderResourceView? Srv; // cached, not owned
-        public void Dispose()
-        {
-            for (int i = 0; i < Subs.Count; i++) Subs[i].Dispose();
-            Subs.Clear();
-        }
+        public long LastUsedFrame;
+        public void Dispose() => Subs.Clear();
     }
 }

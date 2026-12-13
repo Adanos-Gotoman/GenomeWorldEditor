@@ -54,8 +54,8 @@ public sealed class CameraSettings
     public void Zoom(float delta)
     {
         Distance *= delta > 0 ? 0.9f : 1.1f;
-        if (Distance < 0.1f) Distance = 0.1f;
-        if (Distance > 100000f) Distance = 100000f;
+        if (Distance < 0.01f) Distance = 0.01f;
+        if (Distance > 10000000f) Distance = 10000000f;
     }
 
     public Vector3 GetEye()

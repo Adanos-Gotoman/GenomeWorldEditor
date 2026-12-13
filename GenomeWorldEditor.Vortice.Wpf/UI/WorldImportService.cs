@@ -248,9 +248,11 @@ internal sealed class WorldImportService
             }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
 
+            bool isLandscapeRef = ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0
+                || ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) >= 0;
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
-                Place(scene, meshCopy, inst);
+                Place(scene, meshCopy, inst, shiftMatrix: !isLandscapeRef);
                 continue;
             }
 
@@ -264,7 +266,7 @@ internal sealed class WorldImportService
             meshCopy.SubMeshes = subs;
             try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
             builtCache[key] = meshCopy;
-            Place(scene, meshCopy, inst);
+            Place(scene, meshCopy, inst, shiftMatrix: !isLandscapeRef);
         }
         if (scene.Items.Count > 0)
         {
@@ -278,13 +280,15 @@ internal sealed class WorldImportService
         return scene;
     }
 
-    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst)
+    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix)
     {
         Matrix4x4 tr = Matrix4x4.Identity;
         if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
         {
             var m = (float[])inst.WorldMatrix.Clone();
-            GenomeCoords.ShiftMatrix(m);
+            // Landscape vertices are already in render space. Swapping their instance matrix
+            // puts the terrain in a different basis than the sectors.
+            if (shiftMatrix) GenomeCoords.ShiftMatrix(m);
             tr = new Matrix4x4(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
         }
         var c = Vector3.Transform(mesh.Center, tr);
