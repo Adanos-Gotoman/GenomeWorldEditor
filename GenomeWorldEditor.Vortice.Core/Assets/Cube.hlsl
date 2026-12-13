@@ -15,7 +15,7 @@ cbuffer params : register(b0) {
 };
 cbuffer material : register(b1) {
     float4 overlayColor; // rgb=color, a>0.5 => force solid color (wireframe overlay)
-    float4 extra;        // unused while the viewport draws pure diffuse. Only mip 0 is sampled.
+    float4 extra;        // y > 0.5 = alpha card (web, root, grass). Otherwise the pixel is opaque diffuse.
 };
 
 Texture2D<float4> Texture: register(t0); 
@@ -37,5 +37,10 @@ float4 PSMain(in PSInput input) : SV_TARGET{
     float3 lightDir = normalize(float3(0.4f, 1.0f, 0.3f));
     float ndl = saturate(dot(n, lightDir));
     float3 color = tex.rgb * (0.35f + ndl * 0.65f);
+    if (extra.y > 0.5f)
+    {
+        if (tex.a < 0.04f) discard;
+        return float4(color, tex.a);
+    }
     return float4(color, 1.0f);
 }

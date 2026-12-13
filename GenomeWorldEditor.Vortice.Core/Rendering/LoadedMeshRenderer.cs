@@ -490,10 +490,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private long _frameNo;
     private const float GridCell = 8000f;
     private const float GridQueryMargin = 15000f;
-    private const int UploadBudget = 128;
+    private const int UploadBudget = 384;
     private const int TerrainUploadBudget = 64;
     private const int MaxResidentGpuItems = 1000;
-    private const int EvictGraceFrames = 90;
     private readonly Dictionary<long, List<int>> _grid = new();
     private readonly List<int> _oversized = new();
     private readonly List<int> _terrain = new();
@@ -502,18 +501,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<int> _water = new();
     private readonly List<int> _loose = new();
     private readonly List<int> _cellPending = new();
-    private Vector3 _activeMin;
-    private Vector3 _activeMax;
-    private bool _hasActive;
+    private Vector3 _streamEye;
+    private float _streamRadius = SceneCulling.Radius;
     private readonly List<int> _visibleIdx = new();
     private readonly List<int> _evict = new();
     private readonly (int idx, float dist)[] _uploadBest = new (int, float)[UploadBudget];
     private readonly (int idx, float dist)[] _terrainBest = new (int, float)[TerrainUploadBudget];
     private int _bestCount;
     private int _terrainBestCount;
-    private int[] _mark = System.Array.Empty<int>();
-    private int _markId;
-
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
         _device = device;
@@ -605,7 +600,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 var g = gi.Subs[j];
                 ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                 if (!wireOverlay)
-                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Unlit);
+                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha);
                 var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                 ctx.PSSetShaderResource(0, srv);
                 ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
@@ -673,7 +668,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     var g = _gpu[i];
                     ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                     if (!wireOverlay)
-                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Unlit);
+                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha);
                     ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
                     ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
@@ -700,100 +695,51 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (_grid.Count == 0 && _oversized.Count == 0 && _terrain.Count == 0 && _loose.Count == 0 && _water.Count == 0)
             BuildGrid(scene);
         Vector3 eye = cam.GetEye();
+        _streamEye = eye;
+        _streamRadius = SceneCulling.Radius;
         for (int i = 0; i < _terrain.Count; i++)
             ConsiderTerrain(scene, _terrain[i], eye);
         for (int i = 0; i < _water.Count; i++)
             QueuePinned(scene, _water[i]);
+        CollectDisk(scene, eye, _streamRadius);
+    }
 
-        if (_terrain.Count == 0)
-        {
-            _hasActive = false;
-            float reach = SceneCulling.Radius + GridQueryMargin;
-            float reach2 = reach * reach;
-            foreach (var kv in _grid)
-            {
-                BucketCenter(kv.Key, out float cx, out float cy);
-                float dx = cx - cam.Target.X;
-                float dy = cy - cam.Target.Y;
-                if (dx * dx + dy * dy > reach2) continue;
-                var bucket = kv.Value;
-                for (int i = 0; i < bucket.Count; i++)
-                    ConsiderDistance(scene, bucket[i], cam, eye);
-            }
-            for (int i = 0; i < _oversized.Count; i++)
-                ConsiderDistance(scene, _oversized[i], cam, eye);
-            return;
-        }
-
-        PickActiveCell(eye);
-        if (!_hasActive) return;
-        if (++_markId == int.MaxValue) { _markId = 1; System.Array.Clear(_mark); }
-        if (_mark.Length < scene.Items.Count) _mark = new int[scene.Items.Count];
-        int stamp = _markId;
-        var mn = _activeMin;
-        var mx = _activeMax;
-        int x0 = (int)MathF.Floor(mn.X / GridCell);
-        int x1 = (int)MathF.Floor(mx.X / GridCell);
-        int y0 = (int)MathF.Floor(mn.Y / GridCell);
-        int y1 = (int)MathF.Floor(mx.Y / GridCell);
+    /// <summary>
+    /// Sector objects inside a horizontal disk around the camera. Height is ignored, so a cave under the eye still loads.
+    /// The landscape rectangle is not the gate: standing next to a cell was leaving its neighbors, and anything whose center sat just outside the mesh box, unloaded.
+    /// </summary>
+    private void CollectDisk(LoadedScene scene, Vector3 eye, float radius)
+    {
+        float reach = radius + GridQueryMargin;
+        int x0 = (int)MathF.Floor((eye.X - reach) / GridCell);
+        int x1 = (int)MathF.Floor((eye.X + reach) / GridCell);
+        int y0 = (int)MathF.Floor((eye.Y - reach) / GridCell);
+        int y1 = (int)MathF.Floor((eye.Y + reach) / GridCell);
         for (int x = x0; x <= x1; x++)
         {
             for (int y = y0; y <= y1; y++)
             {
                 if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
                 for (int i = 0; i < bucket.Count; i++)
-                {
-                    int idx = bucket[i];
-                    if ((uint)idx >= (uint)_mark.Length || _mark[idx] == stamp) continue;
-                    var item = scene.Items[idx];
-                    if (item.Hidden || item.Mesh == null || item.Terrain || item.Water)
-                    {
-                        _mark[idx] = stamp;
-                        continue;
-                    }
-                    var c = item.WorldCenter;
-                    if (c.X < mn.X || c.X > mx.X || c.Y < mn.Y || c.Y > mx.Y)
-                        continue;
-                    _mark[idx] = stamp;
-                    _visibleIdx.Add(idx);
-                    if (_sceneGpu.ContainsKey(idx)) continue;
-                    _cellPending.Add(idx);
-                }
+                    ConsiderDisk(scene, bucket[i], eye, radius);
             }
         }
+        for (int i = 0; i < _oversized.Count; i++)
+            ConsiderDisk(scene, _oversized[i], eye, radius);
     }
 
-    /// <summary>The one landscape cell whose horizontal rectangle contains the camera. Overlaps pick the nearer center.</summary>
-    private void PickActiveCell(Vector3 eye)
-    {
-        _hasActive = false;
-        float best = float.MaxValue;
-        for (int t = 0; t < _terrain.Count; t++)
-        {
-            var mn = _terrainMin[t];
-            var mx = _terrainMax[t];
-            if (eye.X < mn.X || eye.X > mx.X || eye.Y < mn.Y || eye.Y > mx.Y) continue;
-            float dx = eye.X - (mn.X + mx.X) * 0.5f;
-            float dy = eye.Y - (mn.Y + mx.Y) * 0.5f;
-            float d = dx * dx + dy * dy;
-            if (d >= best) continue;
-            best = d;
-            _hasActive = true;
-            _activeMin = mn;
-            _activeMax = mx;
-        }
-    }
-
-    private void ConsiderDistance(LoadedScene scene, int idx, CameraSettings cam, Vector3 eye)
+    private void ConsiderDisk(LoadedScene scene, int idx, Vector3 eye, float radius)
     {
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
-        if (item.Hidden || item.Mesh == null) return;
-        float reach = SceneCulling.Radius + item.WorldRadius;
-        if (Vector3.DistanceSquared(cam.Target, item.WorldCenter) > reach * reach) return;
+        if (item.Hidden || item.Mesh == null || item.Terrain || item.Water) return;
+        float dx = item.WorldCenter.X - eye.X;
+        float dy = item.WorldCenter.Y - eye.Y;
+        float lim = radius + item.WorldRadius;
+        if (dx * dx + dy * dy > lim * lim) return;
         _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
-        OfferUpload(idx, Vector3.DistanceSquared(eye, item.WorldCenter), _uploadBest, ref _bestCount, UploadBudget);
+        OfferUpload(idx, dx * dx + dy * dy, _uploadBest, ref _bestCount, UploadBudget);
     }
 
     private void QueuePinned(LoadedScene scene, int idx)
@@ -844,15 +790,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 continue;
             }
             if (item.Terrain || item.Water) continue;
-            if (_hasActive && InsideActive(item.WorldCenter)) continue;
-            if (!_hasActive && _terrain.Count == 0 && _frameNo - kv.Value.LastUsedFrame < EvictGraceFrames) continue;
+            float dx = item.WorldCenter.X - _streamEye.X;
+            float dy = item.WorldCenter.Y - _streamEye.Y;
+            float lim = _streamRadius + item.WorldRadius + 8000f;
+            if (dx * dx + dy * dy <= lim * lim) continue;
             _evict.Add(idx);
         }
         for (int i = 0; i < _evict.Count; i++) ReleaseItem(_evict[i]);
     }
-
-    private bool InsideActive(Vector3 c) =>
-        c.X >= _activeMin.X && c.X <= _activeMax.X && c.Y >= _activeMin.Y && c.Y <= _activeMax.Y;
 
     private void BuildGrid(LoadedScene scene)
     {
@@ -930,14 +875,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
 
     private static long GridKey(int x, int y) => ((long)x << 32) ^ (uint)y;
-
-    private static void BucketCenter(long key, out float x, out float y)
-    {
-        int ix = (int)(key >> 32);
-        int iy = (int)(uint)key;
-        x = (ix + 0.5f) * GridCell;
-        y = (iy + 0.5f) * GridCell;
-    }
 
     private static float DistToAabb(Vector3 p, Vector3 min, Vector3 max)
     {
@@ -1134,7 +1071,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _water.Clear();
         _loose.Clear();
         _cellPending.Clear();
-        _hasActive = false;
         _visibleIdx.Clear();
         _currentScene = null;
         MeshViewport.SceneVertexCount = 0;
@@ -1164,13 +1100,24 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public Vector4 Extra;
     }
 
-    // Pure diffuse. Alpha, cutoff and unlit stay off until material mixing is added back.
+    // Alpha cards blend. Everything else stays opaque diffuse, even if the DDS has an alpha channel.
     private static void ApplySurface(GpuSub g, string? material)
     {
-        _ = material;
-        g.Alpha = false;
         g.Unlit = false;
         g.Cutoff = 0f;
+        g.Alpha = IsAlphaCard(material);
+    }
+
+    private static bool IsAlphaCard(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        return n.Contains("spider") || n.Contains("decal") || n.Contains("plant_root")
+            || n.Contains("grass") || n.Contains("fern") || n.Contains("reed")
+            || n.Contains("wheat") || n.Contains("leaf") || n.Contains("flower")
+            || n.Contains("ivy") || n.Contains("vine") || n.Contains("moss")
+            || n.Contains("weed") || n.Contains("herb") || n.Contains("bush")
+            || n.Contains("shrub") || n.Contains("billboard");
     }
 
     private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool unlit = false)

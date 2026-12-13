@@ -198,9 +198,77 @@ public partial class MainWindow : Window
         return false;
     }
 
+    private bool _flyMode;
+    private bool _flyWarp;
+    private System.Windows.Point _flyLast;
+    private DateTime _flyTick = DateTime.UtcNow;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    private void SetFlyMode(bool on)
+    {
+        _flyMode = on;
+        System.Windows.Input.Mouse.OverrideCursor = on ? System.Windows.Input.Cursors.None : null;
+        if (on)
+        {
+            try { ActiveViewportHostElement.Focus(); } catch { }
+            _flyLast = System.Windows.Input.Mouse.GetPosition(ActiveViewportHostElement);
+            _flyTick = DateTime.UtcNow;
+        }
+        Log(on ? "Fly camera: on (WASD, mouse look). Shift+W turns it off." : "Fly camera: off.");
+    }
+
+    private void ApplyFlyLook(System.Windows.Input.MouseEventArgs e, System.Windows.FrameworkElement host)
+    {
+        if (_flyWarp)
+        {
+            _flyWarp = false;
+            _flyLast = e.GetPosition(host);
+            return;
+        }
+        var p = e.GetPosition(host);
+        float dx = (float)(p.X - _flyLast.X);
+        float dy = (float)(p.Y - _flyLast.Y);
+        if (dx * dx + dy * dy < 0.25f) return;
+        _camera.Orbit(-dx * 0.01f, dy * 0.01f);
+        double cx = host.ActualWidth * 0.5;
+        double cy = host.ActualHeight * 0.5;
+        if (cx < 1 || cy < 1) { _flyLast = p; return; }
+        var screen = host.PointToScreen(new System.Windows.Point(cx, cy));
+        _flyWarp = true;
+        _flyLast = new System.Windows.Point(cx, cy);
+        SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
+    }
+
+    private void TickFlyCamera()
+    {
+        var now = DateTime.UtcNow;
+        float dt = (float)(now - _flyTick).TotalSeconds;
+        _flyTick = now;
+        if (dt <= 0f || dt > 0.1f) dt = 0.015f;
+        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+        var keys = System.Windows.Input.Keyboard.Modifiers;
+        bool shift = (keys & System.Windows.Input.ModifierKeys.Shift) != 0;
+        float forward = 0f, strafe = 0f;
+        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W) && !shift) forward += 1f;
+        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.S)) forward -= 1f;
+        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.D)) strafe += 1f;
+        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.A)) strafe -= 1f;
+        if (forward == 0f && strafe == 0f) return;
+        float speed = MathF.Max(200f, _camera.Distance * 2f);
+        _camera.MoveFly(forward, strafe, dt, speed);
+    }
+
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+        if (e.Key == System.Windows.Input.Key.W && !e.IsRepeat && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
+        {
+            SetFlyMode(!_flyMode);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == System.Windows.Input.Key.Z && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
         {
             if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
@@ -310,7 +378,7 @@ public partial class MainWindow : Window
         try { DataFilterBox.KeyDown += (s,e) => { if (e.Key == System.Windows.Input.Key.Enter) { DataBrowserRefresh_Click(s,e); e.Handled = true; } }; } catch { }
         this.StateChanged += (_, _) => UpdateViewportOverlaysVisibility();
         this.Activated += (_, _) => UpdateViewportOverlaysVisibility();
-        this.Deactivated += (_, _) => UpdateViewportOverlaysVisibility();
+        this.Deactivated += (_, _) => { UpdateViewportOverlaysVisibility(); if (_flyMode) SetFlyMode(false); };
         this.IsVisibleChanged += (_, _) => UpdateViewportOverlaysVisibility();
 
         var cm = new ContextMenu();
@@ -396,6 +464,7 @@ public partial class MainWindow : Window
     private void RenderFrame(object? sender, EventArgs e)
     {
         try { if (CullRadiusSlider != null) SceneCulling.Radius = (float)CullRadiusSlider.Value; } catch { }
+        if (_flyMode) TickFlyCamera();
 
         if (_animPlaying && _currentMotion != null)
         {
@@ -585,6 +654,11 @@ public partial class MainWindow : Window
     }
     private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        if (_flyMode && sender is System.Windows.FrameworkElement flyHost)
+        {
+            ApplyFlyLook(e, flyHost);
+            return;
+        }
         if (_mouseDown && e.MiddleButton == System.Windows.Input.MouseButtonState.Pressed)
         {
             var p = e.GetPosition(this);

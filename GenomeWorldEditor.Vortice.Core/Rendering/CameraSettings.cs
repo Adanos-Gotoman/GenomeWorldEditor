@@ -63,6 +63,26 @@ public sealed class CameraSettings
         Target += (-dx * s) * right + (dy * s) * up;
     }
 
+    /// <summary>
+    /// Move the orbit rig. Forward is the direction from the eye to the target, the same vector GetEye already uses.
+    /// Right is Cross(forward, up), the same cross as Pan, so A/D match the screen.
+    /// </summary>
+    public void MoveFly(float forward, float strafe, float seconds, float speed)
+    {
+        Vector3 eye = GetEye();
+        Vector3 look = Target - eye;
+        if (look.LengthSquared() < 1e-8f) return;
+        look = Vector3.Normalize(look);
+        Vector3 worldUp = new Vector3(UpX, UpY, UpZ);
+        Vector3 right = Vector3.Cross(look, worldUp);
+        if (right.LengthSquared() < 1e-8f)
+            right = Vector3.Normalize(Vector3.Cross(look, Vector3.UnitX));
+        else
+            right = Vector3.Normalize(right);
+        float step = speed * seconds;
+        Target += look * (forward * step) + right * (strafe * step);
+    }
+
     public void Zoom(float delta)
     {
         Distance *= delta > 0 ? 0.9f : 1.1f;

@@ -8,8 +8,8 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 /// </summary>
 public static class SceneCulling
 {
-    /// <summary>Cull radius around the camera target, in Gothic centimeters.</summary>
-    public static float Radius = 30000f;
+    /// <summary>Horizontal draw distance around the camera eye, in Gothic centimeters.</summary>
+    public static float Radius = 150000f;
 
     /// <summary>Extra meters kept resident past the draw frustum so a turn does not pop.</summary>
     public const float PrefetchPad = 5000f;
