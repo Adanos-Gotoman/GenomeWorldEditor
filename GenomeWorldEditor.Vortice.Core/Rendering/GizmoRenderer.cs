@@ -38,7 +38,8 @@ internal sealed class GizmoRenderer : ISceneLayer
         var scene = MeshViewport.CurrentScene;
         if (scene == null) return;
 
-        bool drawGizmo = visibility.IsVisible(Cmd) && MeshViewport.ShowGizmo && scene.SelectedIndex >= 0 && scene.SelectedIndex < scene.Items.Count;
+        bool drawGizmo = visibility.IsVisible(Cmd) && MeshViewport.ShowGizmo && scene.SelectedIndex >= 0 && scene.SelectedIndex < scene.Items.Count
+            && MeshViewport.CategoryVisible(scene.Items[scene.SelectedIndex]);
         bool drawBBox = MeshViewport.ShowBBox && scene.Items.Count > 0;
         if (!drawGizmo && !drawBBox) return;
 
@@ -54,7 +55,7 @@ internal sealed class GizmoRenderer : ISceneLayer
             if (onlySelected)
             {
                 var it = scene.Items[sel];
-                if (!it.Hidden && !it.ViewportOnly) AddBox(lines, it, selCol);
+                if (!it.Hidden && !it.ViewportOnly && MeshViewport.CategoryVisible(it)) AddBox(lines, it, selCol);
             }
             else
             {
@@ -62,7 +63,7 @@ internal sealed class GizmoRenderer : ISceneLayer
                 for (int i = 0; i < max; i++)
                 {
                     var it = scene.Items[i];
-                    if (it.Hidden || it.ViewportOnly) continue;
+                    if (it.Hidden || it.ViewportOnly || !MeshViewport.CategoryVisible(it)) continue;
                     if (!SceneCulling.IsVisible(it, frame.Camera)) continue;
                     AddBox(lines, it, col);
                 }
@@ -73,8 +74,7 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             var it = scene.Items[scene.SelectedIndex];
             Vector3 c = LoadedMeshRenderer.ItemCenter(it);
-            // constant screen size: scale with camera distance
-            float len = Math.Max(0.1f, frame.Camera.Distance * 0.12f);
+            float len = LoadedMeshRenderer.GizmoLength(frame.Camera, c);
             float shaftR = Math.Max(0.01f, len * 0.03f);
             float headLen = len * 0.25f;
             float headR = len * 0.08f;

@@ -158,7 +158,8 @@ internal sealed class WorldProxyImportService
             {
                 Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
                 WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
-                Name = name, SourceFile = inst.FileUri ?? inst.Ref ?? ""
+                Name = name, SourceFile = inst.FileUri ?? inst.Ref ?? "",
+                Kind = LoadedScene.StreamKind.Node
             });
             added++;
             _log($"Xardas tower placed: {fileName} at ({tr.M41:0.#}, {tr.M42:0.#}, {tr.M43:0.#})");
@@ -441,7 +442,8 @@ internal sealed class WorldProxyImportService
                 Guid = it.Guid ?? "",
                 Template = it.Template ?? "",
                 ViewportOnly = it.ViewportOnly,
-                Water = it.Water
+                Water = it.Water,
+                Kind = it.Kind
             });
             string src = it.SourceFile ?? "";
             if (src.Length > 0 && seen.Add(src)) files.Add(src);

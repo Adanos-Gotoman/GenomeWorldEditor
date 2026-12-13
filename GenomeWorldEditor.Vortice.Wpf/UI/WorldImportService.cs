@@ -478,9 +478,34 @@ internal sealed class WorldImportService
             Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
             WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
             Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "",
-            Water = water, Terrain = terrain
+            Water = water, Terrain = terrain,
+            Kind = water || terrain ? LoadedScene.StreamKind.Other : Classify(inst)
         });
     }
+
+    static LoadedScene.StreamKind Classify(WorldIndex.Inst inst)
+    {
+        string file = inst.FileUri ?? "";
+        string refName = inst.Ref ?? "";
+        string entity = inst.EntityName ?? "";
+        if (inst.Actor || EndsWith(refName, ".xact") || EndsWith(refName, ".xmac") || EndsWith(file, ".xact"))
+            return LoadedScene.StreamKind.Actor;
+        if (inst.SpeedTree || EndsWith(refName, ".spt") || EndsWith(file, ".spt"))
+            return LoadedScene.StreamKind.Tree;
+        if (HasToken(entity, "grass") || HasToken(refName, "grass") || HasToken(file, "grass"))
+            return LoadedScene.StreamKind.Grass;
+        if (EndsWith(file, ".lrent") || EndsWith(file, ".lrentdat"))
+            return LoadedScene.StreamKind.Entity;
+        if (EndsWith(file, ".node"))
+            return LoadedScene.StreamKind.Node;
+        return LoadedScene.StreamKind.Other;
+    }
+
+    static bool EndsWith(string value, string ext) =>
+        value.EndsWith(ext, StringComparison.OrdinalIgnoreCase);
+
+    static bool HasToken(string value, string token) =>
+        !string.IsNullOrEmpty(value) && value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
 
     public (WorldIndex index, int added, byte[] data) IndexOpenedFile(string path, Action<string>? report = null)
     {

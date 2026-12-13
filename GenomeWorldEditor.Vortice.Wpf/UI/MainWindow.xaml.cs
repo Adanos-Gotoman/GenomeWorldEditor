@@ -207,6 +207,7 @@ public partial class MainWindow : Window
 
     private bool _flyMode;
     private bool _flyWarp;
+    private bool _flyIgnoreHeldW;
     private System.Windows.Point _flyLast;
     private DateTime _flyTick = DateTime.UtcNow;
 
@@ -218,6 +219,12 @@ public partial class MainWindow : Window
         _flyMode = on;
         _flyYawPending = 0f;
         _flyPitchPending = 0f;
+        _orbitYawPending = 0f;
+        _orbitPitchPending = 0f;
+        _panPendingX = 0f;
+        _panPendingY = 0f;
+        _orbiting = false;
+        _flyIgnoreHeldW = on && System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W);
         System.Windows.Input.Mouse.OverrideCursor = on ? System.Windows.Input.Cursors.None : null;
         if (on)
         {
@@ -269,11 +276,13 @@ public partial class MainWindow : Window
             _flyYawPending = 0f;
             _flyPitchPending = 0f;
         }
+        if (_flyIgnoreHeldW && !System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W))
+            _flyIgnoreHeldW = false;
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
         var keys = System.Windows.Input.Keyboard.Modifiers;
         bool shift = (keys & System.Windows.Input.ModifierKeys.Shift) != 0;
         float forward = 0f, strafe = 0f;
-        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W)) forward += 1f;
+        if (!_flyIgnoreHeldW && System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W)) forward += 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.S)) forward -= 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.D)) strafe += 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.A)) strafe -= 1f;
@@ -357,8 +366,15 @@ public partial class MainWindow : Window
         catch { }
         try { System.IO.File.AppendAllText(_logFile, line + Environment.NewLine); } catch { }
     }
-    private System.Windows.Point _lastMouse;
-    private bool _mouseDown;
+    private bool _orbiting;
+    private bool _orbitDragged;
+    private float _orbitTravel;
+    private System.Windows.Point _orbitLast;
+    private float _orbitYawPending;
+    private float _orbitPitchPending;
+    private float _panPendingX;
+    private float _panPendingY;
+    private bool _suppressViewportMenu;
     private System.Windows.Point _mouseDownPos;
     private bool _lmbDown;
     private bool _dragged;
@@ -442,6 +458,12 @@ public partial class MainWindow : Window
         cm.Items.Add(new Separator()); cm.Items.Add(gm); cm.Items.Add(gr); cm.Items.Add(gs);
         cm.Items.Add(new Separator()); cm.Items.Add(importLandscapeSectors);
         ViewportHost.ContextMenu = cm;
+        ViewportHost.ContextMenuOpening += (_, e) =>
+        {
+            if (!_orbitDragged && !_suppressViewportMenu) return;
+            e.Handled = true;
+            _suppressViewportMenu = false;
+        };
         ViewportHost.SizeChanged += (_, _) => PositionOverlay();
         this.LocationChanged += (_, _) => PositionOverlay();
         this.SizeChanged += (_, _) => PositionOverlay();
@@ -499,6 +521,7 @@ public partial class MainWindow : Window
     {
         try { if (CullRadiusSlider != null) SceneCulling.Radius = (float)CullRadiusSlider.Value; } catch { }
         if (_flyMode) TickFlyCamera();
+        else ApplyOrbitCamera();
 
         if (_animPlaying && _currentMotion != null)
         {
@@ -598,14 +621,35 @@ public partial class MainWindow : Window
         if (sender is Button { Tag: string command }) drawTarget.SetDrawObject(command);
     }
 
+    private void ApplyOrbitCamera()
+    {
+        if (_orbitYawPending != 0f || _orbitPitchPending != 0f)
+        {
+            _camera.Orbit(_orbitYawPending, _orbitPitchPending);
+            _orbitYawPending = 0f;
+            _orbitPitchPending = 0f;
+        }
+        if (_panPendingX != 0f || _panPendingY != 0f)
+        {
+            _camera.Pan(_panPendingX, _panPendingY);
+            _panPendingX = 0f;
+            _panPendingY = 0f;
+        }
+    }
+
     private void Viewport_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         try { ViewportHost.Focus(); } catch { }
-        if (e.ChangedButton == System.Windows.Input.MouseButton.Middle)
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Middle && !_flyMode)
         {
-            _mouseDown = true;
-            _lastMouse = e.GetPosition(this);
-            ((System.Windows.UIElement)sender).CaptureMouse();
+            if (!_orbiting)
+            {
+                _orbiting = true;
+                _orbitDragged = false;
+                _orbitTravel = 0f;
+                _orbitLast = e.GetPosition((IInputElement)sender);
+                ((System.Windows.UIElement)sender).CaptureMouse();
+            }
             e.Handled = true;
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
@@ -630,11 +674,23 @@ public partial class MainWindow : Window
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
         {
-            if (sender is FrameworkElement vpR)
+            if (_flyMode)
             {
-                var p = e.GetPosition(vpR);
-                int hit = MeshViewport.Pick((float)p.X, (float)p.Y, (float)vpR.ActualWidth, (float)vpR.ActualHeight, _camera);
-                if (hit >= 0) { MeshViewport.Select(hit); SyncSelectionPanels(hit); }
+                if (sender is FrameworkElement vpR)
+                {
+                    var p = e.GetPosition(vpR);
+                    int hit = MeshViewport.Pick((float)p.X, (float)p.Y, (float)vpR.ActualWidth, (float)vpR.ActualHeight, _camera);
+                    if (hit >= 0) { MeshViewport.Select(hit); SyncSelectionPanels(hit); }
+                }
+            }
+            else if (!_orbiting)
+            {
+                _suppressViewportMenu = false;
+                _orbiting = true;
+                _orbitDragged = false;
+                _orbitTravel = 0f;
+                _orbitLast = e.GetPosition((IInputElement)sender);
+                ((System.Windows.UIElement)sender).CaptureMouse();
             }
         }
     }
@@ -642,9 +698,27 @@ public partial class MainWindow : Window
     {
         if (e.ChangedButton == System.Windows.Input.MouseButton.Middle)
         {
-            _mouseDown = false;
-            ((System.Windows.UIElement)sender).ReleaseMouseCapture();
+            _orbiting = false;
+            try { ((System.Windows.UIElement)sender).ReleaseMouseCapture(); } catch { }
             e.Handled = true;
+        }
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Right && !_flyMode && _orbiting)
+        {
+            bool dragged = _orbitDragged;
+            _orbiting = false;
+            _orbitDragged = false;
+            try { ((System.Windows.UIElement)sender).ReleaseMouseCapture(); } catch { }
+            if (dragged)
+            {
+                _suppressViewportMenu = true;
+                e.Handled = true;
+            }
+            else if (sender is FrameworkElement vpR)
+            {
+                var p = e.GetPosition(vpR);
+                int hit = MeshViewport.Pick((float)p.X, (float)p.Y, (float)vpR.ActualWidth, (float)vpR.ActualHeight, _camera);
+                if (hit >= 0) { MeshViewport.Select(hit); SyncSelectionPanels(hit); }
+            }
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _lmbDown)
         {
@@ -694,16 +768,30 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (_mouseDown && e.MiddleButton == System.Windows.Input.MouseButtonState.Pressed)
+        if (_orbiting && (e.RightButton == System.Windows.Input.MouseButtonState.Pressed || e.MiddleButton == System.Windows.Input.MouseButtonState.Pressed))
         {
-            var p = e.GetPosition(this);
-            var dx = (float)(p.X - _lastMouse.X);
-            var dy = (float)(p.Y - _lastMouse.Y);
-            _lastMouse = p;
-            if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
-                _camera.Pan(dx, dy);
-            else
-                _camera.Orbit(-dx * 0.01f, dy * 0.01f);
+            var p = e.GetPosition((IInputElement)sender);
+            float dx = (float)(p.X - _orbitLast.X);
+            float dy = (float)(p.Y - _orbitLast.Y);
+            if (dx * dx + dy * dy >= 0.25f)
+            {
+                _orbitLast = p;
+                _orbitTravel += MathF.Abs(dx) + MathF.Abs(dy);
+                if (_orbitTravel > 3f) _orbitDragged = true;
+                bool pan = e.MiddleButton == System.Windows.Input.MouseButtonState.Pressed
+                    && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0;
+                if (pan)
+                {
+                    _panPendingX += dx;
+                    _panPendingY += dy;
+                }
+                else
+                {
+                    _orbitYawPending += -dx * 0.01f;
+                    _orbitPitchPending += dy * 0.01f;
+                }
+            }
+            e.Handled = true;
             return;
         }
         // LMB drag: gizmo axis drag or XZ move
@@ -726,7 +814,10 @@ public partial class MainWindow : Window
                     }
                     _dragged = true;
                     _mouseDownPos = p;
-                    float s = _camera.Distance * 0.002f;
+                    var dragItem = scene.Items[scene.SelectedIndex];
+                    float eyeDist = System.Numerics.Vector3.Distance(_camera.GetEye(), dragItem.WorldCenter);
+                    if (eyeDist < 50f) eyeDist = 50f;
+                    float s = eyeDist * 0.002f;
                     if (_dragAxis >= 0)
                     {
                         var axis = MeshViewport.AxisVector(_dragAxis);
@@ -3009,6 +3100,18 @@ public partial class MainWindow : Window
         tb.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
         sp.AppendChild(tb);
         return new DataTemplate { VisualTree = sp };
+    }
+
+    private void ToggleStreamKind_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Primitives.ToggleButton tb) return;
+        bool on = tb.IsChecked == true;
+        switch (tb.Tag as string)
+        {
+            case "actor": MeshViewport.ShowActors = on; Log(on ? "Actors: ON" : "Actors: OFF"); break;
+            case "node": MeshViewport.ShowNodes = on; Log(on ? "Nodes: ON" : "Nodes: OFF"); break;
+            case "entity": MeshViewport.ShowEntities = on; Log(on ? "Entities: ON" : "Entities: OFF"); break;
+        }
     }
 
     private void ToggleCull_Click(object sender, RoutedEventArgs e)

@@ -17,8 +17,28 @@ public static class MeshViewport
     public static bool ShowWireframe { get; set; } = false;
     public static bool ShowBBox { get; set; } = false;
     public static bool ShowGizmo { get; set; } = false;
+    /// <summary>World-tab pictograms. Terrain and water ignore these. Tree and grass stay on until those buttons work.</summary>
+    public static bool ShowActors { get; set; } = true;
+    public static bool ShowNodes { get; set; } = true;
+    public static bool ShowEntities { get; set; } = true;
+    public static bool ShowTrees { get; set; } = true;
+    public static bool ShowGrass { get; set; } = true;
     /// <summary>Rotation rings are drawn a half-turn from the basis start. Picking uses the same angle. Drag math does not.</summary>
     public const float RotateRingAngle = MathF.PI;
+
+    public static bool CategoryVisible(LoadedScene.Item item)
+    {
+        if (item.Terrain || item.Water) return true;
+        return item.Kind switch
+        {
+            LoadedScene.StreamKind.Actor => ShowActors,
+            LoadedScene.StreamKind.Node => ShowNodes,
+            LoadedScene.StreamKind.Entity => ShowEntities,
+            LoadedScene.StreamKind.Tree => ShowTrees,
+            LoadedScene.StreamKind.Grass => ShowGrass,
+            _ => true
+        };
+    }
     public static int ActiveGizmoAxis { get; set; } = -1;
     public static int SceneVertexCount { get; internal set; }
     public static int SceneTriangleCount { get; internal set; }
@@ -90,6 +110,18 @@ public sealed class LoadedScene
         public bool Terrain;
         /// <summary>Water surface drawn with its texture and a small depth bias.</summary>
         public bool Water;
+        /// <summary>Which world-tab pictogram hides this item. Terrain and water stay Other and are not filtered.</summary>
+        public StreamKind Kind;
+    }
+
+    public enum StreamKind : byte
+    {
+        Other = 0,
+        Actor = 1,
+        Node = 2,
+        Entity = 3,
+        Tree = 4,
+        Grass = 5
     }
     public readonly List<Item> Items = new List<Item>();
     public Vector3 Center;
@@ -161,8 +193,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
         var it = s.Items[s.SelectedIndex];
-        float size = Math.Max(0.1f, cam.Distance * 0.12f); // match drawn gizmo (constant screen size)
         it.WorldCenter = ItemCenter(it);
+        float size = GizmoLength(cam, it.WorldCenter);
         Vector3 c = it.WorldCenter;
         Vector3[] dirs = { Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ };
         int best = -1; float bestDist = 7f; // pixels (tight to avoid wrong axis)
@@ -206,6 +238,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (d < bestDist) { bestDist = d; best = i; }
         }
         return best; // 0=X,1=Y,2=Z
+    }
+
+    /// <summary>Gizmo length from the eye to the mesh center, so a flown-in camera does not keep the old orbit radius.</summary>
+    public static float GizmoLength(CameraSettings cam, Vector3 center)
+    {
+        float d = Vector3.Distance(cam.GetEye(), center);
+        if (d < 50f) d = 50f;
+        return Math.Max(0.1f, d * 0.12f);
     }
 
     private static void GetBasis(Vector3 axis, out Vector3 u, out Vector3 v)
@@ -364,7 +404,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (_pickStamp[i] == stamp) return;
             _pickStamp[i] = stamp;
             var it = s.Items[i];
-            if (it.Hidden) return;
+            if (it.Hidden || !MeshViewport.CategoryVisible(it)) return;
             if (RayHitsSphere(n, dir, it.WorldCenter, it.WorldRadius, out float tHit) && tHit < bestT)
             {
                 bestT = tHit;
@@ -610,7 +650,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         void DrawGpuItem(int index, GpuItem gi, bool wireOverlay)
         {
             var item = _currentScene!.Items[index];
-            if (item.Hidden) return;
+            if (item.Hidden || !MeshViewport.CategoryVisible(item)) return;
             gi.LastUsedFrame = _frameNo;
             _transform.Write(ctx, item.Transform * eyeShift * relVp);
             for (int j = 0; j < gi.Subs.Count; j++)
@@ -783,6 +823,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
         if (item.Hidden || item.Mesh == null || item.Terrain || item.Water) return;
+        if (!MeshViewport.CategoryVisible(item)) return;
         Vector3 d = item.WorldCenter - eye;
         float dist2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z;
         bool small = SceneCulling.IsSmallMesh(item.WorldRadius);
