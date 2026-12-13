@@ -345,6 +345,18 @@ internal sealed class AssetImportService
                     tex = _resolver.TryLoadTextureByBaseName(meshBase);
                     if (tex != null && tex.Length > 0) _log($"  texture fallback by mesh basename: {meshBase}");
                 }
+                if (IsBarrier(matName) || IsBarrier(sm.MaterialName))
+                {
+                    var barrier = _resolver.TryLoadTextureByNameDirect("G3_Special_Magic_Barrier_05.dds")
+                        ?? _resolver.TryLoadTextureByNameDirect("G3_Special_Magic_Barrier_05");
+                    if (barrier != null && barrier.Length > 0) tex = barrier;
+                }
+                else if ((tex == null || tex.Length == 0) && (IsWaterfall(matName) || IsWaterfall(sm.MaterialName)))
+                {
+                    tex = _resolver.TryLoadTextureByNameDirect("G3_Special_Waterfall_01_Diffuse_01.dds")
+                        ?? _resolver.TryLoadTextureByNameDirect("G3_Special_Waterfall_01_Diffuse_01")
+                        ?? _resolver.TryLoadTextureByBaseName("G3_Special_Waterfall_01_Diffuse_01");
+                }
                 if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; _log($"  texture bound: {sm.MaterialName}"); }
                 else
                 {
@@ -367,5 +379,16 @@ internal sealed class AssetImportService
             _log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
         }
         catch (Exception ex) { _log("BindTextures error: " + ex.Message); }
+    }
+
+    static bool IsBarrier(string? name) =>
+        !string.IsNullOrEmpty(name) && name.Contains("barrier", StringComparison.OrdinalIgnoreCase);
+
+    static bool IsWaterfall(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        return name.Contains("waterfall", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("falls", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("water_fall", StringComparison.OrdinalIgnoreCase);
     }
 }

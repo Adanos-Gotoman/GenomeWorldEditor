@@ -390,7 +390,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<int> _terrain = new();
     private readonly List<Vector3> _terrainMin = new();
     private readonly List<Vector3> _terrainMax = new();
+    private readonly List<int> _water = new();
     private readonly List<int> _loose = new();
+    private readonly List<int> _cellPending = new();
+    private Vector3 _activeMin;
+    private Vector3 _activeMax;
+    private bool _hasActive;
     private readonly List<int> _visibleIdx = new();
     private readonly List<int> _evict = new();
     private readonly (int idx, float dist)[] _uploadBest = new (int, float)[UploadBudget];
@@ -491,7 +496,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 var g = gi.Subs[j];
                 ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                 if (!wireOverlay)
-                    WriteMaterial(ctx, Vector4.Zero, g.Alpha ? 0.45f : 0.02f);
+                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Unlit);
                 var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                 ctx.PSSetShaderResource(0, srv);
                 ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
@@ -536,7 +541,20 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 }
                 DrawPending(_uploadBest, _bestCount);
                 DrawPending(_terrainBest, _terrainBestCount);
-                if (!wireOverlay) EvictHidden(cam);
+                if (!wireOverlay)
+                {
+                    for (int k = 0; k < _cellPending.Count; k++)
+                    {
+                        int idx = _cellPending[k];
+                        if (_sceneGpu.ContainsKey(idx)) continue;
+                        var uploaded = EnsureSceneGpuItem(_currentScene, idx);
+                        if (uploaded == null) continue;
+                        bool waterItem = _currentScene.Items[idx].Water;
+                        if (waterItem != waterState) { ctx.RSSetState(waterItem ? _rsWater : _rsSolid); waterState = waterItem; }
+                        DrawGpuItem(idx, uploaded, false);
+                    }
+                }
+                if (!wireOverlay) EvictHidden();
             }
             else if (_gpu.Count > 0)
             {
@@ -546,7 +564,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     var g = _gpu[i];
                     ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                     if (!wireOverlay)
-                        WriteMaterial(ctx, Vector4.Zero, g.Alpha ? 0.45f : 0.02f);
+                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Unlit);
                     ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
                     ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
@@ -565,18 +583,22 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private void CollectVisible(CameraSettings cam)
     {
         _visibleIdx.Clear();
+        _cellPending.Clear();
         _bestCount = 0;
         _terrainBestCount = 0;
         var scene = _currentScene;
         if (scene == null) return;
-        if (_grid.Count == 0 && _oversized.Count == 0 && _terrain.Count == 0 && _loose.Count == 0)
+        if (_grid.Count == 0 && _oversized.Count == 0 && _terrain.Count == 0 && _loose.Count == 0 && _water.Count == 0)
             BuildGrid(scene);
         Vector3 eye = cam.GetEye();
         for (int i = 0; i < _terrain.Count; i++)
             ConsiderTerrain(scene, _terrain[i], eye);
+        for (int i = 0; i < _water.Count; i++)
+            QueuePinned(scene, _water[i]);
 
         if (_terrain.Count == 0)
         {
+            _hasActive = false;
             float reach = SceneCulling.Radius + GridQueryMargin;
             float reach2 = reach * reach;
             foreach (var kv in _grid)
@@ -594,51 +616,63 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             return;
         }
 
+        PickActiveCell(eye);
+        if (!_hasActive) return;
         if (++_markId == int.MaxValue) { _markId = 1; System.Array.Clear(_mark); }
         if (_mark.Length < scene.Items.Count) _mark = new int[scene.Items.Count];
         int stamp = _markId;
-        float pad = SceneCulling.Radius;
-        for (int t = 0; t < _terrain.Count; t++)
+        var mn = _activeMin;
+        var mx = _activeMax;
+        int x0 = (int)MathF.Floor(mn.X / GridCell);
+        int x1 = (int)MathF.Floor(mx.X / GridCell);
+        int y0 = (int)MathF.Floor(mn.Y / GridCell);
+        int y1 = (int)MathF.Floor(mx.Y / GridCell);
+        for (int x = x0; x <= x1; x++)
         {
-            if (DistToAabb(cam.Target, _terrainMin[t], _terrainMax[t]) > pad
-                && DistToAabb(eye, _terrainMin[t], _terrainMax[t]) > pad)
-                continue;
-            var mn = _terrainMin[t];
-            var mx = _terrainMax[t];
-            int x0 = (int)MathF.Floor(mn.X / GridCell);
-            int x1 = (int)MathF.Floor(mx.X / GridCell);
-            int y0 = (int)MathF.Floor(mn.Y / GridCell);
-            int y1 = (int)MathF.Floor(mx.Y / GridCell);
-            for (int x = x0; x <= x1; x++)
+            for (int y = y0; y <= y1; y++)
             {
-                for (int y = y0; y <= y1; y++)
+                if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
+                for (int i = 0; i < bucket.Count; i++)
                 {
-                    if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
-                    for (int i = 0; i < bucket.Count; i++)
+                    int idx = bucket[i];
+                    if ((uint)idx >= (uint)_mark.Length || _mark[idx] == stamp) continue;
+                    var item = scene.Items[idx];
+                    if (item.Hidden || item.Mesh == null || item.Terrain || item.Water)
                     {
-                        int idx = bucket[i];
-                        if ((uint)idx >= (uint)_mark.Length || _mark[idx] == stamp) continue;
-                        var item = scene.Items[idx];
-                        if (item.Hidden || item.Mesh == null || item.Terrain)
-                        {
-                            _mark[idx] = stamp;
-                            continue;
-                        }
-                        var c = item.WorldCenter;
-                        if (c.X < mn.X || c.X > mx.X || c.Y < mn.Y || c.Y > mx.Y || c.Z < mn.Z - 8000f || c.Z > mx.Z + 8000f)
-                            continue;
                         _mark[idx] = stamp;
-                        _visibleIdx.Add(idx);
-                        if (_sceneGpu.ContainsKey(idx)) continue;
-                        OfferUpload(idx, Vector3.DistanceSquared(eye, c), _uploadBest, ref _bestCount, UploadBudget);
+                        continue;
                     }
+                    var c = item.WorldCenter;
+                    if (c.X < mn.X || c.X > mx.X || c.Y < mn.Y || c.Y > mx.Y)
+                        continue;
+                    _mark[idx] = stamp;
+                    _visibleIdx.Add(idx);
+                    if (_sceneGpu.ContainsKey(idx)) continue;
+                    _cellPending.Add(idx);
                 }
             }
         }
-        for (int i = 0; i < _loose.Count; i++)
-            ConsiderDistance(scene, _loose[i], cam, eye);
-        for (int i = 0; i < _oversized.Count; i++)
-            ConsiderDistance(scene, _oversized[i], cam, eye);
+    }
+
+    /// <summary>The one landscape cell whose horizontal rectangle contains the camera. Overlaps pick the nearer center.</summary>
+    private void PickActiveCell(Vector3 eye)
+    {
+        _hasActive = false;
+        float best = float.MaxValue;
+        for (int t = 0; t < _terrain.Count; t++)
+        {
+            var mn = _terrainMin[t];
+            var mx = _terrainMax[t];
+            if (eye.X < mn.X || eye.X > mx.X || eye.Y < mn.Y || eye.Y > mx.Y) continue;
+            float dx = eye.X - (mn.X + mx.X) * 0.5f;
+            float dy = eye.Y - (mn.Y + mx.Y) * 0.5f;
+            float d = dx * dx + dy * dy;
+            if (d >= best) continue;
+            best = d;
+            _hasActive = true;
+            _activeMin = mn;
+            _activeMax = mx;
+        }
     }
 
     private void ConsiderDistance(LoadedScene scene, int idx, CameraSettings cam, Vector3 eye)
@@ -651,6 +685,16 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
         OfferUpload(idx, Vector3.DistanceSquared(eye, item.WorldCenter), _uploadBest, ref _bestCount, UploadBudget);
+    }
+
+    private void QueuePinned(LoadedScene scene, int idx)
+    {
+        if ((uint)idx >= (uint)scene.Items.Count) return;
+        var item = scene.Items[idx];
+        if (item.Hidden || item.Mesh == null) return;
+        _visibleIdx.Add(idx);
+        if (_sceneGpu.ContainsKey(idx)) return;
+        _cellPending.Add(idx);
     }
 
     private void ConsiderTerrain(LoadedScene scene, int idx, Vector3 eye)
@@ -676,7 +720,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (dist < best[worst].dist) best[worst] = (idx, dist);
     }
 
-    private void EvictHidden(CameraSettings cam)
+    private void EvictHidden()
     {
         if (_sceneGpu.Count == 0 || _currentScene == null) return;
         _evict.Clear();
@@ -685,43 +729,21 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             int idx = kv.Key;
             bool inRange = (uint)idx < (uint)_currentScene.Items.Count;
             var item = inRange ? _currentScene.Items[idx] : null;
-            if (item != null && item.Terrain && !item.Hidden) continue;
-            if (_frameNo - kv.Value.LastUsedFrame < EvictGraceFrames) continue;
+            if (item == null || item.Hidden)
+            {
+                _evict.Add(idx);
+                continue;
+            }
+            if (item.Terrain || item.Water) continue;
+            if (_hasActive && InsideActive(item.WorldCenter)) continue;
+            if (!_hasActive && _terrain.Count == 0 && _frameNo - kv.Value.LastUsedFrame < EvictGraceFrames) continue;
             _evict.Add(idx);
-            if (_evict.Count >= 64) break;
-        }
-        int resident = 0;
-        foreach (var kv in _sceneGpu)
-        {
-            if (_evict.Contains(kv.Key)) continue;
-            int idx = kv.Key;
-            if ((uint)idx < (uint)_currentScene.Items.Count && _currentScene.Items[idx].Terrain) continue;
-            resident++;
-        }
-        if (resident > MaxResidentGpuItems)
-        {
-            var extra = new List<(int idx, float dist)>(_sceneGpu.Count);
-            foreach (var kv in _sceneGpu)
-            {
-                if (_evict.Contains(kv.Key)) continue;
-                int idx = kv.Key;
-                if ((uint)idx < (uint)_currentScene.Items.Count && _currentScene.Items[idx].Terrain) continue;
-                float d = (uint)idx < (uint)_currentScene.Items.Count
-                    ? Vector3.DistanceSquared(cam.Target, _currentScene.Items[idx].WorldCenter)
-                    : float.MaxValue;
-                extra.Add((idx, d));
-            }
-            extra.Sort((a, b) => b.dist.CompareTo(a.dist));
-            int need = resident - MaxResidentGpuItems;
-            for (int i = 0; i < extra.Count && need > 0; i++)
-            {
-                if (_frameNo - _sceneGpu[extra[i].idx].LastUsedFrame < 2) continue;
-                _evict.Add(extra[i].idx);
-                need--;
-            }
         }
         for (int i = 0; i < _evict.Count; i++) ReleaseItem(_evict[i]);
     }
+
+    private bool InsideActive(Vector3 c) =>
+        c.X >= _activeMin.X && c.X <= _activeMax.X && c.Y >= _activeMin.Y && c.Y <= _activeMax.Y;
 
     private void BuildGrid(LoadedScene scene)
     {
@@ -730,6 +752,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _terrain.Clear();
         _terrainMin.Clear();
         _terrainMax.Clear();
+        _water.Clear();
         _loose.Clear();
         for (int i = 0; i < scene.Items.Count; i++)
         {
@@ -766,11 +789,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             var item = scene.Items[i];
             if (item.Terrain) continue;
-            if (item.WorldRadius > GridQueryMargin)
-            {
-                _oversized.Add(i);
-                continue;
-            }
+            if (item.Water) { _water.Add(i); continue; }
             bool inside = false;
             var c = item.WorldCenter;
             long bkey = GridKey((int)MathF.Floor(c.X / bin), (int)MathF.Floor(c.Y / bin));
@@ -855,12 +874,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
             g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
             g.IndexCount = (uint)sm.Indices.Length;
-            g.Alpha = sm.AlphaBlend || sm.Alpha;
+            ApplySurface(g, sm.MaterialName);
             if (sm.TextureDds != null && sm.TextureDds.Length > 0)
-            {
                 g.Srv = GetOrCreateSrv(sm.TextureDds);
-                if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
-            }
             if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
             _gpu.Add(g);
             v += sm.Vertices.Length;
@@ -909,12 +925,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
         g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
         g.IndexCount = (uint)sm.Indices.Length;
-        g.Alpha = sm.AlphaBlend || sm.Alpha;
+        ApplySurface(g, sm.MaterialName);
         if (sm.TextureDds != null && sm.TextureDds.Length > 0)
-        {
             g.Srv = GetOrCreateSrv(sm.TextureDds);
-            if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
-        }
         if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
         _sharedGeom[id] = g;
         return g;
@@ -1009,7 +1022,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _terrain.Clear();
         _terrainMin.Clear();
         _terrainMax.Clear();
+        _water.Clear();
         _loose.Clear();
+        _cellPending.Clear();
+        _hasActive = false;
         _visibleIdx.Clear();
         _currentScene = null;
         MeshViewport.SceneVertexCount = 0;
@@ -1039,10 +1055,47 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public Vector4 Extra;
     }
 
-    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut)
+    private enum Surf { Opaque, Decal, Fall, Barrier }
+
+    private static void ApplySurface(GpuSub g, string? material)
+    {
+        g.Unlit = false;
+        switch (ClassifySurface(material))
+        {
+            case Surf.Barrier:
+                g.Alpha = true;
+                g.Unlit = true;
+                g.Cutoff = 0.02f;
+                break;
+            case Surf.Fall:
+                g.Alpha = true;
+                g.Cutoff = 0.02f;
+                break;
+            case Surf.Decal:
+                g.Alpha = false;
+                g.Cutoff = 0.12f;
+                break;
+            default:
+                g.Alpha = false;
+                g.Cutoff = 0f;
+                break;
+        }
+    }
+
+    private static Surf ClassifySurface(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return Surf.Opaque;
+        string n = name.ToLowerInvariant();
+        if (n.Contains("barrier")) return Surf.Barrier;
+        if (n.Contains("waterfall") || n.Contains("falls") || n.Contains("water_fall")) return Surf.Fall;
+        if (n.Contains("spider") || n.Contains("decal") || n.Contains("plant_root")) return Surf.Decal;
+        return Surf.Opaque;
+    }
+
+    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool unlit = false)
     {
         var mapped = context.Map(_materialCb, 0, MapMode.WriteDiscard);
-        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb { Overlay = overlay, Extra = new Vector4(alphaCut, 0f, 0f, 0f) };
+        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb { Overlay = overlay, Extra = new Vector4(alphaCut, unlit ? 1f : 0f, 0f, 0f) };
         context.Unmap(_materialCb, 0);
         context.PSSetConstantBuffer(1, _materialCb);
     }
@@ -1075,6 +1128,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
         public ID3D11ShaderResourceView? SpecSrv; // cached
         public bool Alpha;
+        public bool Unlit;
+        public float Cutoff;
         public int Refs;
         public void Dispose() { IB?.Dispose(); IB = null!; VB?.Dispose(); VB = null!; }
     }

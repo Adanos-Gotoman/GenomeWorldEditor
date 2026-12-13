@@ -405,6 +405,7 @@ internal sealed class WorldImportService
     {
         if (string.IsNullOrEmpty(name)) return false;
         string n = name.ToLowerInvariant();
+        if (n.Contains("fall")) return false;
         return n.Contains("depth");
     }
 

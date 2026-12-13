@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace GenomeWorldEditor.Dx11.Formats.Mesh
 {
@@ -25,6 +26,10 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
 
     public static class XshmatParser
     {
+        // bCString length bytes are sometimes printable, so a path arrives as "(name.tga&".
+        static readonly Regex TextureFile = new Regex(
+            @"[A-Za-z0-9_.\\/-]{1,220}\.(?:_ximg|ximg|tga|dds|png|jpg)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
         public static XshmatData Parse(byte[] data)
         {
             var res = new XshmatData();
@@ -84,11 +89,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             if (s.Length > 2 && s.Length < 260)
             {
                 if (!res.Strings.Contains(s)) res.Strings.Add(s);
-                string low = s.ToLowerInvariant();
-                if (LooksLikeTexturePath(low))
-                {
-                    ClassifyTexture(s, low, res);
-                }
+                TakeTextureNames(s, res);
             }
         }
 
@@ -127,8 +128,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     {
                         string s = sb.ToString();
                         if (!res.Strings.Contains(s)) res.Strings.Add(s);
-                        string low = s.ToLowerInvariant();
-                        if (LooksLikeTexturePath(low)) ClassifyTexture(s, low, res);
+                        TakeTextureNames(s, res);
                     }
                     sb.Clear();
                 }
@@ -137,16 +137,17 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             {
                 string s = sb.ToString();
                 if (!res.Strings.Contains(s)) res.Strings.Add(s);
-                string low = s.ToLowerInvariant();
-                if (LooksLikeTexturePath(low)) ClassifyTexture(s, low, res);
+                TakeTextureNames(s, res);
             }
         }
 
-        private static bool LooksLikeTexturePath(string low)
+        static void TakeTextureNames(string s, XshmatData res)
         {
-            return low.EndsWith(".ximg") || low.EndsWith("._ximg") || low.EndsWith(".dds") || low.EndsWith(".tga") ||
-                   low.EndsWith(".png") || low.EndsWith(".jpg") ||
-                   ((low.Contains(".ximg") || low.Contains("._ximg") || low.Contains(".dds")) && low.IndexOf('.') > 0);
+            foreach (Match m in TextureFile.Matches(s))
+            {
+                string path = m.Value;
+                ClassifyTexture(path, path.ToLowerInvariant(), res);
+            }
         }
 
         private static void ClassifyTexture(string s, string low, XshmatData res)
