@@ -246,25 +246,32 @@
                     <TextBlock x:Name="ViewportOverlayBottomLeft" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center"
                                Foreground="#A8A8A8" FontSize="11" IsHitTestVisible="False" Text="Device: -" />
                     <StackPanel x:Name="ViewportOverlay" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                        <ToggleButton x:Name="BtnCull" Style="{StaticResource FlatIconToggle}" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleCull_Click"/>
-                        <Slider x:Name="CullRadiusSlider" Minimum="5000" Maximum="1000000" Value="150000" Width="120" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Draw distance around the camera, centimeters"/>
                         <ToggleButton x:Name="BtnTex" Style="{StaticResource FlatIconToggle}" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                         <ToggleButton x:Name="BtnBBox" Style="{StaticResource FlatIconToggle}" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                         <ToggleButton x:Name="BtnWire" Style="{StaticResource FlatIconToggle}" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
-                        <ToggleButton x:Name="BtnGizmo" Style="{StaticResource FlatIconToggle}" ToolTip="Gizmo (G)" Width="30" Height="26" Margin="0,0,6,0" IsChecked="False" Click="ToggleGizmo_Click"/>
-                        <StackPanel x:Name="GizmoModePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                        <ToggleButton x:Name="BtnGizmo" Style="{StaticResource FlatIconToggle}" ToolTip="Gizmo (G)" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
+                    </StackPanel>
+                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="GizmoModePanel" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed">
                             <Button x:Name="BtnGizmoMove" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" BorderThickness="0,0,0,2" Click="GizmoMove_Click" ToolTip="Move"/>
                             <Button x:Name="BtnGizmoRot" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" Click="GizmoRotate_Click" ToolTip="Rotate"/>
                             <Button x:Name="BtnGizmoScale" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" Click="GizmoScale_Click" ToolTip="Scale"/>
                             <Button x:Name="BtnGizmoResetTransform" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Background="#2D2D30" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
                         </StackPanel>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Slider x:Name="FlySpeedSlider" Minimum="100" Maximum="500000" Value="8000" Width="120" Margin="0,0,8,0"
-                                VerticalAlignment="Center" ToolTip="Camera speed, cm/s"/>
-                        <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="8,0,0,0"
-                                VerticalAlignment="Center" Click="ResetView_Click" ToolTip="Reset view"/>
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="CamDST" Foreground="#A8A8A8" FontSize="11" VerticalAlignment="Center" Margin="12,0,6,0" ToolTip="Draw distance, cm"/>
+                            <Slider x:Name="CullRadiusSlider" Minimum="5000" Maximum="1000000" Value="150000" Width="110" Margin="0,0,16,0" VerticalAlignment="Center" ToolTip="Draw distance around the camera, centimeters"/>
+                            <TextBlock Text="CamSPD" Foreground="#A8A8A8" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Camera speed, cm/s"/>
+                            <Slider x:Name="FlySpeedSlider" Minimum="100" Maximum="500000" Value="8000" Width="110" Margin="0,0,8,0"
+                                    VerticalAlignment="Center" ToolTip="Camera speed, cm/s"/>
+                            <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="8,0,0,0"
+                                    VerticalAlignment="Center" Click="ResetView_Click" ToolTip="Reset view"/>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </Grid>
 
@@ -304,7 +311,7 @@
                                                 </Canvas>
                                             </Viewbox>
                                         </ToggleButton>
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" IsEnabled="False" Opacity="0.4" ToolTip="Trees (.spt) — not available yet">
+                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="tree" ToolTip="Trees (.spt)" Click="ToggleStreamKind_Click">
                                             <Viewbox Width="16" Height="16">
                                                 <Path Fill="#E6E6E6" Data="M8,1 L13.2,7.2 L9.4,7.2 L13.6,12.2 L10,12.2 L10,15 L6,15 L6,12.2 L2.4,12.2 L6.6,7.2 L2.8,7.2 Z"/>
                                             </Viewbox>

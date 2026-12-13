@@ -1023,7 +1023,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
             g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
             g.IndexCount = (uint)sm.Indices.Length;
-            ApplySurface(g, sm.MaterialName);
+            ApplySurface(g, sm);
             if (sm.TextureDds != null && sm.TextureDds.Length > 0)
                 g.Srv = GetOrCreateSrv(sm.TextureDds);
             if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
@@ -1074,7 +1074,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
         g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
         g.IndexCount = (uint)sm.Indices.Length;
-        ApplySurface(g, sm.MaterialName);
+        ApplySurface(g, sm);
         if (sm.TextureDds != null && sm.TextureDds.Length > 0)
             g.Srv = GetOrCreateSrv(sm.TextureDds);
         if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
@@ -1204,11 +1204,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
 
     // Alpha cards blend. Everything else stays opaque diffuse, even if the DDS has an alpha channel.
-    private static void ApplySurface(GpuSub g, string? material)
+    private static void ApplySurface(GpuSub g, LoadedMeshData.Sub sm)
     {
         g.Unlit = false;
         g.Cutoff = 0f;
-        g.Alpha = IsAlphaCard(material);
+        g.Alpha = sm.AlphaBlend || IsAlphaCard(sm.MaterialName) || IsAlphaCard(sm.DiffuseTextureName);
     }
 
     private static bool IsAlphaCard(string? name)
@@ -1220,7 +1220,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             || n.Contains("wheat") || n.Contains("leaf") || n.Contains("flower")
             || n.Contains("ivy") || n.Contains("vine") || n.Contains("moss")
             || n.Contains("weed") || n.Contains("herb") || n.Contains("bush")
-            || n.Contains("shrub") || n.Contains("billboard");
+            || n.Contains("shrub") || n.Contains("billboard")
+            || n.Contains("hair") || n.Contains("lash") || n.Contains("beard")
+            || n.Contains("brow") || n.Contains("mustache") || n.Contains("moustache");
     }
 
     private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool unlit = false)

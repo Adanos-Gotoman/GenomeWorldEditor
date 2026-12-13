@@ -3111,17 +3111,9 @@ public partial class MainWindow : Window
             case "actor": MeshViewport.ShowActors = on; Log(on ? "Actors: ON" : "Actors: OFF"); break;
             case "node": MeshViewport.ShowNodes = on; Log(on ? "Nodes: ON" : "Nodes: OFF"); break;
             case "entity": MeshViewport.ShowEntities = on; Log(on ? "Entities: ON" : "Entities: OFF"); break;
+            case "tree": MeshViewport.ShowTrees = on; Log(on ? "Trees: ON" : "Trees: OFF"); break;
+            case "grass": MeshViewport.ShowGrass = on; Log(on ? "Grass: ON" : "Grass: OFF"); break;
         }
-    }
-
-    private void ToggleCull_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (CullRadiusSlider != null)
-                CullRadiusSlider.Visibility = ((System.Windows.Controls.Primitives.ToggleButton)sender).IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        }
-        catch { }
     }
 
     private void ToggleTextures_Click(object sender, RoutedEventArgs e)

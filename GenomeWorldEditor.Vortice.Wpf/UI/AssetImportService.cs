@@ -320,6 +320,7 @@ internal sealed class AssetImportService
                         if (string.IsNullOrWhiteSpace(diffBase)) diffBase = Path.GetFileNameWithoutExtension(sm.DiffuseTextureName);
                         tex = _resolver.TryLoadTextureByBaseName(diffBase);
                     }
+                    if (tex == null || tex.Length == 0) tex = _resolver.TryLoadCompiledColor(sm.DiffuseTextureName);
                     if (tex != null && tex.Length > 0) _log($"  texture fallback by diffusePath: {sm.DiffuseTextureName}");
                 }
                 if (tex == null || tex.Length == 0)
@@ -330,6 +331,9 @@ internal sealed class AssetImportService
                     if (tex != null && tex.Length > 0) _log($"  texture fallback by basename: {baseName}");
                 }
                 if (tex == null || tex.Length == 0)
+                    tex = ActorSheetFallback(meshBase, matName, sm.DiffuseTextureName);
+                if (IsCard(matName) || IsCard(sm.DiffuseTextureName)) sm.AlphaBlend = true;
+                if ((tex == null || tex.Length == 0) && AllowFuzzyMaterial(matName))
                 {
                     var fuzzy = _resolver.ResolveByNameContains(matName);
                     if (fuzzy != null)
@@ -379,6 +383,50 @@ internal sealed class AssetImportService
             _log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
         }
         catch (Exception ex) { _log("BindTextures error: " + ex.Message); }
+    }
+
+    byte[]? ActorSheetFallback(string meshBase, string matName, string diffuse)
+    {
+        string blob = ((meshBase ?? "") + " " + (matName ?? "") + " " + (diffuse ?? "")).ToLowerInvariant();
+        bool actor = blob.Contains("head") || blob.Contains("body") || blob.Contains("fat")
+            || blob.Contains("hero") || blob.Contains("face") || blob.Contains("hair");
+        if (!actor) return null;
+        bool lash = blob.Contains("lash");
+        bool hair = blob.Contains("hair") || blob.Contains("beard") || blob.Contains("brow") || blob.Contains("mustache") || blob.Contains("moustache");
+        bool face = blob.Contains("face") || blob.Contains("neck");
+        bool fatHead = (meshBase ?? "").Contains("Fat", StringComparison.OrdinalIgnoreCase)
+            && (meshBase ?? "").Contains("Head", StringComparison.OrdinalIgnoreCase);
+        if (lash) return null;
+        if (hair)
+            return _resolver.TryLoadCompiledColor("G3_Animation_Head_Hair_Myrtana_01_S1");
+        if (fatHead && face)
+            return _resolver.TryLoadCompiledColor("G3_Animation_Head_Main_01_S1");
+        if ((meshBase ?? "").Contains("Smith", StringComparison.OrdinalIgnoreCase))
+            return _resolver.TryLoadTextureDdsForMaterial("G3_Animation_Body_FatSmith_01_A");
+        if ((meshBase ?? "").Contains("Fat", StringComparison.OrdinalIgnoreCase)
+            && (meshBase ?? "").Contains("Trader", StringComparison.OrdinalIgnoreCase))
+            return _resolver.TryLoadTextureDdsForMaterial("G3_Animation_Body_FatAssTrader_01_A");
+        if ((meshBase ?? "").Contains("Slave", StringComparison.OrdinalIgnoreCase) && (meshBase ?? "").Contains("Fat", StringComparison.OrdinalIgnoreCase))
+            return _resolver.TryLoadCompiledColor("G3_Human_FattSlave_Body_Diffuse_S1")
+                ?? _resolver.TryLoadTextureDdsForMaterial("G3_Animation_Body_FatSlave");
+        return null;
+    }
+
+    static bool IsCard(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        return n.Contains("hair") || n.Contains("lash") || n.Contains("beard")
+            || n.Contains("brow") || n.Contains("mustache") || n.Contains("moustache");
+    }
+
+    static bool AllowFuzzyMaterial(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length < 8) return false;
+        if (name.IndexOf('_') < 0) return false;
+        string n = name.Trim().ToLowerInvariant();
+        if (n is "default standard" or "face" or "hair" or "eye" or "eyes" or "skin" or "neck") return false;
+        return true;
     }
 
     static bool IsBarrier(string? name) =>

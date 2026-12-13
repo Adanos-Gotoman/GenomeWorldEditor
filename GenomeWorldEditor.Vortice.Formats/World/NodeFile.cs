@@ -27,6 +27,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         public readonly List<MeshRef> MeshRefs = new List<MeshRef>();
         public readonly List<SptRef> SptRefs = new List<SptRef>();
+        public readonly List<string> VegetationMeshes = new List<string>();
 
         public static NodeFile Read(byte[] data)
         {
@@ -73,6 +74,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         if (!string.IsNullOrEmpty(spt))
                             nf.SptRefs.Add(new SptRef { EntityName = e.Name, SptFileName = spt, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
                     }
+                    if (c.ClassName == "eCVegetation_PS")
+                        ReadVegMeshes(nf, c);
                 }
             }
             catch (Exception ex)
@@ -91,6 +94,91 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         private static bool IsVisualMeshClass(string cn)
             => cn == "eCVisualMeshDynamic_PS" || cn == "eCVisualMeshStatic_PS" || cn == "eCVisualMeshBase_PS";
+
+        static readonly byte[] VegMagic = new byte[] { 1, 0, 1, 1, 0, 1 };
+
+        // Mesh names sit in embedded eCVegetation_Mesh objects after the five
+        // small properties. The following placement blob is not decoded, so
+        // nothing is instanced.
+        private static void ReadVegMeshes(NodeFile nf, ClassBlock c)
+        {
+            byte[] t = c.Tail;
+            if (t == null || t.Length < 32 || c.Props.Count == 0) return;
+            string[] table = c.Props[0].Table;
+            if (table == null) return;
+            int at = IndexOfBytes(t, 0, VegMagic);
+            int guard = 0;
+            while (at >= 2 && guard < 256)
+            {
+                guard++;
+                int p = at - 2;
+                int nameIdx = U16At(t, p + 8);
+                int size = I32At(t, p + 17);
+                int body = p + 21;
+                if (nameIdx < 0 || nameIdx >= table.Length || size < 20 || body + size > t.Length
+                    || table[nameIdx] != "eCVegetation_Mesh")
+                {
+                    at = IndexOfBytes(t, at + 6, VegMagic);
+                    continue;
+                }
+                string file = VegMeshFile(t, table, body, body + size);
+                if (file.Length > 0)
+                {
+                    bool known = false;
+                    for (int i = 0; i < nf.VegetationMeshes.Count; i++)
+                        if (string.Equals(nf.VegetationMeshes[i], file, StringComparison.OrdinalIgnoreCase)) known = true;
+                    if (!known) nf.VegetationMeshes.Add(file);
+                }
+                int next = body + size;
+                if (next <= at) next = at + 6;
+                at = IndexOfBytes(t, next, VegMagic);
+            }
+        }
+
+        private static string VegMeshFile(byte[] t, string[] table, int body, int end)
+        {
+            if (body + 6 > end) return "";
+            int pc = I32At(t, body + 2);
+            if (pc < 1 || pc > 32) return "";
+            int q = body + 6;
+            for (int i = 0; i < pc; i++)
+            {
+                if (q + 10 > end) return "";
+                int ni = U16At(t, q); q += 2;
+                q += 2;
+                if (ni < 0 || ni >= table.Length) return "";
+                q += 2;
+                int psz = I32At(t, q); q += 4;
+                if (psz < 0 || q + psz > end) return "";
+                if (psz >= 2 && table[ni] == "MeshFilePath")
+                {
+                    int id = U16At(t, q);
+                    if (id < 0 || id >= table.Length) return "";
+                    string s = table[id];
+                    if (string.IsNullOrEmpty(s)) return "";
+                    return Path.GetFileName(s.Replace('/', '\\'));
+                }
+                q += psz;
+            }
+            return "";
+        }
+
+        private static bool MatchAt(byte[] d, int p, byte[] m)
+        {
+            if (p < 0 || p + m.Length > d.Length) return false;
+            for (int i = 0; i < m.Length; i++) if (d[p + i] != m[i]) return false;
+            return true;
+        }
+
+        private static int IndexOfBytes(byte[] d, int from, byte[] m)
+        {
+            for (int i = from; i + m.Length <= d.Length; i++)
+                if (MatchAt(d, i, m)) return i;
+            return -1;
+        }
+
+        private static int U16At(byte[] d, int p) => (d[p] & 0xFF) | ((d[p + 1] & 0xFF) << 8);
+        private static int I32At(byte[] d, int p) => (d[p] & 0xFF) | ((d[p + 1] & 0xFF) << 8) | ((d[p + 2] & 0xFF) << 16) | (d[p + 3] << 24);
 
         private sealed class Entity
         {
@@ -199,6 +287,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         private sealed class ClassBlock
         {
             public string ClassName = "";
+            public byte[] Tail = Array.Empty<byte>();
             public readonly List<Prop> Props = new List<Prop>();
             public string GetStringProp(string name)
             {
@@ -265,7 +354,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     cb.Props.Add(p);
                 }
                 if (endPos < r.Pos || endPos > r.End) throw new InvalidDataException("bad class end=" + endPos + " pos=" + r.Pos + " end=" + r.End + " cls=" + className);
-                r.Pos = endPos;
+                int tail = endPos - r.Pos;
+                if (tail > 0 && className == "eCVegetation_PS" && tail < 8000000)
+                    cb.Tail = r.Bytes(tail);
+                else
+                    r.Pos = endPos;
                 int dead = r.I32();
                 if (dead != unchecked((int)0xDEADC0DE)) throw new InvalidDataException("bad deadcode=" + dead.ToString("X8", CultureInfo.InvariantCulture) + " cls=" + className + " endPos=" + endPos);
                 return cb;

@@ -225,6 +225,185 @@ internal sealed class WpfResourceResolver
         return null;
     }
 
+    private readonly Dictionary<string, byte[]?> _colorAlias = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Compiled actor images are named Diffuse_S1 while many .xact paths still say Diffuse_01.
+    /// Resolve the color map: exact, then _NN to _SN, then the nearest color sheet in that diffuse family.
+    /// </summary>
+    public byte[]? TryLoadCompiledColor(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string stem = ColorStem(name);
+        if (stem.Length == 0 || !TextureRoles.IsColor(stem)) return null;
+        if (_colorAlias.TryGetValue(stem, out var cached)) return cached;
+        if (_fileIndex.Count == 0 && _pakIndex.Count == 0) return null;
+        byte[]? hit = LoadColorStem(stem);
+        if (hit == null)
+        {
+            string aliased = AliasDiffuseSlot(stem);
+            if (!stem.Equals(aliased, StringComparison.OrdinalIgnoreCase)) hit = LoadColorStem(aliased);
+        }
+        if (hit == null) hit = BestFamilyColor(DiffuseFamily(stem), SlotIndex(stem));
+        if (hit == null) hit = BestTokenColor(stem);
+        _colorAlias[stem] = hit;
+        return hit;
+    }
+
+    private byte[]? LoadColorStem(string stem)
+    {
+        if (!TextureRoles.IsColor(stem)) return null;
+        return TryLoadTextureByName(stem);
+    }
+
+    private byte[]? BestFamilyColor(string family, int preferred)
+    {
+        if (string.IsNullOrWhiteSpace(family) || family.Length < 8) return null;
+        string? bestKey = null;
+        int bestScore = int.MaxValue;
+        void Consider(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            if (!key.EndsWith(".dds", StringComparison.OrdinalIgnoreCase)
+                && !key.EndsWith(".ximg", StringComparison.OrdinalIgnoreCase)
+                && !key.EndsWith("._ximg", StringComparison.OrdinalIgnoreCase)) return;
+            string k = Path.GetFileNameWithoutExtension(key);
+            if (k.EndsWith("._ximg", StringComparison.OrdinalIgnoreCase)) k = Path.GetFileNameWithoutExtension(k);
+            if (!k.StartsWith(family, StringComparison.OrdinalIgnoreCase)) return;
+            if (!TextureRoles.IsColor(k)) return;
+            int idx = SlotIndex(k);
+            int score = idx == preferred ? 0 : (idx == 1 ? 2 : 20 + idx);
+            if (k.IndexOf("_S", StringComparison.OrdinalIgnoreCase) < 0) score += 8;
+            if (score < bestScore) { bestScore = score; bestKey = key; }
+        }
+        foreach (var kv in _fileIndex) Consider(kv.Key);
+        foreach (var kv in _pakIndex) Consider(kv.Key);
+        return bestKey == null ? null : TryLoadTextureByName(bestKey);
+    }
+
+    private byte[]? BestTokenColor(string stem)
+    {
+        string token = DistinctiveToken(stem);
+        if (token.Length < 4) return null;
+        string? bestKey = null;
+        int bestScore = int.MaxValue;
+        void Consider(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            if (!key.EndsWith(".dds", StringComparison.OrdinalIgnoreCase)
+                && !key.EndsWith(".ximg", StringComparison.OrdinalIgnoreCase)
+                && !key.EndsWith("._ximg", StringComparison.OrdinalIgnoreCase)) return;
+            string k = Path.GetFileNameWithoutExtension(key);
+            if (k.IndexOf(token, StringComparison.OrdinalIgnoreCase) < 0) return;
+            if (!TextureRoles.IsColor(k)) return;
+            if (k.IndexOf("diffuse", StringComparison.OrdinalIgnoreCase) < 0 && k.IndexOf("_S", StringComparison.OrdinalIgnoreCase) < 0) return;
+            int idx = SlotIndex(k);
+            int score = idx == 1 ? 0 : 10 + idx;
+            if (k.IndexOf("diffuse", StringComparison.OrdinalIgnoreCase) >= 0) score -= 3;
+            if (score < bestScore) { bestScore = score; bestKey = key; }
+        }
+        foreach (var kv in _fileIndex) Consider(kv.Key);
+        foreach (var kv in _pakIndex) Consider(kv.Key);
+        return bestKey == null ? null : TryLoadTextureByName(bestKey);
+    }
+
+    private static string ColorStem(string name)
+    {
+        string leaf = Path.GetFileName(name.Replace('\\', '/'));
+        string stem = Path.GetFileNameWithoutExtension(leaf);
+        if (stem.EndsWith(".dds", StringComparison.OrdinalIgnoreCase) || stem.EndsWith(".tga", StringComparison.OrdinalIgnoreCase)
+            || stem.EndsWith(".ximg", StringComparison.OrdinalIgnoreCase))
+            stem = Path.GetFileNameWithoutExtension(stem);
+        return stem;
+    }
+
+    private static string AliasDiffuseSlot(string stem)
+    {
+        int us = stem.LastIndexOf('_');
+        if (us < 0 || us + 1 >= stem.Length) return stem;
+        for (int i = us + 1; i < stem.Length; i++)
+            if (stem[i] < '0' || stem[i] > '9') return stem;
+        if (us > 0 && (stem[us - 1] == 'S' || stem[us - 1] == 's')) return stem;
+        return stem.Substring(0, us) + "_S" + stem.Substring(us + 1);
+    }
+
+    private static string DiffuseFamily(string stem)
+    {
+        int d = stem.LastIndexOf("_Diffuse", StringComparison.OrdinalIgnoreCase);
+        if (d >= 0) return stem.Substring(0, d + 8);
+        int us = stem.LastIndexOf('_');
+        if (us > 0)
+        {
+            bool digits = true;
+            for (int i = us + 1; i < stem.Length; i++)
+                if (stem[i] < '0' || stem[i] > '9') { digits = false; break; }
+            if (digits && us > 0 && (stem[us - 1] == 'S' || stem[us - 1] == 's'))
+            {
+                int s = stem.LastIndexOf('_', us - 1);
+                if (s > 0) return stem.Substring(0, s);
+            }
+            if (digits) return stem.Substring(0, us);
+        }
+        return stem;
+    }
+
+    private static int SlotIndex(string stem)
+    {
+        int us = stem.LastIndexOf('_');
+        if (us < 0 || us + 1 >= stem.Length) return 1;
+        int start = us + 1;
+        if (stem[start] == 'S' || stem[start] == 's') start++;
+        if (start >= stem.Length) return 1;
+        int n = 0;
+        for (int i = start; i < stem.Length; i++)
+        {
+            if (stem[i] < '0' || stem[i] > '9') return 1;
+            n = n * 10 + (stem[i] - '0');
+        }
+        return n <= 0 ? 1 : n;
+    }
+
+    private static string DistinctiveToken(string stem)
+    {
+        string best = "";
+        int i = 0;
+        while (i < stem.Length)
+        {
+            int j = stem.IndexOf('_', i);
+            if (j < 0) j = stem.Length;
+            string part = stem.Substring(i, j - i);
+            i = j + 1;
+            if (part.Length < 4 || part.Length <= best.Length) continue;
+            if (IsGenericToken(part)) continue;
+            bool digit = true;
+            for (int c = 0; c < part.Length; c++) if (part[c] < '0' || part[c] > '9') { digit = false; break; }
+            if (digit) continue;
+            best = part;
+        }
+        return best;
+    }
+
+    private static bool IsGenericToken(string part)
+    {
+        return part.Equals("Human", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Animation", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Diffuse", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Normal", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Bump", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Specular", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Body", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Head", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Face", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Hair", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Neck", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Skin", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Myrtana", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Nordmar", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Varant", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Color", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("Main", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsColorTextureKey(string key, string basename)
     {
         string k = key.ToLowerInvariant();
@@ -522,6 +701,12 @@ internal sealed class WpfResourceResolver
             if (sptBytes == null) sptBytes = ReadBytesByName(sptName) ?? ReadBytesByName(baseName);
             if (sptBytes != null && sptBytes.Length > 0)
             {
+                var preview = BuildSptPreview(sptBytes, sptName);
+                if (preview != null)
+                {
+                    _sptCache[baseName] = preview;
+                    return preview;
+                }
                 string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gwe_spt");
                 Directory.CreateDirectory(tempDir);
                 string safe = SanitizeFileName(baseName);
@@ -546,6 +731,8 @@ internal sealed class WpfResourceResolver
 
     private LoadedMeshData? LoadSptFromBytes(byte[] sptBytes, string name)
     {
+        var preview = BuildSptPreview(sptBytes, name);
+        if (preview != null) return preview;
         try
         {
             string baseName = System.IO.Path.GetFileName(name.Replace('\\','/'));
@@ -630,11 +817,35 @@ internal sealed class WpfResourceResolver
         catch { return false; }
     }
 
+    private static LoadedMeshData? BuildSptPreview(byte[] sptBytes, string name)
+    {
+        var mesh = SptFile.BuildPreview(sptBytes);
+        if (mesh == null || mesh.SubMeshes.Count == 0) return null;
+        float extent = 0f;
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            for (int i = 0; i < sm.Positions.Count; i++)
+            {
+                float a = sm.Positions[i];
+                if (a < 0f) a = -a;
+                if (a > extent) extent = a;
+            }
+        }
+        // Spline sizes in these files are meters. A coordinate already in the hundreds is centimeters.
+        FixSptMeshCoords(mesh, extent < 400f ? 100f : 1f);
+        return BuildMesh(mesh, name);
+    }
+
     private static void FixSptMeshCoords(XmshData mesh)
     {
+        FixSptMeshCoords(mesh, 100f);
+    }
+
+    private static void FixSptMeshCoords(XmshData mesh, float s)
+    {
         if (mesh == null) return;
-        // SpeedTreeRT local coords are Y-up; G3 world/node matrices expect Z-up. Also scale to G3 units (cm).
-        const float s = 100.0f;
+        // Preview and OBJ exports are Y-up. The renderer is Z-up. Meters become centimeters when s is 100.
         for (int si = 0; si < mesh.SubMeshes.Count; si++)
         {
             var sm = mesh.SubMeshes[si];
