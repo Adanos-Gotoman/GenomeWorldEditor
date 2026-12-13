@@ -49,10 +49,13 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             var col = new Vortice.Mathematics.Color4(1f, 1f, 0.2f, 1f);
             var selCol = new Vortice.Mathematics.Color4(1f, 0.5f, 0.1f, 1f);
+            var frustum = SceneCulling.BuildFrustum(frame.Camera, frame.Aspect);
             int max = scene.Items.Count;
             for (int i = 0; i < max; i++)
             {
                 var it = scene.Items[i];
+                if (it.ViewportOnly) continue;
+                if (!SceneCulling.IsVisible(it, frame.Camera, frustum)) continue;
                 AddBox(lines, it, i == scene.SelectedIndex ? selCol : col);
             }
         }

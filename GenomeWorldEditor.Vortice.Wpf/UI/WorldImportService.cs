@@ -46,14 +46,14 @@ internal sealed class WorldImportService
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
-                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
+                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report, loaded); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
                 catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
             foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat" || x.ext == ".lrent"))
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
-                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
+                try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report, loaded); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
                 catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
             _log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
@@ -68,7 +68,7 @@ internal sealed class WorldImportService
                 if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat" && ext != ".lrent") continue;
                 string key = Path.GetFileName(path) ?? path;
                 if (!loaded.Add(key)) continue;
-                try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data, report); files++; _log($"  indexed {path}"); report?.Invoke($"indexed: {path}"); progress?.Invoke(files, 0, $"Indexing world files... {files}"); }
+                try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data, report, loaded); files++; _log($"  indexed {path}"); report?.Invoke($"indexed: {path}"); progress?.Invoke(files, 0, $"Indexing world files... {files}"); }
                 catch (Exception ex) { _log($"World index skip {path}: {ex.Message}"); report?.Invoke($"skip: {path} ({ex.Message})"); }
             }
         }
@@ -76,7 +76,7 @@ internal sealed class WorldImportService
         return (index, files, added);
     }
 
-    public int LoadWorldIndexFromBytes(WorldIndex index, string name, byte[] data, Action<string>? report = null)
+    public int LoadWorldIndexFromBytes(WorldIndex index, string name, byte[] data, Action<string>? report = null, HashSet<string>? indexed = null)
     {
         string ext = Path.GetExtension(name).ToLowerInvariant();
         int before = index.Instances.Count;
@@ -135,14 +135,14 @@ internal sealed class WorldImportService
                         {
                             var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
                             if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
-                            if (b != null) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report); }
+                            if (b != null && ClaimChild(nf, indexed)) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report, indexed); }
                             else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf}"); }
                         }
                         foreach (string lf in sec.LrentdatFiles)
                         {
                             var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
                             if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
-                            if (b != null) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report); }
+                            if (b != null && ClaimChild(lf, indexed)) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report, indexed); }
                             else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf}"); }
                         }
                         report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count} okNodes={resolvedNodes} missNodes={missingNodes}");
@@ -172,7 +172,7 @@ internal sealed class WorldImportService
                     {
                         try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
                     }
-                    if (b != null) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report); }
+                    if (b != null && ClaimChild(nf, indexed)) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report, indexed); }
                     else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf} (srcDir={srcDir})"); }
                 }
                 foreach (string lf in sec.LrentdatFiles)
@@ -182,7 +182,7 @@ internal sealed class WorldImportService
                     {
                         try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
                     }
-                    if (b != null) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report); }
+                    if (b != null && ClaimChild(lf, indexed)) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report, indexed); }
                     else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf} (srcDir={srcDir})"); }
                 }
                 report?.Invoke($"secdat children: nodes ok={resolvedNodes} miss={missingNodes} lrents ok={resolvedLrents} miss={missingLrents}");
@@ -203,12 +203,12 @@ internal sealed class WorldImportService
                             foreach (string nf in sec2.NodeFiles)
                             {
                                 var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                                if (b != null) LoadWorldIndexFromBytes(index, nf, b, report);
+                                if (b != null && ClaimChild(nf, indexed)) LoadWorldIndexFromBytes(index, nf, b, report, indexed);
                             }
                             foreach (string lf in sec2.LrentdatFiles)
                             {
                                 var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                                if (b != null) LoadWorldIndexFromBytes(index, lf, b, report);
+                                if (b != null && ClaimChild(lf, indexed)) LoadWorldIndexFromBytes(index, lf, b, report, indexed);
                             }
                             recovered = true;
                         }
@@ -228,12 +228,16 @@ internal sealed class WorldImportService
         var builtCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
         var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
         var assetImport = new AssetImportService(_resolver, _paks, s => report?.Invoke(s));
+        var placedSig = new HashSet<string>(StringComparer.Ordinal);
         int max = index.Instances.Count; // load all (was capped at 5000)
-        int skipped = 0, sptSkipped = 0;
+        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0;
         for (int i = 0; i < max; i++)
         {
             var inst = index.Instances[i];
             string key = inst.Ref ?? "";
+            if (IsWaterVolume(key) || IsWaterVolume(inst.EntityName)) { depthSkipped++; continue; }
+            if (!placedSig.Add(InstanceSig(inst))) { dupSkipped++; continue; }
+            bool water = IsWaterSurface(key) || IsWaterSurface(inst.EntityName);
             if (!meshCache.TryGetValue(key, out var mesh))
             {
                 try { mesh = _resolver.LoadMeshByName(inst.Ref); }
@@ -248,11 +252,15 @@ internal sealed class WorldImportService
             }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
 
-            bool isLandscapeRef = ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("landscape", StringComparison.OrdinalIgnoreCase) >= 0
-                || ((inst.Ref ?? "") + " " + (inst.EntityName ?? "")).IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) >= 0;
+            // Terrain cells are authored in world space and their instance matrix is identity.
+            // A water plane whose name contains "landscape" is a local mesh and must be shifted,
+            // otherwise it hangs over the map at the northing used as height.
+            bool namedTerrain = IsNamedTerrain(inst.Ref) || IsNamedTerrain(inst.EntityName);
+            bool shiftMatrix = !(namedTerrain && IsIdentityPlacement(inst.WorldMatrix));
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
-                Place(scene, meshCopy, inst, shiftMatrix: !isLandscapeRef);
+                Place(scene, meshCopy, inst, shiftMatrix, water);
+                if (water) waterProxy++;
                 continue;
             }
 
@@ -264,23 +272,90 @@ internal sealed class WorldImportService
                 subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, DiffuseTextureName = src.DiffuseTextureName };
             }
             meshCopy.SubMeshes = subs;
-            try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
+            if (!water) { try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { } }
             builtCache[key] = meshCopy;
-            Place(scene, meshCopy, inst, shiftMatrix: !isLandscapeRef);
+            Place(scene, meshCopy, inst, shiftMatrix, water);
+            if (water) waterProxy++;
         }
         if (scene.Items.Count > 0)
         {
             var min = new Vector3(float.MaxValue); var maxv = new Vector3(float.MinValue);
-            foreach (var it in scene.Items) { min = Vector3.Min(min, it.WorldCenter - new Vector3(it.WorldRadius)); maxv = Vector3.Max(maxv, it.WorldCenter + new Vector3(it.WorldRadius)); }
+            bool anySolid = false;
+            foreach (var it in scene.Items)
+            {
+                if (it.ViewportOnly) continue;
+                anySolid = true;
+                min = Vector3.Min(min, it.WorldCenter - new Vector3(it.WorldRadius));
+                maxv = Vector3.Max(maxv, it.WorldCenter + new Vector3(it.WorldRadius));
+            }
+            if (!anySolid)
+            {
+                foreach (var it in scene.Items)
+                {
+                    min = Vector3.Min(min, it.WorldCenter - new Vector3(it.WorldRadius));
+                    maxv = Vector3.Max(maxv, it.WorldCenter + new Vector3(it.WorldRadius));
+                }
+            }
             scene.Center = (min + maxv) * 0.5f;
             scene.Radius = (maxv - min).Length() * 0.5f;
             if (scene.Radius < 1f) scene.Radius = 1f;
         }
-        _log($"World scene build: placed={scene.Items.Count} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
+        _log($"World scene build: placed={scene.Items.Count} waterProxy={waterProxy} depthSkipped={depthSkipped} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
         return scene;
     }
 
-    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix)
+    static bool ClaimChild(string listed, HashSet<string>? indexed)
+    {
+        if (indexed == null) return true;
+        string leaf = Path.GetFileName(listed) ?? listed;
+        return indexed.Add(leaf);
+    }
+
+    static bool IsNamedTerrain(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        return name.Contains("landscape", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("levelmesh", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool IsIdentityPlacement(float[]? m)
+    {
+        if (m == null || m.Length < 16) return true;
+        return MathF.Abs(m[0] - 1f) < 0.001f && MathF.Abs(m[5] - 1f) < 0.001f && MathF.Abs(m[10] - 1f) < 0.001f
+            && MathF.Abs(m[12]) < 0.01f && MathF.Abs(m[13]) < 0.01f && MathF.Abs(m[14]) < 0.01f;
+    }
+
+    /// <summary>Underwater depth volumes. They are a second sheet and are not a surface to preview.</summary>
+    static bool IsWaterVolume(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        return n.Contains("_depth") || n.Contains("depthmesh");
+    }
+
+    /// <summary>Flat water. Drawn as a viewport tint and kept out of a later world save.</summary>
+    static bool IsWaterSurface(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || IsWaterVolume(name)) return false;
+        string n = name.ToLowerInvariant();
+        if (n.Contains("waterlily") || n.Contains("watermage") || n.Contains("waterwheel") || n.Contains("watermill")) return false;
+        if (n.Contains("fall")) return false;
+        return n.Contains("watermesh") || n.Contains("rivermesh") || n.Contains("oceanmesh") || n.Contains("lakemesh")
+            || n.Contains("water_river") || n.Contains("water_ocean") || n.Contains("water_sea") || n.Contains("water_oasis")
+            || n.Contains("landscape_lake");
+    }
+
+    static string InstanceSig(WorldIndex.Inst inst)
+    {
+        var m = inst.WorldMatrix;
+        if (m == null || m.Length < 16) return (inst.Ref ?? "") + "|id";
+        return string.Concat(inst.Ref, "|",
+            MathF.Round(m[12]).ToString(System.Globalization.CultureInfo.InvariantCulture), "|",
+            MathF.Round(m[13]).ToString(System.Globalization.CultureInfo.InvariantCulture), "|",
+            MathF.Round(m[14]).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool viewportOnly)
     {
         Matrix4x4 tr = Matrix4x4.Identity;
         if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
@@ -296,7 +371,8 @@ internal sealed class WorldImportService
         {
             Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
             WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
-            Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = ""
+            Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "",
+            ViewportOnly = viewportOnly
         });
     }
 
