@@ -48,7 +48,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             if (fxaEnd < 0) throw new ArgumentException("Invalid .xact file: no FXA chunk found.");
 
             var result = new XmshData();
-            var materials = new List<string>();
+            var materials = new List<MatRef>();
 
             while (next < fxaEnd && next + 12 <= data.Length)
             {
@@ -71,38 +71,55 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     string matName = "";
                     try
                     {
-                        long p0 = r.Pos;
                         r.Skip(68);
-                        matName = r.ReadS32();
-                        matName = CleanName(matName ?? "");
-                        // if garbage, scan section for plausible name
+                        matName = CleanName(r.ReadS32());
                         if (string.IsNullOrWhiteSpace(matName) || matName.Length < 3 || !IsPlausibleName(matName))
-                        {
                             matName = FindPlausibleNameInRange(data, (int)dataStart, (int)dataEnd) ?? matName;
-                        }
                     }
                     catch
                     {
                         matName = FindPlausibleNameInRange(data, (int)dataStart, (int)dataEnd) ?? "";
                     }
-                    materials.Add(CleanName(matName));
+                    materials.Add(new MatRef { Name = CleanName(matName) });
+                }
+                else if (secId == 7 && materials.Count > 0) // Texture map, belongs to the material just read
+                {
+                    try
+                    {
+                        int layerType = r.ReadByte();
+                        r.Skip(27);
+                        string tex = CleanName(r.ReadS32());
+                        var mat = materials[materials.Count - 1];
+                        // EMFX: 2 diffuse, 1 ambient. Ambient is the color map only when the file is not a normal.
+                        if (layerType == 2 || (layerType == 1 && TextureRoles.IsColor(tex)))
+                        {
+                            if (layerType == 2 || string.IsNullOrEmpty(mat.Diffuse)) mat.Diffuse = tex;
+                        }
+                    }
+                    catch { }
                 }
                 r.Seek((int)dataEnd);
             }
 
-            if (materials.Count > 0)
+            for (int i = 0; i < result.SubMeshes.Count; i++)
             {
-                for (int i = 0; i < result.SubMeshes.Count; i++)
-                {
-                    var sm = result.SubMeshes[i];
-                    if (string.IsNullOrEmpty(sm.MaterialName) && i < materials.Count) sm.MaterialName = materials[i];
-                }
+                var sm = result.SubMeshes[i];
+                int id = sm.MaterialId;
+                if (id < 0 || id >= materials.Count) continue;
+                sm.MaterialName = materials[id].Name;
+                sm.DiffuseTexture = materials[id].Diffuse;
             }
 
             return result;
         }
 
-        private static void ReadMesh(R r, XmshData result, List<string> materials)
+        private sealed class MatRef
+        {
+            public string Name = "";
+            public string Diffuse = "";
+        }
+
+        private static void ReadMesh(R r, XmshData result, List<MatRef> materials)
         {
             int node = r.ReadI32();
             int numOrgVerts = r.ReadI32();
@@ -121,7 +138,12 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 var sm = new XmshData.SubMesh();
                 int materialId = r.ReadByte() & 0xFF;
                 r.ReadByte(); r.ReadByte(); r.ReadByte();
-                sm.MaterialName = CleanName((materialId < materials.Count) ? materials[materialId] : ((s < materials.Count) ? materials[s] : ""));
+                sm.MaterialId = materialId;
+                if (materialId >= 0 && materialId < materials.Count)
+                {
+                    sm.MaterialName = materials[materialId].Name;
+                    sm.DiffuseTexture = materials[materialId].Diffuse;
+                }
                 int indexCount = r.ReadI32();
                 int vertexCount = r.ReadI32();
                 for (int v = 0; v < vertexCount; v++)
@@ -208,7 +230,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         {
             if (string.IsNullOrEmpty(s)) return string.Empty;
             int start = 0; while (start < s.Length && (char.IsControl(s[start]) || s[start] == '\0' || s[start] == ' ')) start++;
-            int end = s.Length - 1; while (end >= start && (char.IsControl(s[end]) || s[end] == '\0' || s[end] == ' ')) end--;
+            int end = s.Length - 1; while (end >= start && (char.IsControl(s[end]) || s[end] == '\0' || s[end] == ' ' || s[end] == '|')) end--;
             return end >= start ? s.Substring(start, end - start + 1) : string.Empty;
         }
 
@@ -229,7 +251,13 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public long ReadI64() => I64();
             public float ReadF32() => F32();
             public void ReadV3() { Pos += 12; }
-            public string ReadS32() => Latin1(ReadU16());
+            public string ReadS32()
+            {
+                // FXA strings are int32-prefixed. A uint16 length eats the high zeros as the first characters and drops the last two.
+                int len = ReadI32();
+                if (len < 0 || len > 4096) return "";
+                return Latin1(len);
+            }
             public string ReadString() => ReadS32();
         }
     }

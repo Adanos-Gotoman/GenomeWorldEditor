@@ -636,7 +636,7 @@ internal sealed class WpfResourceResolver
                 min = Vector3.Min(min, p); max = Vector3.Max(max, p); hasPos = true;
             }
             if (sm.Normals.Count < sm.Positions.Count) ComputeNormals(verts, sm.Indices);
-            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName, DiffuseTextureName = sm.DiffuseTexture ?? "" });
         }
         data.SubMeshes = subs.ToArray();
         if (subs.Count == 0) return null;

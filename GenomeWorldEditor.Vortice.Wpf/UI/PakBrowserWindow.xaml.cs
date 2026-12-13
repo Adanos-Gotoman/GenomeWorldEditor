@@ -179,7 +179,7 @@ internal partial class PakBrowserWindow : Window
                 normals[ia] += n; normals[ib] += n; normals[ic] += n;
             }
             for (int i = 0; i < vcount; i++) { var n = normals[i]; float len = n.Length(); n = len > 1e-8f ? n / len : System.Numerics.Vector3.UnitY; verts[i] = new GenomeWorldEditor.Dx11.Geometry.VertexPositionNormalTexture(verts[i].Position, n, verts[i].TextureCoordinate); }
-            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName, DiffuseTextureName = sm.DiffuseTexture ?? "" });
         }
         data.SubMeshes = subs.ToArray();
         if (hasPos) { data.Center = (min + max) * 0.5f; var extv = max - min; data.Radius = Math.Max(extv.X, Math.Max(extv.Y, extv.Z)) * 0.5f; if (data.Radius < 0.0001f) data.Radius = 1f; }
