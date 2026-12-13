@@ -15,7 +15,7 @@ cbuffer params : register(b0) {
 };
 cbuffer material : register(b1) {
     float4 overlayColor; // rgb=color, a>0.5 => force solid color (wireframe overlay)
-    float4 extra;        // x = alpha cutoff, y > 0.5 = unlit (barrier). Only mip 0 is sampled.
+    float4 extra;        // unused while the viewport draws pure diffuse. Only mip 0 is sampled.
 };
 
 Texture2D<float4> Texture: register(t0); 
@@ -33,11 +33,9 @@ PSInput VSMain(in VSInput input) {
 float4 PSMain(in PSInput input) : SV_TARGET{
     if (overlayColor.a > 0.5f) return overlayColor;
     float4 tex = Texture.Sample(TextureSampler, input.Texcoord);
-    if (tex.a < extra.x) discard;
-    if (extra.y > 0.5f) return float4(tex.rgb, tex.a);
     float3 n = normalize(input.Normal);
     float3 lightDir = normalize(float3(0.4f, 1.0f, 0.3f));
     float ndl = saturate(dot(n, lightDir));
     float3 color = tex.rgb * (0.35f + ndl * 0.65f);
-    return float4(color, tex.a);
+    return float4(color, 1.0f);
 }

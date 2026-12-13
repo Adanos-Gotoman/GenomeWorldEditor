@@ -52,6 +52,12 @@ public partial class MainWindow : Window
     private AssetImportService AssetImport => _assetImport ??= new AssetImportService(_resolver, _paks, Log);
     private WorldImportService? _worldImport;
     private WorldImportService WorldImport => _worldImport ??= new WorldImportService(_resolver, _paks, Log);
+    private WorldIndex? _worldIndex;
+    private bool _sceneBuiltFromIndex;
+    private bool _syncingListSelection;
+    private int _dataLoadGen;
+    private string _indexedBrowserRoots = "";
+    private readonly System.Collections.Generic.Dictionary<string, int> _sectorRowByKey = new(System.StringComparer.OrdinalIgnoreCase);
     private readonly string _logFile = ResolveLogFilePath();
     private string? _dataCurrentDir;
 
@@ -525,7 +531,7 @@ public partial class MainWindow : Window
             {
                 var p = e.GetPosition(vpR);
                 int hit = MeshViewport.Pick((float)p.X, (float)p.Y, (float)vpR.ActualWidth, (float)vpR.ActualHeight, _camera);
-                if (hit >= 0) { MeshViewport.Select(hit); RefreshScenePanels(); }
+                if (hit >= 0) { MeshViewport.Select(hit); SyncSelectionPanels(hit); }
             }
         }
     }
@@ -672,7 +678,7 @@ public partial class MainWindow : Window
         if (viewport == null) return;
         int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera);
         MeshViewport.Select(idx);
-        RefreshScenePanels();
+        SyncSelectionPanels(idx);
         var scene = MeshViewport.CurrentScene;
         if (scene != null && idx >= 0 && idx < scene.Items.Count)
         {
@@ -970,6 +976,7 @@ public partial class MainWindow : Window
             var loaded = result.Mesh;
             _actorSkin = result.Skin;
 
+            _sceneBuiltFromIndex = false;
             var scene = new LoadedScene();
             scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, OriginalWorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = Path.GetFileName(path) ?? path });
             scene.Center = loaded.Center;
@@ -1067,6 +1074,7 @@ public partial class MainWindow : Window
             });
 
             var index = result.index;
+            if (index.Instances.Count > 0) _worldIndex = index;
             if (index.Instances.Count == 0)
             {
                 Log("Build World: no world instances found. Load PAK or add data folder first.");
@@ -1084,6 +1092,7 @@ public partial class MainWindow : Window
                     report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)),
                     progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
 
+            _sceneBuiltFromIndex = true;
             MeshViewport.SetScene(scene); RefreshScenePanels();
             FrameScene(scene, keepUserZoom: false);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -1103,6 +1112,7 @@ public partial class MainWindow : Window
 
     private void ClearScene_Click(object sender, RoutedEventArgs e)
     {
+        _sceneBuiltFromIndex = false;
         MeshViewport.ClearScene();
         try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
         _currentMotion = null; _animPlaying = false;
@@ -1112,6 +1122,7 @@ public partial class MainWindow : Window
 
     private void ClearWorld_Click(object sender, RoutedEventArgs e)
     {
+        _sceneBuiltFromIndex = false;
         MeshViewport.ClearScene();
         _camera.Target = System.Numerics.Vector3.Zero;
         _camera.Distance = 25f;
@@ -1289,7 +1300,12 @@ public partial class MainWindow : Window
                     }
                 }
             } catch { }
-            _resolver.IndexRoots();
+            string rootSig = string.Join("|", _resolver.Roots);
+            if (!string.Equals(rootSig, _indexedBrowserRoots, StringComparison.Ordinal))
+            {
+                _indexedBrowserRoots = rootSig;
+                _resolver.IndexRoots();
+            }
             string filter = (DataFilterBox.Text ?? "").Trim();
             DataList.Items.Clear();
 
@@ -1311,8 +1327,9 @@ public partial class MainWindow : Window
             }
 
             DataPathText.Text = _dataCurrentDir;
-            int n = 0;
-            // Back entry
+            int gen = ++_dataLoadGen;
+            string capturedDir = _dataCurrentDir;
+            string capturedFilter = filter;
             if (!IsAtOrAboveDataRoot(_dataCurrentDir))
             {
                 var parent = System.IO.Directory.GetParent(_dataCurrentDir);
@@ -1320,115 +1337,144 @@ public partial class MainWindow : Window
                     DataList.Items.Add(new DataListItem { Name = "Back", Location = "UP", FullPath = parent.FullName, IsFolder = true, IsBack = true, Thumbnail = MakeBackThumb() });
             }
 
-            // Global search mode: when filter is set, search whole catalog
             if (filter.Length > 0)
             {
                 var roots = _resolver.Roots.ToList();
-                if (roots.Count == 0 && !string.IsNullOrEmpty(_dataCurrentDir)) roots.Add(_dataCurrentDir);
-                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var root in roots)
+                if (roots.Count == 0) roots.Add(_dataCurrentDir);
+                Log($"Data browser search started (filter='{filter}')");
+                System.Threading.Tasks.Task.Run(() => CollectDataSearch(roots, filter)).ContinueWith(t =>
                 {
-                    if (!System.IO.Directory.Exists(root)) continue;
-                    foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.*", System.IO.SearchOption.AllDirectories))
+                    Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        string name = System.IO.Path.GetFileName(file);
-                        if (name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                        if (!seen.Add(file)) continue;
-                        var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
-                        item.Thumbnail = (n < 300) ? TryMakeThumbnail(name) : MakeTypeThumb(extLabel(name));
-                        DataList.Items.Add(item);
-                        n++; if (n > 3000) break;
-                    }
-                    if (n > 3000) break;
-                }
-                Log($"Data browser search: {n} items (filter='{filter}')");
+                        if (t.IsFaulted)
+                        {
+                            Log("Data browser search error: " + t.Exception?.GetBaseException().Message);
+                            return;
+                        }
+                        BeginDataBatches(t.Result, gen, capturedDir, capturedFilter, 0, sortWhenDone: true);
+                    }), System.Windows.Threading.DispatcherPriority.Background);
+                });
                 return;
             }
 
-            Func<string,string> key = x => System.IO.Path.GetFileName(x) ?? "";
-            Func<string,(int,int,int)> sortKey = x => {
-                var nm = key(x);
-                var ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
-                bool isAnim = _dataCurrentDir != null && _dataCurrentDir.IndexOf("compiledanimation", StringComparison.OrdinalIgnoreCase) >= 0;
-                int extOrder = 0;
-                if (isAnim) extOrder = ext == ".xact" ? 0 : ext == ".xmot" ? 1 : 2;
-                return (nm.StartsWith("_") ? 0 : 1, extOrder, 0);
-            };
-            // folders
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => { var nm = System.IO.Path.GetFileName(x) ?? ""; return (nm.StartsWith("_") ? 0 : 1, nm.ToLowerInvariant()); }))
+            var folderRows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>();
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => { var nm = System.IO.Path.GetFileName(x) ?? ""; return (nm.StartsWith("_") ? 0 : 1, nm.ToLowerInvariant()); }).Take(5000))
             {
-                string name = System.IO.Path.GetFileName(dir);
-                DataList.Items.Add(new DataListItem { Name = name, Location = "DIR", FullPath = dir, IsFolder = true, Thumbnail = MakeTypeThumb("DIR") });
-                n++; if (n > 5000) break;
+                string name = System.IO.Path.GetFileName(dir) ?? dir;
+                folderRows.Add((name, "DIR", dir, true));
             }
-            // files
             bool animFolder = _dataCurrentDir.IndexOf("compiledanimation", StringComparison.OrdinalIgnoreCase) >= 0;
-            var allFiles = System.IO.Directory.EnumerateFiles(_dataCurrentDir)
-                .Select(x => {
-                    var nm = System.IO.Path.GetFileName(x) ?? "";
-                    var ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
-                    int extOrder = animFolder ? (ext == ".xact" ? 0 : ext == ".xmot" ? 1 : 2) : 0;
-                    return (path: x, nm: nm, ext: ext, sort: (pfx: nm.StartsWith("_") ? 0 : 1, extOrder, low: nm.ToLowerInvariant()));
-                })
-                .OrderBy(x => x.sort)
-                .Take(animFolder ? 20000 : 8000)
-                .ToList();
-
-            if (animFolder)
+            void QueueFiles()
             {
-                // show xact first immediately, load xmot in background batches
-                var xacts = allFiles.Where(f => f.ext == ".xact").ToList();
-                var rest = allFiles.Where(f => f.ext != ".xact").ToList();
-                foreach (var f in xacts)
+                System.Threading.Tasks.Task.Run(() => CollectDataFiles(capturedDir, animFolder)).ContinueWith(t =>
                 {
-                    var item = new DataListItem { Name = f.nm, Location = f.ext, FullPath = f.path, IsFolder = false };
-                    item.Thumbnail = (n < 300) ? TryMakeThumbnail(f.nm) : MakeTypeThumb(extLabel(f.nm));
-                    DataList.Items.Add(item);
-                    n++; if (n > 8000) break;
-                }
-                Log($"Data browser: {xacts.Count} xact shown, loading {rest.Count} more in background ({_dataCurrentDir})");
-                var capturedDir = _dataCurrentDir;
-                var capturedFilter = filter;
-                int added = 0;
-                void AddRestBatch(int start)
-                {
-                    try
+                    Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        if (!string.Equals(_dataCurrentDir, capturedDir, StringComparison.OrdinalIgnoreCase)) return;
-                        if (!string.Equals((DataFilterBox.Text ?? "").Trim(), capturedFilter, StringComparison.OrdinalIgnoreCase)) return;
-                        int batch = 0;
-                        for (int i = start; i < rest.Count && batch < 250; i++, batch++)
+                        if (t.IsFaulted)
                         {
-                            var f = rest[i];
-                            var item = new DataListItem { Name = f.nm, Location = f.ext, FullPath = f.path, IsFolder = false };
-                            item.Thumbnail = (n < 300) ? TryMakeThumbnail(f.nm) : MakeTypeThumb(extLabel(f.nm));
-                            DataList.Items.Add(item);
-                            n++; added++;
+                            Log("Data browser file list error: " + t.Exception?.GetBaseException().Message);
+                            return;
                         }
-                        if (start + batch < rest.Count)
-                            Dispatcher.BeginInvoke(new Action(() => AddRestBatch(start + batch)), System.Windows.Threading.DispatcherPriority.Background);
-                        else
-                            ApplyDataSortFilter();
-                            Log($"Data browser: background load complete (+{added} items) in {capturedDir}");
-                    }
-                    catch (Exception ex) { Log("Data browser bg load error: " + ex.Message); }
+                        BeginDataBatches(t.Result, gen, capturedDir, capturedFilter, 0, sortWhenDone: true);
+                    }), System.Windows.Threading.DispatcherPriority.Background);
+                });
+            }
+            if (folderRows.Count <= 80)
+            {
+                for (int i = 0; i < folderRows.Count; i++)
+                {
+                    var f = folderRows[i];
+                    DataList.Items.Add(new DataListItem { Name = f.name, Location = "DIR", FullPath = f.path, IsFolder = true, Thumbnail = MakeTypeThumb("DIR") });
                 }
-                Dispatcher.BeginInvoke(new Action(() => AddRestBatch(0)), System.Windows.Threading.DispatcherPriority.Background);
+                QueueFiles();
             }
             else
             {
-                foreach (var f in allFiles)
-                {
-                    var item = new DataListItem { Name = f.nm, Location = f.ext, FullPath = f.path, IsFolder = false };
-                    item.Thumbnail = (n < 300) ? TryMakeThumbnail(f.nm) : MakeTypeThumb(extLabel(f.nm));
-                    DataList.Items.Add(item);
-                    n++; if (n > 8000) break;
-                }
-                ApplyDataSortFilter();
-                Log($"Data browser: {DataList.Items.Count} items in {_dataCurrentDir} (filter='{filter}', sort={_dataSortMode})");
+                BeginDataBatches(folderRows, gen, capturedDir, capturedFilter, 0, sortWhenDone: false, onDone: QueueFiles);
             }
         }
         catch (Exception ex) { Log("Data browser error: " + ex.Message); }
+    }
+
+    private void BeginDataBatches(System.Collections.Generic.List<(string name, string loc, string path, bool folder)> rows, int gen, string dir, string filter, int start, bool sortWhenDone, Action? onDone = null)
+    {
+        try
+        {
+            if (gen != _dataLoadGen) return;
+            if (!string.Equals(_dataCurrentDir, dir, StringComparison.OrdinalIgnoreCase)) return;
+            if (!string.Equals((DataFilterBox.Text ?? "").Trim(), filter, StringComparison.OrdinalIgnoreCase)) return;
+            const int batch = 150;
+            int end = Math.Min(rows.Count, start + batch);
+            for (int i = start; i < end; i++)
+            {
+                var f = rows[i];
+                DataList.Items.Add(new DataListItem
+                {
+                    Name = f.name,
+                    Location = f.folder ? "DIR" : f.loc,
+                    FullPath = f.path,
+                    IsFolder = f.folder,
+                    Thumbnail = MakeTypeThumb(f.folder ? "DIR" : extLabel(f.name))
+                });
+            }
+            if (end < rows.Count)
+            {
+                Dispatcher.BeginInvoke(new Action(() => BeginDataBatches(rows, gen, dir, filter, end, sortWhenDone, onDone)), System.Windows.Threading.DispatcherPriority.Background);
+                return;
+            }
+            onDone?.Invoke();
+            if (!sortWhenDone) return;
+            if (_dataSortMode != "name" || ChkHideLrgeo?.IsChecked == true)
+                ApplyDataSortFilter();
+            Log($"Data browser: {DataList.Items.Count} items in {dir} (filter='{filter}', sort={_dataSortMode})");
+        }
+        catch (Exception ex) { Log("Data browser batch error: " + ex.Message); }
+    }
+
+    private static System.Collections.Generic.List<(string name, string loc, string path, bool folder)> CollectDataFiles(string dir, bool animFolder)
+    {
+        var raw = new System.Collections.Generic.List<(string name, string loc, string path, int pfx, int extOrder)>();
+        foreach (var x in System.IO.Directory.EnumerateFiles(dir))
+        {
+            string nm = System.IO.Path.GetFileName(x) ?? "";
+            string ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
+            int extOrder = 0;
+            if (animFolder) extOrder = ext == ".xact" ? 0 : ext == ".xmot" ? 1 : 2;
+            raw.Add((nm, ext, x, nm.StartsWith("_") ? 0 : 1, extOrder));
+        }
+        raw.Sort((a, b) =>
+        {
+            int c = a.pfx.CompareTo(b.pfx);
+            if (c != 0) return c;
+            c = a.extOrder.CompareTo(b.extOrder);
+            if (c != 0) return c;
+            return string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase);
+        });
+        int cap = animFolder ? 20000 : 8000;
+        if (raw.Count > cap) raw.RemoveRange(cap, raw.Count - cap);
+        var rows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>(raw.Count);
+        for (int i = 0; i < raw.Count; i++)
+            rows.Add((raw[i].name, raw[i].loc, raw[i].path, false));
+        return rows;
+    }
+
+    private static System.Collections.Generic.List<(string name, string loc, string path, bool folder)> CollectDataSearch(System.Collections.Generic.List<string> roots, string filter)
+    {
+        var rows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots)
+        {
+            if (!System.IO.Directory.Exists(root)) continue;
+            foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.*", System.IO.SearchOption.AllDirectories))
+            {
+                string name = System.IO.Path.GetFileName(file);
+                if (name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!seen.Add(file)) continue;
+                rows.Add((name, System.IO.Path.GetExtension(name), file, false));
+                if (rows.Count > 3000) return rows;
+            }
+        }
+        return rows;
     }
 
     private void DataList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -2218,7 +2264,23 @@ public partial class MainWindow : Window
             ProxySectorList.Items.Clear();
             Log($"Import sectors for landscape (bbox): {landscape?.Name}");
             var svc = new WorldProxyImportService(_resolver, _paks, Log);
-            var secdatFiles = svc.ResolveSecdats(landscape);
+            var current = MeshViewport.CurrentScene;
+            if (_sceneBuiltFromIndex && current != null && current.Items.Count > 0)
+            {
+                Log("Import sectors: using objects already in the scene");
+                var memory = await System.Threading.Tasks.Task.Run(() => svc.TakeItemsInsideLandscape(current, landscape));
+                if (memory.filteredCount >= 0)
+                {
+                    ApplyImportedSectorScene(memory.scene, memory.filteredCount, memory.files);
+                    return;
+                }
+                Log("Import sectors: landscape bounds missing on the scene item, using the cached index");
+            }
+            if (_worldIndex != null && _worldIndex.Instances.Count > 0)
+                Log($"Import sectors: using cached world index ({_worldIndex.Instances.Count} instances)");
+            else
+                Log("Import sectors: no world index yet, indexing from disk");
+            var cached = _worldIndex;
             WorldProgressWindow? win = null;
             void EnsureWin(string title)
             {
@@ -2234,21 +2296,26 @@ public partial class MainWindow : Window
                 if (p.m > 0) { EnsureWin("Import sectors (bbox)"); win!.SetProgress(p.v, p.m); }
                 if (!string.IsNullOrEmpty(p.line)) { EnsureWin("Import sectors (bbox)"); win!.AddLine(p.line); Log(p.line); }
             });
-            var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
+            var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, null,
                 report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
-                progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, ""))));
-            foreach (var f in files.Take(500))
-                ProxySectorList.Items.Add(new EyeRow(f, f, -1, EyeRow.Kind.SectorFile, false));
-            MeshViewport.SetScene(scene);
-            RefreshScenePanels();
-            if (scene.Items.Count > 0)
-            {
-                FrameScene(scene, keepUserZoom: true);
-            }
-            Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
+                progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, "")),
+                cachedIndex: cached));
+            ApplyImportedSectorScene(scene, filteredCount, files);
             try { win?.Close(); } catch { }
         }
         catch (Exception ex) { Log("ImportSectorsForLandscape error: " + ex.Message); }
+    }
+
+    private void ApplyImportedSectorScene(LoadedScene scene, int filteredCount, List<string> files)
+    {
+        _sceneBuiltFromIndex = false;
+        foreach (var f in files.Take(500))
+            ProxySectorList.Items.Add(new EyeRow(System.IO.Path.GetFileName(f), f, -1, EyeRow.Kind.SectorFile, false));
+        MeshViewport.SetScene(scene);
+        RefreshScenePanels();
+        if (scene.Items.Count > 0)
+            FrameScene(scene, keepUserZoom: true);
+        Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
     }
 
     private static ImageSource MakePlayThumb()
@@ -2541,11 +2608,47 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (_syncingListSelection) return;
             if (SceneMeshesList.SelectedIndex < 0) return;
             MeshViewport.Select(SceneMeshesList.SelectedIndex);
+            HighlightSectorRow(SceneMeshesList.SelectedIndex);
             RefreshObjectParams();
         }
         catch (Exception ex) { Log("SceneMeshesList select error: " + ex.Message); }
+    }
+
+    private void SyncSelectionPanels(int idx)
+    {
+        var scene = MeshViewport.CurrentScene;
+        if (scene != null && SceneMeshesList.Items.Count != scene.Items.Count)
+            RefreshScenePanels();
+        _syncingListSelection = true;
+        try
+        {
+            if (idx >= 0 && idx < SceneMeshesList.Items.Count)
+            {
+                SceneMeshesList.SelectedIndex = idx;
+                SceneMeshesList.ScrollIntoView(SceneMeshesList.SelectedItem);
+                HighlightSectorRow(idx);
+            }
+            else
+            {
+                SceneMeshesList.SelectedIndex = -1;
+                SectorDataList.SelectedIndex = -1;
+            }
+        }
+        finally { _syncingListSelection = false; }
+        RefreshObjectParams();
+    }
+
+    private void HighlightSectorRow(int sceneIndex)
+    {
+        var scene = MeshViewport.CurrentScene;
+        if (scene == null || sceneIndex < 0 || sceneIndex >= scene.Items.Count) return;
+        string key = string.IsNullOrWhiteSpace(scene.Items[sceneIndex].SourceFile) ? "(no source)" : scene.Items[sceneIndex].SourceFile;
+        if (!_sectorRowByKey.TryGetValue(key, out int row) || row < 0 || row >= SectorDataList.Items.Count) return;
+        SectorDataList.SelectedIndex = row;
+        SectorDataList.ScrollIntoView(SectorDataList.SelectedItem);
     }
 
     private void SceneMeshesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -2646,6 +2749,7 @@ public partial class MainWindow : Window
             SceneMeshesList.Items.Clear();
             SectorDataList.Items.Clear();
             ObjectParamsList.Items.Clear();
+            _sectorRowByKey.Clear();
             var scene = MeshViewport.CurrentScene;
             if (scene == null) return;
 
@@ -2663,10 +2767,12 @@ public partial class MainWindow : Window
                 byFile.TryGetValue(key, out var prev);
                 byFile[key] = (prev.count + 1, prev.hidden + (it.Hidden ? 1 : 0));
             }
+            int sectorRow = 0;
             foreach (var kv in byFile.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
             {
                 bool hidden = kv.Value.count > 0 && kv.Value.hidden == kv.Value.count;
                 SectorDataList.Items.Add(new EyeRow($"{System.IO.Path.GetFileName(kv.Key)}  ({kv.Value.count})  |  {kv.Key}", kv.Key, -1, EyeRow.Kind.SourceFile, hidden));
+                _sectorRowByKey[kv.Key] = sectorRow++;
             }
 
             SyncEyeGlyphs(scene);

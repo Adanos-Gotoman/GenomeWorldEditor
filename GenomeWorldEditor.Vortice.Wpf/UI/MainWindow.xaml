@@ -200,7 +200,7 @@
                                 <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
                                     <TextBlock Text="Scene Meshes" Foreground="#DDD" FontWeight="SemiBold"/>
                                 </Border>
-                                <ListBox x:Name="SceneMeshesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" />
+                                <ListBox x:Name="SceneMeshesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
                             </Grid>
 
                             <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
@@ -210,7 +210,7 @@
                                 <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
                                     <TextBlock Text="Sector Data (by file)" Foreground="#DDD" FontWeight="SemiBold"/>
                                 </Border>
-                                <ListBox x:Name="SectorDataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" />
+                                <ListBox x:Name="SectorDataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
                             </Grid>
 
                             <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
@@ -235,9 +235,9 @@
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                                 <Button Content="Import world landscape" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportWorldLandscape_Click"/>
-                                <Button x:Name="BtnProxyMyrtana" Content="Myrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click" MouseRightButtonUp="ProxyImportMyrtana_RightClick"/>
-                                <Button x:Name="BtnProxyNordmar" Content="Nordmar" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportNordmar_Click" MouseRightButtonUp="ProxyImportNordmar_RightClick"/>
-                                <Button x:Name="BtnProxyVarant" Content="Varant" Padding="8,4" Click="ProxyImportVarant_Click" MouseRightButtonUp="ProxyImportVarant_RightClick"/>
+                                <Button x:Name="BtnProxyMyrtana" Content="Import Myrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click" MouseRightButtonUp="ProxyImportMyrtana_RightClick"/>
+                                <Button x:Name="BtnProxyNordmar" Content="Import Nordmar" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportNordmar_Click" MouseRightButtonUp="ProxyImportNordmar_RightClick"/>
+                                <Button x:Name="BtnProxyVarant" Content="Import Varant" Padding="8,4" Click="ProxyImportVarant_Click" MouseRightButtonUp="ProxyImportVarant_RightClick"/>
                             </StackPanel>
 
                             <Grid Grid.Row="1" Background="#1E1E1E">
@@ -301,7 +301,7 @@
                             <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="0,0,0,0" Click="DataBrowserRefresh_Click"/>
                             <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
                         </DockPanel>
-                        <ListBox x:Name="DataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox x:Name="DataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Margin="2">

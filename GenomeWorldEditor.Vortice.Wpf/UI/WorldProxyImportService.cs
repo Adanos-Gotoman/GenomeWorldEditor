@@ -294,7 +294,7 @@ internal sealed class WorldProxyImportService
     // ===== Android port: filter world index instances by node bbox =====
     // Android (loadWholeSectorForNode): box = nb +/- 2000; skip land meshes; aabbContains(box, cx, cy, cz, 0);
     // optional allowedSources filter (from secdat lrent/node refs); dedup by fileUri|ref|cx,cy,cz.
-    public (WorldIndex index, List<WorldIndex.Inst> inside, List<string> usedFiles) FilterSectorsByNodeBBox(Vector3? min, Vector3? max, List<string>? secdatFiles, Action<string>? report = null)
+    public (WorldIndex index, List<WorldIndex.Inst> inside, List<string> usedFiles) FilterSectorsByNodeBBox(Vector3? min, Vector3? max, List<string>? secdatFiles, Action<string>? report = null, WorldIndex? cachedIndex = null)
     {
         float[] box = null;
         if (min.HasValue && max.HasValue)
@@ -332,8 +332,21 @@ internal sealed class WorldProxyImportService
             }
         }
 
-        var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
-        var (index, files, added) = wsvc.BuildIndexFromPaksAndRoots(report: report, progress: null);
+        WorldIndex index;
+        int files;
+        int added;
+        if (cachedIndex != null && cachedIndex.Instances.Count > 0)
+        {
+            index = cachedIndex;
+            files = cachedIndex.IndexedFiles.Count;
+            added = 0;
+            report?.Invoke($"Using world index already in memory: instances={index.Instances.Count}");
+        }
+        else
+        {
+            var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
+            (index, files, added) = wsvc.BuildIndexFromPaksAndRoots(report: report, progress: null);
+        }
         report?.Invoke($"Filtering sectors by landscape bbox... index instances={index.Instances.Count} files={files} added={added}");
         if (box != null)
         {
@@ -374,34 +387,107 @@ internal sealed class WorldProxyImportService
     }
 
     // ===== Import sectors by landscape bbox (Android loadWholeSectorForNode selection) =====
-    public (LoadedScene scene, int filteredCount, List<string> files) ImportSectorsByLandscape(LoadedScene.Item landscape, List<string>? secdatFiles, Action<string>? report = null, Action<double,double,string>? progress = null)
+    public (LoadedScene scene, int filteredCount, List<string> files) ImportSectorsByLandscape(LoadedScene.Item? landscape, List<string>? secdatFiles, Action<string>? report = null, Action<double,double,string>? progress = null, WorldIndex? cachedIndex = null)
     {
-        if (!TryLandscapeAabb(landscape, out var min, out var max) && landscape != null && !string.IsNullOrEmpty(landscape.SourceFile))
-        {
-            try
-            {
-                var mesh = _resolver.LoadMeshFromPath(landscape.SourceFile);
-                if (mesh != null) TryMeshAabb(mesh, Matrix4x4.Identity, out min, out max);
-            }
-            catch { }
-        }
-        if (!HasExtent(min, max))
+        if (!TryResolveLandscapeAabb(landscape, out var min, out var max))
         {
             report?.Invoke("Import sectors (bbox): no landscape bounds");
             return (new LoadedScene(), 0, new List<string>());
         }
-        if (secdatFiles == null) secdatFiles = ResolveSecdats(landscape);
+        if (secdatFiles == null && cachedIndex == null && landscape != null) secdatFiles = ResolveSecdats(landscape);
         var ext = max - min;
-        _log($"Import sectors by bbox: min={min} max={max} ext={ext} secdatFiles={secdatFiles?.Count ?? 0}");
-        var (index, inside, usedFiles) = FilterSectorsByNodeBBox(min, max, secdatFiles, report);
+        _log($"Import sectors by bbox: min={min} max={max} ext={ext} secdatFiles={secdatFiles?.Count ?? 0} cached={cachedIndex != null}");
+        var (index, inside, usedFiles) = FilterSectorsByNodeBBox(min, max, secdatFiles, report, cachedIndex);
         var wsvc = new WorldImportService(_resolver, _paks, s => report?.Invoke(s));
         var scene = wsvc.BuildSceneFromIndex(index, report, progress);
         return (scene, inside.Count, usedFiles);
     }
 
+    /// <summary>
+    /// Sector objects already placed by Build World. Centers are render-space, same as the landscape AABB.
+    /// Meshes are shared. The landscape cell itself is left out.
+    /// </summary>
+    public (LoadedScene scene, int filteredCount, List<string> files) TakeItemsInsideLandscape(LoadedScene source, LoadedScene.Item? landscape)
+    {
+        var files = new List<string>();
+        var scene = new LoadedScene();
+        if (source == null || !TryResolveLandscapeAabb(landscape, out var min, out var max))
+            return (scene, -1, files);
+        const float pad = 2000f;
+        float minX = min.X - pad, maxX = max.X + pad;
+        float minY = min.Y - pad, maxY = max.Y + pad;
+        float minZ = min.Z - pad, maxZ = max.Z + pad;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < source.Items.Count; i++)
+        {
+            var it = source.Items[i];
+            if (it.Terrain || it.Mesh == null) continue;
+            if (IsLandMeshName(it.Name) || IsLandMeshName(Path.GetFileName(it.SourceFile ?? ""))) continue;
+            var c = it.WorldCenter;
+            if (c.X < minX || c.X > maxX || c.Y < minY || c.Y > maxY || c.Z < minZ || c.Z > maxZ) continue;
+            scene.Items.Add(new LoadedScene.Item
+            {
+                Mesh = it.Mesh,
+                Transform = it.Transform,
+                OriginalTransform = it.OriginalTransform,
+                TextureDds = it.TextureDds,
+                WorldCenter = it.WorldCenter,
+                OriginalWorldCenter = it.OriginalWorldCenter,
+                WorldRadius = it.WorldRadius,
+                LocalMin = it.LocalMin,
+                LocalMax = it.LocalMax,
+                Name = it.Name ?? "",
+                SourceFile = it.SourceFile ?? "",
+                Guid = it.Guid ?? "",
+                Template = it.Template ?? "",
+                ViewportOnly = it.ViewportOnly,
+                Water = it.Water
+            });
+            string src = it.SourceFile ?? "";
+            if (src.Length > 0 && seen.Add(src)) files.Add(src);
+        }
+        FitScene(scene);
+        _log($"BBox filter from scene: inside={scene.Items.Count} files={files.Count} (scene items={source.Items.Count})");
+        return (scene, scene.Items.Count, files);
+    }
+
+    private bool TryResolveLandscapeAabb(LoadedScene.Item? landscape, out Vector3 min, out Vector3 max)
+    {
+        if (TryLandscapeAabb(landscape, out min, out max)) return true;
+        if (landscape != null && !string.IsNullOrEmpty(landscape.SourceFile))
+        {
+            try
+            {
+                var mesh = _resolver.LoadMeshFromPath(landscape.SourceFile);
+                if (mesh != null && TryMeshAabb(mesh, Matrix4x4.Identity, out min, out max)) return true;
+            }
+            catch { }
+        }
+        min = default;
+        max = default;
+        return false;
+    }
+
+    private static void FitScene(LoadedScene scene)
+    {
+        if (scene.Items.Count == 0) return;
+        var lo = new Vector3(float.MaxValue);
+        var hi = new Vector3(float.MinValue);
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var it = scene.Items[i];
+            var r = new Vector3(it.WorldRadius);
+            lo = Vector3.Min(lo, it.WorldCenter - r);
+            hi = Vector3.Max(hi, it.WorldCenter + r);
+        }
+        scene.Center = (lo + hi) * 0.5f;
+        scene.Radius = (hi - lo).Length() * 0.5f;
+        if (scene.Radius < 1f) scene.Radius = 1f;
+    }
+
     // Chunk AABB in render space (X, up, north). The old center±radius cube covered a sphere
     // around the cell and, with a default radius, the origin. Android keeps objects inside the node box.
-    private static bool TryLandscapeAabb(LoadedScene.Item landscape, out Vector3 min, out Vector3 max)
+    private static bool TryLandscapeAabb(LoadedScene.Item? landscape, out Vector3 min, out Vector3 max)
     {
         min = default;
         max = default;

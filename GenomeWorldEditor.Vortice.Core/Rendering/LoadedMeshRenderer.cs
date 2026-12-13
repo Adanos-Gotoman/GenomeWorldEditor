@@ -257,6 +257,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var it = s.Items[s.SelectedIndex];
         it.Transform = Matrix4x4.CreateTranslation(delta) * it.Transform;
         it.WorldCenter += delta;
+        _pickEpoch++;
     }
 
     public static void RotateSelected(int axis, float radians)
@@ -332,16 +333,124 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             return RayHitsSphere(n, dir, m.Center, m.Radius, out tHit) ? 0 : -1;
         }
 
+        EnsurePickGrid(s);
         int best = -1; float bestT = float.MaxValue;
-        var frustum = SceneCulling.BuildFrustum(cam, aspect);
+        if (_pickStamp.Length < s.Items.Count) _pickStamp = new int[s.Items.Count];
+        if (++_pickStampId == int.MaxValue)
+        {
+            Array.Clear(_pickStamp);
+            _pickStampId = 1;
+        }
+        int stamp = _pickStampId;
+
+        void Consider(int i)
+        {
+            if ((uint)i >= (uint)s.Items.Count) return;
+            if (_pickStamp[i] == stamp) return;
+            _pickStamp[i] = stamp;
+            var it = s.Items[i];
+            if (it.Hidden) return;
+            if (RayHitsSphere(n, dir, it.WorldCenter, it.WorldRadius, out float tHit) && tHit < bestT)
+            {
+                bestT = tHit;
+                best = i;
+            }
+        }
+
+        const float cell = 8000f;
+        const float maxTravel = 8000000f;
+        int ix = (int)MathF.Floor(n.X / cell);
+        int iy = (int)MathF.Floor(n.Y / cell);
+        int stepX = dir.X >= 0f ? 1 : -1;
+        int stepY = dir.Y >= 0f ? 1 : -1;
+        float tDeltaX = MathF.Abs(dir.X) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.X);
+        float tDeltaY = MathF.Abs(dir.Y) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.Y);
+        float nextBorderX = (dir.X >= 0f ? (ix + 1) : ix) * cell;
+        float nextBorderY = (dir.Y >= 0f ? (iy + 1) : iy) * cell;
+        float tMaxX = MathF.Abs(dir.X) < 1e-8f ? float.MaxValue : (nextBorderX - n.X) / dir.X;
+        float tMaxY = MathF.Abs(dir.Y) < 1e-8f ? float.MaxValue : (nextBorderY - n.Y) / dir.Y;
+        float traveled = 0f;
+        for (int steps = 0; steps < 4096 && traveled <= maxTravel; steps++)
+        {
+            if (_pickGrid.TryGetValue(((long)ix << 32) ^ (uint)iy, out var bucket))
+            {
+                for (int b = 0; b < bucket.Count; b++) Consider(bucket[b]);
+            }
+            if (steps > 0 && tMaxX > maxTravel && tMaxY > maxTravel) break;
+            if (tMaxX < tMaxY)
+            {
+                ix += stepX;
+                traveled = tMaxX;
+                tMaxX += tDeltaX;
+            }
+            else
+            {
+                iy += stepY;
+                traveled = tMaxY;
+                tMaxY += tDeltaY;
+            }
+        }
+        for (int i = 0; i < _pickLoose.Count; i++) Consider(_pickLoose[i]);
+        if (best < 0)
+        {
+            for (int i = 0; i < _pickGround.Count; i++) Consider(_pickGround[i]);
+        }
+        return best;
+    }
+
+    private static int _pickEpoch = -1;
+    private static int _pickBuiltEpoch;
+    private static LoadedScene? _pickScene;
+    private static int _pickCount;
+    private static readonly Dictionary<long, List<int>> _pickGrid = new();
+    private static readonly List<int> _pickLoose = new();
+    private static readonly List<int> _pickGround = new();
+    private static int[] _pickStamp = Array.Empty<int>();
+    private static int _pickStampId;
+
+    private static void EnsurePickGrid(LoadedScene s)
+    {
+        if (ReferenceEquals(_pickScene, s) && _pickCount == s.Items.Count && _pickBuiltEpoch == _pickEpoch) return;
+        _pickGrid.Clear();
+        _pickLoose.Clear();
+        _pickGround.Clear();
+        _pickScene = s;
+        _pickCount = s.Items.Count;
+        _pickBuiltEpoch = _pickEpoch;
+        const float cell = 8000f;
         for (int i = 0; i < s.Items.Count; i++)
         {
             var it = s.Items[i];
-            if (it.Hidden) continue;
-            if (!it.Terrain && !SceneCulling.IsVisible(it, cam, frustum)) continue;
-            if (RayHitsSphere(n, dir, it.WorldCenter, it.WorldRadius, out float tHit) && tHit < bestT) { bestT = tHit; best = i; }
+            if (it.Terrain || it.Water)
+            {
+                _pickGround.Add(i);
+                continue;
+            }
+            float r = it.WorldRadius;
+            if (r > cell)
+            {
+                _pickLoose.Add(i);
+                continue;
+            }
+            var c = it.WorldCenter;
+            int x0 = (int)MathF.Floor((c.X - r) / cell);
+            int x1 = (int)MathF.Floor((c.X + r) / cell);
+            int y0 = (int)MathF.Floor((c.Y - r) / cell);
+            int y1 = (int)MathF.Floor((c.Y + r) / cell);
+            for (int gx = x0; gx <= x1; gx++)
+            {
+                for (int gy = y0; gy <= y1; gy++)
+                {
+                    long key = ((long)gx << 32) ^ (uint)gy;
+                    if (!_pickGrid.TryGetValue(key, out var list))
+                    {
+                        list = new List<int>(4);
+                        _pickGrid[key] = list;
+                    }
+                    list.Add(i);
+                }
+            }
         }
-        return best;
     }
 
     private static bool RayHitsSphere(Vector3 origin, Vector3 dir, Vector3 center, float radius, out float tHit)
@@ -1055,41 +1164,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public Vector4 Extra;
     }
 
-    private enum Surf { Opaque, Decal, Fall, Barrier }
-
+    // Pure diffuse. Alpha, cutoff and unlit stay off until material mixing is added back.
     private static void ApplySurface(GpuSub g, string? material)
     {
+        _ = material;
+        g.Alpha = false;
         g.Unlit = false;
-        switch (ClassifySurface(material))
-        {
-            case Surf.Barrier:
-                g.Alpha = true;
-                g.Unlit = true;
-                g.Cutoff = 0.02f;
-                break;
-            case Surf.Fall:
-                g.Alpha = true;
-                g.Cutoff = 0.02f;
-                break;
-            case Surf.Decal:
-                g.Alpha = false;
-                g.Cutoff = 0.12f;
-                break;
-            default:
-                g.Alpha = false;
-                g.Cutoff = 0f;
-                break;
-        }
-    }
-
-    private static Surf ClassifySurface(string? name)
-    {
-        if (string.IsNullOrEmpty(name)) return Surf.Opaque;
-        string n = name.ToLowerInvariant();
-        if (n.Contains("barrier")) return Surf.Barrier;
-        if (n.Contains("waterfall") || n.Contains("falls") || n.Contains("water_fall")) return Surf.Fall;
-        if (n.Contains("spider") || n.Contains("decal") || n.Contains("plant_root")) return Surf.Decal;
-        return Surf.Opaque;
+        g.Cutoff = 0f;
     }
 
     private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool unlit = false)
