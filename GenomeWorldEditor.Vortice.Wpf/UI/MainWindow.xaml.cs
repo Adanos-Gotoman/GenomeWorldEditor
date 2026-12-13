@@ -1997,6 +1997,20 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    /// <summary>Terrain cells are huge or far from the origin. A local prop (the tower) is neither, and identity would drop it on Myrtana.</summary>
+    private static bool IsWorldTerrainMesh(LoadedMeshData mesh)
+    {
+        if (mesh == null) return false;
+        var lo = mesh.LocalMin;
+        var hi = mesh.LocalMax;
+        if ((hi - lo).LengthSquared() <= 1f) return false;
+        float cx = (lo.X + hi.X) * 0.5f;
+        float cy = (lo.Y + hi.Y) * 0.5f;
+        float ext = MathF.Max(hi.X - lo.X, hi.Y - lo.Y);
+        float horiz = MathF.Sqrt(cx * cx + cy * cy);
+        return ext > 8000f || horiz > 20000f;
+    }
+
     private async void ImportProxyLandscapes(string? region, bool loadIntoScene = false, bool clearScene = false)
     {
         try
@@ -2029,11 +2043,23 @@ public partial class MainWindow : Window
                 // Sector matrices are swapped in WorldImportService; landscape refs are not.
                 var scene = (clearScene ? null : MeshViewport.CurrentScene) ?? new LoadedScene();
                 var basis = System.Numerics.Matrix4x4.Identity;
+                var have = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+                foreach (var it in scene.Items)
+                {
+                    string already = System.IO.Path.GetFileName(it.SourceFile ?? it.Name ?? "");
+                    if (!string.IsNullOrEmpty(already)) have.Add(already);
+                }
+                int localSkipped = 0, dupChunks = 0;
                 foreach (var (p, mesh) in loaded)
                 {
+                    string fn = System.IO.Path.GetFileName(p) ?? p;
+                    if (!have.Add(fn)) { dupChunks++; continue; }
+                    if (!IsWorldTerrainMesh(mesh)) { localSkipped++; continue; }
                     var c = System.Numerics.Vector3.Transform(mesh.Center, basis);
-                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = System.IO.Path.GetFileName(p) ?? p, SourceFile = p });
+                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = fn, SourceFile = p });
                 }
+                if (localSkipped > 0 || dupChunks > 0)
+                    Log($"Proxy landscapes skipped: local={localSkipped} duplicate={dupChunks}");
                 if (scene.Items.Count > 0)
                 {
                     var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);

@@ -83,6 +83,17 @@ public sealed class CameraSettings
     internal Matrix4x4 CubeViewProjection(float aspect)
         => ViewProjection(GetEye(), Target, aspect);
 
+    /// <summary>
+    /// View-projection with the eye at the origin. World matrices must be
+    /// translated by -eye before this multiply, so clip positions stay small
+    /// and texture mip selection does not flicker on a centimeter-scale world.
+    /// </summary>
+    internal Matrix4x4 RelativeViewProjection(float aspect, out Vector3 eye)
+    {
+        eye = GetEye();
+        return ViewProjection(Vector3.Zero, Target - eye, aspect);
+    }
+
     private Matrix4x4 ViewProjection(Vector3 eye, Vector3 target, float aspect)
     {
         var view = Matrix4x4.CreateLookAt(eye, target, new Vector3(UpX, UpY, UpZ));

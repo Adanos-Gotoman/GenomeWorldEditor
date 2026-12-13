@@ -11,6 +11,9 @@ public static class SceneCulling
     /// <summary>Cull radius around the camera target, in Gothic centimeters.</summary>
     public static float Radius = 30000f;
 
+    /// <summary>Extra meters kept resident past the draw frustum so a turn does not pop.</summary>
+    public const float PrefetchPad = 5000f;
+
     public readonly struct Frustum
     {
         public readonly Vector4 Left, Right, Bottom, Top, Near, Far;
@@ -51,12 +54,19 @@ public static class SceneCulling
     }
 
     public static bool IsVisible(LoadedScene.Item item, CameraSettings cam, in Frustum frustum)
+        => Test(item, cam, frustum, 0f);
+
+    /// <summary>Draw stays tight. Upload and eviction use this wider test so meshes are already on the GPU.</summary>
+    public static bool IsPrefetch(LoadedScene.Item item, CameraSettings cam, in Frustum frustum)
+        => Test(item, cam, frustum, PrefetchPad);
+
+    static bool Test(LoadedScene.Item item, CameraSettings cam, in Frustum frustum, float pad)
     {
         if (item == null) return false;
         if (item.Mesh == null || item.Mesh.SubMeshes.Length == 0) return true;
-        float reach = Radius + item.WorldRadius;
+        float reach = Radius + item.WorldRadius + pad;
         if (Vector3.DistanceSquared(cam.Target, item.WorldCenter) > reach * reach) return false;
-        return frustum.ContainsSphere(item.WorldCenter, item.WorldRadius);
+        return frustum.ContainsSphere(item.WorldCenter, item.WorldRadius + pad);
     }
 
     static Vector4 Norm(Vector4 p)

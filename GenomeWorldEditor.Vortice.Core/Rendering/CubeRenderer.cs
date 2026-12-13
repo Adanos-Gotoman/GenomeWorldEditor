@@ -48,7 +48,10 @@ internal sealed class CubeRenderer : ISceneLayer
     public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
         if (visibility.IsVisible(Cube))
-            DrawCube(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect), frame.Time, frame.IsLeftViewport);
+        {
+            Matrix4x4 relVp = frame.Camera.RelativeViewProjection(frame.Aspect, out Vector3 eye);
+            DrawCube(frame.Context, Matrix4x4.CreateTranslation(-eye) * relVp, frame.Time, frame.IsLeftViewport);
+        }
     }
 
     private void DrawCube(ID3D11DeviceContext1 context, Matrix4x4 viewProjection, float time, bool useImageTexture)

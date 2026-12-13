@@ -359,6 +359,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly ID3D11SamplerState _sampler = null!;
     private readonly ID3D11BlendState _alphaBlend = null!;
     private readonly ID3D11RasterizerState _rsSolid = null!;
+    private readonly ID3D11RasterizerState _rsWater = null!;
     private readonly ID3D11RasterizerState _rsWire = null!;
     private ID3D11Texture2D _tex = null!;
     private ID3D11ShaderResourceView _srv = null!;
@@ -373,9 +374,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private long _frameNo;
     private const float GridCell = 8000f;
     private const float GridQueryMargin = 15000f;
-    private const int UploadBudget = 16;
-    private const int MaxResidentGpuItems = 700;
-    private const int EvictGraceFrames = 10;
+    private const int UploadBudget = 32;
+    private const int MaxResidentGpuItems = 1000;
+    private const int EvictGraceFrames = 90;
     private static readonly Vector4 WaterTint = new(0.04f, 0.10f, 0.22f, 1f);
     private readonly Dictionary<long, List<int>> _grid = new();
     private readonly List<int> _oversized = new();
@@ -403,7 +404,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 ComparisonFunc = ComparisonFunction.Never,
                 MinLOD = 0,
                 // Grazing triangles must not fall through to the 1x1 mip.
-                MaxLOD = 4f
+                MaxLOD = 3f
             });
             var bd = new BlendDescription();
             bd.RenderTarget[0] = new RenderTargetBlendDescription
@@ -419,6 +420,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             };
             _alphaBlend = device.CreateBlendState(bd);
             _rsSolid = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true });
+            _rsWater = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true, DepthBias = -8, SlopeScaledDepthBias = -1f });
             _rsWire = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Wireframe, DepthClipEnable = true, DepthBias = -1000, DepthBiasClamp = 0.0f, SlopeScaledDepthBias = -1.0f });
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);
@@ -459,7 +461,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         ctx.PSSetSampler(0, _sampler);
 
         var frustum = SceneCulling.BuildFrustum(cam, aspect);
-        Matrix4x4 viewProj = cam.CubeViewProjection(aspect);
+        Matrix4x4 relVp = cam.RelativeViewProjection(aspect, out Vector3 eye);
+        Matrix4x4 eyeShift = Matrix4x4.CreateTranslation(-eye);
         if (_currentScene != null && _currentScene.Items.Count > 0)
             CollectVisible(cam, frustum);
 
@@ -468,7 +471,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             var item = _currentScene!.Items[index];
             gi.LastUsedFrame = _frameNo;
             if (item.ViewportOnly) WriteMaterial(ctx, WaterTint);
-            _transform.Write(ctx, item.Transform * viewProj);
+            _transform.Write(ctx, item.Transform * eyeShift * relVp);
             for (int j = 0; j < gi.Subs.Count; j++)
             {
                 var g = gi.Subs[j];
@@ -495,6 +498,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         void DrawPass(bool wireOverlay)
         {
             ctx.RSSetState(wireOverlay ? _rsWire : _rsSolid);
+            bool waterState = false;
             WriteMaterial(ctx, wireOverlay ? new Vector4(1f, 0.15f, 0.15f, 1f) : Vector4.Zero);
             if (_currentScene != null && _currentScene.Items.Count > 0)
             {
@@ -502,7 +506,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 {
                     int i = _visibleIdx[n];
                     if (_sceneGpu.TryGetValue(i, out var gi))
+                    {
+                        bool water = !wireOverlay && _currentScene.Items[i].ViewportOnly;
+                        if (water != waterState) { ctx.RSSetState(water ? _rsWater : _rsSolid); waterState = water; }
                         DrawGpuItem(i, gi, wireOverlay);
+                    }
                 }
 
                 if (!wireOverlay && _bestCount > 0)
@@ -514,14 +522,16 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                         if (_sceneGpu.ContainsKey(idx)) continue;
                         var gi = EnsureSceneGpuItem(_currentScene, idx);
                         if (gi == null) continue;
+                        bool water = _currentScene.Items[idx].ViewportOnly;
+                        if (water != waterState) { ctx.RSSetState(water ? _rsWater : _rsSolid); waterState = water; }
                         DrawGpuItem(idx, gi, wireOverlay);
                     }
-                    EvictHidden(cam, frustum);
                 }
+                if (!wireOverlay) EvictHidden(cam, frustum);
             }
             else if (_gpu.Count > 0)
             {
-                _transform.Write(ctx, viewProj);
+                _transform.Write(ctx, eyeShift * relVp);
                 for (int i = 0; i < _gpu.Count; i++)
                 {
                     var g = _gpu[i];
@@ -573,8 +583,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
-        if (item.Mesh == null || !SceneCulling.IsVisible(item, cam, frustum)) return;
-        _visibleIdx.Add(idx);
+        if (item.Mesh == null || !SceneCulling.IsPrefetch(item, cam, frustum)) return;
+        if (SceneCulling.IsVisible(item, cam, frustum))
+            _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
         float d = Vector3.DistanceSquared(eye, item.WorldCenter);
         if (_bestCount < UploadBudget)
@@ -595,9 +606,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         foreach (var kv in _sceneGpu)
         {
             int idx = kv.Key;
-            bool visible = (uint)idx < (uint)_currentScene.Items.Count
-                && SceneCulling.IsVisible(_currentScene.Items[idx], cam, frustum);
-            if (visible) continue;
+            bool keep = (uint)idx < (uint)_currentScene.Items.Count
+                && SceneCulling.IsPrefetch(_currentScene.Items[idx], cam, frustum);
+            if (keep) continue;
             if (_frameNo - kv.Value.LastUsedFrame < EvictGraceFrames) continue;
             _evict.Add(idx);
             if (_evict.Count >= 64) break;
@@ -858,6 +869,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _srv?.Dispose();
         _tex?.Dispose();
         _rsWire?.Dispose();
+        _rsWater?.Dispose();
         _rsSolid?.Dispose();
         _alphaBlend?.Dispose();
         _sampler?.Dispose();

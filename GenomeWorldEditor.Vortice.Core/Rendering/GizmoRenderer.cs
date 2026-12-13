@@ -49,14 +49,24 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             var col = new Vortice.Mathematics.Color4(1f, 1f, 0.2f, 1f);
             var selCol = new Vortice.Mathematics.Color4(1f, 0.5f, 0.1f, 1f);
-            var frustum = SceneCulling.BuildFrustum(frame.Camera, frame.Aspect);
-            int max = scene.Items.Count;
-            for (int i = 0; i < max; i++)
+            int sel = scene.SelectedIndex;
+            bool onlySelected = sel >= 0 && sel < scene.Items.Count;
+            if (onlySelected)
             {
-                var it = scene.Items[i];
-                if (it.ViewportOnly) continue;
-                if (!SceneCulling.IsVisible(it, frame.Camera, frustum)) continue;
-                AddBox(lines, it, i == scene.SelectedIndex ? selCol : col);
+                var it = scene.Items[sel];
+                if (!it.ViewportOnly) AddBox(lines, it, selCol);
+            }
+            else
+            {
+                var frustum = SceneCulling.BuildFrustum(frame.Camera, frame.Aspect);
+                int max = scene.Items.Count;
+                for (int i = 0; i < max; i++)
+                {
+                    var it = scene.Items[i];
+                    if (it.ViewportOnly) continue;
+                    if (!SceneCulling.IsVisible(it, frame.Camera, frustum)) continue;
+                    AddBox(lines, it, col);
+                }
             }
         }
 
@@ -97,7 +107,8 @@ internal sealed class GizmoRenderer : ISceneLayer
         }
 
         _pipeline.Bind(frame.Context);
-        _transform.Write(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect));
+        Matrix4x4 relVp = frame.Camera.RelativeViewProjection(frame.Aspect, out Vector3 eye);
+        _transform.Write(frame.Context, Matrix4x4.CreateTranslation(-eye) * relVp);
         frame.Context.VSSetConstantBuffer(1, _transform.Buffer);
         frame.Context.OMGetDepthStencilState(out var oldDepth, out var oldStencil);
         frame.Context.OMSetDepthStencilState(_noDepth, 0);

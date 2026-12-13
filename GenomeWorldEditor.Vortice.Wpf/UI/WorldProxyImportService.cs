@@ -48,18 +48,25 @@ internal sealed class WorldProxyImportService
     public List<string> FindLandscapePaths(string? region)
     {
         var hits = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var root in _resolver.Roots)
         {
             if (!Directory.Exists(root)) continue;
             foreach (var p in Directory.EnumerateFiles(root, "*.xcmsh", SearchOption.AllDirectories))
             {
+                string file = Path.GetFileName(p);
+                // Cells are the world-space terrain. A parent folder named Landscape also
+                // holds local props (Xardas tower, dungeon kits) and the lowpoly world,
+                // which stacked on the cells or landed at the origin in Myrtana.
+                if (file.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (file.IndexOf("Lowpoly", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                 string n = p.Replace('\\', '/');
                 if (!string.IsNullOrEmpty(region) && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (n.IndexOf("landscape", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("levelmesh", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!seen.Add(file)) continue;
                 hits.Add(p);
             }
         }
-        return hits.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).Take(1000).ToList();
+        return hits.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     // ===== Landscape mesh loading (background friendly, one IndexRoots per batch) =====

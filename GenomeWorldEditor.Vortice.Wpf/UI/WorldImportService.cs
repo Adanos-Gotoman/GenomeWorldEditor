@@ -229,6 +229,7 @@ internal sealed class WorldImportService
         var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
         var assetImport = new AssetImportService(_resolver, _paks, s => report?.Invoke(s));
         var placedSig = new HashSet<string>(StringComparer.Ordinal);
+        var waterCells = new HashSet<long>();
         int max = index.Instances.Count; // load all (was capped at 5000)
         int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0;
         for (int i = 0; i < max; i++)
@@ -252,11 +253,17 @@ internal sealed class WorldImportService
             }
             if ((i % 200) == 0) { progress?.Invoke(i, max, $"Building scene {i}/{max}..."); report?.Invoke($"scene: {i}/{max} placed={scene.Items.Count}"); }
 
+            // A depth volume sits a meter under the surface. Its material is a water shader
+            // with no diffuse, so leaving it in the scene draws a white sheet under the blue proxy.
+            if (MeshIsDepth(mesh)) { depthSkipped++; continue; }
+            if (!water && MeshIsWaterMaterial(mesh)) water = true;
+
             // Terrain cells are authored in world space and their instance matrix is identity.
             // A water plane whose name contains "landscape" is a local mesh and must be shifted,
             // otherwise it hangs over the map at the northing used as height.
             bool namedTerrain = IsNamedTerrain(inst.Ref) || IsNamedTerrain(inst.EntityName);
             bool shiftMatrix = !(namedTerrain && IsIdentityPlacement(inst.WorldMatrix));
+            if (water && !waterCells.Add(WaterCell(inst.WorldMatrix, shiftMatrix))) { dupSkipped++; continue; }
             if (builtCache.TryGetValue(key, out var meshCopy) && meshCopy != null)
             {
                 Place(scene, meshCopy, inst, shiftMatrix, water);
@@ -330,7 +337,37 @@ internal sealed class WorldImportService
     {
         if (string.IsNullOrEmpty(name)) return false;
         string n = name.ToLowerInvariant();
-        return n.Contains("_depth") || n.Contains("depthmesh");
+        return n.Contains("depth");
+    }
+
+    static bool MeshIsDepth(LoadedMeshData mesh)
+    {
+        var subs = mesh.SubMeshes;
+        if (subs == null) return false;
+        for (int i = 0; i < subs.Length; i++)
+            if (IsWaterVolume(subs[i].MaterialName)) return true;
+        return false;
+    }
+
+    static bool MeshIsWaterMaterial(LoadedMeshData mesh)
+    {
+        var subs = mesh.SubMeshes;
+        if (subs == null) return false;
+        for (int i = 0; i < subs.Length; i++)
+            if (IsWaterSurface(subs[i].MaterialName)) return true;
+        return false;
+    }
+
+    /// <summary>One blue sheet per few meters. A second water mesh at the same spot is the white duplicate.</summary>
+    static long WaterCell(float[]? m, bool shift)
+    {
+        float x = 0f, y = 0f, z = 0f;
+        if (m != null && m.Length >= 16) { x = m[12]; y = m[13]; z = m[14]; }
+        if (shift) { float t = y; y = z; z = t; }
+        const float g = 400f;
+        int ix = (int)MathF.Round(x / g);
+        int iy = (int)MathF.Round(y / g);
+        return ((long)ix << 32) ^ (uint)iy;
     }
 
     /// <summary>Flat water. Drawn as a viewport tint and kept out of a later world save.</summary>
