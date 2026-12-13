@@ -35,7 +35,14 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
     private XmotData? _currentMotion;
     private float _animTime;
+    private float _animSpeed = 1f;
     private bool _animPlaying;
+    private bool _animBrowserReady;
+    private int _animBrowserGen;
+    private string _animLibEmpty = "";
+    private List<string> _animActorFiles = new();
+    private readonly System.Collections.Generic.HashSet<string> _animExpanded = new(System.StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<string>> _animClipsBySpecies = new(System.StringComparer.OrdinalIgnoreCase);
     private DateTime _animLastTick = DateTime.UtcNow;
     private System.Numerics.Matrix4x4 _animBaseTransform = System.Numerics.Matrix4x4.Identity;
     private int _animItemIndex = -1;
@@ -106,7 +113,7 @@ public partial class MainWindow : Window
         _animBaseTransform = s.AnimBaseTransform; _animItemIndex = s.AnimItemIndex;
         _currentActor = s.Actor; _actorSkin = s.ActorSkin as ActorSkinData; _restGlobals = s.RestGlobals; _invBind = s.InvBind; _bindPoseVerts = s.BindPoseVerts; _submeshVertToOrg = s.SubmeshVertToOrg;
         try { MenuImportAni.IsEnabled = _actorSkin != null; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = MenuImportAni.IsEnabled; } catch { }
-        try { bool hasAni = _currentMotion != null; BtnAniPlay.Visibility = hasAni ? Visibility.Visible : Visibility.Collapsed; BtnAniPause.Visibility = hasAni ? Visibility.Visible : Visibility.Collapsed; BtnAniStop.Visibility = hasAni ? Visibility.Visible : Visibility.Collapsed; } catch { }
+        SetAnimTransportVisible(_currentMotion != null);
         RefreshScenePanels();
     }
     private readonly System.Collections.Generic.Stack<(int index, System.Numerics.Matrix4x4 before, System.Numerics.Matrix4x4 after, System.Numerics.Vector3 centerBefore, System.Numerics.Vector3 centerAfter)> _undo = new();
@@ -473,7 +480,7 @@ public partial class MainWindow : Window
             _animLastTick = now;
             if (dt > 0 && dt < 0.5f)
             {
-                _animTime += dt;
+                _animTime += dt * _animSpeed;
                 float dur = _currentMotion.Duration > 0.001f ? _currentMotion.Duration : 1f;
                 if (_animTime > dur) _animTime = _animTime % dur; // loop
 
@@ -874,6 +881,205 @@ public partial class MainWindow : Window
         Log("ANI stop/reset");
     }
 
+    private void AniSpeedList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AniSpeedList?.SelectedItem is not ListBoxItem item) return;
+        if (item.Tag is string tag &&
+            float.TryParse(tag, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float sp) &&
+            sp > 0f)
+            _animSpeed = sp;
+    }
+
+    private void SetAnimTransportVisible(bool visible)
+    {
+        var v = visible ? Visibility.Visible : Visibility.Collapsed;
+        try
+        {
+            BtnAniPlay.Visibility = v;
+            BtnAniPause.Visibility = v;
+            BtnAniStop.Visibility = v;
+            if (AniSpeedList != null) AniSpeedList.Visibility = v;
+        }
+        catch { }
+    }
+
+    private sealed class AnimLibRow
+    {
+        public bool Clip { get; init; }
+        public string Label { get; init; } = "";
+        public string FullPath { get; init; } = "";
+    }
+
+    private void EnsureAnimBrowser()
+    {
+        if (_animBrowserReady) return;
+        _animBrowserReady = true;
+        if (AnimActorList == null) return;
+        AnimActorList.Items.Clear();
+        AnimActorList.Items.Add(new AnimLibRow { Label = "..." });
+        int gen = ++_animBrowserGen;
+        string? dir = FindCompiledAnimationDir();
+        System.Threading.Tasks.Task.Run(() => ScanAnimLib(dir)).ContinueWith(t =>
+        {
+            List<string> actors;
+            Dictionary<string, List<string>> clips;
+            if (t.IsFaulted)
+            {
+                actors = new List<string>();
+                clips = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
+            }
+            else
+            {
+                actors = t.Result.actors;
+                clips = t.Result.clips;
+            }
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (gen != _animBrowserGen) return;
+                _animActorFiles = actors;
+                _animClipsBySpecies = clips;
+                _animLibEmpty = dir == null ? "Папка _compiledAnimation не найдена" : "Нет файлов .xact";
+                RebuildAnimActorList();
+                Log($"Animation library: actors={_animActorFiles.Count} species={_animClipsBySpecies.Count} dir={dir ?? "(missing)"}");
+            });
+        });
+    }
+
+    private string? FindCompiledAnimationDir()
+    {
+        foreach (var root in _resolver.Roots)
+        {
+            if (string.IsNullOrEmpty(root)) continue;
+            string direct = System.IO.Path.Combine(root, "_compiledAnimation");
+            if (Directory.Exists(direct)) return direct;
+            if (root.EndsWith("_compiledAnimation", StringComparison.OrdinalIgnoreCase) && Directory.Exists(root))
+                return root;
+        }
+        const string fallback = @"D:\Data\Data\_compiledAnimation";
+        return Directory.Exists(fallback) ? fallback : null;
+    }
+
+    private static (List<string> actors, Dictionary<string, List<string>> clips) ScanAnimLib(string? dir)
+    {
+        var actors = new List<string>();
+        var clips = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return (actors, clips);
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(dir, "*.xact", SearchOption.TopDirectoryOnly))
+                actors.Add(f);
+            actors.Sort(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var pattern in new[] { "*.xmot", "*._xmot" })
+            {
+                foreach (var f in Directory.EnumerateFiles(dir, pattern, SearchOption.TopDirectoryOnly))
+                {
+                    string fn = System.IO.Path.GetFileName(f);
+                    int us = fn.IndexOf('_');
+                    if (us <= 0) continue;
+                    string species = fn.Substring(0, us);
+                    if (!clips.TryGetValue(species, out var list))
+                    {
+                        list = new List<string>();
+                        clips[species] = list;
+                    }
+                    list.Add(f);
+                }
+            }
+            foreach (var list in clips.Values)
+                list.Sort(System.StringComparer.OrdinalIgnoreCase);
+        }
+        catch { }
+        return (actors, clips);
+    }
+
+    private static string ActorSpecies(string path)
+    {
+        string n = System.IO.Path.GetFileNameWithoutExtension(path);
+        if (n.StartsWith("G3_", StringComparison.OrdinalIgnoreCase)) n = n.Substring(3);
+        else if (n.StartsWith("GFG_", StringComparison.OrdinalIgnoreCase)) n = n.Substring(4);
+        int body = n.IndexOf("_Body", StringComparison.OrdinalIgnoreCase);
+        int head = n.IndexOf("_Head", StringComparison.OrdinalIgnoreCase);
+        int cut = -1;
+        if (body >= 0 && head >= 0) cut = Math.Min(body, head);
+        else if (body >= 0) cut = body;
+        else if (head >= 0) cut = head;
+        if (cut > 0) n = n.Substring(0, cut);
+        if (n.StartsWith("Head_", StringComparison.OrdinalIgnoreCase))
+        {
+            n = n.Substring(5);
+            int us = n.IndexOf('_');
+            if (us > 0) n = n.Substring(0, us);
+            return n;
+        }
+        int us2 = n.IndexOf('_');
+        if (us2 > 0) n = n.Substring(0, us2);
+        return n;
+    }
+
+    private void RebuildAnimActorList()
+    {
+        if (AnimActorList == null) return;
+        AnimActorList.Items.Clear();
+        if (_animActorFiles.Count == 0)
+        {
+            AnimActorList.Items.Add(new AnimLibRow { Label = string.IsNullOrEmpty(_animLibEmpty) ? "..." : _animLibEmpty });
+            return;
+        }
+        for (int a = 0; a < _animActorFiles.Count; a++)
+        {
+            string path = _animActorFiles[a];
+            AnimActorList.Items.Add(new AnimLibRow { Label = System.IO.Path.GetFileName(path), FullPath = path });
+            if (!_animExpanded.Contains(path)) continue;
+            string species = ActorSpecies(path);
+            if (species.Length == 0 || !_animClipsBySpecies.TryGetValue(species, out var clips)) continue;
+            for (int i = 0; i < clips.Count; i++)
+                AnimActorList.Items.Add(new AnimLibRow { Clip = true, Label = System.IO.Path.GetFileName(clips[i]), FullPath = clips[i] });
+        }
+    }
+
+    private void AnimActorList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var dep = e.OriginalSource as DependencyObject;
+        while (dep != null && dep is not ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
+        if (dep is not ListBoxItem lbi) return;
+        var data = lbi.Content as AnimLibRow ?? AnimActorList.ItemContainerGenerator.ItemFromContainer(lbi) as AnimLibRow;
+        if (data == null || data.Clip || string.IsNullOrEmpty(data.FullPath)) return;
+        var row = data;
+        lbi.IsSelected = true;
+        string path = row.FullPath;
+        bool open = _animExpanded.Contains(path);
+        var menu = new ContextMenu();
+        var mi = new MenuItem { Header = open ? "Hide actor ANI" : "Show actor ANI" };
+        mi.Click += (_, __) =>
+        {
+            if (!_animExpanded.Add(path)) _animExpanded.Remove(path);
+            RebuildAnimActorList();
+            for (int i = 0; i < AnimActorList.Items.Count; i++)
+            {
+                if (AnimActorList.Items[i] is AnimLibRow r && !r.Clip && string.Equals(r.FullPath, path, StringComparison.OrdinalIgnoreCase))
+                {
+                    AnimActorList.SelectedIndex = i;
+                    AnimActorList.ScrollIntoView(AnimActorList.Items[i]);
+                    break;
+                }
+            }
+        };
+        menu.PlacementTarget = lbi;
+        menu.IsOpen = true;
+        e.Handled = true;
+    }
+
+    private void AnimActorList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var dep = e.OriginalSource as DependencyObject;
+        while (dep != null && dep is not ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
+        if (dep is not ListBoxItem hit) return;
+        var row = hit.Content as AnimLibRow ?? AnimActorList.ItemContainerGenerator.ItemFromContainer(hit) as AnimLibRow;
+        if (row == null || string.IsNullOrEmpty(row.FullPath)) return;
+        if (row.Clip) PlayImportedAni(row.FullPath);
+        else LoadMeshFile(row.FullPath);
+    }
+
     private void OpenPak_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog { Filter = "G3 PAK (*.pak;*.p00;*.p01;*.p02;*.p03;*.mod)|*.pak;*.p00;*.p01;*.p02;*.p03;*.mod|All files (*.*)|*.*", Title = "Open G3V0 PAK" };
@@ -1008,12 +1214,17 @@ public partial class MainWindow : Window
         Log("Import ANI: open dialog");
         var dlg = new OpenFileDialog { Filter = "Animation (*.xmot;*._xmot)|*.xmot;*._xmot|All files (*.*)|*.*", Title = "Import ANI" };
         if (dlg.ShowDialog(this) != true) { Log("Import ANI: canceled"); return; }
+        PlayImportedAni(dlg.FileName);
+    }
+
+    private void PlayImportedAni(string path)
+    {
         try
         {
-            Log($"Import ANI: {dlg.FileName}");
-            var mot = XmotParser.Parse(dlg.FileName);
+            Log($"Import ANI: {path}");
+            var mot = XmotParser.Parse(path);
             foreach (var line in mot.Log) Log($"  [xmot] {line}");
-            Log($"ANI loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} class={mot.MotionClass} joints={mot.Joints.Count} duration={mot.Duration:0.###}s");
+            Log($"ANI loaded: {Path.GetFileName(path) ?? path} class={mot.MotionClass} joints={mot.Joints.Count} duration={mot.Duration:0.###}s");
             _currentMotion = mot;
             _animTime = 0f;
             _animPlaying = mot.Joints.Count > 0;
@@ -1026,8 +1237,8 @@ public partial class MainWindow : Window
                 else _animBaseTransform = System.Numerics.Matrix4x4.Identity;
             } catch { _animItemIndex = -1; _animBaseTransform = System.Numerics.Matrix4x4.Identity; }
             LogAniBoneMatch(mot);
-            Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s) item={_animItemIndex}");
-            try { BtnAniPlay.Visibility = Visibility.Visible; BtnAniPause.Visibility = Visibility.Visible; BtnAniStop.Visibility = Visibility.Visible; } catch { }
+            Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s) speed={_animSpeed:0.##} item={_animItemIndex}");
+            SetAnimTransportVisible(true);
         }
         catch (Exception ex)
         {
@@ -1045,7 +1256,7 @@ public partial class MainWindow : Window
             _currentMotion = null;
             _animPlaying = false;
             _animTime = 0f;
-            try { BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+            SetAnimTransportVisible(false);
             var result = AssetImport.LoadMeshFile(path);
             var loaded = result.Mesh;
             _actorSkin = result.Skin;
@@ -1188,7 +1399,8 @@ public partial class MainWindow : Window
     {
         _sceneBuiltFromIndex = false;
         MeshViewport.ClearScene();
-        try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+        try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; } catch { }
+        SetAnimTransportVisible(false);
         _currentMotion = null; _animPlaying = false;
         RefreshScenePanels();
         Log("Scene cleared.");
@@ -1202,7 +1414,8 @@ public partial class MainWindow : Window
         _camera.Distance = 25f;
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
-        try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; BtnAniPlay.Visibility = Visibility.Collapsed; BtnAniPause.Visibility = Visibility.Collapsed; BtnAniStop.Visibility = Visibility.Collapsed; } catch { }
+        try { MenuImportAni.IsEnabled = false; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = false; } catch { }
+        SetAnimTransportVisible(false);
         _currentMotion = null; _animPlaying = false;
         RefreshScenePanels();
         Log("World cleared.");
@@ -2335,7 +2548,6 @@ public partial class MainWindow : Window
     {
         try
         {
-            ProxySectorList.Items.Clear();
             Log($"Import sectors for landscape (bbox): {landscape?.Name}");
             var svc = new WorldProxyImportService(_resolver, _paks, Log);
             var current = MeshViewport.CurrentScene;
@@ -2382,14 +2594,82 @@ public partial class MainWindow : Window
 
     private void ApplyImportedSectorScene(LoadedScene scene, int filteredCount, List<string> files)
     {
-        _sceneBuiltFromIndex = false;
-        foreach (var f in files.Take(500))
+        RememberSectorFiles(files);
+        var current = MeshViewport.CurrentScene;
+        bool hadItems = current != null && current.Items.Count > 0;
+        if (!hadItems)
+        {
+            if (scene.Items.Count > 0)
+            {
+                MeshViewport.SetScene(scene);
+                RefreshScenePanels();
+                FrameScene(scene, keepUserZoom: true);
+            }
+            Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
+            return;
+        }
+
+        var have = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < current!.Items.Count; i++)
+            have.Add(SectorItemKey(current.Items[i]));
+        int added = 0;
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var it = scene.Items[i];
+            if (it == null || it.Terrain || it.Mesh == null) continue;
+            if (WorldProxyImportService.IsLandMeshName(it.Name) || WorldProxyImportService.IsLandMeshName(System.IO.Path.GetFileName(it.SourceFile ?? ""))) continue;
+            if (!have.Add(SectorItemKey(it))) continue;
+            current.Items.Add(it);
+            added++;
+        }
+        if (added > 0)
+        {
+            FitSceneBounds(current);
+            MeshViewport.SetScene(current);
+            RefreshScenePanels();
+        }
+        Log($"Proxy sectors appended: added={added} instances={filteredCount} files={files.Count} sceneItems={current.Items.Count} (landscape kept)");
+    }
+
+    private void RememberSectorFiles(List<string> files)
+    {
+        if (files == null || files.Count == 0) return;
+        var have = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (var item in ProxySectorList.Items)
+        {
+            if (item is EyeRow row && !string.IsNullOrEmpty(row.Key)) have.Add(row.Key);
+        }
+        foreach (var f in files)
+        {
+            if (ProxySectorList.Items.Count >= 500) break;
+            if (string.IsNullOrEmpty(f) || !have.Add(f)) continue;
             ProxySectorList.Items.Add(new EyeRow(System.IO.Path.GetFileName(f), f, -1, EyeRow.Kind.SectorFile, false));
-        MeshViewport.SetScene(scene);
-        RefreshScenePanels();
-        if (scene.Items.Count > 0)
-            FrameScene(scene, keepUserZoom: true);
-        Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
+        }
+    }
+
+    private static string SectorItemKey(LoadedScene.Item it)
+    {
+        var c = it.WorldCenter;
+        string pos = (int)MathF.Round(c.X) + "," + (int)MathF.Round(c.Y) + "," + (int)MathF.Round(c.Z);
+        if (!string.IsNullOrEmpty(it.Guid)) return it.Guid + "|" + pos;
+        return (it.Name ?? "") + "|" + (it.SourceFile ?? "") + "|" + pos;
+    }
+
+    private static void FitSceneBounds(LoadedScene scene)
+    {
+        if (scene.Items.Count == 0) return;
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var it = scene.Items[i];
+            var r = new Vector3(it.WorldRadius);
+            min = Vector3.Min(min, it.WorldCenter - r);
+            max = Vector3.Max(max, it.WorldCenter + r);
+        }
+        scene.Center = (min + max) * 0.5f;
+        scene.Radius = (max - min).Length() * 0.5f;
+        if (scene.Radius < 1f) scene.Radius = 1f;
     }
 
     private static ImageSource MakePlayThumb()
@@ -3103,6 +3383,7 @@ public partial class MainWindow : Window
             if (Viewer3DViewPanel != null) Viewer3DViewPanel.Visibility = tab == "viewer" ? Visibility.Visible : Visibility.Collapsed;
             if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
+            if (tab == "anim") EnsureAnimBrowser();
 
             // Viewport overlay pictograms stay always visible (no other window may hide them).
             if (ViewportOverlay != null) ViewportOverlay.Visibility = Visibility.Visible;
