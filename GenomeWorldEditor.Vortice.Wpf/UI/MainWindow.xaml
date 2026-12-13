@@ -400,11 +400,11 @@
                     <Border Grid.Row="1" Background="#1F1F1F" BorderBrush="#333" BorderThickness="0,1,0,0" Padding="12,8">
                         <StackPanel HorizontalAlignment="Center" MaxWidth="700">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
-                                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play" Padding="14,6" Margin="0,0,8,0" Click="AniPlay_Click" Visibility="Collapsed" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
-                                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" Visibility="Collapsed" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
-                                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" Visibility="Collapsed" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play" Padding="14,6" Margin="0,0,8,0" Click="AniPlay_Click" IsEnabled="False" Opacity="0.4" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" IsEnabled="False" Opacity="0.4" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" IsEnabled="False" Opacity="0.4" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
                                 <ListBox x:Name="AniSpeedList" Height="30" Margin="8,0,0,0" SelectedIndex="2" ToolTip="Playback speed"
-                                         Background="#1A1A1A" BorderThickness="0" Foreground="#E6E6E6" Visibility="Collapsed"
+                                         Background="#1A1A1A" BorderThickness="0" Foreground="#E6E6E6" IsEnabled="False" Opacity="0.4"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                          SelectionChanged="AniSpeedList_SelectionChanged">
                                     <ListBox.ItemsPanel>
@@ -443,7 +443,7 @@
                                          HorizontalContentAlignment="Stretch"
                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                          ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                         MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonDown="AnimActorList_RightClick">
+                                         MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonUp="AnimActorList_RightClick">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" Foreground="#E6E6E6" TextTrimming="CharacterEllipsis"/>

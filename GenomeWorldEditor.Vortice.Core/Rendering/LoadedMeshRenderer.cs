@@ -501,9 +501,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private LoadedScene? _currentScene;
     private long _frameNo;
     private const float GridCell = 8000f;
-    private const float GridQueryMargin = 15000f;
-    private const int UploadBudget = 384;
-    private const int TerrainUploadBudget = 64;
+    private const int UploadBudget = 48;
+    private const int SmallUploadBudget = 16;
+    private const int TerrainUploadBudget = 24;
     private const int MaxResidentGpuItems = 1000;
     private readonly Dictionary<long, List<int>> _grid = new();
     private readonly List<int> _oversized = new();
@@ -519,8 +519,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<int> _visibleIdx = new();
     private readonly List<int> _evict = new();
     private readonly (int idx, float dist)[] _uploadBest = new (int, float)[UploadBudget];
+    private readonly (int idx, float dist)[] _smallBest = new (int, float)[SmallUploadBudget];
     private readonly (int idx, float dist)[] _terrainBest = new (int, float)[TerrainUploadBudget];
     private int _bestCount;
+    private int _smallCount;
     private int _terrainBestCount;
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
@@ -657,6 +659,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     }
                 }
                 DrawPending(_uploadBest, _bestCount);
+                DrawPending(_smallBest, _smallCount);
                 DrawPending(_terrainBest, _terrainBestCount);
                 if (!wireOverlay)
                 {
@@ -702,6 +705,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _visibleIdx.Clear();
         _cellPending.Clear();
         _bestCount = 0;
+        _smallCount = 0;
         _terrainBestCount = 0;
         var scene = _currentScene;
         if (scene == null) return;
@@ -720,21 +724,48 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
 
     /// <summary>
-    /// Sector objects in front of the camera, within the draw distance. The query walks a disk
-    /// so the grid stays simple, then the view cone drops everything outside the lens.
-    /// A mesh bounding radius is not added: that was loading the next region.
+    /// Sector objects in front of the camera. The grid is still a disk, but a cell is opened
+    /// only when it sits in the view wedge or the near bubble, so the back of the disk is not walked.
+    /// Small meshes stop at SmallObjectReach. A house uses the slider distance.
     /// </summary>
     private void CollectView(LoadedScene scene, Vector3 eye, Vector3 look, float radius)
     {
-        float reach = radius + GridQueryMargin;
+        float reach = radius + GridCell;
         int x0 = (int)MathF.Floor((eye.X - reach) / GridCell);
         int x1 = (int)MathF.Floor((eye.X + reach) / GridCell);
         int y0 = (int)MathF.Floor((eye.Y - reach) / GridCell);
         int y1 = (int)MathF.Floor((eye.Y + reach) / GridCell);
+        const int spanCap = 512;
+        if (x1 - x0 > spanCap) { int mid = (int)MathF.Floor(eye.X / GridCell); x0 = mid - spanCap / 2; x1 = mid + spanCap / 2; }
+        if (y1 - y0 > spanCap) { int mid = (int)MathF.Floor(eye.Y / GridCell); y0 = mid - spanCap / 2; y1 = mid + spanCap / 2; }
+        float lh = MathF.Sqrt(look.X * look.X + look.Y * look.Y);
+        bool flat = lh >= 0.2f;
+        float inv = flat ? 1f / lh : 0f;
+        float lx = look.X * inv;
+        float ly = look.Y * inv;
+        float coneTan = MathF.Tan(SceneCulling.ViewHalfAngle);
+        float bubble = SceneCulling.NearBubble + GridCell;
+        float bubble2 = bubble * bubble;
+        float pad = SceneCulling.ExtentSlack + GridCell;
         for (int x = x0; x <= x1; x++)
         {
+            float cx = (x + 0.5f) * GridCell;
+            float dx = cx - eye.X;
             for (int y = y0; y <= y1; y++)
             {
+                float cy = (y + 0.5f) * GridCell;
+                float dy = cy - eye.Y;
+                float dist2 = dx * dx + dy * dy;
+                if (dist2 > bubble2)
+                {
+                    if (!flat) continue;
+                    float forward = dx * lx + dy * ly;
+                    if (forward <= 0f) continue;
+                    float lat2 = dist2 - forward * forward;
+                    if (lat2 < 0f) lat2 = 0f;
+                    float allow = forward * coneTan + pad;
+                    if (lat2 > allow * allow) continue;
+                }
                 if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
                 for (int i = 0; i < bucket.Count; i++)
                     ConsiderView(scene, bucket[i], eye, look, radius);
@@ -749,11 +780,17 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
         if (item.Hidden || item.Mesh == null || item.Terrain || item.Water) return;
+        Vector3 d = item.WorldCenter - eye;
+        float dist2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z;
+        bool small = SceneCulling.IsSmallMesh(item.WorldRadius);
+        if (small && dist2 > SceneCulling.SmallObjectReach * SceneCulling.SmallObjectReach) return;
         if (!SceneCulling.InView(eye, look, item.WorldCenter, radius, SceneCulling.NearBubble, SceneCulling.ViewHalfAngle)) return;
         _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
-        Vector3 d = item.WorldCenter - eye;
-        OfferUpload(idx, d.LengthSquared(), _uploadBest, ref _bestCount, UploadBudget);
+        if (small)
+            OfferUpload(idx, dist2, _smallBest, ref _smallCount, SmallUploadBudget);
+        else
+            OfferUpload(idx, dist2, _uploadBest, ref _bestCount, UploadBudget);
     }
 
     private void QueuePinned(LoadedScene scene, int idx)
@@ -804,6 +841,16 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 continue;
             }
             if (item.Terrain || item.Water) continue;
+            if (SceneCulling.IsSmallMesh(item.WorldRadius))
+            {
+                Vector3 sd = item.WorldCenter - _streamEye;
+                float far = SceneCulling.SmallObjectReach + 4000f;
+                if (sd.X * sd.X + sd.Y * sd.Y + sd.Z * sd.Z > far * far)
+                {
+                    _evict.Add(idx);
+                    continue;
+                }
+            }
             if (SceneCulling.InView(_streamEye, _streamLook, item.WorldCenter, _streamRadius + 8000f, SceneCulling.NearBubble + 5000f, SceneCulling.ViewHalfAngle + 8f * MathF.PI / 180f))
                 continue;
             _evict.Add(idx);

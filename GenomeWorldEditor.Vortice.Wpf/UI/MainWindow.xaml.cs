@@ -216,6 +216,8 @@ public partial class MainWindow : Window
     private void SetFlyMode(bool on)
     {
         _flyMode = on;
+        _flyYawPending = 0f;
+        _flyPitchPending = 0f;
         System.Windows.Input.Mouse.OverrideCursor = on ? System.Windows.Input.Cursors.None : null;
         if (on)
         {
@@ -223,29 +225,36 @@ public partial class MainWindow : Window
             _flyLast = System.Windows.Input.Mouse.GetPosition(ActiveViewportHostElement);
             _flyTick = DateTime.UtcNow;
         }
-        Log(on ? "Fly camera: on (WASD, mouse look). Shift+W turns it off." : "Fly camera: off.");
+        Log(on ? "Fly camera: on (WASD, mouse look). Alt+W turns it off. Shift is faster. Wheel changes speed." : "Fly camera: off.");
     }
+
+    private float _flyYawPending;
+    private float _flyPitchPending;
 
     private void ApplyFlyLook(System.Windows.Input.MouseEventArgs e, System.Windows.FrameworkElement host)
     {
+        double cx = host.ActualWidth * 0.5;
+        double cy = host.ActualHeight * 0.5;
         if (_flyWarp)
         {
             _flyWarp = false;
-            _flyLast = e.GetPosition(host);
+            var warped = e.GetPosition(host);
+            if (cx >= 1 && cy >= 1 && Math.Abs(warped.X - cx) < 4 && Math.Abs(warped.Y - cy) < 4)
+                _flyLast = warped;
             return;
         }
         var p = e.GetPosition(host);
         float dx = (float)(p.X - _flyLast.X);
         float dy = (float)(p.Y - _flyLast.Y);
         if (dx * dx + dy * dy < 0.25f) return;
-        _camera.LookFromEye(-dx * 0.01f, dy * 0.01f);
-        double cx = host.ActualWidth * 0.5;
-        double cy = host.ActualHeight * 0.5;
+        _flyYawPending += -dx * 0.01f;
+        _flyPitchPending += dy * 0.01f;
         if (cx < 1 || cy < 1) { _flyLast = p; return; }
         var screen = host.PointToScreen(new System.Windows.Point(cx, cy));
         _flyWarp = true;
         _flyLast = new System.Windows.Point(cx, cy);
         SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
+        e.Handled = true;
     }
 
     private void TickFlyCamera()
@@ -254,24 +263,32 @@ public partial class MainWindow : Window
         float dt = (float)(now - _flyTick).TotalSeconds;
         _flyTick = now;
         if (dt <= 0f || dt > 0.1f) dt = 0.015f;
+        if (_flyYawPending != 0f || _flyPitchPending != 0f)
+        {
+            _camera.LookFromEye(_flyYawPending, _flyPitchPending);
+            _flyYawPending = 0f;
+            _flyPitchPending = 0f;
+        }
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
         var keys = System.Windows.Input.Keyboard.Modifiers;
         bool shift = (keys & System.Windows.Input.ModifierKeys.Shift) != 0;
         float forward = 0f, strafe = 0f;
-        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W) && !shift) forward += 1f;
+        if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.W)) forward += 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.S)) forward -= 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.D)) strafe += 1f;
         if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.A)) strafe -= 1f;
         if (forward == 0f && strafe == 0f) return;
         float speed = 8000f;
         try { if (FlySpeedSlider != null) speed = MathF.Max(100f, (float)FlySpeedSlider.Value); } catch { }
+        if (shift) speed *= 4f;
         _camera.MoveFly(forward, strafe, dt, speed);
     }
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
-        if (e.Key == System.Windows.Input.Key.W && !e.IsRepeat && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
+        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        if (key == System.Windows.Input.Key.W && !e.IsRepeat && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) != 0)
         {
             SetFlyMode(!_flyMode);
             e.Handled = true;
@@ -665,6 +682,7 @@ public partial class MainWindow : Window
         if (_flyMode && sender is System.Windows.FrameworkElement flyHost)
         {
             ApplyFlyLook(e, flyHost);
+            e.Handled = true;
             return;
         }
         if (_mouseDown && e.MiddleButton == System.Windows.Input.MouseButtonState.Pressed)
@@ -752,9 +770,20 @@ public partial class MainWindow : Window
     {
         if (_flyMode)
         {
-            var eye = _camera.GetEye();
-            _camera.Zoom(e.Delta);
-            _camera.AnchorEye(eye);
+            if (e.Handled) return;
+            try
+            {
+                if (FlySpeedSlider != null)
+                {
+                    double notches = e.Delta / 120.0;
+                    double v = FlySpeedSlider.Value * Math.Pow(1.12, notches);
+                    if (v < FlySpeedSlider.Minimum) v = FlySpeedSlider.Minimum;
+                    if (v > FlySpeedSlider.Maximum) v = FlySpeedSlider.Maximum;
+                    FlySpeedSlider.Value = v;
+                }
+            }
+            catch { }
+            e.Handled = true;
             return;
         }
         _camera.Zoom(e.Delta);
@@ -896,15 +925,22 @@ public partial class MainWindow : Window
             _animSpeed = sp;
     }
 
-    private void SetAnimTransportVisible(bool visible)
+    private void SetAnimTransportVisible(bool enabled)
     {
-        var v = visible ? Visibility.Visible : Visibility.Collapsed;
         try
         {
-            BtnAniPlay.Visibility = v;
-            BtnAniPause.Visibility = v;
-            BtnAniStop.Visibility = v;
-            if (AniSpeedList != null) AniSpeedList.Visibility = v;
+            double fade = enabled ? 1.0 : 0.4;
+            BtnAniPlay.IsEnabled = enabled;
+            BtnAniPause.IsEnabled = enabled;
+            BtnAniStop.IsEnabled = enabled;
+            BtnAniPlay.Opacity = fade;
+            BtnAniPause.Opacity = fade;
+            BtnAniStop.Opacity = fade;
+            if (AniSpeedList != null)
+            {
+                AniSpeedList.IsEnabled = enabled;
+                AniSpeedList.Opacity = fade;
+            }
         }
         catch { }
     }
@@ -1070,9 +1106,14 @@ public partial class MainWindow : Window
                 }
             }
         };
+        menu.Items.Add(mi);
         menu.PlacementTarget = lbi;
-        menu.IsOpen = true;
+        lbi.ContextMenu = menu;
         e.Handled = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+        {
+            try { menu.IsOpen = true; } catch { }
+        }));
     }
 
     private void AnimActorList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

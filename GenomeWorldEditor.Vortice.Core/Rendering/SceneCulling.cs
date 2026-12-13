@@ -4,9 +4,8 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 
 /// <summary>
 /// View cull: distance from the camera eye, then the view cone.
-/// The item bounding box is not part of the test. A huge mesh radius was
-/// pulling vegetation from the next region into the draw, and hiding houses
-/// whose box sat just outside a plane.
+/// A huge mesh radius is not added to the reach: that pulled the next region into view.
+/// A fixed slack of a few dozen meters keeps a house whose center sits just outside the cone.
 /// </summary>
 public static class SceneCulling
 {
@@ -18,6 +17,15 @@ public static class SceneCulling
 
     /// <summary>Half-angle of the load cone. Wider than the 45 degree vertical lens so the screen edge stays filled.</summary>
     public const float ViewHalfAngle = 50f * MathF.PI / 180f;
+
+    /// <summary>Fixed pad past the cone edge, in centimeters. This is not the mesh bounding radius.</summary>
+    public const float ExtentSlack = 4000f;
+
+    /// <summary>Meshes smaller than this bounding radius only draw inside SmallObjectReach. Grass and clutter, not a house.</summary>
+    public const float SmallObjectRadius = 500f;
+
+    /// <summary>Draw distance for small meshes, in centimeters. The slider still limits everything else.</summary>
+    public const float SmallObjectReach = 20000f;
 
     /// <summary>Extra meters kept resident past the draw cone so a turn does not pop.</summary>
     public const float PrefetchPad = 5000f;
@@ -70,7 +78,8 @@ public static class SceneCulling
 
     /// <summary>
     /// Center only. reach is the slider distance. nearBubble keeps the ground under the eye.
-    /// halfAngleRad is the cone around the look direction. WorldRadius is intentionally unused.
+    /// halfAngleRad is the cone around the look direction. A fixed ExtentSlack covers a house
+    /// whose center is just outside the cone. The mesh bounding radius is not added.
     /// </summary>
     public static bool InView(Vector3 eye, Vector3 lookUnit, Vector3 center, float reach, float nearBubble, float halfAngleRad)
     {
@@ -82,9 +91,12 @@ public static class SceneCulling
         if (forward <= 0f) return false;
         float lat2 = dist2 - forward * forward;
         if (lat2 < 0f) lat2 = 0f;
-        float allow = forward * MathF.Tan(halfAngleRad);
+        float allow = forward * MathF.Tan(halfAngleRad) + ExtentSlack;
         return lat2 <= allow * allow;
     }
+
+    /// <summary>Grass, clutter, and other small meshes stay near the camera. A house is larger than SmallObjectRadius and uses the slider distance.</summary>
+    public static bool IsSmallMesh(float worldRadius) => worldRadius > 0f && worldRadius < SmallObjectRadius;
 
     public static Vector3 Look(CameraSettings cam, Vector3 eye)
     {

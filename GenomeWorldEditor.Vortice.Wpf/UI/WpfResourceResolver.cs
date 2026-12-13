@@ -310,6 +310,19 @@ internal sealed class WpfResourceResolver
             var spt = LoadSptAsMesh(meshName ?? string.Empty);
             if (spt != null) return spt;
         }
+        // .xlmsh is eCResourceMeshLoD_PS: a few hundred bytes that name the real .xcmsh.
+        // Houses are referenced this way. Parsing the xlmsh as a mesh drops the building.
+        if (extIn == ".xlmsh" || extIn == "._xlmsh")
+        {
+            string? real = FirstLoDRenderMesh(ReadBytesByName(meshName));
+            if (string.IsNullOrEmpty(real))
+            {
+                string leaf = Path.GetFileNameWithoutExtension(Path.GetFileName((meshName ?? string.Empty).Replace('\\', '/')));
+                if (string.IsNullOrEmpty(leaf)) return null;
+                real = leaf + ".xcmsh";
+            }
+            return LoadMeshByName(real);
+        }
         string? path = ResolveByName(meshName);
         if (path != null) return LoadMeshFromPath(path);
         byte[]? data = ReadBytesByName(meshName);
@@ -329,6 +342,12 @@ internal sealed class WpfResourceResolver
                         var spt2 = LoadSptAsMesh(cand);
                         if (spt2 != null) return spt2;
                     }
+                    if (extTry == ".xlmsh" || extTry == "._xlmsh")
+                    {
+                        if (ReadBytesByName(cand) != null || ResolveByName(cand) != null)
+                            return LoadMeshByName(cand);
+                        continue;
+                    }
                     path = ResolveByName(cand);
                     if (path != null) return LoadMeshFromPath(path);
                     data = ReadBytesByName(cand);
@@ -339,6 +358,37 @@ internal sealed class WpfResourceResolver
         }
         string ext = Path.GetExtension(meshName ?? string.Empty).ToLowerInvariant();
         return LoadMeshFromBytes(data, ext, meshName ?? string.Empty);
+    }
+
+    /// <summary>First .xcmsh named inside an xlmsh. The high mesh comes before the _LOD stage.</summary>
+    private static string? FirstLoDRenderMesh(byte[]? data)
+    {
+        if (data == null || data.Length < 8) return null;
+        string? lod = null;
+        int i = 0;
+        while (i < data.Length)
+        {
+            if (data[i] < 32 || data[i] > 126) { i++; continue; }
+            int start = i;
+            while (i < data.Length && data[i] >= 32 && data[i] < 127) i++;
+            int len = i - start;
+            if (len < 7 || len > 240) continue;
+            string str = System.Text.Encoding.ASCII.GetString(data, start, len);
+            if (!str.EndsWith(".xcmsh", StringComparison.OrdinalIgnoreCase)) continue;
+            string file = Path.GetFileName(str);
+            if (IsLodMeshFile(file)) lod ??= file;
+            else return file;
+        }
+        return lod;
+    }
+
+    private static bool IsLodMeshFile(string file)
+    {
+        int at = file.IndexOf("LOD", StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return false;
+        int j = at + 3;
+        if (j < file.Length && file[j] == '_') j++;
+        return j < file.Length && char.IsDigit(file[j]);
     }
 
     private LoadedMeshData? LoadMeshFromBytes(byte[] data, string ext, string name)
