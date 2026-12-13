@@ -288,6 +288,15 @@ public partial class MainWindow : Window
     {
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
         var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        if (key == System.Windows.Input.Key.G && !e.IsRepeat && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
+        {
+            if (_activeTab == "world")
+            {
+                SetGizmoWanted(!_worldGizmoWanted);
+                e.Handled = true;
+            }
+            return;
+        }
         if (key == System.Windows.Input.Key.W && !e.IsRepeat && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) != 0)
         {
             SetFlyMode(!_flyMode);
@@ -415,17 +424,17 @@ public partial class MainWindow : Window
         reset.Click += (_, _) => { _camera.Distance = 25f; };
         var status = new MenuItem { Header = "Viewport Status" };
         status.Click += (_, _) => MessageBox.Show(this, $"Target={_camera.Target}\nDistance={_camera.Distance}\nYaw={_camera.Yaw}\nPitch={_camera.Pitch}", "Viewport");
-        var gm = new MenuItem { Header = "Gizmo: Move" }; gm.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; Log("Gizmo mode: Move"); };
-        var gr = new MenuItem { Header = "Gizmo: Rotate" }; gr.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; Log("Gizmo mode: Rotate"); };
-        var gs = new MenuItem { Header = "Gizmo: Scale" }; gs.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; Log("Gizmo mode: Scale"); };
-        var importLandscapeSectors = new MenuItem { Header = "Import sectors for selected landscape (bbox)" };
+        var gm = new MenuItem { Header = "Gizmo: Move" }; gm.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; MarkGizmoMode(); Log("Gizmo mode: Move"); };
+        var gr = new MenuItem { Header = "Gizmo: Rotate" }; gr.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; MarkGizmoMode(); Log("Gizmo mode: Rotate"); };
+        var gs = new MenuItem { Header = "Gizmo: Scale" }; gs.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; MarkGizmoMode(); Log("Gizmo mode: Scale"); };
+        var importLandscapeSectors = new MenuItem { Header = "Import sector data" };
         importLandscapeSectors.Click += (_, _) => {
             var sc = MeshViewport.CurrentScene;
             if (sc == null || sc.SelectedIndex < 0 || sc.SelectedIndex >= sc.Items.Count) { Log("No landscape selected."); return; }
             var it = sc.Items[sc.SelectedIndex];
             string nm = ((it.Name ?? "") + " " + (it.SourceFile ?? "")).ToLowerInvariant();
             if (nm.Contains("landscape") || nm.Contains("levelmesh") || nm.Contains("terrain"))
-                ImportSectorsForLandscape(it);
+                ImportSectorsForLandscape(it, replaceExisting: true);
             else
                 Log("Selected object is not recognized as landscape. Use Proxy Level data tab.");
         };
@@ -1468,9 +1477,22 @@ public partial class MainWindow : Window
         Log("World cleared.");
     }
 
-    private void GizmoMove_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; Log("Gizmo mode: Move"); }
-    private void GizmoRotate_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; Log("Gizmo mode: Rotate"); }
-    private void GizmoScale_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; Log("Gizmo mode: Scale"); }
+    private void GizmoMove_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; MarkGizmoMode(); Log("Gizmo mode: Move"); }
+    private void GizmoRotate_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; MarkGizmoMode(); Log("Gizmo mode: Rotate"); }
+    private void GizmoScale_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; MarkGizmoMode(); Log("Gizmo mode: Scale"); }
+
+    private void MarkGizmoMode()
+    {
+        void Mark(System.Windows.Controls.Button? b, bool on)
+        {
+            if (b == null) return;
+            b.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x3A, 0x96, 0xDD));
+            b.BorderThickness = new Thickness(0, 0, 0, on ? 2 : 0);
+        }
+        Mark(BtnGizmoMove, MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Move);
+        Mark(BtnGizmoRot, MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate);
+        Mark(BtnGizmoScale, MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Scale);
+    }
 
     private void ResetView_Click(object sender, RoutedEventArgs e)
     {
@@ -2489,22 +2511,8 @@ public partial class MainWindow : Window
             int idx = ProxyLandscapesList.SelectedIndex;
             if (idx < 0 || idx >= _proxyLandscapePaths.Count) return;
             var menu = new System.Windows.Controls.ContextMenu();
-            var mi = new System.Windows.Controls.MenuItem { Header = "Import sectors for this landscape (bbox)" };
-            mi.Click += (_, __) =>
-            {
-                string fn = System.IO.Path.GetFileName(_proxyLandscapePaths[idx]);
-                var sc = MeshViewport.CurrentScene;
-                LoadedScene.Item? found = null;
-                if (sc != null)
-                {
-                    foreach (var it in sc.Items)
-                    {
-                        var nm = (it.Name ?? "") + " " + (it.SourceFile ?? "");
-                        if (nm.IndexOf(fn, StringComparison.OrdinalIgnoreCase) >= 0) { found = it; break; }
-                    }
-                }
-                ImportSectorsForLandscape(found ?? new LoadedScene.Item { Name = fn, SourceFile = _proxyLandscapePaths[idx] });
-            };
+            var mi = new System.Windows.Controls.MenuItem { Header = "Import sector data" };
+            mi.Click += (_, __) => ImportProxyLandscapeSectors(idx, replaceExisting: true);
             menu.Items.Add(mi);
             ProxyLandscapesList.ContextMenu = menu;
             menu.IsOpen = true;
@@ -2583,15 +2591,43 @@ public partial class MainWindow : Window
         try
         {
             var menu = new System.Windows.Controls.ContextMenu();
-            var mi = new System.Windows.Controls.MenuItem { Header = "Import sectors for landscape (bbox)" };
-            mi.Click += (_, __) => ImportSectorsForLandscape(item);
+            var mi = new System.Windows.Controls.MenuItem { Header = "Import sector data" };
+            mi.Click += (_, __) => ImportSectorsForLandscape(item, replaceExisting: true);
             menu.Items.Add(mi);
             menu.IsOpen = true;
         }
         catch (Exception ex) { Log("Landscape menu error: " + ex.Message); }
     }
 
-    private async void ImportSectorsForLandscape(LoadedScene.Item landscape)
+    private void MergeSectorData_Click(object sender, RoutedEventArgs e)
+    {
+        int idx = ProxyLandscapesList.SelectedIndex;
+        if (idx < 0 || idx >= _proxyLandscapePaths.Count)
+        {
+            Log("Merge sector data: select a landscape in the list.");
+            return;
+        }
+        ImportProxyLandscapeSectors(idx, replaceExisting: false);
+    }
+
+    private void ImportProxyLandscapeSectors(int idx, bool replaceExisting)
+    {
+        if (idx < 0 || idx >= _proxyLandscapePaths.Count) return;
+        string fn = System.IO.Path.GetFileName(_proxyLandscapePaths[idx]);
+        var sc = MeshViewport.CurrentScene;
+        LoadedScene.Item? found = null;
+        if (sc != null)
+        {
+            foreach (var it in sc.Items)
+            {
+                var nm = (it.Name ?? "") + " " + (it.SourceFile ?? "");
+                if (nm.IndexOf(fn, StringComparison.OrdinalIgnoreCase) >= 0) { found = it; break; }
+            }
+        }
+        ImportSectorsForLandscape(found ?? new LoadedScene.Item { Name = fn, SourceFile = _proxyLandscapePaths[idx] }, replaceExisting);
+    }
+
+    private async void ImportSectorsForLandscape(LoadedScene.Item landscape, bool replaceExisting)
     {
         try
         {
@@ -2604,7 +2640,7 @@ public partial class MainWindow : Window
                 var memory = await System.Threading.Tasks.Task.Run(() => svc.TakeItemsInsideLandscape(current, landscape));
                 if (memory.filteredCount >= 0)
                 {
-                    ApplyImportedSectorScene(memory.scene, memory.filteredCount, memory.files);
+                    ApplyImportedSectorScene(memory.scene, memory.filteredCount, memory.files, replaceExisting);
                     return;
                 }
                 Log("Import sectors: landscape bounds missing on the scene item, using the cached index");
@@ -2633,14 +2669,18 @@ public partial class MainWindow : Window
                 report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
                 progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, "")),
                 cachedIndex: cached));
-            ApplyImportedSectorScene(scene, filteredCount, files);
+            ApplyImportedSectorScene(scene, filteredCount, files, replaceExisting);
             try { win?.Close(); } catch { }
         }
         catch (Exception ex) { Log("ImportSectorsForLandscape error: " + ex.Message); }
     }
 
-    private void ApplyImportedSectorScene(LoadedScene scene, int filteredCount, List<string> files)
+    private void ApplyImportedSectorScene(LoadedScene scene, int filteredCount, List<string> files, bool replaceExisting)
     {
+        if (replaceExisting)
+        {
+            try { ProxySectorList.Items.Clear(); } catch { }
+        }
         RememberSectorFiles(files);
         var current = MeshViewport.CurrentScene;
         bool hadItems = current != null && current.Items.Count > 0;
@@ -2656,6 +2696,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        int removed = 0;
+        if (replaceExisting)
+            removed = current!.Items.RemoveAll(it => it != null && !it.Terrain);
         var have = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < current!.Items.Count; i++)
             have.Add(SectorItemKey(current.Items[i]));
@@ -2669,13 +2712,16 @@ public partial class MainWindow : Window
             current.Items.Add(it);
             added++;
         }
-        if (added > 0)
+        if (added > 0 || removed > 0)
         {
             FitSceneBounds(current);
             MeshViewport.SetScene(current);
             RefreshScenePanels();
         }
-        Log($"Proxy sectors appended: added={added} instances={filteredCount} files={files.Count} sceneItems={current.Items.Count} (landscape kept)");
+        if (replaceExisting)
+            Log($"Proxy sectors replaced: removed={removed} added={added} instances={filteredCount} files={files.Count} sceneItems={current.Items.Count} (landscape kept)");
+        else
+            Log($"Proxy sectors appended: added={added} instances={filteredCount} files={files.Count} sceneItems={current.Items.Count} (landscape kept)");
     }
 
     private void RememberSectorFiles(List<string> files)
@@ -2990,6 +3036,17 @@ public partial class MainWindow : Window
         MeshViewport.ShowWireframe = BtnWire.IsChecked == true;
         Log("Wireframe: " + (MeshViewport.ShowWireframe ? "ON" : "OFF"));
     }
+    private void SetGizmoWanted(bool on)
+    {
+        _worldGizmoWanted = on;
+        bool show = _activeTab == "world" && on;
+        MeshViewport.ShowGizmo = show;
+        try { BtnGizmo.IsChecked = show; } catch { }
+        try { GizmoModePanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed; } catch { }
+        if (show) MarkGizmoMode();
+        Log("Gizmo: " + (show ? "ON" : "OFF"));
+    }
+
     private void ToggleGizmo_Click(object sender, RoutedEventArgs e)
     {
         if (_activeTab != "world")
@@ -2999,10 +3056,7 @@ public partial class MainWindow : Window
             try { GizmoModePanel.Visibility = Visibility.Collapsed; } catch { }
             return;
         }
-        _worldGizmoWanted = BtnGizmo.IsChecked == true;
-        MeshViewport.ShowGizmo = _worldGizmoWanted;
-        try { GizmoModePanel.Visibility = MeshViewport.ShowGizmo ? Visibility.Visible : Visibility.Collapsed; } catch { }
-        Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
+        SetGizmoWanted(BtnGizmo.IsChecked == true);
     }
 
     private void SceneMeshesList_SelectionChanged(object sender, SelectionChangedEventArgs e)

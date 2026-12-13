@@ -24,6 +24,46 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="6,3"/>
         </Style>
+        <Style x:Key="FlatIconButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#E6E6E6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FlatIconToggle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="BorderBrush" Value="#444444"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="#1E1E1E" BorderBrush="#444444" BorderThickness="0" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2A2A2E"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2D2D30"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3A96DD"/>
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="0,0,0,2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style TargetType="GroupBox">
             <Setter Property="Foreground" Value="#DDD"/>
             <Setter Property="BorderBrush" Value="#3F3F46"/>
@@ -206,17 +246,17 @@
                     <TextBlock x:Name="ViewportOverlayBottomLeft" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center"
                                Foreground="#A8A8A8" FontSize="11" IsHitTestVisible="False" Text="Device: -" />
                     <StackPanel x:Name="ViewportOverlay" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                        <ToggleButton x:Name="BtnCull" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleCull_Click"/>
+                        <ToggleButton x:Name="BtnCull" Style="{StaticResource FlatIconToggle}" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleCull_Click"/>
                         <Slider x:Name="CullRadiusSlider" Minimum="5000" Maximum="1000000" Value="150000" Width="120" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Draw distance around the camera, centimeters"/>
-                        <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
-                        <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
-                        <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
-                        <ToggleButton x:Name="BtnGizmo" ToolTip="Gizmo" Width="30" Height="26" Margin="0,0,6,0" IsChecked="False" Background="#4477DD" Click="ToggleGizmo_Click"/>
+                        <ToggleButton x:Name="BtnTex" Style="{StaticResource FlatIconToggle}" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
+                        <ToggleButton x:Name="BtnBBox" Style="{StaticResource FlatIconToggle}" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
+                        <ToggleButton x:Name="BtnWire" Style="{StaticResource FlatIconToggle}" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
+                        <ToggleButton x:Name="BtnGizmo" Style="{StaticResource FlatIconToggle}" ToolTip="Gizmo (G)" Width="30" Height="26" Margin="0,0,6,0" IsChecked="False" Click="ToggleGizmo_Click"/>
                         <StackPanel x:Name="GizmoModePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                            <Button x:Name="BtnGizmoMove" Width="30" Height="26" Margin="0,0,3,0" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
-                            <Button x:Name="BtnGizmoRot"  Width="30" Height="26" Margin="0,0,3,0" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                            <Button x:Name="BtnGizmoScale" Width="30" Height="26" Margin="0,0,3,0" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
-                            <Button x:Name="BtnGizmoResetTransform" Width="30" Height="26" Background="#CC3333" Foreground="White" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
+                            <Button x:Name="BtnGizmoMove" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" BorderThickness="0,0,0,2" Click="GizmoMove_Click" ToolTip="Move"/>
+                            <Button x:Name="BtnGizmoRot" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" Click="GizmoRotate_Click" ToolTip="Rotate"/>
+                            <Button x:Name="BtnGizmoScale" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" Click="GizmoScale_Click" ToolTip="Scale"/>
+                            <Button x:Name="BtnGizmoResetTransform" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Background="#2D2D30" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -293,6 +333,7 @@
                                     <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1" Margin="0,0,6,0">
                                         <TextBlock Text="Landscapes" Foreground="#DDD" FontWeight="SemiBold"/>
                                     </Border>
+                                    <Button Content="Merge sector data" Padding="8,4" Margin="0,0,6,0" Click="MergeSectorData_Click" ToolTip="Add this landscape's sector objects. Existing sector data stays."/>
                                     <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxyLandscapesList_Clear"/>
                                 </StackPanel>
                                 <ListBox x:Name="ProxyLandscapesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick"/>

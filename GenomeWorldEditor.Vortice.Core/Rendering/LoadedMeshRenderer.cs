@@ -17,6 +17,8 @@ public static class MeshViewport
     public static bool ShowWireframe { get; set; } = false;
     public static bool ShowBBox { get; set; } = false;
     public static bool ShowGizmo { get; set; } = false;
+    /// <summary>Rotation rings are drawn a half-turn from the basis start. Picking uses the same angle. Drag math does not.</summary>
+    public const float RotateRingAngle = MathF.PI;
     public static int ActiveGizmoAxis { get; set; } = -1;
     public static int SceneVertexCount { get; internal set; }
     public static int SceneTriangleCount { get; internal set; }
@@ -176,12 +178,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 if (isZ) { u = -Vector3.UnitX; v = -Vector3.UnitY; } // opposite diagonal
                 else if (Vector3.Dot(v, Vector3.UnitZ) < 0) { v = -v; u = -u; }
                 if (isX) { u = -u; } // mirror X vertically (keep logic)
-                float angleEnd = MathF.PI * 0.5f;
+                float angleStart = MeshViewport.RotateRingAngle;
+                float angleEnd = angleStart + MathF.PI * 0.5f;
                 int segCount = 12;
                 for (int k = 0; k < segCount; k++)
                 {
-                    float a0 = (k / (float)segCount) * angleEnd;
-                    float a1 = ((k + 1) / (float)segCount) * angleEnd;
+                    float a0 = angleStart + (k / (float)segCount) * (angleEnd - angleStart);
+                    float a1 = angleStart + ((k + 1) / (float)segCount) * (angleEnd - angleStart);
                     var w0 = c + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * size;
                     var w1 = c + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * size;
                     var p0 = Project(w0, width, height, cam);

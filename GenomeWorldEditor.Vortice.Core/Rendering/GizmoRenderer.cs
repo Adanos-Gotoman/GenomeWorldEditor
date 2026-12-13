@@ -232,9 +232,9 @@ internal sealed class GizmoRenderer : ISceneLayer
         int halfSeg = Math.Max(8, seg / 2);
         float tubeR = Math.Max(0.01f, radius * 0.03f);
         var fill = new Vortice.Mathematics.Color4(0.75f, 0.75f, 0.75f, 0.15f);
-        // quarters only (upper/one side)
-        float angleStart = 0f;
-        float angleEnd = MathF.PI * 0.5f; // quarter for all axes
+        // Quarter arc, turned 180 degrees from the original upper side. Hit testing uses the same angle.
+        float angleStart = MeshViewport.RotateRingAngle;
+        float angleEnd = angleStart + MathF.PI * 0.5f;
         int arcSeg = Math.Max(6, halfSeg / 2);
         for (int i = 0; i < arcSeg; i++)
         {
