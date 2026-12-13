@@ -314,6 +314,12 @@ internal sealed class WpfResourceResolver
 
     public LoadedMeshData? LoadMeshByName(string? meshName)
     {
+        string extIn = Path.GetExtension(meshName ?? string.Empty).ToLowerInvariant();
+        if (extIn == ".spt")
+        {
+            var spt = LoadSptAsMesh(meshName ?? string.Empty);
+            if (spt != null) return spt;
+        }
         string? path = ResolveByName(meshName);
         if (path != null) return LoadMeshFromPath(path);
         byte[]? data = ReadBytesByName(meshName);
@@ -324,10 +330,15 @@ internal sealed class WpfResourceResolver
             string baseNoExt = Path.GetFileNameWithoutExtension(leaf);
             if (!string.IsNullOrWhiteSpace(baseNoExt))
             {
-                string[] exts = { ".xact", "._xact", ".xmac", "._xmac", ".xcmsh", "._xcmsh", ".xlmsh", "._xlmsh", ".xnvmsh" };
+                string[] exts = { ".xact", "._xact", ".xmac", "._xmac", ".xcmsh", "._xcmsh", ".xlmsh", "._xlmsh", ".xnvmsh", ".spt" };
                 foreach (var extTry in exts)
                 {
                     string cand = baseNoExt + extTry;
+                    if (extTry == ".spt")
+                    {
+                        var spt2 = LoadSptAsMesh(cand);
+                        if (spt2 != null) return spt2;
+                    }
                     path = ResolveByName(cand);
                     if (path != null) return LoadMeshFromPath(path);
                     data = ReadBytesByName(cand);
@@ -342,6 +353,20 @@ internal sealed class WpfResourceResolver
 
     private LoadedMeshData? LoadMeshFromBytes(byte[] data, string ext, string name)
     {
+        if (ext == ".spt")
+        {
+            return LoadSptFromBytes(data, name);
+        }
+        if (ext == ".obj")
+        {
+            try
+            {
+                var m = ObjMeshLoader.Parse(new StringReader(System.Text.Encoding.UTF8.GetString(data)), name);
+                if (m.SubMeshes.Count > 0) return BuildMesh(m, name);
+            }
+            catch { }
+            return null;
+        }
         if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
         {
             // try actor parser first (G3 FXA)
@@ -400,8 +425,200 @@ internal sealed class WpfResourceResolver
     public LoadedMeshData? LoadMeshFromPath(string path)
     {
         string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".spt")
+        {
+            var spt = LoadSptAsMesh(path);
+            if (spt != null) return spt;
+        }
+        if (ext == ".obj")
+        {
+            try { var m = ObjMeshLoader.Parse(path); FixSptMeshCoords(m); return BuildMesh(m, path); } catch { }
+        }
         byte[] data = File.ReadAllBytes(path);
         return LoadMeshFromBytes(data, ext, path);
+    }
+
+    private readonly Dictionary<string, LoadedMeshData?> _sptCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private LoadedMeshData? LoadSptAsMesh(string sptName)
+    {
+        string key = (sptName ?? "").Trim().Replace('\\', '/');
+        string baseName = System.IO.Path.GetFileName(key);
+        if (string.IsNullOrEmpty(baseName)) return null;
+        if (_sptCache.TryGetValue(baseName, out var cached)) return cached;
+
+        // 1) If an OBJ already exists next to / near the SPT, load it.
+        string? sptPath = ResolveByName(sptName) ?? ResolveByName(baseName);
+        string? objPath = null;
+        if (!string.IsNullOrEmpty(sptPath))
+        {
+            string cand = System.IO.Path.ChangeExtension(sptPath, ".obj");
+            if (File.Exists(cand)) objPath = cand;
+        }
+        if (objPath == null)
+        {
+            // search for .obj by basename in roots
+            string objName = System.IO.Path.ChangeExtension(baseName, ".obj");
+            objPath = ResolveByName(objName);
+        }
+        if (objPath != null && File.Exists(objPath))
+        {
+            try
+            {
+                var m = ObjMeshLoader.Parse(objPath);
+                FixSptMeshCoords(m);
+                var built = BuildMesh(m, sptName);
+                _sptCache[baseName] = built;
+                return built;
+            }
+            catch { }
+        }
+
+        // 2) Try to export SPT -> OBJ via spt_export tool (like Android's native export).
+        try
+        {
+            byte[]? sptBytes = null;
+            if (!string.IsNullOrEmpty(sptPath) && File.Exists(sptPath)) sptBytes = File.ReadAllBytes(sptPath);
+            if (sptBytes == null) sptBytes = ReadBytesByName(sptName) ?? ReadBytesByName(baseName);
+            if (sptBytes != null && sptBytes.Length > 0)
+            {
+                string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gwe_spt");
+                Directory.CreateDirectory(tempDir);
+                string safe = SanitizeFileName(baseName);
+                string sptTmp = System.IO.Path.Combine(tempDir, safe);
+                string objTmp = System.IO.Path.Combine(tempDir, safe + ".obj");
+                File.WriteAllBytes(sptTmp, sptBytes);
+                if (TryExportSptToObj(sptTmp, objTmp))
+                {
+                    var m = ObjMeshLoader.Parse(objTmp);
+                    FixSptMeshCoords(m);
+                    var built = BuildMesh(m, sptName);
+                    _sptCache[baseName] = built;
+                    return built;
+                }
+            }
+        }
+        catch { }
+
+        _sptCache[baseName] = null;
+        return null;
+    }
+
+    private LoadedMeshData? LoadSptFromBytes(byte[] sptBytes, string name)
+    {
+        try
+        {
+            string baseName = System.IO.Path.GetFileName(name.Replace('\\','/'));
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gwe_spt");
+            Directory.CreateDirectory(tempDir);
+            string safe = SanitizeFileName(baseName);
+            string sptTmp = System.IO.Path.Combine(tempDir, safe);
+            string objTmp = System.IO.Path.Combine(tempDir, safe + ".obj");
+            File.WriteAllBytes(sptTmp, sptBytes);
+            if (TryExportSptToObj(sptTmp, objTmp))
+            {
+                var m = ObjMeshLoader.Parse(objTmp);
+                FixSptMeshCoords(m);
+                return BuildMesh(m, name);
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var chars = name.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+        {
+            char c = chars[i];
+            bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
+            if (!ok) chars[i] = '_';
+        }
+        return new string(chars);
+    }
+
+    private static bool TryExportSptToObj(string sptPath, string objPath)
+    {
+        // Try to find spt_export tool (desktop-cs native or alongside exe).
+        string[] candidates = { "spt_export.exe", "spt_export", "spt_export_obj.exe", "spt_export_obj" };
+        string? exeDir = null;
+        try { exeDir = AppDomain.CurrentDomain.BaseDirectory; } catch { }
+        foreach (var cand in candidates)
+        {
+            // local / exe dir
+            string p = cand;
+            if (!string.IsNullOrEmpty(exeDir))
+            {
+                string p2 = System.IO.Path.Combine(exeDir, cand);
+                if (File.Exists(p2)) { if (RunSptExport(p2, sptPath, objPath)) return File.Exists(objPath); }
+            }
+            if (File.Exists(p)) { if (RunSptExport(p, sptPath, objPath)) return File.Exists(objPath); }
+            // PATH
+            if (RunSptExport(cand, sptPath, objPath)) return File.Exists(objPath);
+        }
+        return false;
+    }
+
+    private static bool RunSptExport(string tool, string sptPath, string objPath)
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = tool,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            // support both arg styles: (spt obj) and (spt obj 0)
+            psi.ArgumentList.Add(sptPath);
+            psi.ArgumentList.Add(objPath);
+            psi.ArgumentList.Add("0");
+            using (var proc = System.Diagnostics.Process.Start(psi))
+            {
+                if (proc == null) return false;
+                if (!proc.WaitForExit(15000))
+                {
+                    try { proc.Kill(true); } catch { }
+                    return false;
+                }
+                return proc.ExitCode == 0 && File.Exists(objPath);
+            }
+        }
+        catch { return false; }
+    }
+
+    private static void FixSptMeshCoords(XmshData mesh)
+    {
+        if (mesh == null) return;
+        // SpeedTreeRT local coords are Y-up; G3 world/node matrices expect Z-up. Also scale to G3 units (cm).
+        const float s = 100.0f;
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            for (int i = 0; i + 2 < sm.Positions.Count; i += 3)
+            {
+                float x = sm.Positions[i] * s;
+                float y = sm.Positions[i + 1] * s;
+                float z = sm.Positions[i + 2] * s;
+                sm.Positions[i] = x;
+                sm.Positions[i + 1] = z;
+                sm.Positions[i + 2] = y;
+            }
+            for (int i = 0; i + 2 < sm.Normals.Count; i += 3)
+            {
+                float x = sm.Normals[i];
+                float y = sm.Normals[i + 1];
+                float z = sm.Normals[i + 2];
+                sm.Normals[i] = x;
+                sm.Normals[i + 1] = z;
+                sm.Normals[i + 2] = y;
+                float l = (float)Math.Sqrt(sm.Normals[i]*sm.Normals[i] + sm.Normals[i+1]*sm.Normals[i+1] + sm.Normals[i+2]*sm.Normals[i+2]);
+                if (l > 1e-6f) { sm.Normals[i]/=l; sm.Normals[i+1]/=l; sm.Normals[i+2]/=l; }
+            }
+        }
     }
 
     private static LoadedMeshData BuildMesh(XmshData mesh, string sourceName)
