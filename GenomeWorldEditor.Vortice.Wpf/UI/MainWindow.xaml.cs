@@ -63,6 +63,9 @@ public partial class MainWindow : Window
     private bool _sceneBuiltFromIndex;
     private bool _syncingListSelection;
     private int _dataLoadGen;
+    private readonly System.Collections.Generic.List<DataListItem> _meshThumbQueue = new();
+    private int _meshThumbCursor;
+    private int _meshThumbsBudget;
     private string _indexedBrowserRoots = "";
     private readonly System.Collections.Generic.Dictionary<string, int> _sectorRowByKey = new(System.StringComparer.OrdinalIgnoreCase);
     private readonly string _logFile = ResolveLogFilePath();
@@ -206,13 +209,18 @@ public partial class MainWindow : Window
     }
 
     private bool _flyMode;
-    private bool _flyWarp;
     private bool _flyIgnoreHeldW;
-    private System.Windows.Point _flyLast;
+    private int _flyWarmup;
     private DateTime _flyTick = DateTime.UtcNow;
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetCursorPos(int x, int y);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out WinPoint pt);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct WinPoint { public int X; public int Y; }
 
     private void SetFlyMode(bool on)
     {
@@ -229,8 +237,17 @@ public partial class MainWindow : Window
         if (on)
         {
             try { ActiveViewportHostElement.Focus(); } catch { }
-            _flyLast = System.Windows.Input.Mouse.GetPosition(ActiveViewportHostElement);
+            _flyWarmup = 3;
             _flyTick = DateTime.UtcNow;
+            CenterFlyCursor();
+        }
+        else
+        {
+            // Orbit after fly used the world-scale arm, so a middle-drag swung like a zoom.
+            // Keep the same eye and shorten the arm so the picture does not jump.
+            var eye = _camera.GetEye();
+            if (_camera.Distance > 2500f) _camera.Distance = 2500f;
+            _camera.AnchorEye(eye);
         }
         Log(on ? "Fly camera: on (WASD, mouse look). Alt+W turns it off. Shift is faster. Wheel changes speed." : "Fly camera: off.");
     }
@@ -238,34 +255,45 @@ public partial class MainWindow : Window
     private float _flyYawPending;
     private float _flyPitchPending;
 
-    private void ApplyFlyLook(System.Windows.Input.MouseEventArgs e, System.Windows.FrameworkElement host)
+    private void CenterFlyCursor()
     {
+        try
+        {
+            var host = ActiveViewportHostElement;
+            double cx = host.ActualWidth * 0.5;
+            double cy = host.ActualHeight * 0.5;
+            if (cx < 1 || cy < 1) return;
+            var screen = host.PointToScreen(new System.Windows.Point(cx, cy));
+            SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
+        }
+        catch { }
+    }
+
+    private void PollFlyLook()
+    {
+        var host = ActiveViewportHostElement;
         double cx = host.ActualWidth * 0.5;
         double cy = host.ActualHeight * 0.5;
-        if (_flyWarp)
+        if (cx < 1 || cy < 1) return;
+        var screen = host.PointToScreen(new System.Windows.Point(cx, cy));
+        if (!GetCursorPos(out var pt)) return;
+        float dx = pt.X - (float)screen.X;
+        float dy = pt.Y - (float)screen.Y;
+        SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
+        if (_flyWarmup > 0)
         {
-            _flyWarp = false;
-            var warped = e.GetPosition(host);
-            if (cx >= 1 && cy >= 1 && Math.Abs(warped.X - cx) < 4 && Math.Abs(warped.Y - cy) < 4)
-                _flyLast = warped;
+            _flyWarmup--;
             return;
         }
-        var p = e.GetPosition(host);
-        float dx = (float)(p.X - _flyLast.X);
-        float dy = (float)(p.Y - _flyLast.Y);
-        if (dx * dx + dy * dy < 0.25f) return;
+        float len2 = dx * dx + dy * dy;
+        if (len2 < 0.25f || len2 > 140f * 140f) return;
         _flyYawPending += -dx * 0.01f;
         _flyPitchPending += dy * 0.01f;
-        if (cx < 1 || cy < 1) { _flyLast = p; return; }
-        var screen = host.PointToScreen(new System.Windows.Point(cx, cy));
-        _flyWarp = true;
-        _flyLast = new System.Windows.Point(cx, cy);
-        SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
-        e.Handled = true;
     }
 
     private void TickFlyCamera()
     {
+        PollFlyLook();
         var now = DateTime.UtcNow;
         float dt = (float)(now - _flyTick).TotalSeconds;
         _flyTick = now;
@@ -305,6 +333,34 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
             return;
+        }
+        if (_worldGizmoWanted && _activeTab == "world" && !e.IsRepeat && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
+        {
+            if (key == System.Windows.Input.Key.T)
+            {
+                GizmoMove_Click(this, e);
+                e.Handled = true;
+                return;
+            }
+            if (key == System.Windows.Input.Key.R)
+            {
+                GizmoRotate_Click(this, e);
+                e.Handled = true;
+                return;
+            }
+            if (key == System.Windows.Input.Key.X)
+            {
+                GizmoResetTransform_Click(this, e);
+                e.Handled = true;
+                return;
+            }
+            // S is also fly-backward. Scale only while the camera is not flying.
+            if (key == System.Windows.Input.Key.S && !_flyMode)
+            {
+                GizmoScale_Click(this, e);
+                e.Handled = true;
+                return;
+            }
         }
         if (key == System.Windows.Input.Key.W && !e.IsRepeat && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) != 0)
         {
@@ -762,9 +818,8 @@ public partial class MainWindow : Window
     }
     private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (_flyMode && sender is System.Windows.FrameworkElement flyHost)
+        if (_flyMode)
         {
-            ApplyFlyLook(e, flyHost);
             e.Handled = true;
             return;
         }
@@ -868,6 +923,7 @@ public partial class MainWindow : Window
     }
     private void Viewport_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
+        if (e.Handled) return;
         if (_flyMode)
         {
             if (e.Handled) return;
@@ -887,6 +943,7 @@ public partial class MainWindow : Window
             return;
         }
         _camera.Zoom(e.Delta);
+        e.Handled = true;
     }
 
     private void TryPick(FrameworkElement? viewport, System.Windows.Point p)
@@ -1577,7 +1634,7 @@ public partial class MainWindow : Window
         void Mark(System.Windows.Controls.Button? b, bool on)
         {
             if (b == null) return;
-            b.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x3A, 0x96, 0xDD));
+            b.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xC5, 0x6A, 0x22));
             b.BorderThickness = new Thickness(0, 0, 0, on ? 2 : 0);
         }
         Mark(BtnGizmoMove, MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Move);
@@ -1608,7 +1665,7 @@ public partial class MainWindow : Window
         if (b == null) return;
         b.Background = new SolidColorBrush(active ? Color.FromRgb(0x2D,0x2D,0x30) : Color.FromRgb(0x1E,0x1E,0x1E));
         b.Foreground = new SolidColorBrush(active ? Colors.White : Color.FromRgb(0xCC,0xCC,0xCC));
-        b.BorderBrush = new SolidColorBrush(active ? Color.FromRgb(0x3A,0x96,0xDD) : Color.FromRgb(0x44,0x44,0x44));
+        b.BorderBrush = new SolidColorBrush(active ? Color.FromRgb(0xC5,0x6A,0x22) : Color.FromRgb(0x44,0x44,0x44));
         b.BorderThickness = new Thickness(0,0,0, active ? 2 : 0);
     }
     private void ShowLog_Click(object sender, RoutedEventArgs e)
@@ -1755,6 +1812,9 @@ public partial class MainWindow : Window
             }
             string filter = (DataFilterBox.Text ?? "").Trim();
             DataList.Items.Clear();
+            _meshThumbQueue.Clear();
+            _meshThumbCursor = 0;
+            _meshThumbsBudget = 200;
 
             if (string.IsNullOrEmpty(_dataCurrentDir))
             {
@@ -1855,14 +1915,26 @@ public partial class MainWindow : Window
             for (int i = start; i < end; i++)
             {
                 var f = rows[i];
-                DataList.Items.Add(new DataListItem
+                var item = new DataListItem
                 {
                     Name = f.name,
                     Location = f.folder ? "DIR" : f.loc,
                     FullPath = f.path,
                     IsFolder = f.folder,
                     Thumbnail = MakeTypeThumb(f.folder ? "DIR" : extLabel(f.name))
-                });
+                };
+                if (!f.folder)
+                {
+                    string ext = System.IO.Path.GetExtension(f.name).ToLowerInvariant();
+                    if (IsBrowserImage(ext))
+                    {
+                        var real = TryMakeThumbnail(f.name);
+                        if (real != null) item.Thumbnail = real;
+                    }
+                    else if (IsBrowserMesh(ext) && _meshThumbQueue.Count < 200)
+                        _meshThumbQueue.Add(item);
+                }
+                DataList.Items.Add(item);
             }
             if (end < rows.Count)
             {
@@ -1874,6 +1946,7 @@ public partial class MainWindow : Window
             if (_dataSortMode != "name" || ChkHideLrgeo?.IsChecked == true)
                 ApplyDataSortFilter();
             Log($"Data browser: {DataList.Items.Count} items in {dir} (filter='{filter}', sort={_dataSortMode})");
+            PumpMeshThumbs(gen);
         }
         catch (Exception ex) { Log("Data browser batch error: " + ex.Message); }
     }
@@ -1971,15 +2044,54 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("ANI import error: " + ex); MessageBox.Show(this, ex.ToString(), "ANI import error"); }
     }
 
-    private sealed class DataListItem
+    private sealed class DataListItem : System.ComponentModel.INotifyPropertyChanged
     {
         public string Name { get; set; } = "";
         public string Location { get; set; } = "";
         public string? FullPath { get; set; }
         public bool IsFolder { get; set; }
         public bool IsBack { get; set; }
-        public ImageSource? Thumbnail { get; set; }
+        private ImageSource? _thumb;
+        public ImageSource? Thumbnail
+        {
+            get => _thumb;
+            set
+            {
+                if (ReferenceEquals(_thumb, value)) return;
+                _thumb = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Thumbnail)));
+            }
+        }
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
         public override string ToString() => $"{Name}  [{Location}]";
+    }
+
+    private static bool IsBrowserImage(string ext) =>
+        ext == ".ximg" || ext == "._ximg" || ext == ".dds" || ext == ".tga" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp"
+        || ext == ".xshmat" || ext == "._xmat" || ext == ".xmat";
+
+    private static bool IsBrowserMesh(string ext) =>
+        ext == ".xcmsh" || ext == ".xnvmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac";
+
+    private void PumpMeshThumbs(int gen)
+    {
+        if (gen != _dataLoadGen)
+        {
+            _meshThumbQueue.Clear();
+            return;
+        }
+        if (_meshThumbCursor >= _meshThumbQueue.Count || _meshThumbsBudget <= 0) return;
+        var item = _meshThumbQueue[_meshThumbCursor++];
+        _meshThumbsBudget--;
+        try
+        {
+            var thumb = TryMakeMeshThumb(item.Name);
+            if (gen == _dataLoadGen && thumb != null)
+                item.Thumbnail = thumb;
+        }
+        catch { }
+        if (_meshThumbCursor < _meshThumbQueue.Count && _meshThumbsBudget > 0)
+            Dispatcher.BeginInvoke(new Action(() => PumpMeshThumbs(gen)), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
@@ -2065,11 +2177,9 @@ public partial class MainWindow : Window
                 if (mat?.DiffuseDds != null) return TryDecodeDdsThumb(mat.DiffuseDds) ?? MakeTypeThumb("MAT");
                 return MakeTypeThumb("MAT");
             }
-            // 3D previews are expensive; render only in Icons mode to avoid UI freeze on large folders
-            bool iconsMode = false;
-            try { iconsMode = BtnDataIcons.IsChecked == true; } catch { }
-            if (ext == ".xcmsh" || ext == ".xnvmsh") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("MSH")) : MakeTypeThumb("MSH");
-            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return iconsMode ? (TryMakeMeshThumb(name) ?? MakeTypeThumb("ACT")) : MakeTypeThumb("ACT");
+            // Mesh rasters are queued one per frame from the folder batch. A sync raster here freezes the list.
+            if (ext == ".xcmsh" || ext == ".xnvmsh") return MakeTypeThumb("MSH");
+            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return MakeTypeThumb("ACT");
             if (ext == ".xmot" || ext == "._xmot") return MakePlayThumb();
             if (ext == ".pak") return MakeTypeThumb("PAK");
             if (ext == ".node") return MakeNodeThumb();
@@ -3557,7 +3667,7 @@ public partial class MainWindow : Window
                 if (b == null) return;
                 b.Background = new SolidColorBrush(active ? Color.FromRgb(0x2D,0x2D,0x30) : Color.FromRgb(0x1E,0x1E,0x1E));
                 b.Foreground = new SolidColorBrush(active ? Colors.White : Color.FromRgb(0xCC,0xCC,0xCC));
-                b.BorderBrush = new SolidColorBrush(active ? Color.FromRgb(0x3A,0x96,0xDD) : Color.FromRgb(0x44,0x44,0x44));
+                b.BorderBrush = new SolidColorBrush(active ? Color.FromRgb(0xC5,0x6A,0x22) : Color.FromRgb(0x44,0x44,0x44));
                 b.BorderThickness = new Thickness(0,0,0, active ? 2 : 0);
             }
             StyleTab(TabWorldBtn, tab=="world");

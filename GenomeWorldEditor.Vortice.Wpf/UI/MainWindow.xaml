@@ -56,7 +56,7 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#2D2D30"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3A96DD"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C56A22"/>
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,0,0,2"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -101,7 +101,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#2D2D30"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3A96DD"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C56A22"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="False">
@@ -202,11 +202,11 @@
 
         <DockPanel Grid.Row="1" Margin="8,6,8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                <Button x:Name="TabWorldBtn" Content="World" Padding="14,8" Margin="0,0,2,0" Click="WorldTab_Click" Background="#2D2D30" Foreground="White" BorderBrush="#3A96DD" BorderThickness="0,0,0,2"/>
+                <Button x:Name="TabWorldBtn" Content="World Admin" Padding="14,8" Margin="0,0,2,0" Click="WorldTab_Click" Background="#2D2D30" Foreground="White" BorderBrush="#C56A22" BorderThickness="0,0,0,2"/>
                 <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="14,8" Margin="0,0,2,0" Click="AnimationAdminTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
                 <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
-                <Button x:Name="TabScriptsBtn" Content="Scripts" Padding="14,8" Margin="0,0,2,0" Click="ScriptsTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
-                <Button x:Name="TabPakBtn" Content="PAK" Padding="14,8" Margin="0,0,2,0" Click="PakTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabScriptsBtn" Content="Scripts Admin" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="Scripts Admin is not available yet" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabPakBtn" Content="PAK" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="PAK is not available yet" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
             </StackPanel>
             <StackPanel x:Name="WorldActionsPanel" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Build World" Padding="10,6" Margin="8,0,6,0" Click="BuildWorld_Click"/>
@@ -257,10 +257,10 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel x:Name="GizmoModePanel" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed">
-                            <Button x:Name="BtnGizmoMove" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" BorderThickness="0,0,0,2" Click="GizmoMove_Click" ToolTip="Move"/>
-                            <Button x:Name="BtnGizmoRot" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                            <Button x:Name="BtnGizmoScale" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#3A96DD" Click="GizmoScale_Click" ToolTip="Scale"/>
-                            <Button x:Name="BtnGizmoResetTransform" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Background="#2D2D30" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
+                            <Button x:Name="BtnGizmoMove" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#C56A22" BorderThickness="0,0,0,2" Click="GizmoMove_Click" ToolTip="Move (T)"/>
+                            <Button x:Name="BtnGizmoRot" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#C56A22" Click="GizmoRotate_Click" ToolTip="Rotate (R)"/>
+                            <Button x:Name="BtnGizmoScale" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#C56A22" Click="GizmoScale_Click" ToolTip="Scale (S)"/>
+                            <Button x:Name="BtnGizmoResetTransform" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Background="#2D2D30" Click="GizmoResetTransform_Click" ToolTip="Reset transform (X)"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <TextBlock Text="CamDST" Foreground="#A8A8A8" FontSize="11" VerticalAlignment="Center" Margin="12,0,6,0" ToolTip="Draw distance, cm"/>
@@ -302,7 +302,7 @@
                                                 <Path Stroke="#E6E6E6" StrokeThickness="1.2" StrokeLineJoin="Round" Fill="Transparent" Data="M8,1.6 L14.2,4.8 L14.2,11.2 L8,14.4 L1.8,11.2 L1.8,4.8 Z M8,1.6 L8,8 M1.8,4.8 L8,8 L14.2,4.8"/>
                                             </Viewbox>
                                         </ToggleButton>
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="entity" ToolTip="Entities (.lrent / .lrentdat)" Click="ToggleStreamKind_Click">
+                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="entity" ToolTip="Interaction props: beds, fires, benches. Characters, monsters and heads stay." Click="ToggleStreamKind_Click">
                                             <Viewbox Width="16" Height="16">
                                                 <Canvas Width="16" Height="16">
                                                     <Ellipse Canvas.Left="3.2" Canvas.Top="1" Width="4.6" Height="4.6" Fill="#E6E6E6"/>
@@ -423,7 +423,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                        <Button x:Name="BtnShowLog" Content="Log" Padding="12,4" Margin="0,0,0,0" Click="ShowLog_Click" Background="#2D2D30" Foreground="White" BorderBrush="#3A96DD" BorderThickness="0,0,0,2"/>
+                        <Button x:Name="BtnShowLog" Content="Log" Padding="12,4" Margin="0,0,0,0" Click="ShowLog_Click" Background="#2D2D30" Foreground="White" BorderBrush="#C56A22" BorderThickness="0,0,0,2"/>
                         <Rectangle Width="1" Fill="#444" Margin="6,2,6,2"/>
                         <Button x:Name="BtnShowData" Content="Data Browser" Padding="12,4" Margin="0,0,8,0" Click="ShowData_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444" BorderThickness="0,0,0,0"/>
                         <TextBlock x:Name="DataPathText" Foreground="#999" VerticalAlignment="Center"/>

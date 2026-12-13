@@ -495,10 +495,50 @@ internal sealed class WorldImportService
         if (HasToken(entity, "grass") || HasToken(refName, "grass") || HasToken(file, "grass"))
             return LoadedScene.StreamKind.Grass;
         if (EndsWith(file, ".lrent") || EndsWith(file, ".lrentdat"))
+        {
+            // Interaction props stay on the entity toggle. Bodies, heads and creatures
+            // follow the actor toggle, so hiding beds and fires does not hide them.
+            if (IsInteraction(entity) || IsInteraction(refName) || IsInteraction(file))
+                return LoadedScene.StreamKind.Entity;
+            if (IsLiving(entity) || IsLiving(refName) || IsLiving(file))
+                return LoadedScene.StreamKind.Actor;
             return LoadedScene.StreamKind.Entity;
+        }
         if (EndsWith(file, ".node"))
             return LoadedScene.StreamKind.Node;
         return LoadedScene.StreamKind.Other;
+    }
+
+    static readonly string[] InteractionWords =
+    {
+        "bed", "bench", "campfire", "bonfire", "fireplace", "firepit", "chair", "stool", "seat",
+        "table", "chest", "door", "ladder", "torch", "barrel", "anvil", "cauldron", "shelf", "rack",
+        "crate", "sack", "tent", "signpost", "lever", "coffin", "altar", "candle", "lamp", "lantern",
+        "forge", "oven", "grill", "hammock", "throne", "cupboard", "wagon", "cart", "fence", "gate",
+        "well", "dummy", "trap", "pillar", "column", "statue", "carpet", "rug"
+    };
+
+    static readonly string[] LivingWords =
+    {
+        "body", "head", "face", "npc", "hero", "human", "character", "creature", "monster",
+        "guard", "citizen", "warrior", "bandit", "slave", "trader", "smith", "hunter", "mage",
+        "priest", "farmer", "beggar", "paladin", "orc", "goblin", "wolf", "scavenger", "lurker",
+        "crawler", "skeleton", "zombie", "troll", "razor", "bloodfly", "snapper", "lizard", "bison",
+        "boar", "beast", "demon", "golem", "molerat", "alligator", "vulture", "varan", "ripper",
+        "harpy", "meatbug", "nautilus", "shark", "turtle", "chicken", "dog", "pig", "cow", "rat",
+        "warg", "rhino", "mammoth", "tiger", "lion", "jackal", "bear", "fox", "deer", "horse",
+        "spider", "scorpion", "snake", "dragon", "drake", "ghoul", "undead"
+    };
+
+    static bool IsInteraction(string value) => HasAnyWord(value, InteractionWords);
+
+    static bool IsLiving(string value) => HasAnyWord(value, LivingWords);
+
+    static bool HasAnyWord(string value, string[] words)
+    {
+        for (int i = 0; i < words.Length; i++)
+            if (HasWord(value, words[i])) return true;
+        return false;
     }
 
     static bool EndsWith(string value, string ext) =>
@@ -506,6 +546,23 @@ internal sealed class WorldImportService
 
     static bool HasToken(string value, string token) =>
         !string.IsNullOrEmpty(value) && value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
+
+    static bool HasWord(string value, string token)
+    {
+        if (string.IsNullOrEmpty(value) || string.IsNullOrEmpty(token)) return false;
+        int from = 0;
+        while (from <= value.Length - token.Length)
+        {
+            int hit = value.IndexOf(token, from, StringComparison.OrdinalIgnoreCase);
+            if (hit < 0) return false;
+            bool left = hit == 0 || !char.IsLetter(value[hit - 1]);
+            int end = hit + token.Length;
+            bool right = end >= value.Length || !char.IsLetter(value[end]);
+            if (left && right) return true;
+            from = hit + 1;
+        }
+        return false;
+    }
 
     public (WorldIndex index, int added, byte[] data) IndexOpenedFile(string path, Action<string>? report = null)
     {
