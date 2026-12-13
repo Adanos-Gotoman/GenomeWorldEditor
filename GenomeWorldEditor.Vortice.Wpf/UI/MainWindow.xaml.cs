@@ -948,13 +948,6 @@ public partial class MainWindow : Window
             LogAniBoneMatch(mot);
             Log($"ANI playback: {(_animPlaying ? "started" : "no joints")} (duration={mot.Duration:0.###}s) item={_animItemIndex}");
             try { BtnAniPlay.Visibility = Visibility.Visible; BtnAniPause.Visibility = Visibility.Visible; BtnAniStop.Visibility = Visibility.Visible; } catch { }
-            var sb = new StringBuilder();
-            sb.AppendLine($"File: {dlg.FileName}");
-            sb.AppendLine($"MotionClass: {mot.MotionClass}");
-            sb.AppendLine($"Duration: {mot.Duration:0.###}s  KeyStep: {mot.KeyStep:0.###}");
-            sb.AppendLine($"Joints: {mot.Joints.Count}");
-            foreach (var j in mot.Joints.Take(120)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count} k03={j.Keys03.Count} k04={j.Keys04.Count}");
-            ShowTextWindow("ANI: " + (Path.GetFileName(dlg.FileName) ?? string.Empty), sb.ToString());
         }
         catch (Exception ex)
         {
@@ -1481,12 +1474,6 @@ public partial class MainWindow : Window
             Log($"Import ANI: {path}");
             var mot = XmotParser.Parse(path);
             Log($"ANI loaded: {System.IO.Path.GetFileName(path) ?? path} class={mot.MotionClass} joints={mot.Joints.Count}");
-            var sb = new StringBuilder();
-            sb.AppendLine($"File: {path}");
-            sb.AppendLine($"MotionClass: {mot.MotionClass}");
-            sb.AppendLine($"Joints: {mot.Joints.Count}");
-            foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
-            ShowTextWindow("ANI: " + (System.IO.Path.GetFileName(path) ?? string.Empty), sb.ToString());
         }
         catch (Exception ex) { Log("ANI import error: " + ex); MessageBox.Show(this, ex.ToString(), "ANI import error"); }
     }
@@ -1500,6 +1487,34 @@ public partial class MainWindow : Window
         public bool IsBack { get; set; }
         public ImageSource? Thumbnail { get; set; }
         public override string ToString() => $"{Name}  [{Location}]";
+    }
+
+    private sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
+    {
+        public enum Kind { SceneItem, SourceFile, LandscapeFile, SectorFile }
+        public string Label { get; }
+        public string Key { get; }
+        public int SceneIndex { get; }
+        public Kind Mode { get; }
+        public bool Hidden { get; private set; }
+        public string EyeGlyph => Hidden ? "\uED1A" : "\uE890";
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public EyeRow(string label, string key, int sceneIndex, Kind mode, bool hidden)
+        {
+            Label = label ?? "";
+            Key = key ?? "";
+            SceneIndex = sceneIndex;
+            Mode = mode;
+            Hidden = hidden;
+        }
+
+        public void SetHidden(bool hidden)
+        {
+            if (Hidden == hidden) return;
+            Hidden = hidden;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(EyeGlyph)));
+        }
     }
 
     private static ImageSource MakeBackThumb()
@@ -2022,12 +2037,14 @@ public partial class MainWindow : Window
             foreach (var p in hits)
             {
                 _proxyLandscapePaths.Add(p);
-                ProxyLandscapesList.Items.Add(System.IO.Path.GetFileName(p));
+                string fn = System.IO.Path.GetFileName(p);
+                ProxyLandscapesList.Items.Add(new EyeRow(fn, fn, -1, EyeRow.Kind.LandscapeFile, false));
             }
             string label = string.IsNullOrEmpty(region) ? "World" : region;
             Log($"Proxy landscapes ({label}): {hits.Count}");
             if (hits.Count == 0) Log($"  No landscape .xcmsh found for {label} under configured roots.");
-            if (loadIntoScene && hits.Count > 0)
+            bool wantTower = string.IsNullOrEmpty(region) || region.IndexOf("Nordmar", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (loadIntoScene && (hits.Count > 0 || wantTower))
             {
                 var win = new WorldProgressWindow($"Import landscapes ({label})") { Owner = this };
                 win.Show();
@@ -2056,8 +2073,11 @@ public partial class MainWindow : Window
                     if (!have.Add(fn)) { dupChunks++; continue; }
                     if (!IsWorldTerrainMesh(mesh)) { localSkipped++; continue; }
                     var c = System.Numerics.Vector3.Transform(mesh.Center, basis);
-                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = fn, SourceFile = p });
+                    scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = fn, SourceFile = p, Terrain = true });
                 }
+                win.SetStatus("Looking for Xardas tower...");
+                int towers = await System.Threading.Tasks.Task.Run(() => svc.AppendXardasTower(scene, region));
+                if (towers > 0) Log($"Xardas tower placed into scene: {towers}");
                 if (localSkipped > 0 || dupChunks > 0)
                     Log($"Proxy landscapes skipped: local={localSkipped} duplicate={dupChunks}");
                 if (scene.Items.Count > 0)
@@ -2160,7 +2180,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (ProxySectorList.SelectedItem is not string name) return;
+            if (ProxySectorList.SelectedItem is not EyeRow sectorRow || string.IsNullOrEmpty(sectorRow.Key)) return;
+            string name = sectorRow.Key;
             string? path = _resolver.ResolveByName(name);
             if (string.IsNullOrEmpty(path))
             {
@@ -2216,7 +2237,8 @@ public partial class MainWindow : Window
             var (scene, filteredCount, files) = await System.Threading.Tasks.Task.Run(() => svc.ImportSectorsByLandscape(landscape, secdatFiles,
                 report: s => ((IProgress<(double,double,string,string)>)prog).Report((0, 0, "", s)),
                 progress: (v, m, s) => ((IProgress<(double,double,string,string)>)prog).Report((v, m, s, ""))));
-            foreach (var f in files.Take(500)) ProxySectorList.Items.Add(f);
+            foreach (var f in files.Take(500))
+                ProxySectorList.Items.Add(new EyeRow(f, f, -1, EyeRow.Kind.SectorFile, false));
             MeshViewport.SetScene(scene);
             RefreshScenePanels();
             if (scene.Items.Count > 0)
@@ -2539,6 +2561,82 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("SceneMeshesList focus error: " + ex.Message); }
     }
 
+    private void EyeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (sender is not System.Windows.Controls.Button btn || btn.DataContext is not EyeRow row) return;
+            e.Handled = true;
+            var scene = MeshViewport.CurrentScene;
+            if (scene == null) return;
+            SetRowHidden(scene, row, !RowIsHidden(scene, row));
+            SyncEyeGlyphs(scene);
+        }
+        catch (Exception ex) { Log("Eye toggle error: " + ex.Message); }
+    }
+
+    private static bool RowIsHidden(LoadedScene scene, EyeRow row)
+    {
+        if (row.Mode == EyeRow.Kind.SceneItem)
+            return row.SceneIndex >= 0 && row.SceneIndex < scene.Items.Count && scene.Items[row.SceneIndex].Hidden;
+        bool any = false;
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            if (!EyeMatches(scene.Items[i], row)) continue;
+            any = true;
+            if (!scene.Items[i].Hidden) return false;
+        }
+        return any;
+    }
+
+    private static void SetRowHidden(LoadedScene scene, EyeRow row, bool hidden)
+    {
+        if (row.Mode == EyeRow.Kind.SceneItem)
+        {
+            if (row.SceneIndex >= 0 && row.SceneIndex < scene.Items.Count)
+                scene.Items[row.SceneIndex].Hidden = hidden;
+            return;
+        }
+        for (int i = 0; i < scene.Items.Count; i++)
+            if (EyeMatches(scene.Items[i], row)) scene.Items[i].Hidden = hidden;
+    }
+
+    private static bool EyeMatches(LoadedScene.Item it, EyeRow row)
+    {
+        switch (row.Mode)
+        {
+            case EyeRow.Kind.SourceFile:
+                string key = string.IsNullOrWhiteSpace(it.SourceFile) ? "(no source)" : it.SourceFile;
+                return string.Equals(key, row.Key, StringComparison.OrdinalIgnoreCase);
+            case EyeRow.Kind.LandscapeFile:
+                return string.Equals(System.IO.Path.GetFileName(it.SourceFile ?? ""), row.Key, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(it.Name ?? "", row.Key, StringComparison.OrdinalIgnoreCase);
+            case EyeRow.Kind.SectorFile:
+                string leaf = System.IO.Path.GetFileName(row.Key) ?? row.Key;
+                string src = it.SourceFile ?? "";
+                return string.Equals(src, row.Key, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrEmpty(leaf) && src.IndexOf(leaf, StringComparison.OrdinalIgnoreCase) >= 0);
+            default:
+                return false;
+        }
+    }
+
+    private void SyncEyeGlyphs(LoadedScene? scene)
+    {
+        void Sync(System.Windows.Controls.ListBox box)
+        {
+            foreach (var obj in box.Items)
+            {
+                if (obj is not EyeRow row) continue;
+                row.SetHidden(scene != null && RowIsHidden(scene, row));
+            }
+        }
+        Sync(SceneMeshesList);
+        Sync(SectorDataList);
+        Sync(ProxyLandscapesList);
+        Sync(ProxySectorList);
+    }
+
     private void RefreshScenePanels()
     {
         try
@@ -2552,18 +2650,24 @@ public partial class MainWindow : Window
             for (int i = 0; i < scene.Items.Count; i++)
             {
                 var it = scene.Items[i];
-                SceneMeshesList.Items.Add($"[{i}] {it.Name}");
+                SceneMeshesList.Items.Add(new EyeRow($"[{i}] {it.Name}", it.SourceFile ?? "", i, EyeRow.Kind.SceneItem, it.Hidden));
             }
 
-            var byFile = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var byFile = new System.Collections.Generic.Dictionary<string, (int count, int hidden)>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < scene.Items.Count; i++)
             {
-                string key = string.IsNullOrWhiteSpace(scene.Items[i].SourceFile) ? "(no source)" : scene.Items[i].SourceFile;
-                byFile.TryGetValue(key, out int c); byFile[key] = c + 1;
+                var it = scene.Items[i];
+                string key = string.IsNullOrWhiteSpace(it.SourceFile) ? "(no source)" : it.SourceFile;
+                byFile.TryGetValue(key, out var prev);
+                byFile[key] = (prev.count + 1, prev.hidden + (it.Hidden ? 1 : 0));
             }
             foreach (var kv in byFile.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
-                SectorDataList.Items.Add($"{System.IO.Path.GetFileName(kv.Key)}  ({kv.Value})  |  {kv.Key}");
+            {
+                bool hidden = kv.Value.count > 0 && kv.Value.hidden == kv.Value.count;
+                SectorDataList.Items.Add(new EyeRow($"{System.IO.Path.GetFileName(kv.Key)}  ({kv.Value.count})  |  {kv.Key}", kv.Key, -1, EyeRow.Kind.SourceFile, hidden));
+            }
 
+            SyncEyeGlyphs(scene);
             RefreshObjectParams();
         }
         catch (Exception ex) { Log("RefreshScenePanels error: " + ex.Message); }

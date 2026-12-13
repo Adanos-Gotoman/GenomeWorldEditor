@@ -206,8 +206,8 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     for (int ch = 0; ch < m.NumChannels; ch++)
                     {
                         float uu = g.ReadFloat(), vv = g.ReadFloat();
-                        if (ch == 0) { m.TVerts[i * 2] = uu; m.TVerts[i * 2 + 1] = -vv; }
-                        else if (ch == 1 && m.TVerts1.Length >= (i + 1) * 2) { m.TVerts1[i * 2] = uu; m.TVerts1[i * 2 + 1] = -vv; }
+                        if (ch == 0) { m.TVerts[i * 2] = uu; m.TVerts[i * 2 + 1] = vv; }
+                        else if (ch == 1 && m.TVerts1.Length >= (i + 1) * 2) { m.TVerts1[i * 2] = uu; m.TVerts1[i * 2 + 1] = vv; }
                     }
                     m.OrgVertex[i] = org;
                 }

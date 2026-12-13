@@ -54,7 +54,7 @@ internal sealed class GizmoRenderer : ISceneLayer
             if (onlySelected)
             {
                 var it = scene.Items[sel];
-                if (!it.ViewportOnly) AddBox(lines, it, selCol);
+                if (!it.Hidden && !it.ViewportOnly) AddBox(lines, it, selCol);
             }
             else
             {
@@ -63,7 +63,7 @@ internal sealed class GizmoRenderer : ISceneLayer
                 for (int i = 0; i < max; i++)
                 {
                     var it = scene.Items[i];
-                    if (it.ViewportOnly) continue;
+                    if (it.Hidden || it.ViewportOnly) continue;
                     if (!SceneCulling.IsVisible(it, frame.Camera, frustum)) continue;
                     AddBox(lines, it, col);
                 }

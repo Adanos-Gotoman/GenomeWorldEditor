@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text;
+using GenomeWorldEditor.Dx11.Formats.Mesh;
 using GenomeWorldEditor.Dx11.Formats.World;
 using GenomeWorldEditor.Dx11.Rendering;
 
@@ -104,6 +106,132 @@ internal sealed class WorldProxyImportService
             }
         }
         return list;
+    }
+
+    /// <summary>World and Nordmar landscape import. The tower is a local mesh; its matrix is in the CStat node, not identity.</summary>
+    public int AppendXardasTower(LoadedScene scene, string? region)
+    {
+        if (scene == null) return 0;
+        if (!string.IsNullOrEmpty(region) && region.IndexOf("Nordmar", StringComparison.OrdinalIgnoreCase) < 0)
+            return 0;
+        foreach (var it in scene.Items)
+        {
+            string blob = (it.Name ?? "") + " " + (it.Mesh?.SourceName ?? "");
+            if (blob.IndexOf("Xardas", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                _log("Xardas tower already in the scene");
+                return 0;
+            }
+        }
+        _resolver.Paks = _paks;
+        _resolver.IndexRoots();
+        var insts = FindXardasInstances();
+        if (insts.Count == 0)
+        {
+            _log("Xardas tower: no node placement found");
+            return 0;
+        }
+        int added = 0;
+        foreach (var inst in insts)
+        {
+            string fileName = Path.GetFileName(inst.Ref ?? "") ?? "";
+            if (fileName.Length == 0 || SceneHasFile(scene, fileName)) continue;
+            LoadedMeshData? mesh = null;
+            try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; }
+            if (mesh == null) { _log($"Xardas tower mesh missing: {inst.Ref}"); continue; }
+            try
+            {
+                var assetImport = new AssetImportService(_resolver, _paks, s => { });
+                assetImport.BindTextures(inst.Ref ?? fileName, mesh, indexRoots: false);
+            }
+            catch { }
+            var m = inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16 ? (float[])inst.WorldMatrix.Clone() : null;
+            Matrix4x4 tr = Matrix4x4.Identity;
+            if (m != null)
+            {
+                GenomeCoords.ShiftMatrix(m);
+                tr = new Matrix4x4(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
+            }
+            var c = Vector3.Transform(mesh.Center, tr);
+            string name = string.IsNullOrEmpty(inst.EntityName) ? fileName : inst.EntityName;
+            scene.Items.Add(new LoadedScene.Item
+            {
+                Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
+                WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
+                Name = name, SourceFile = inst.FileUri ?? inst.Ref ?? ""
+            });
+            added++;
+            _log($"Xardas tower placed: {fileName} at ({tr.M41:0.#}, {tr.M42:0.#}, {tr.M43:0.#})");
+        }
+        return added;
+    }
+
+    private List<WorldIndex.Inst> FindXardasInstances()
+    {
+        var list = new List<WorldIndex.Inst>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        byte[] needle = Encoding.ASCII.GetBytes("Xardas_Tower");
+        foreach (var root in _resolver.Roots)
+        {
+            if (!Directory.Exists(root)) continue;
+            IEnumerable<string> nodes;
+            try { nodes = Directory.EnumerateFiles(root, "*.node", SearchOption.AllDirectories); }
+            catch { continue; }
+            foreach (var path in nodes)
+            {
+                try
+                {
+                    if (!ContainsBytes(path, needle)) continue;
+                    var nf = NodeFile.Read(File.ReadAllBytes(path));
+                    foreach (var meshRef in nf.MeshRefs)
+                    {
+                        string meshName = meshRef.MeshFileName ?? "";
+                        if (meshName.IndexOf("Xardas", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        float x = 0, y = 0, z = 0;
+                        if (meshRef.WorldMatrix != null && meshRef.WorldMatrix.Length >= 16)
+                        {
+                            x = meshRef.WorldMatrix[12]; y = meshRef.WorldMatrix[13]; z = meshRef.WorldMatrix[14];
+                        }
+                        string sig = meshName + "|" + MathF.Round(x) + "|" + MathF.Round(y) + "|" + MathF.Round(z);
+                        if (!seen.Add(sig)) continue;
+                        list.Add(new WorldIndex.Inst(path, meshName, meshRef.WorldMatrix, false, meshRef.EntityName ?? "", Path.GetFileName(path) ?? ""));
+                    }
+                }
+                catch (Exception ex) { _log($"xardas node skip {Path.GetFileName(path)}: {ex.Message}"); }
+            }
+        }
+        return list;
+    }
+
+    private static bool SceneHasFile(LoadedScene scene, string fileName)
+    {
+        foreach (var it in scene.Items)
+        {
+            if ((it.Mesh?.SourceName ?? "").IndexOf(fileName, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if ((it.Name ?? "").IndexOf(fileName, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if ((it.SourceFile ?? "").IndexOf(fileName, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        }
+        return false;
+    }
+
+    private static bool ContainsBytes(string path, byte[] needle)
+    {
+        var window = new byte[1 << 20];
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        int filled = 0;
+        while (true)
+        {
+            int n = fs.Read(window, filled, window.Length - filled);
+            filled += n;
+            if (window.AsSpan(0, filled).IndexOf(needle) >= 0) return true;
+            if (n == 0) return false;
+            int keep = needle.Length - 1;
+            if (filled > keep)
+            {
+                Buffer.BlockCopy(window, filled - keep, window, 0, keep);
+                filled = keep;
+            }
+        }
     }
 
     // ===== secdat resolution for a landscape (best effort) =====

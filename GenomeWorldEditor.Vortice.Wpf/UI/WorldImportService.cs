@@ -231,12 +231,14 @@ internal sealed class WorldImportService
         var placedSig = new HashSet<string>(StringComparer.Ordinal);
         var waterCells = new HashSet<long>();
         int max = index.Instances.Count; // load all (was capped at 5000)
-        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0;
+        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0, lodSkipped = 0, xardas = 0;
+        byte[]? waterFallback = null;
         for (int i = 0; i < max; i++)
         {
             var inst = index.Instances[i];
             string key = inst.Ref ?? "";
             if (IsWaterVolume(key) || IsWaterVolume(inst.EntityName)) { depthSkipped++; continue; }
+            if (IsLandscapeLod(key) || IsLandscapeLod(inst.EntityName)) { lodSkipped++; continue; }
             if (!placedSig.Add(InstanceSig(inst))) { dupSkipped++; continue; }
             bool water = IsWaterSurface(key) || IsWaterSurface(inst.EntityName);
             if (!meshCache.TryGetValue(key, out var mesh))
@@ -268,6 +270,7 @@ internal sealed class WorldImportService
             {
                 Place(scene, meshCopy, inst, shiftMatrix, water);
                 if (water) waterProxy++;
+                if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
                 continue;
             }
 
@@ -279,10 +282,12 @@ internal sealed class WorldImportService
                 subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, DiffuseTextureName = src.DiffuseTextureName };
             }
             meshCopy.SubMeshes = subs;
-            if (!water) { try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { } }
+            try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
+            if (water) EnsureWaterColor(meshCopy);
             builtCache[key] = meshCopy;
             Place(scene, meshCopy, inst, shiftMatrix, water);
             if (water) waterProxy++;
+            if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
         }
         if (scene.Items.Count > 0)
         {
@@ -307,8 +312,31 @@ internal sealed class WorldImportService
             scene.Radius = (maxv - min).Length() * 0.5f;
             if (scene.Radius < 1f) scene.Radius = 1f;
         }
-        _log($"World scene build: placed={scene.Items.Count} waterProxy={waterProxy} depthSkipped={depthSkipped} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
+        _log($"World scene build: placed={scene.Items.Count} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} xardas={xardas} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
         return scene;
+
+        void EnsureWaterColor(LoadedMeshData mesh)
+        {
+            var subs = mesh.SubMeshes;
+            if (subs == null || subs.Length == 0) return;
+            bool missing = false;
+            for (int s = 0; s < subs.Length; s++)
+            {
+                var sm = subs[s];
+                if (sm == null || sm.TextureDds == null || sm.TextureDds.Length == 0) { missing = true; break; }
+            }
+            if (!missing) return;
+            waterFallback ??= _resolver.TryLoadTextureByNameDirect("G3_Nature_Water_River_01_Diffuse_01.dds")
+                ?? _resolver.TryLoadTextureByNameDirect("G3_Nature_Water_River_01_Diffuse_01")
+                ?? _resolver.TryLoadTextureByBaseName("G3_Nature_Water_River_01_Diffuse_01");
+            if (waterFallback == null || waterFallback.Length == 0) return;
+            for (int s = 0; s < subs.Length; s++)
+            {
+                var sm = subs[s];
+                if (sm != null && (sm.TextureDds == null || sm.TextureDds.Length == 0))
+                    sm.TextureDds = waterFallback;
+            }
+        }
     }
 
     static bool ClaimChild(string listed, HashSet<string>? indexed)
@@ -324,6 +352,22 @@ internal sealed class WorldImportService
         return name.Contains("landscape", StringComparison.OrdinalIgnoreCase)
             || name.Contains("levelmesh", StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>Compiled terrain cells live under lod/. Sector import must not stack a second copy.</summary>
+    static bool IsLandscapeLod(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.Replace('\\', '/');
+        if (n.Contains("/lod/", StringComparison.OrdinalIgnoreCase)) return true;
+        int slash = n.LastIndexOf('/');
+        string file = slash >= 0 ? n[(slash + 1)..] : n;
+        if (file.Contains("Landscape_Cell", StringComparison.OrdinalIgnoreCase)) return true;
+        if (file.Contains("Lowpoly", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    static bool IsXardas(string? name) =>
+        !string.IsNullOrEmpty(name) && name.Contains("Xardas", StringComparison.OrdinalIgnoreCase);
 
     static bool IsIdentityPlacement(float[]? m)
     {
@@ -358,7 +402,7 @@ internal sealed class WorldImportService
         return false;
     }
 
-    /// <summary>One blue sheet per few meters. A second water mesh at the same spot is the white duplicate.</summary>
+    /// <summary>One water sheet per 4 m. A second surface at the same spot is the white duplicate.</summary>
     static long WaterCell(float[]? m, bool shift)
     {
         float x = 0f, y = 0f, z = 0f;
@@ -370,7 +414,7 @@ internal sealed class WorldImportService
         return ((long)ix << 32) ^ (uint)iy;
     }
 
-    /// <summary>Flat water. Drawn as a viewport tint and kept out of a later world save.</summary>
+    /// <summary>Flat water. One mesh, the game diffuse, depth volumes already skipped.</summary>
     static bool IsWaterSurface(string? name)
     {
         if (string.IsNullOrEmpty(name) || IsWaterVolume(name)) return false;
@@ -392,7 +436,7 @@ internal sealed class WorldImportService
             MathF.Round(m[14]).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool viewportOnly)
+    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool water)
     {
         Matrix4x4 tr = Matrix4x4.Identity;
         if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
@@ -409,7 +453,7 @@ internal sealed class WorldImportService
             Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
             WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
             Name = inst.EntityName, SourceFile = inst.FileUri ?? "", Guid = inst.Guid ?? "", Template = "",
-            ViewportOnly = viewportOnly
+            Water = water
         });
     }
 
