@@ -9,7 +9,7 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 public static class SceneCulling
 {
     /// <summary>Cull radius: an item is visible when distance(cam.Target, item.WorldCenter) <= Radius.</summary>
-    public static float Radius = 1000000f;
+    public static float Radius = 30000f;
 
     public static bool IsVisible(LoadedScene.Item item, CameraSettings cam)
     {

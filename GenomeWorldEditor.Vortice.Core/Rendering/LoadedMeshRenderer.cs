@@ -136,7 +136,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 return;
             }
             cam.Target = s.Center;
-            cam.Distance = Math.Max(2f, s.Radius * 2.2f);
+            cam.Distance = CameraSettings.FitDistance(s.Radius);
             return;
         }
         if (m != null)
@@ -377,7 +377,18 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _pipeline = ShaderPipeline.Create(device, "Cube.hlsl", VertexPositionNormalTexture.InputElements);
             _transform = new MatrixBuffer(device);
             _materialCb = device.CreateConstantBuffer<Vector4>();
-            _sampler = device.CreateSamplerState(SamplerDescription.PointWrap);
+            _sampler = device.CreateSamplerState(new SamplerDescription
+            {
+                Filter = Filter.Anisotropic,
+                AddressU = TextureAddressMode.Wrap,
+                AddressV = TextureAddressMode.Wrap,
+                AddressW = TextureAddressMode.Wrap,
+                MaxAnisotropy = 8,
+                MipLODBias = -0.5f,
+                ComparisonFunc = ComparisonFunction.Never,
+                MinLOD = 0,
+                MaxLOD = float.MaxValue
+            });
             var bd = new BlendDescription();
             bd.RenderTarget[0] = new RenderTargetBlendDescription
             {

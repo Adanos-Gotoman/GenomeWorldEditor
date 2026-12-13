@@ -162,8 +162,8 @@
                     <TextBlock x:Name="ViewportOverlayBottomLeft" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center"
                                Foreground="#A8A8A8" FontSize="11" IsHitTestVisible="False" Text="Device: -" />
                     <StackPanel x:Name="ViewportOverlay" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                        <ToggleButton x:Name="BtnCull" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" Click="ToggleCull_Click"/>
-                        <Slider x:Name="CullRadiusSlider" Minimum="100" Maximum="1000000" Value="1000000" Width="80" Margin="0,0,4,0" Visibility="Collapsed" VerticalAlignment="Center"/>
+                        <ToggleButton x:Name="BtnCull" Content="&#x1F441;" ToolTip="Render distance" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleCull_Click"/>
+                        <Slider x:Name="CullRadiusSlider" Minimum="1000" Maximum="1000000" Value="30000" Width="120" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Render distance, centimeters"/>
                         <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                         <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                         <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>

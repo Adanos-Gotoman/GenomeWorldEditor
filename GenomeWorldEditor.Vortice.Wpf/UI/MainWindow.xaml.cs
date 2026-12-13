@@ -820,6 +820,13 @@ public partial class MainWindow : Window
         LoadWorldFile(dlg.FileName);
     }
 
+    private void FrameScene(LoadedScene scene, bool keepUserZoom)
+    {
+        _camera.Target = scene.Center;
+        if (keepUserZoom && Math.Abs(_camera.Distance - 25f) > 0.01f) return;
+        _camera.Distance = CameraSettings.FitDistance(scene.Radius);
+    }
+
     private async void LoadWorldFile(string path)
     {
         string ext = Path.GetExtension(path).ToLowerInvariant();
@@ -870,8 +877,7 @@ public partial class MainWindow : Window
                         report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)),
                         progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
                 MeshViewport.SetScene(scene); RefreshScenePanels();
-                _camera.Target = scene.Center;
-                if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                FrameScene(scene, keepUserZoom: true);
                 Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
                 win.SetStatus($"Done. items={scene.Items.Count}");
                 win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -979,7 +985,7 @@ public partial class MainWindow : Window
             MeshViewport.Select(0);
             _camera.Target = loaded.Center;
             RefreshScenePanels();
-            if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
+            if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = CameraSettings.FitDistance(loaded.Radius);
             try { MenuImportAni.IsEnabled = result.IsActor && _actorSkin != null; if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = MenuImportAni.IsEnabled; } catch { }
             if (result.IsActor)
             {
@@ -1004,8 +1010,7 @@ public partial class MainWindow : Window
                 Log($"World indexed (PAK): {name} instances={index.Instances.Count} (+{added})");
                 var scene = WorldImport.BuildSceneFromIndex(index);
                 MeshViewport.SetScene(scene); RefreshScenePanels();
-                _camera.Target = scene.Center;
-                if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                FrameScene(scene, keepUserZoom: true);
                 Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             }
             catch (Exception ex) { Log("Build world from PAK error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
@@ -1087,8 +1092,7 @@ public partial class MainWindow : Window
                     progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
 
             MeshViewport.SetScene(scene); RefreshScenePanels();
-            _camera.Target = scene.Center;
-            _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+            FrameScene(scene, keepUserZoom: false);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             win.SetStatus($"Done. items={scene.Items.Count} radius={scene.Radius:0.##}");
             win.AddLine($"DONE: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
@@ -1136,8 +1140,7 @@ public partial class MainWindow : Window
         var scene = MeshViewport.CurrentScene;
         if (scene != null)
         {
-            _camera.Target = scene.Center;
-            _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+            FrameScene(scene, keepUserZoom: false);
         }
         else
         {
@@ -2041,8 +2044,7 @@ public partial class MainWindow : Window
                 RefreshScenePanels();
                 if (scene.Items.Count > 0)
                 {
-                    _camera.Target = scene.Center;
-                    if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                    FrameScene(scene, keepUserZoom: true);
                 }
                 Log($"Proxy landscapes loaded into scene: {loaded.Count}/{paths.Count}");
                 try { win.Close(); } catch { }
@@ -2193,8 +2195,7 @@ public partial class MainWindow : Window
             RefreshScenePanels();
             if (scene.Items.Count > 0)
             {
-                _camera.Target = scene.Center;
-                if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                FrameScene(scene, keepUserZoom: true);
             }
             Log($"Proxy sectors imported: instances={filteredCount} files={files.Count} sceneItems={scene.Items.Count}");
             try { win?.Close(); } catch { }

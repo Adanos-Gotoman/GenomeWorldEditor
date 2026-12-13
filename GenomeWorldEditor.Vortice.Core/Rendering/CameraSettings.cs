@@ -32,6 +32,18 @@ public sealed class CameraSettings
     public float Distance { get; set; } = 25f;
     public Vector3 Target { get; set; } = Vector3.Zero;
 
+    /// <summary>
+    /// Orbit distance for a scene of the given radius, in Gothic centimeters.
+    /// A mesh is framed. A continent is not: the camera stays at street scale
+    /// so the world can be navigated and textures are not sampled from the 1x1 mip.
+    /// </summary>
+    public static float FitDistance(float radius)
+    {
+        float fit = Math.Max(2f, radius * 2.2f);
+        const float street = 8000f;
+        return fit > street * 4f ? street : fit;
+    }
+
     public void Orbit(float dx, float dy)
     {
         Yaw += dx;

@@ -357,7 +357,7 @@ internal sealed class WpfResourceResolver
             catch { }
             return null;
         }
-        if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
+        if (ext == ".xact" || ext == "._xact" || ext == "._xmac" || ext == ".xmac" || ext == ".fxa")
         {
             // try actor parser first (G3 FXA)
             try

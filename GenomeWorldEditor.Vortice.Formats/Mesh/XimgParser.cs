@@ -57,24 +57,50 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             int compression = DxtCompression(fourCC);
             if (compression == 0) throw new InvalidDataException("unsupported ximg compression: " + fourCC);
             if (width <= 0 || height <= 0 || width > 8192 || height > 8192) throw new InvalidDataException("bad ximg size");
-            int offset = 87;
+            if (mipCount <= 0) mipCount = 1;
+            if (mipCount > 16) mipCount = 16;
+
+            // Pixel data starts at mip 0 (largest). Wrapping that chain as DDS keeps the
+            // native resolution. Skipping to the last mip and decoding it as the full image
+            // either throws (texture missing) or, for a single mip, downscales to 512.
+            int payload = 0;
+            int levels = 0;
             int mw = width, mh = height;
-            for (int i = mipCount - 1; i > 0; i--)
+            for (int i = 0; i < mipCount; i++)
             {
-                offset += CompressedSize(mw, mh, compression);
-                mw = Math.Max(1, mw / 2); mh = Math.Max(1, mh / 2);
-                if (offset > data.Length) throw new InvalidDataException("ximg mip offset out of range");
+                int sz = CompressedSize(mw, mh, compression);
+                if (87 + payload + sz > data.Length) break;
+                payload += sz;
+                levels++;
+                if (mw == 1 && mh == 1) break;
+                mw = Math.Max(1, mw / 2);
+                mh = Math.Max(1, mh / 2);
             }
-            int size = CompressedSize(width, height, compression);
-            if (offset + size > data.Length) throw new InvalidDataException("ximg data truncated");
-            var argb = new int[width * height];
-            DecodeDXT(data, offset, width, height, compression, argb);
-            // downscale large textures like Android
-            if (width > 512 || height > 512)
-            {
-                Downscale(ref argb, ref width, ref height, 512);
-            }
-            return BuildDdsBgra32(width, height, argb);
+            if (levels == 0) throw new InvalidDataException("ximg data truncated");
+            return BuildDdsDxt(width, height, levels, fourCC, data, 87, payload);
+        }
+
+        private static byte[] BuildDdsDxt(int width, int height, int mipCount, string fourCC, byte[] src, int srcOffset, int payload)
+        {
+            byte[] dds = new byte[128 + payload];
+            void W32(int o, uint v) { BitConverter.GetBytes(v).CopyTo(dds, o); }
+            int mip0 = CompressedSize(width, height, DxtCompression(fourCC));
+            W32(0, 0x20534444);
+            W32(4, 124);
+            W32(8, 0x1 | 0x2 | 0x4 | 0x1000 | 0x20000 | 0x80000);
+            W32(12, (uint)height);
+            W32(16, (uint)width);
+            W32(20, (uint)mip0);
+            W32(28, (uint)mipCount);
+            W32(76, 32);
+            W32(80, 0x4);
+            dds[84] = (byte)fourCC[0];
+            dds[85] = (byte)fourCC[1];
+            dds[86] = (byte)fourCC[2];
+            dds[87] = (byte)fourCC[3];
+            W32(108, mipCount > 1 ? (uint)(0x8 | 0x1000 | 0x400000) : 0x1000u);
+            Buffer.BlockCopy(src, srcOffset, dds, 128, payload);
+            return dds;
         }
 
         private static void Downscale(ref int[] src, ref int w, ref int h, int maxTex)
