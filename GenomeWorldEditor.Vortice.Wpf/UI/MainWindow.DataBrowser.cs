@@ -42,21 +42,24 @@ public partial class MainWindow
         if (DataList.Items.Count == 0) DataBrowserRefresh_Click(sender, e);
     }
 
-    private string? DataRootBoundary => SaveFolderOwns(_dataCurrentDir) ? _saveDataFolder : _resolver.Roots.FirstOrDefault();
+    private string? _browserRoot;
 
-    private bool SaveFolderOwns(string? path)
+    private void SelectBrowserRoot(string folder)
     {
-        if (string.IsNullOrEmpty(path) || string.IsNullOrWhiteSpace(_saveDataFolder)) return false;
-        return PathsEqual(path, _saveDataFolder) || IsUnderPath(path, _saveDataFolder);
-    }
-
-    private bool IsAtOrAboveDataRoot(string? path)
-    {
-        var root = DataRootBoundary;
-        if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(path)) return true;
-        string p = System.IO.Path.GetFullPath(path).TrimEnd(System.IO.Path.DirectorySeparatorChar);
-        string r = System.IO.Path.GetFullPath(root).TrimEnd(System.IO.Path.DirectorySeparatorChar);
-        return string.Equals(p, r, StringComparison.OrdinalIgnoreCase);
+        _browserRoot = Path.GetFullPath(folder);
+        _dataCurrentDir = _browserRoot;
+        DataFilterBox.Clear();
+        _viewerDirectory = null;
+        _viewerBrowserReady = false;
+        ++_viewerBrowserGeneration;
+        ViewerMeshList.ItemsSource = null;
+        _animBrowserReady = false;
+        ++_animBrowserGen;
+        _animScan?.Cancel();
+        _animExpanded.Clear();
+        AnimActorList.ItemsSource = null;
+        if (_activeTab == "anim") EnsureAnimBrowser();
+        if (_activeTab == "viewer") EnsureViewerBrowser();
     }
 
     private void DataClearSearch_Click(object sender, RoutedEventArgs e)
@@ -69,19 +72,9 @@ public partial class MainWindow
     {
         try
         {
-            if (string.IsNullOrEmpty(_dataCurrentDir)) return;
-            if (IsAtOrAboveDataRoot(_dataCurrentDir)) return; // do not go above configured Data root
-            var parent = System.IO.Directory.GetParent(_dataCurrentDir);
-            if (parent == null) return;
-            string parentPath = parent.FullName;
-            var root = DataRootBoundary;
-            if (!string.IsNullOrEmpty(root))
-            {
-                string p = System.IO.Path.GetFullPath(parentPath).TrimEnd(System.IO.Path.DirectorySeparatorChar);
-                string r = System.IO.Path.GetFullPath(root).TrimEnd(System.IO.Path.DirectorySeparatorChar);
-                // block going above root
-                if (!p.StartsWith(r, StringComparison.OrdinalIgnoreCase)) return;
-            }
+            if (_browserRoot == null || _dataCurrentDir == null) return;
+            var parentPath = Directory.GetParent(_dataCurrentDir)?.FullName;
+            if (parentPath == null || !BrowserFolders.Contains(_browserRoot, parentPath)) return;
             _dataCurrentDir = parentPath;
             // keep search text (user asked to continue searching)
             DataBrowserRefresh_Click(sender, e);
@@ -151,27 +144,6 @@ public partial class MainWindow
         try
         {
             _resolver.Paks = _paks;
-            // ensure common sibling roots (compiledimage/material/mesh) are indexed
-            try
-            {
-                foreach (var root in _resolver.Roots.ToList())
-                {
-                    var cur = new System.IO.DirectoryInfo(root);
-                    for (int i = 0; i < 4 && cur != null; i++)
-                    {
-                        try
-                        {
-                            foreach (var sib in cur.GetDirectories())
-                            {
-                                string sn = sib.Name.ToLowerInvariant();
-                                if (sn.Contains("material") || sn.Contains("image") || sn.Contains("texture") || sn.Contains("mesh") || sn.Contains("compiled") || sn.Contains("animation"))
-                                    _resolver.AddRoot(sib.FullName);
-                            }
-                        } catch { }
-                        cur = cur.Parent;
-                    }
-                }
-            } catch { }
             string rootSig = string.Join("|", _resolver.Roots);
             if (!string.Equals(rootSig, _indexedBrowserRoots, StringComparison.Ordinal))
             {
@@ -185,27 +157,21 @@ public partial class MainWindow
             _previewLoad?.Dispose();
             _previewLoad = new System.Threading.CancellationTokenSource();
 
-            if (string.IsNullOrEmpty(_dataCurrentDir))
+            var root = _browserRoot;
+            if (root == null || !Directory.Exists(root))
             {
-                // start at configured data root(s)
-                string? root = _resolver.Roots.FirstOrDefault();
-                if (root != null && System.IO.Directory.Exists(root)) _dataCurrentDir = root;
-            }
-
-            if (string.IsNullOrEmpty(_dataCurrentDir) || !System.IO.Directory.Exists(_dataCurrentDir))
-            {
-                // fallback: show roots
-                foreach (var r in _resolver.Roots)
-                    DataList.Items.Add(new DataListItem { Name = System.IO.Path.GetFileName(r.TrimEnd(System.IO.Path.DirectorySeparatorChar)), Location = r, FullPath = r, IsFolder = true, Thumbnail = BrowserThumbnails.MakeTypeThumb("DIR") });
-                DataPathText.Text = "(no data root)";
-                Log("Data browser: no data root. Use Settings -> Add Data Folder...");
+                DataPathText.Text = root == null ? "(no data root)" : $"Folder unavailable: {root}";
+                Log("Data browser: select a Data folder in Settings.");
                 return;
             }
+            if (_dataCurrentDir == null || !Directory.Exists(_dataCurrentDir) ||
+                !BrowserFolders.Contains(root, _dataCurrentDir))
+                _dataCurrentDir = root;
 
             DataPathText.Text = _dataCurrentDir;
             string capturedDir = _dataCurrentDir;
             string capturedFilter = filter;
-            if (!IsAtOrAboveDataRoot(_dataCurrentDir))
+            if (!PathsEqual(root, _dataCurrentDir))
             {
                 var parent = System.IO.Directory.GetParent(_dataCurrentDir);
                 if (parent != null)
@@ -214,15 +180,8 @@ public partial class MainWindow
 
             if (filter.Length > 0)
             {
-                var roots = _resolver.Roots.ToList();
-                if (SaveFolderOwns(_dataCurrentDir))
-                {
-                    roots.Clear();
-                    roots.Add(_saveDataFolder);
-                }
-                else if (roots.Count == 0) roots.Add(_dataCurrentDir);
                 Log($"Data browser search started (filter='{filter}')");
-                System.Threading.Tasks.Task.Run(() => BrowserFileSearch.CollectDataSearch(roots, filter)).ContinueWith(t =>
+                System.Threading.Tasks.Task.Run(() => BrowserFileSearch.CollectDataSearch(root, filter)).ContinueWith(t =>
                 {
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
@@ -238,7 +197,7 @@ public partial class MainWindow
             }
 
             var folderRows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>();
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => { var nm = System.IO.Path.GetFileName(x) ?? ""; return (nm.StartsWith("_") ? 0 : 1, nm.ToLowerInvariant()); }).Take(5000))
+            foreach (var dir in BrowserFolders.Children(_dataCurrentDir).Take(5000))
             {
                 string name = System.IO.Path.GetFileName(dir) ?? dir;
                 folderRows.Add((name, "DIR", dir, true));
@@ -357,18 +316,13 @@ public partial class MainWindow
 
     private void DataViewMode_Click(object sender, RoutedEventArgs e)
     {
-        bool icons = BtnDataIcons.IsChecked == true;
-        if (icons)
-        {
-            DataList.ItemsPanel = BrowserTemplates.CreateItemsPanelTemplate("WrapPanel");
-            DataList.ItemTemplate = BrowserTemplates.CreateIconTemplate();
-        }
-        else
-        {
-            var sp = new FrameworkElementFactory(typeof(VirtualizingStackPanel));
-            DataList.ItemsPanel = new ItemsPanelTemplate(sp);
-            DataList.ItemTemplate = BrowserTemplates.CreateListTemplate();
-        }
+        ApplyBrowserView(BtnDataIcons.IsChecked == true);
+    }
+
+    private void ApplyBrowserView(bool icons)
+    {
+        DataList.ItemsPanel = (ItemsPanelTemplate)FindResource(icons ? "BrowserIconsPanel" : "BrowserRowsPanel");
+        DataList.ItemTemplate = (DataTemplate)FindResource(icons ? "BrowserIcon" : "BrowserRow");
         // The panel and template change, but the folder and rows stay the same.
     }
 }

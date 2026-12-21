@@ -1,69 +1,36 @@
-using GenomeWorldEditor.Dx11.Formats.Mesh;
-using GenomeWorldEditor.Dx11.Formats.World;
-using GenomeWorldEditor.Dx11.Geometry;
-using GenomeWorldEditor.Dx11.Interfaces;
-using GenomeWorldEditor.Dx11.Rendering;
-using Microsoft.Win32;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Numerics;
-using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using System.Threading;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 internal static class AnimationCatalog
 {
-    internal static string? FindCompiledAnimationDir(IEnumerable<string> roots)
-    {
-        foreach (var root in roots)
-        {
-            if (string.IsNullOrEmpty(root)) continue;
-            string direct = System.IO.Path.Combine(root, "_compiledAnimation");
-            if (Directory.Exists(direct)) return direct;
-            if (root.EndsWith("_compiledAnimation", StringComparison.OrdinalIgnoreCase) && Directory.Exists(root))
-                return root;
-        }
-        const string fallback = @"D:\Data\Data\_compiledAnimation";
-        return Directory.Exists(fallback) ? fallback : null;
-    }
-
-    internal static (List<string> actors, Dictionary<string, List<string>> clips) ScanAnimLib(string? dir)
+    internal static (List<string> actors, Dictionary<string, List<string>> clips) ScanAnimLib(
+        string? dir, CancellationToken token)
     {
         var actors = new List<string>();
-        var clips = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return (actors, clips);
-        try
+        var clips = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (dir == null) return (actors, clips);
+
+        foreach (var file in Directory.EnumerateFiles(dir, "*", BrowserFolders.Options(recursive: true)))
         {
-            foreach (var f in Directory.EnumerateFiles(dir, "*.xact", SearchOption.TopDirectoryOnly))
-                actors.Add(f);
-            actors.Sort(System.StringComparer.OrdinalIgnoreCase);
-            foreach (var pattern in new[] { "*.xmot", "*._xmot" })
+            token.ThrowIfCancellationRequested();
+            string extension = Path.GetExtension(file).ToLowerInvariant();
+            if (extension == ".xact")
             {
-                foreach (var f in Directory.EnumerateFiles(dir, pattern, SearchOption.TopDirectoryOnly))
-                {
-                    string fn = System.IO.Path.GetFileName(f);
-                    int us = fn.IndexOf('_');
-                    if (us <= 0) continue;
-                    string species = fn.Substring(0, us);
-                    if (!clips.TryGetValue(species, out var list))
-                    {
-                        list = new List<string>();
-                        clips[species] = list;
-                    }
-                    list.Add(f);
-                }
+                actors.Add(file);
+                continue;
             }
-            foreach (var list in clips.Values)
-                list.Sort(System.StringComparer.OrdinalIgnoreCase);
+            if (extension is not (".xmot" or "._xmot")) continue;
+            string name = Path.GetFileName(file);
+            int separator = name.IndexOf('_');
+            if (separator <= 0) continue;
+            string species = name[..separator];
+            if (!clips.TryGetValue(species, out var list)) clips[species] = list = new List<string>();
+            list.Add(file);
         }
-        catch { }
+        actors.Sort(StringComparer.OrdinalIgnoreCase);
+        foreach (var list in clips.Values) list.Sort(StringComparer.OrdinalIgnoreCase);
         return (actors, clips);
     }
 

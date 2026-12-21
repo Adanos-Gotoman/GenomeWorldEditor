@@ -23,7 +23,7 @@ internal static class BrowserFileSearch
     internal static System.Collections.Generic.List<(string name, string loc, string path, bool folder)> CollectDataFiles(string dir, bool animFolder)
     {
         var raw = new System.Collections.Generic.List<(string name, string loc, string path, int pfx, int extOrder)>();
-        foreach (var x in System.IO.Directory.EnumerateFiles(dir))
+        foreach (var x in System.IO.Directory.EnumerateFiles(dir, "*", BrowserFolders.Options()))
         {
             string nm = System.IO.Path.GetFileName(x) ?? "";
             string ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
@@ -47,21 +47,15 @@ internal static class BrowserFileSearch
         return rows;
     }
 
-    internal static System.Collections.Generic.List<(string name, string loc, string path, bool folder)> CollectDataSearch(System.Collections.Generic.List<string> roots, string filter)
+    internal static List<(string name, string loc, string path, bool folder)> CollectDataSearch(string root, string filter)
     {
-        var rows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var root in roots)
+        var rows = new List<(string name, string loc, string path, bool folder)>();
+        foreach (var file in Directory.EnumerateFiles(root, "*", BrowserFolders.Options(recursive: true)))
         {
-            if (!System.IO.Directory.Exists(root)) continue;
-            foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.*", System.IO.SearchOption.AllDirectories))
-            {
-                string name = System.IO.Path.GetFileName(file);
-                if (name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (!seen.Add(file)) continue;
-                rows.Add((name, System.IO.Path.GetExtension(name), file, false));
-                if (rows.Count > 3000) return rows;
-            }
+            string name = Path.GetFileName(file);
+            if (!name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
+            rows.Add((name, Path.GetExtension(name), file, false));
+            if (rows.Count >= 3000) break;
         }
         return rows;
     }

@@ -138,8 +138,13 @@ public partial class MainWindow
                 return;
             }
             string? path = it.FullPath;
-            if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
-                path = _resolver.ResolveByName(it.Name);
+            if (!string.IsNullOrEmpty(path) && (!File.Exists(path) || _browserRoot == null ||
+                !BrowserFolders.Contains(_browserRoot, path)))
+            {
+                Log($"Data file unavailable: {path}");
+                return;
+            }
+            if (string.IsNullOrEmpty(path)) path = _resolver.ResolveByName(it.Name);
             if (string.IsNullOrEmpty(path))
             {
                 Log($"Data: cannot resolve path for {it.Name} ({it.Location})");

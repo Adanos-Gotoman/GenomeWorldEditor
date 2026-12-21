@@ -71,6 +71,7 @@ public partial class MainWindow
             var lines = new System.Collections.Generic.List<string>();
             foreach (var r in _resolver.Roots.Distinct(StringComparer.OrdinalIgnoreCase))
                 lines.Add("root=" + r);
+            if (_browserRoot != null) lines.Add("browserroot=" + _browserRoot);
             AppendDockLines(lines);
             AppendUiLines(lines);
             System.IO.File.WriteAllLines(SettingsFilePath, lines);
@@ -78,7 +79,7 @@ public partial class MainWindow
         catch { }
     }
 
-    private static readonly string[] UiPrefKeys = { "win", "datasort", "dataicons", "hidelrgeo", "secfocus", "navmesh", "camdst", "camspd", "tex", "collider", "bbox", "wire", "wireall", "gizmo", "gizmode", "show", "savedata", "saveover", "theme" };
+    private static readonly string[] UiPrefKeys = { "win", "datasort", "dataicons", "hidelrgeo", "secfocus", "navmesh", "camdst", "camspd", "tex", "collider", "bbox", "wire", "wireall", "gizmo", "gizmode", "show", "browserroot", "savedata", "saveover", "theme" };
 
     private void TakeUiPref(string line)
     {
@@ -105,6 +106,10 @@ public partial class MainWindow
     private void ApplyUiChrome()
     {
         ApplySavePrefs();
+        // Legacy settings only stored the game folder and the resolver's ordered roots.
+        _browserRoot = _uiPrefs.TryGetValue("browserroot", out var selected) && Path.IsPathFullyQualified(selected)
+            ? selected
+            : !string.IsNullOrWhiteSpace(_saveDataFolder) ? _saveDataFolder : _resolver.Roots.FirstOrDefault();
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         try
         {
@@ -149,8 +154,7 @@ public partial class MainWindow
             if (_uiPrefs.TryGetValue("dataicons", out var icons) && PrefOn(icons))
             {
                 BtnDataIcons.IsChecked = true;
-                DataList.ItemsPanel = BrowserTemplates.CreateItemsPanelTemplate("WrapPanel");
-                DataList.ItemTemplate = BrowserTemplates.CreateIconTemplate();
+                ApplyBrowserView(true);
             }
             if (_uiPrefs.TryGetValue("hidelrgeo", out var hide))
                 ChkHideLrgeo.IsChecked = PrefOn(hide);
@@ -308,6 +312,7 @@ public partial class MainWindow
         string folder = dlg.FolderName ?? "";
         if (!System.IO.Directory.Exists(folder)) return;
         _saveDataFolder = folder;
+        SelectBrowserRoot(folder);
         RefreshSaveFolderHeader();
         SaveSettings();
         Log("Set game Data folder: " + folder);
@@ -317,8 +322,6 @@ public partial class MainWindow
     private void ShowGameDataFolder()
     {
         if (string.IsNullOrWhiteSpace(_saveDataFolder) || !System.IO.Directory.Exists(_saveDataFolder)) return;
-        _dataCurrentDir = _saveDataFolder;
-        try { if (DataFilterBox != null) DataFilterBox.Text = ""; } catch { }
         try { FocusDockTab(TabData); } catch { }
         try { DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
     }

@@ -14,7 +14,7 @@ internal static class UiTheme
     public static readonly SolidColorBrush Panel = Make(0x1A, 0x1A, 0x1A);
     public static readonly SolidColorBrush Button = Make(0x2D, 0x2D, 0x30);
     public static readonly SolidColorBrush ButtonHover = Make(0x2A, 0x2D, 0x2E);
-    public static readonly SolidColorBrush Selected = Make(0x2D, 0x2D, 0x30);
+    public static readonly SolidColorBrush Selected = Make(0x40, 0x35, 0x2A);
     public static readonly SolidColorBrush Menu = Make(0x1F, 0x1F, 0x1F);
     public static readonly SolidColorBrush Accent = Make(0xC5, 0x6A, 0x22);
     public static readonly SolidColorBrush Text = Make(0xE6, 0xE6, 0xE6);
@@ -44,7 +44,7 @@ internal static class UiTheme
             Paint(Panel, 0xFF, 0xFF, 0xFF);
             Paint(Button, 0xE8, 0xE8, 0xE8);
             Paint(ButtonHover, 0xDC, 0xDC, 0xDC);
-            Paint(Selected, 0xFF, 0xFF, 0xFF);
+            Paint(Selected, 0xFF, 0xE5, 0xCE);
             Paint(Menu, 0xF7, 0xF7, 0xF7);
             Paint(Text, 0x00, 0x00, 0x00);
             Paint(Ink, 0x00, 0x00, 0x00);
@@ -62,7 +62,7 @@ internal static class UiTheme
             Paint(Panel, 0x1A, 0x1A, 0x1A);
             Paint(Button, 0x2D, 0x2D, 0x30);
             Paint(ButtonHover, 0x2A, 0x2D, 0x2E);
-            Paint(Selected, 0x2D, 0x2D, 0x30);
+            Paint(Selected, 0x40, 0x35, 0x2A);
             Paint(Menu, 0x1F, 0x1F, 0x1F);
             Paint(Text, 0xE6, 0xE6, 0xE6);
             Paint(Ink, 0xC5, 0x6A, 0x22);
@@ -99,6 +99,7 @@ internal static class UiTheme
         Put("ChromeDisabled", Disabled);
         Put("ChromeOnAccent", OnAccent);
         Put("ChromeClip", Clip);
+        Put("ChromeFolder", Light ? Make(0x99, 0x48, 0x0B) : Accent);
     }
 
     // The dictionary seals the instance it stores. A copy leaves the live brush mutable for Paint.

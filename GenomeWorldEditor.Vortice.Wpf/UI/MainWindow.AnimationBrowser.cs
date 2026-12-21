@@ -1,20 +1,6 @@
-using GenomeWorldEditor.Dx11.Formats.Mesh;
-using GenomeWorldEditor.Dx11.Formats.World;
-using GenomeWorldEditor.Dx11.Geometry;
-using GenomeWorldEditor.Dx11.Interfaces;
-using GenomeWorldEditor.Dx11.Rendering;
-using Microsoft.Win32;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Numerics;
-using System.Text;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
@@ -27,66 +13,75 @@ public partial class MainWindow
     private readonly System.Collections.Generic.HashSet<string> _animExpanded = new(System.StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, List<string>> _animClipsBySpecies = new(System.StringComparer.OrdinalIgnoreCase);
 
+    private CancellationTokenSource? _animScan;
+
     private void EnsureAnimBrowser()
     {
-        if (_animBrowserReady) return;
+        if (!_animBrowserReady && AnimActorList != null) _ = LoadAnimationLibraryAsync();
+    }
+
+    private async Task LoadAnimationLibraryAsync()
+    {
         _animBrowserReady = true;
-        if (AnimActorList == null) return;
-        AnimActorList.Items.Clear();
-        AnimActorList.Items.Add(new AnimLibRow { Label = "..." });
-        int gen = ++_animBrowserGen;
-        string? dir = AnimationCatalog.FindCompiledAnimationDir(_resolver.Roots);
-        System.Threading.Tasks.Task.Run(() => AnimationCatalog.ScanAnimLib(dir)).ContinueWith(t =>
+        int generation = ++_animBrowserGen;
+        var data = _browserRoot;
+        using var scan = new CancellationTokenSource();
+        _animScan = scan;
+        AnimActorList.ItemsSource = new[] { new AnimLibRow { Label = "Loading actors..." } };
+        try
         {
-            List<string> actors;
-            Dictionary<string, List<string>> clips;
-            if (t.IsFaulted)
+            var result = await Task.Run(() =>
             {
-                actors = new List<string>();
-                clips = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
-            }
-            else
-            {
-                actors = t.Result.actors;
-                clips = t.Result.clips;
-            }
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (gen != _animBrowserGen) return;
-                _animActorFiles = actors;
-                _animClipsBySpecies = clips;
-                _animLibEmpty = dir == null ? "The _compiledAnimation folder was not found" : "No .xact files";
-                RebuildAnimActorList();
-                Log($"Animation library: actors={_animActorFiles.Count} species={_animClipsBySpecies.Count} dir={dir ?? "(missing)"}");
-            });
-        });
+                var dir = BrowserFolders.Library(data, "_compiledAnimation");
+                var (actors, clips) = AnimationCatalog.ScanAnimLib(dir, scan.Token);
+                return (dir, actors, clips);
+            }, scan.Token);
+            if (generation != _animBrowserGen) return;
+            _animActorFiles = result.actors;
+            _animClipsBySpecies = result.clips;
+            _animLibEmpty = result.dir == null ? "Animation folder unavailable. Check Data settings." : "No .xact files";
+            RebuildAnimActorList();
+            Log($"Animation library: actors={result.actors.Count} species={result.clips.Count} dir={result.dir}");
+        }
+        catch (OperationCanceledException) when (scan.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (generation != _animBrowserGen) return;
+            _animBrowserReady = false;
+            AnimActorList.ItemsSource = new[] { new AnimLibRow { Label = "Cannot read animation folder" } };
+            Log($"Animation library error: {ex}");
+        }
+        finally
+        {
+            if (_animScan == scan) _animScan = null;
+        }
     }
 
     private void RebuildAnimActorList()
     {
         if (AnimActorList == null) return;
-        AnimActorList.Items.Clear();
+        var rows = new List<AnimLibRow>();
         if (_animActorFiles.Count == 0)
         {
-            AnimActorList.Items.Add(new AnimLibRow { Label = string.IsNullOrEmpty(_animLibEmpty) ? "..." : _animLibEmpty });
+            AnimActorList.ItemsSource = new[] { new AnimLibRow { Label = _animLibEmpty } };
             return;
         }
         for (int a = 0; a < _animActorFiles.Count; a++)
         {
             string path = _animActorFiles[a];
-            AnimActorList.Items.Add(new AnimLibRow { Label = System.IO.Path.GetFileName(path), FullPath = path });
+            rows.Add(new AnimLibRow { Label = System.IO.Path.GetFileName(path), FullPath = path });
             if (!_animExpanded.Contains(path)) continue;
             string species = AnimationCatalog.ActorSpecies(path);
             if (species.Length == 0 || !_animClipsBySpecies.TryGetValue(species, out var clips)) continue;
             for (int i = 0; i < clips.Count; i++)
-                AnimActorList.Items.Add(new AnimLibRow { Clip = true, Label = System.IO.Path.GetFileName(clips[i]), FullPath = clips[i] });
+                rows.Add(new AnimLibRow { Clip = true, Label = System.IO.Path.GetFileName(clips[i]), FullPath = clips[i] });
         }
+        AnimActorList.ItemsSource = rows;
     }
 
     private void AnimActorList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        var dep = e.OriginalSource as DependencyObject;
-        while (dep != null && dep is not ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
+        var dep = e.OriginalSource is DependencyObject source ? ItemsControl.ContainerFromElement(AnimActorList, source) : null;
         if (dep is not ListBoxItem lbi) return;
         var data = lbi.Content as AnimLibRow ?? AnimActorList.ItemContainerGenerator.ItemFromContainer(lbi) as AnimLibRow;
         if (data == null || data.Clip || string.IsNullOrEmpty(data.FullPath)) return;
@@ -112,7 +107,6 @@ public partial class MainWindow
         };
         menu.Items.Add(mi);
         menu.PlacementTarget = lbi;
-        lbi.ContextMenu = menu;
         e.Handled = true;
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
         {
@@ -122,9 +116,8 @@ public partial class MainWindow
 
     private void AnimActorList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        var dep = e.OriginalSource as DependencyObject;
-        while (dep != null && dep is not ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
-        if (dep is not ListBoxItem hit) return;
+        var dep = e.OriginalSource is DependencyObject source ? ItemsControl.ContainerFromElement(AnimActorList, source) : null;
+        if (e.ChangedButton != System.Windows.Input.MouseButton.Left || dep is not ListBoxItem hit) return;
         var row = hit.Content as AnimLibRow ?? AnimActorList.ItemContainerGenerator.ItemFromContainer(hit) as AnimLibRow;
         if (row == null || string.IsNullOrEmpty(row.FullPath)) return;
         if (row.Clip) PlayImportedAni(row.FullPath);

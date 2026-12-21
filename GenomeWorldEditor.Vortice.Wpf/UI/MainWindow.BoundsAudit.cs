@@ -207,10 +207,6 @@ public partial class MainWindow
             BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44)),
             FontFamily = new FontFamily("Consolas")
         };
-        var itemStyle = new Style(typeof(ListBoxItem));
-        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Ink.Clone()));
-        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 2, 4, 2)));
-        list.ItemContainerStyle = itemStyle;
         for (int i = 0; i < result.Problems.Count; i++)
             list.Items.Add(result.Problems[i].Title);
         list.PreviewMouseLeftButtonUp += (_, ev) =>

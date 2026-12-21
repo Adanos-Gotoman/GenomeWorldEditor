@@ -277,10 +277,6 @@ public partial class MainWindow
             FontFamily = new FontFamily("Consolas"),
             FontSize = 11
         };
-        var itemStyle = new Style(typeof(ListBoxItem));
-        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Ink.Clone()));
-        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 2, 4, 2)));
-        list.ItemContainerStyle = itemStyle;
         for (int i = 0; i < shown; i++) list.Items.Add(hits[i].Title);
         list.MouseDoubleClick += (_, _) =>
         {

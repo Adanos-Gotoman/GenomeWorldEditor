@@ -69,6 +69,8 @@ public partial class MainWindow
         _resolver.Paks = _paks;
         _resolver.AddRoot(dlg.FolderName);
         _resolver.IndexRoots();
+        _indexedBrowserRoots = string.Join("|", _resolver.Roots);
+        SelectBrowserRoot(dlg.FolderName);
         SaveSettings();
         Log($"Data folder indexed: {dlg.FolderName} (disk={_resolver.IndexedDiskFiles}, pak={_resolver.IndexedPakEntries})");
         try { DataBrowserRefresh_Click(sender, e); } catch { }

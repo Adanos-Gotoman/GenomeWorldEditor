@@ -3,6 +3,134 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="UI/MainWindow.xaml">
     <Application.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,4"/>
+        </Style>
+        <Style TargetType="ToggleButton">
+            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="6,3"/>
+        </Style>
+        <Style TargetType="GroupBox">
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{DynamicResource ChromePanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style TargetType="GridSplitter">
+            <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
+        </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeSelected}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeWindow}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeBorderSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ItemsPanelTemplate x:Key="BrowserIconsPanel"><WrapPanel/></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="BrowserRowsPanel"><VirtualizingStackPanel/></ItemsPanelTemplate>
+        <Style x:Key="BrowserLabel" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource ChromeFolder}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="BrowserRow">
+            <DockPanel Margin="2" ToolTip="{Binding FullPath}">
+                <Image Source="{Binding Thumbnail}" Width="32" Height="32" Margin="0,0,6,0" Stretch="Uniform"/>
+                <TextBlock Style="{StaticResource BrowserLabel}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="BrowserIcon">
+            <StackPanel Margin="4" Width="96" ToolTip="{Binding FullPath}">
+                <Image Source="{Binding Thumbnail}" Width="80" Height="80" Stretch="Uniform"/>
+                <TextBlock Style="{StaticResource BrowserLabel}" Text="{Binding Name}" TextWrapping="Wrap" FontSize="10" TextAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="RowBorder" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ChromeButtonHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ChromeSelected}"/>
+                                <Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TreeViewItem">
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ChromeSelected}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style TargetType="Menu">
             <Setter Property="Background" Value="{DynamicResource ChromeMenu}"/>
             <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>

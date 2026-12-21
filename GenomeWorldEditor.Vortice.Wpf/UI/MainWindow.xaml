@@ -11,20 +11,6 @@
         MinHeight="420"
         UseLayoutRounding="True">
     <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="8,4"/>
-        </Style>
-        <Style TargetType="ToggleButton">
-            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="6,3"/>
-        </Style>
         <Style x:Key="FlatIconButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -65,26 +51,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="GroupBox">
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="4"/>
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
-        </Style>
-        <Style TargetType="ListBox">
-            <Setter Property="Background" Value="{DynamicResource ChromePanel}"/>
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-        <Style TargetType="GridSplitter">
-            <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
-        </Style>
         <Style x:Key="DockSplitThumb" TargetType="Thumb">
             <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
             <Setter Property="Template">
@@ -94,125 +60,6 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>
-        <Style TargetType="TabControl">
-            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeSelected}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeWindow}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeBorderSoft}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="ListBoxItem">
-            <Setter Property="Foreground"
-            Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="Background"
-            Value="Transparent"/>
-            <Setter Property="Padding" Value="4,2"/>
-            <Setter Property="HorizontalContentAlignment"
-            Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment"
-            Value="Center"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-
-                        <Border x:Name="RowBorder"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="Transparent"
-                        BorderThickness="3,0,0,0"
-                        Padding="{TemplateBinding Padding}"
-                        SnapsToDevicePixels="True">
-
-                            <ContentPresenter
-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-
-                        </Border>
-
-                        <ControlTemplate.Triggers>
-
-                            <Trigger Property="IsMouseOver"
-                             Value="True">
-                                <Setter TargetName="RowBorder"
-                                Property="Background"
-                                Value="{DynamicResource ChromeButtonHover}"/>
-                            </Trigger>
-
-                            <Trigger Property="IsSelected"
-                             Value="True">
-                                <Setter TargetName="RowBorder"
-                                Property="Background"
-                                Value="{DynamicResource ChromeSelected}"/>
-                                <Setter TargetName="RowBorder"
-                                Property="BorderBrush"
-                                Value="{DynamicResource ChromeAccent}"/>
-                                <Setter Property="Foreground"
-                                Value="{DynamicResource ChromeText}"/>
-                            </Trigger>
-
-                            <Trigger Property="IsEnabled"
-                             Value="False">
-                                <Setter Property="Opacity"
-                                Value="0.4"/>
-                            </Trigger>
-
-                        </ControlTemplate.Triggers>
-
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="TreeViewItem">
-            <Setter Property="Foreground"
-            Value="{DynamicResource ChromeInk}"/>
-
-            <Setter Property="Padding" Value="4,2"/>
-
-            <Style.Resources>
-                <SolidColorBrush
-            x:Key="{x:Static SystemColors.HighlightBrushKey}"
-            Color="#40352A"/>
-
-                <SolidColorBrush
-            x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
-            Color="#40352A"/>
-
-                <SolidColorBrush
-            x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
-            Color="#EEEEEE"/>
-            </Style.Resources>
-
-            <Style.Triggers>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background"
-                    Value="{DynamicResource ChromeSelected}"/>
-                    <Setter Property="Foreground"
-                    Value="{DynamicResource ChromeText}"/>
-                </Trigger>
-            </Style.Triggers>
         </Style>
         <DataTemplate x:Key="EyeRowTemplate">
             <DockPanel LastChildFill="True" Margin="{Binding Indent}">
@@ -521,51 +368,25 @@
                             PreviewMouseMove="WorldAdminTabs_HeaderMove"
                             PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight">
                     <TabItem x:Name="TabSceneMeshes" Header="Scene Meshes" Tag="persist">
-                        <ListBox x:Name="SceneMeshesList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
+                        <ListBox x:Name="SceneMeshesList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
                     </TabItem>
                     <TabItem x:Name="TabSectorData" Header="Sector Data" Tag="persist">
                         <DockPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="6,4,6,2">
                                 <CheckBox x:Name="ChkSectorAutofocus" Content="Autofocus entity from scene" Foreground="{DynamicResource ChromeInk}" Margin="0,2,16,2" VerticalAlignment="Center" IsChecked="True" ToolTip="When on, picking an object opens its folder in Sector Data, selects that entity, and scrolls to it."/>
                             </WrapPanel>
-                            <ListBox x:Name="SectorDataList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-                                    <Setter Property="Padding" Value="2,1"/>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
-                                            <Setter Property="Foreground" Value="White"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                        </ListBox>
+                            <ListBox x:Name="SectorDataList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"/>
                         </DockPanel>
                     </TabItem>
                     <TabItem x:Name="TabObjectParams" Header="Object params" Tag="persist">
                         <DockPanel>
                         <Button x:Name="BtnObjectFp" DockPanel.Dock="Top" Content="FP" Margin="6,4,6,2" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeAccent}" Click="ObjectFp_Click" ToolTip="Select an NPC, press FP, and click the yellow column. Work, Relax, and Sleep use that column. Save world writes them into the file."/>
-                        <ListBox x:Name="ObjectParamsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" SelectionMode="Extended">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-                                    <Setter Property="Padding" Value="2,0"/>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
-                                            <Setter Property="Foreground" Value="White"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                        </ListBox>
+                        <ListBox x:Name="ObjectParamsList" FontFamily="Consolas" FontSize="11" SelectionMode="Extended"/>
                         </DockPanel>
                     </TabItem>
                     <TabItem x:Name="TabSelectedGroups" Header="Selected groups" Tag="persist">
                         <Grid>
-                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SelectedGroupsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
+                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SelectedGroupsList" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
                             <Popup x:Name="SelectionDetailPopup" Placement="Mouse" StaysOpen="False" AllowsTransparency="True">
                                 <Border Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="1" Padding="8" MaxWidth="420">
                                     <TextBlock x:Name="SelectionDetailText" Foreground="{DynamicResource ChromeInk}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
@@ -623,7 +444,7 @@
                                 <Button Content="New empty world" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewEmptyWorld_Click" ToolTip="Write an empty project the game can boot: this world, the plane, and the player start. Nothing is written into the game folder."/>
                                 <Button Content="Test bbox" Padding="8,4" Margin="0,0,6,0" Click="ProxyBBoxAudit_Click" ToolTip="Import sector objects by every landscape box, then list duplicates, gaps and misses. Reuses the world index."/>
                             </StackPanel>
-                            <ListBox VirtualizingPanel.VirtualizationMode="Recycling" x:Name="ProxyLandscapesList" Grid.Row="2" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
+                            <ListBox VirtualizingPanel.VirtualizationMode="Recycling" x:Name="ProxyLandscapesList" Grid.Row="2" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
                         </Grid>
                     </TabItem>
                     <TabItem x:Name="TabLoadSectors" Header="Sector viewer" Tag="persist">
@@ -645,7 +466,7 @@
                                     <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SectorCellList" DisplayMemberPath="Title" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
+                                <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SectorCellList" DisplayMemberPath="Title" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
                                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{DynamicResource ChromeSplit}"/>
                                 <Border Grid.Column="2" Margin="6,0,0,0" Background="#141414" BorderBrush="#333333" BorderThickness="1">
                                     <local:SectorCellMap x:Name="SectorMap" ToolTip="Wheel zooms the grid toward the cursor. Right-drag or middle-drag pans. Right double-click fits the whole grid again."/>
@@ -662,7 +483,7 @@
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                                 <Button Content="Clear" Padding="8,4" Click="ProxySectorList_Clear"/>
                             </StackPanel>
-                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="ProxySectorList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
+                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="ProxySectorList" Grid.Row="1" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
                         </Grid>
                     </TabItem>
                 </TabControl>
@@ -675,7 +496,7 @@
                             PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight">
                     <TabItem x:Name="TabLog" Header="Log" Tag="persist">
                         <Grid x:Name="LogPanel" Background="{DynamicResource ChromeWindow}">
-                            <ListBox x:Name="LogList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="#444" VirtualizingPanel.IsVirtualizing="False" />
+                            <ListBox x:Name="LogList" VirtualizingPanel.IsVirtualizing="False" />
                         </Grid>
                     </TabItem>
                     <TabItem x:Name="TabData" Header="Data Browser" Tag="persist">
@@ -693,16 +514,7 @@
                             <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="0,0,0,0" Click="DataBrowserRefresh_Click"/>
                             <TextBox x:Name="DataFilterBox" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorder}" />
                         </DockPanel>
-                        <ListBox x:Name="DataList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" PreviewMouseLeftButtonDown="DataList_PreviewMouseLeftButtonDown" PreviewMouseMove="DataList_PreviewMouseMove" PreviewMouseRightButtonUp="DataList_RightClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" Margin="2">
-                                        <Image Source="{Binding Thumbnail}" Width="32" Height="32" Margin="0,0,6,0" Stretch="Uniform"/>
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                        <ListBox x:Name="DataList" Grid.Row="1" MouseDoubleClick="DataList_DoubleClick" PreviewMouseLeftButtonDown="DataList_PreviewMouseLeftButtonDown" PreviewMouseMove="DataList_PreviewMouseMove" PreviewMouseRightButtonUp="DataList_RightClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ItemTemplate="{StaticResource BrowserRow}"/>
                     </Grid>
                     </TabItem>
                 </TabControl>
@@ -756,7 +568,7 @@
                                 <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
                                 <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
                                 <ListBox x:Name="AniSpeedList" Height="30" Margin="8,0,0,0" SelectedIndex="2" ToolTip="Playback speed"
-                                         Background="{DynamicResource ChromePanel}" BorderThickness="0" Foreground="{DynamicResource ChromeInk}" IsEnabled="False" Opacity="0.4"
+                                         IsEnabled="False" Opacity="0.4"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                          SelectionChanged="AniSpeedList_SelectionChanged">
                                     <ListBox.ItemsPanel>
@@ -789,27 +601,23 @@
                             <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click" ToolTip="Clear this view."/>
                             <Separator Margin="0,8,0,8"/>
                         </StackPanel>
-                        <TabControl Grid.Row="1" Background="{DynamicResource ChromeWindow}" BorderThickness="0">
-                            <TabItem Header="__compiledAnimation">
-                                <ListBox x:Name="AnimActorList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"
-                                         HorizontalContentAlignment="Stretch"
-                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                                         ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                         MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonUp="AnimActorList_RightClick">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" Foreground="{DynamicResource ChromeInk}" TextTrimming="CharacterEllipsis"/>
-                                            <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding Clip}" Value="True">
-                                                    <Setter TargetName="AnimLibLabel" Property="Margin" Value="18,1,2,1"/>
-                                                    <Setter TargetName="AnimLibLabel" Property="Foreground" Value="{DynamicResource ChromeClip}"/>
-                                                </DataTrigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </TabItem>
-                        </TabControl>
+                        <ListBox Grid.Row="1" x:Name="AnimActorList"
+                                 HorizontalContentAlignment="Stretch"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonUp="AnimActorList_RightClick">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" TextTrimming="CharacterEllipsis"/>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Clip}" Value="True">
+                                            <Setter TargetName="AnimLibLabel" Property="Margin" Value="18,1,2,1"/>
+                                            <Setter TargetName="AnimLibLabel" Property="Foreground" Value="{DynamicResource ChromeClip}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </Grid>
                 </Border>
             </Grid>
@@ -862,21 +670,12 @@
                     Click="ViewerMeshRefresh_Click"/>
                         </StackPanel>
 
-                        <TabControl Background="{DynamicResource ChromeWindow}"
-                    BorderThickness="0">
-
-                            <TabItem Header="_compiledMesh">
-                                <TreeView x:Name="ViewerMeshTree"
-                          Background="{DynamicResource ChromePanel}"
-                          Foreground="{DynamicResource ChromeInk}"
-                          BorderThickness="0"
-                          VirtualizingPanel.IsVirtualizing="True"
-                          VirtualizingPanel.VirtualizationMode="Recycling"
-                          ScrollViewer.CanContentScroll="True"
-                          MouseDoubleClick="ViewerMeshTree_DoubleClick"/>
-                            </TabItem>
-
-                        </TabControl>
+                        <ListBox x:Name="ViewerMeshList" ItemTemplate="{StaticResource BrowserRow}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.CanContentScroll="True"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                 MouseDoubleClick="ViewerMeshList_DoubleClick"/>
                     </DockPanel>
                 </Border>
             </Grid>

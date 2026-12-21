@@ -1,0 +1,1583 @@
+diff --git a/GenomeWorldEditor.Vortice.Wpf/App.xaml b/GenomeWorldEditor.Vortice.Wpf/App.xaml
+index 7ea709600724a2c51ff37a5779754e72dab895ee..535a31c0682e9282f6688661e4407eaf07f0f811 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/App.xaml
++++ b/GenomeWorldEditor.Vortice.Wpf/App.xaml
+@@ -3,6 +3,134 @@
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              StartupUri="UI/MainWindow.xaml">
+     <Application.Resources>
++        <Style TargetType="Button">
++            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
++            <Setter Property="BorderThickness" Value="0"/>
++            <Setter Property="Padding" Value="8,4"/>
++        </Style>
++        <Style TargetType="ToggleButton">
++            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
++            <Setter Property="BorderThickness" Value="0"/>
++            <Setter Property="Padding" Value="6,3"/>
++        </Style>
++        <Style TargetType="GroupBox">
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
++            <Setter Property="BorderThickness" Value="1"/>
++            <Setter Property="Padding" Value="4"/>
++        </Style>
++        <Style TargetType="TextBox">
++            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
++        </Style>
++        <Style TargetType="ListBox">
++            <Setter Property="Background" Value="{DynamicResource ChromePanel}"/>
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
++            <Setter Property="BorderThickness" Value="0"/>
++        </Style>
++        <Style TargetType="GridSplitter">
++            <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
++        </Style>
++        <Style TargetType="TabControl">
++            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
++            <Setter Property="BorderThickness" Value="0"/>
++        </Style>
++        <Style TargetType="TabItem">
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
++            <Setter Property="Padding" Value="12,6"/>
++            <Setter Property="Template">
++                <Setter.Value>
++                    <ControlTemplate TargetType="TabItem">
++                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
++                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
++                        </Border>
++                        <ControlTemplate.Triggers>
++                            <Trigger Property="IsSelected" Value="True">
++                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeSelected}"/>
++                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
++                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
++                            </Trigger>
++                            <Trigger Property="IsSelected" Value="False">
++                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeWindow}"/>
++                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeBorderSoft}"/>
++                                <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++                            </Trigger>
++                        </ControlTemplate.Triggers>
++                    </ControlTemplate>
++                </Setter.Value>
++            </Setter>
++        </Style>
++        <ItemsPanelTemplate x:Key="BrowserIconsPanel"><WrapPanel/></ItemsPanelTemplate>
++        <ItemsPanelTemplate x:Key="BrowserRowsPanel"><VirtualizingStackPanel/></ItemsPanelTemplate>
++        <Style x:Key="BrowserLabel" TargetType="TextBlock">
++            <Style.Triggers>
++                <DataTrigger Binding="{Binding IsFolder}" Value="True">
++                    <Setter Property="Foreground" Value="{DynamicResource ChromeFolder}"/>
++                </DataTrigger>
++                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
++                    <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
++                </DataTrigger>
++            </Style.Triggers>
++        </Style>
++        <DataTemplate x:Key="BrowserRow">
++            <DockPanel Margin="2" ToolTip="{Binding FullPath}">
++                <Image Source="{Binding Thumbnail}" Width="32" Height="32" Margin="0,0,6,0" Stretch="Uniform"/>
++                <TextBlock Style="{StaticResource BrowserLabel}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
++            </DockPanel>
++        </DataTemplate>
++        <DataTemplate x:Key="BrowserIcon">
++            <StackPanel Margin="4" Width="96" ToolTip="{Binding FullPath}">
++                <Image Source="{Binding Thumbnail}" Width="80" Height="80" Stretch="Uniform"/>
++                <TextBlock Style="{StaticResource BrowserLabel}" Text="{Binding Name}" TextWrapping="Wrap" FontSize="10" TextAlignment="Center"/>
++            </StackPanel>
++        </DataTemplate>
++        <Style TargetType="ListBoxItem">
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="Background" Value="Transparent"/>
++            <Setter Property="Padding" Value="4,2"/>
++            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
++            <Setter Property="VerticalContentAlignment" Value="Center"/>
++            <Setter Property="Template">
++                <Setter.Value>
++                    <ControlTemplate TargetType="ListBoxItem">
++                        <Border x:Name="RowBorder" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
++                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
++                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
++                        </Border>
++                        <ControlTemplate.Triggers>
++                            <Trigger Property="IsMouseOver" Value="True">
++                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ChromeButtonHover}"/>
++                            </Trigger>
++                            <Trigger Property="IsSelected" Value="True">
++                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ChromeSelected}"/>
++                                <Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
++                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
++                            </Trigger>
++                            <Trigger Property="IsEnabled" Value="False">
++                                <Setter Property="Opacity" Value="0.4"/>
++                            </Trigger>
++                        </ControlTemplate.Triggers>
++                    </ControlTemplate>
++                </Setter.Value>
++            </Setter>
++        </Style>
++        <Style TargetType="TreeViewItem">
++            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++            <Setter Property="Padding" Value="4,2"/>
++            <Style.Triggers>
++                <Trigger Property="IsSelected" Value="True">
++                    <Setter Property="Background" Value="{DynamicResource ChromeSelected}"/>
++                    <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
++                </Trigger>
++            </Style.Triggers>
++        </Style>
+         <Style TargetType="Menu">
+             <Setter Property="Background" Value="{DynamicResource ChromeMenu}"/>
+             <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/AnimationCatalog.cs b/GenomeWorldEditor.Vortice.Wpf/UI/AnimationCatalog.cs
+index 3c3adb3b12a5f44f9d4c42b998d1ccf6f8b79501..6788fe66f7e4ea533381677bb9a6f320ce1a30c9 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/AnimationCatalog.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/AnimationCatalog.cs
+@@ -1,69 +1,36 @@
+-using GenomeWorldEditor.Dx11.Formats.Mesh;
+-using GenomeWorldEditor.Dx11.Formats.World;
+-using GenomeWorldEditor.Dx11.Geometry;
+-using GenomeWorldEditor.Dx11.Interfaces;
+-using GenomeWorldEditor.Dx11.Rendering;
+-using Microsoft.Win32;
+-using System.Collections.Generic;
+ using System.IO;
+-using System.Linq;
+-using System.Runtime.InteropServices;
+-using System.Numerics;
+-using System.Text;
+-using System.Windows;
+-using System.Windows.Controls;
+-using System.Windows.Media;
+-using System.Windows.Media.Imaging;
+-using System.Windows.Threading;
++using System.Threading;
+ 
+ namespace GenomeWorldEditor.Dx11.Wpf.UI;
+ 
+ internal static class AnimationCatalog
+ {
+-    internal static string? FindCompiledAnimationDir(IEnumerable<string> roots)
+-    {
+-        foreach (var root in roots)
+-        {
+-            if (string.IsNullOrEmpty(root)) continue;
+-            string direct = System.IO.Path.Combine(root, "_compiledAnimation");
+-            if (Directory.Exists(direct)) return direct;
+-            if (root.EndsWith("_compiledAnimation", StringComparison.OrdinalIgnoreCase) && Directory.Exists(root))
+-                return root;
+-        }
+-        const string fallback = @"D:\Data\Data\_compiledAnimation";
+-        return Directory.Exists(fallback) ? fallback : null;
+-    }
+-
+-    internal static (List<string> actors, Dictionary<string, List<string>> clips) ScanAnimLib(string? dir)
++    internal static (List<string> actors, Dictionary<string, List<string>> clips) ScanAnimLib(
++        string? dir, CancellationToken token)
+     {
+         var actors = new List<string>();
+-        var clips = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
+-        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return (actors, clips);
+-        try
++        var clips = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
++        if (dir == null) return (actors, clips);
++
++        foreach (var file in Directory.EnumerateFiles(dir, "*", BrowserFolders.Options(recursive: true)))
+         {
+-            foreach (var f in Directory.EnumerateFiles(dir, "*.xact", SearchOption.TopDirectoryOnly))
+-                actors.Add(f);
+-            actors.Sort(System.StringComparer.OrdinalIgnoreCase);
+-            foreach (var pattern in new[] { "*.xmot", "*._xmot" })
++            token.ThrowIfCancellationRequested();
++            string extension = Path.GetExtension(file).ToLowerInvariant();
++            if (extension == ".xact")
+             {
+-                foreach (var f in Directory.EnumerateFiles(dir, pattern, SearchOption.TopDirectoryOnly))
+-                {
+-                    string fn = System.IO.Path.GetFileName(f);
+-                    int us = fn.IndexOf('_');
+-                    if (us <= 0) continue;
+-                    string species = fn.Substring(0, us);
+-                    if (!clips.TryGetValue(species, out var list))
+-                    {
+-                        list = new List<string>();
+-                        clips[species] = list;
+-                    }
+-                    list.Add(f);
+-                }
++                actors.Add(file);
++                continue;
+             }
+-            foreach (var list in clips.Values)
+-                list.Sort(System.StringComparer.OrdinalIgnoreCase);
++            if (extension is not (".xmot" or "._xmot")) continue;
++            string name = Path.GetFileName(file);
++            int separator = name.IndexOf('_');
++            if (separator <= 0) continue;
++            string species = name[..separator];
++            if (!clips.TryGetValue(species, out var list)) clips[species] = list = new List<string>();
++            list.Add(file);
+         }
+-        catch { }
++        actors.Sort(StringComparer.OrdinalIgnoreCase);
++        foreach (var list in clips.Values) list.Sort(StringComparer.OrdinalIgnoreCase);
+         return (actors, clips);
+     }
+ 
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFileSearch.cs b/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFileSearch.cs
+index 612d97db736148c956e87ddb829a8b1767390757..28745a941939be648a6dc227e2d98a2530119eef 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFileSearch.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFileSearch.cs
+@@ -23,7 +23,7 @@ internal static class BrowserFileSearch
+     internal static System.Collections.Generic.List<(string name, string loc, string path, bool folder)> CollectDataFiles(string dir, bool animFolder)
+     {
+         var raw = new System.Collections.Generic.List<(string name, string loc, string path, int pfx, int extOrder)>();
+-        foreach (var x in System.IO.Directory.EnumerateFiles(dir))
++        foreach (var x in System.IO.Directory.EnumerateFiles(dir, "*", BrowserFolders.Options()))
+         {
+             string nm = System.IO.Path.GetFileName(x) ?? "";
+             string ext = System.IO.Path.GetExtension(nm).ToLowerInvariant();
+@@ -47,21 +47,15 @@ internal static class BrowserFileSearch
+         return rows;
+     }
+ 
+-    internal static System.Collections.Generic.List<(string name, string loc, string path, bool folder)> CollectDataSearch(System.Collections.Generic.List<string> roots, string filter)
++    internal static List<(string name, string loc, string path, bool folder)> CollectDataSearch(string root, string filter)
+     {
+-        var rows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>();
+-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+-        foreach (var root in roots)
++        var rows = new List<(string name, string loc, string path, bool folder)>();
++        foreach (var file in Directory.EnumerateFiles(root, "*", BrowserFolders.Options(recursive: true)))
+         {
+-            if (!System.IO.Directory.Exists(root)) continue;
+-            foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.*", System.IO.SearchOption.AllDirectories))
+-            {
+-                string name = System.IO.Path.GetFileName(file);
+-                if (name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+-                if (!seen.Add(file)) continue;
+-                rows.Add((name, System.IO.Path.GetExtension(name), file, false));
+-                if (rows.Count > 3000) return rows;
+-            }
++            string name = Path.GetFileName(file);
++            if (!name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
++            rows.Add((name, Path.GetExtension(name), file, false));
++            if (rows.Count >= 3000) break;
+         }
+         return rows;
+     }
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFolders.cs b/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFolders.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2114e9683fbc9ba867d935852f45bd787a2fa9c
+--- /dev/null
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/BrowserFolders.cs
+@@ -0,0 +1,43 @@
++using System.IO;
++
++namespace GenomeWorldEditor.Dx11.Wpf.UI;
++
++internal static class BrowserFolders
++{
++    // Browser roots are user choices. Resolver roots can include unrelated dependencies.
++    internal static string? Library(string? data, string name)
++    {
++        if (string.IsNullOrWhiteSpace(data)) return null;
++        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(data));
++        var dir = name.Equals(Path.GetFileName(root), StringComparison.OrdinalIgnoreCase)
++            ? root : Path.Combine(root, name);
++        return Directory.Exists(dir) && Contains(root, dir) ? dir : null;
++    }
++
++    internal static bool Contains(string root, string path)
++    {
++        string relative = Path.GetRelativePath(root, path);
++        if (relative == ".") return true;
++        if (Path.IsPathRooted(relative)) return false;
++        string current = root;
++        foreach (var part in relative.Split(Path.DirectorySeparatorChar))
++        {
++            if (part == "..") return false;
++            current = Path.Combine(current, part);
++            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return false;
++        }
++        return true;
++    }
++
++    internal static EnumerationOptions Options(bool recursive = false) => new()
++    {
++        RecurseSubdirectories = recursive,
++        IgnoreInaccessible = recursive,
++        AttributesToSkip = FileAttributes.ReparsePoint
++    };
++
++    internal static IEnumerable<string> Children(string dir) =>
++        Directory.EnumerateDirectories(dir, "*", Options())
++            .OrderBy(path => Path.GetFileName(path).StartsWith('_') ? 0 : 1)
++            .ThenBy(path => path, StringComparer.OrdinalIgnoreCase);
++}
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/BrowserTemplates.cs b/GenomeWorldEditor.Vortice.Wpf/UI/BrowserTemplates.cs
+deleted file mode 100644
+index e6362efbbd96653c20a7390afd5e8afae0831921..0000000000000000000000000000000000000000
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/BrowserTemplates.cs
++++ /dev/null
+@@ -1,76 +0,0 @@
+-using GenomeWorldEditor.Dx11.Formats.Mesh;
+-using GenomeWorldEditor.Dx11.Formats.World;
+-using GenomeWorldEditor.Dx11.Geometry;
+-using GenomeWorldEditor.Dx11.Interfaces;
+-using GenomeWorldEditor.Dx11.Rendering;
+-using Microsoft.Win32;
+-using System.Collections.Generic;
+-using System.IO;
+-using System.Linq;
+-using System.Runtime.InteropServices;
+-using System.Numerics;
+-using System.Text;
+-using System.Windows;
+-using System.Windows.Controls;
+-using System.Windows.Media;
+-using System.Windows.Media.Imaging;
+-using System.Windows.Threading;
+-
+-namespace GenomeWorldEditor.Dx11.Wpf.UI;
+-
+-internal static class BrowserTemplates
+-{
+-    internal static ItemsPanelTemplate CreateItemsPanelTemplate(string type)
+-    {
+-        var t = new ItemsPanelTemplate();
+-        if (type == "WrapPanel")
+-        {
+-            var f = new FrameworkElementFactory(typeof(WrapPanel));
+-            f.SetValue(WrapPanel.IsItemsHostProperty, true);
+-            t.VisualTree = f;
+-        }
+-        return t;
+-    }
+-
+-    internal static DataTemplate CreateListTemplate()
+-    {
+-        var sp = new FrameworkElementFactory(typeof(StackPanel));
+-        sp.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+-        sp.SetValue(StackPanel.MarginProperty, new Thickness(2));
+-        var img = new FrameworkElementFactory(typeof(System.Windows.Controls.Image));
+-        img.SetBinding(System.Windows.Controls.Image.SourceProperty, new System.Windows.Data.Binding("Thumbnail"));
+-        img.SetValue(System.Windows.Controls.Image.WidthProperty, 32.0);
+-        img.SetValue(System.Windows.Controls.Image.HeightProperty, 32.0);
+-        img.SetValue(System.Windows.Controls.Image.MarginProperty, new Thickness(0,0,6,0));
+-        img.SetValue(System.Windows.Controls.Image.StretchProperty, Stretch.Uniform);
+-        sp.AppendChild(img);
+-        var tb = new FrameworkElementFactory(typeof(TextBlock));
+-        tb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+-        tb.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+-        tb.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(System.Windows.Controls.ListBoxItem), 1) });
+-        sp.AppendChild(tb);
+-        return new DataTemplate { VisualTree = sp };
+-    }
+-
+-    internal static DataTemplate CreateIconTemplate()
+-    {
+-        var sp = new FrameworkElementFactory(typeof(StackPanel));
+-        sp.SetValue(StackPanel.OrientationProperty, Orientation.Vertical);
+-        sp.SetValue(StackPanel.MarginProperty, new Thickness(4));
+-        sp.SetValue(StackPanel.WidthProperty, 96.0);
+-        var img = new FrameworkElementFactory(typeof(System.Windows.Controls.Image));
+-        img.SetBinding(System.Windows.Controls.Image.SourceProperty, new System.Windows.Data.Binding("Thumbnail"));
+-        img.SetValue(System.Windows.Controls.Image.WidthProperty, 80.0);
+-        img.SetValue(System.Windows.Controls.Image.HeightProperty, 80.0);
+-        img.SetValue(System.Windows.Controls.Image.StretchProperty, Stretch.Uniform);
+-        sp.AppendChild(img);
+-        var tb = new FrameworkElementFactory(typeof(TextBlock));
+-        tb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+-        tb.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(System.Windows.Controls.ListBoxItem), 1) });
+-        tb.SetValue(TextBlock.FontSizeProperty, 10.0);
+-        tb.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+-        tb.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+-        sp.AppendChild(tb);
+-        return new DataTemplate { VisualTree = sp };
+-    }
+-}
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.AnimationBrowser.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.AnimationBrowser.cs
+index c4c32d801287a18e2d4d13227edfc433e00b0d03..742a9f25496f996c9452e8c9395b2a309c1c4df8 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.AnimationBrowser.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.AnimationBrowser.cs
+@@ -1,20 +1,6 @@
+-using GenomeWorldEditor.Dx11.Formats.Mesh;
+-using GenomeWorldEditor.Dx11.Formats.World;
+-using GenomeWorldEditor.Dx11.Geometry;
+-using GenomeWorldEditor.Dx11.Interfaces;
+-using GenomeWorldEditor.Dx11.Rendering;
+-using Microsoft.Win32;
+-using System.Collections.Generic;
+-using System.IO;
+-using System.Linq;
+-using System.Runtime.InteropServices;
+-using System.Numerics;
+-using System.Text;
++using System.Threading;
+ using System.Windows;
+ using System.Windows.Controls;
+-using System.Windows.Media;
+-using System.Windows.Media.Imaging;
+-using System.Windows.Threading;
+ 
+ namespace GenomeWorldEditor.Dx11.Wpf.UI;
+ 
+@@ -27,66 +13,75 @@ public partial class MainWindow
+     private readonly System.Collections.Generic.HashSet<string> _animExpanded = new(System.StringComparer.OrdinalIgnoreCase);
+     private Dictionary<string, List<string>> _animClipsBySpecies = new(System.StringComparer.OrdinalIgnoreCase);
+ 
++    private CancellationTokenSource? _animScan;
++
+     private void EnsureAnimBrowser()
+     {
+-        if (_animBrowserReady) return;
++        if (!_animBrowserReady && AnimActorList != null) _ = LoadAnimationLibraryAsync();
++    }
++
++    private async Task LoadAnimationLibraryAsync()
++    {
+         _animBrowserReady = true;
+-        if (AnimActorList == null) return;
+-        AnimActorList.Items.Clear();
+-        AnimActorList.Items.Add(new AnimLibRow { Label = "..." });
+-        int gen = ++_animBrowserGen;
+-        string? dir = AnimationCatalog.FindCompiledAnimationDir(_resolver.Roots);
+-        System.Threading.Tasks.Task.Run(() => AnimationCatalog.ScanAnimLib(dir)).ContinueWith(t =>
++        int generation = ++_animBrowserGen;
++        var data = _browserRoot;
++        using var scan = new CancellationTokenSource();
++        _animScan = scan;
++        AnimActorList.ItemsSource = new[] { new AnimLibRow { Label = "Loading actors..." } };
++        try
+         {
+-            List<string> actors;
+-            Dictionary<string, List<string>> clips;
+-            if (t.IsFaulted)
+-            {
+-                actors = new List<string>();
+-                clips = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
+-            }
+-            else
++            var result = await Task.Run(() =>
+             {
+-                actors = t.Result.actors;
+-                clips = t.Result.clips;
+-            }
+-            Dispatcher.BeginInvoke(() =>
+-            {
+-                if (gen != _animBrowserGen) return;
+-                _animActorFiles = actors;
+-                _animClipsBySpecies = clips;
+-                _animLibEmpty = dir == null ? "The _compiledAnimation folder was not found" : "No .xact files";
+-                RebuildAnimActorList();
+-                Log($"Animation library: actors={_animActorFiles.Count} species={_animClipsBySpecies.Count} dir={dir ?? "(missing)"}");
+-            });
+-        });
++                var dir = BrowserFolders.Library(data, "_compiledAnimation");
++                var (actors, clips) = AnimationCatalog.ScanAnimLib(dir, scan.Token);
++                return (dir, actors, clips);
++            }, scan.Token);
++            if (generation != _animBrowserGen) return;
++            _animActorFiles = result.actors;
++            _animClipsBySpecies = result.clips;
++            _animLibEmpty = result.dir == null ? "Animation folder unavailable. Check Data settings." : "No .xact files";
++            RebuildAnimActorList();
++            Log($"Animation library: actors={result.actors.Count} species={result.clips.Count} dir={result.dir}");
++        }
++        catch (OperationCanceledException) when (scan.IsCancellationRequested) { }
++        catch (Exception ex)
++        {
++            if (generation != _animBrowserGen) return;
++            _animBrowserReady = false;
++            AnimActorList.ItemsSource = new[] { new AnimLibRow { Label = "Cannot read animation folder" } };
++            Log($"Animation library error: {ex}");
++        }
++        finally
++        {
++            if (_animScan == scan) _animScan = null;
++        }
+     }
+ 
+     private void RebuildAnimActorList()
+     {
+         if (AnimActorList == null) return;
+-        AnimActorList.Items.Clear();
++        var rows = new List<AnimLibRow>();
+         if (_animActorFiles.Count == 0)
+         {
+-            AnimActorList.Items.Add(new AnimLibRow { Label = string.IsNullOrEmpty(_animLibEmpty) ? "..." : _animLibEmpty });
++            AnimActorList.ItemsSource = new[] { new AnimLibRow { Label = _animLibEmpty } };
+             return;
+         }
+         for (int a = 0; a < _animActorFiles.Count; a++)
+         {
+             string path = _animActorFiles[a];
+-            AnimActorList.Items.Add(new AnimLibRow { Label = System.IO.Path.GetFileName(path), FullPath = path });
++            rows.Add(new AnimLibRow { Label = System.IO.Path.GetFileName(path), FullPath = path });
+             if (!_animExpanded.Contains(path)) continue;
+             string species = AnimationCatalog.ActorSpecies(path);
+             if (species.Length == 0 || !_animClipsBySpecies.TryGetValue(species, out var clips)) continue;
+             for (int i = 0; i < clips.Count; i++)
+-                AnimActorList.Items.Add(new AnimLibRow { Clip = true, Label = System.IO.Path.GetFileName(clips[i]), FullPath = clips[i] });
++                rows.Add(new AnimLibRow { Clip = true, Label = System.IO.Path.GetFileName(clips[i]), FullPath = clips[i] });
+         }
++        AnimActorList.ItemsSource = rows;
+     }
+ 
+     private void AnimActorList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+     {
+-        var dep = e.OriginalSource as DependencyObject;
+-        while (dep != null && dep is not ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
++        var dep = e.OriginalSource is DependencyObject source ? ItemsControl.ContainerFromElement(AnimActorList, source) : null;
+         if (dep is not ListBoxItem lbi) return;
+         var data = lbi.Content as AnimLibRow ?? AnimActorList.ItemContainerGenerator.ItemFromContainer(lbi) as AnimLibRow;
+         if (data == null || data.Clip || string.IsNullOrEmpty(data.FullPath)) return;
+@@ -112,7 +107,6 @@ public partial class MainWindow
+         };
+         menu.Items.Add(mi);
+         menu.PlacementTarget = lbi;
+-        lbi.ContextMenu = menu;
+         e.Handled = true;
+         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+         {
+@@ -122,9 +116,8 @@ public partial class MainWindow
+ 
+     private void AnimActorList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+     {
+-        var dep = e.OriginalSource as DependencyObject;
+-        while (dep != null && dep is not ListBoxItem) dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
+-        if (dep is not ListBoxItem hit) return;
++        var dep = e.OriginalSource is DependencyObject source ? ItemsControl.ContainerFromElement(AnimActorList, source) : null;
++        if (e.ChangedButton != System.Windows.Input.MouseButton.Left || dep is not ListBoxItem hit) return;
+         var row = hit.Content as AnimLibRow ?? AnimActorList.ItemContainerGenerator.ItemFromContainer(hit) as AnimLibRow;
+         if (row == null || string.IsNullOrEmpty(row.FullPath)) return;
+         if (row.Clip) PlayImportedAni(row.FullPath);
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Archives.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Archives.cs
+index 78948ac1fc8d7191cd463570dc9385ffbd619cee..989e54879e83df2f44cd34e4efaa132e02ab9092 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Archives.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Archives.cs
+@@ -69,6 +69,8 @@ public partial class MainWindow
+         _resolver.Paks = _paks;
+         _resolver.AddRoot(dlg.FolderName);
+         _resolver.IndexRoots();
++        _indexedBrowserRoots = string.Join("|", _resolver.Roots);
++        SelectBrowserRoot(dlg.FolderName);
+         SaveSettings();
+         Log($"Data folder indexed: {dlg.FolderName} (disk={_resolver.IndexedDiskFiles}, pak={_resolver.IndexedPakEntries})");
+         try { DataBrowserRefresh_Click(sender, e); } catch { }
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.BoundsAudit.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.BoundsAudit.cs
+index a0412cfb550db5dfd090ccc51910953b3d200bf4..6510c6cce3a26428dfbc7979184434d7fc884fca 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.BoundsAudit.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.BoundsAudit.cs
+@@ -207,10 +207,6 @@ public partial class MainWindow
+             BorderBrush = new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44)),
+             FontFamily = new FontFamily("Consolas")
+         };
+-        var itemStyle = new Style(typeof(ListBoxItem));
+-        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Ink.Clone()));
+-        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 2, 4, 2)));
+-        list.ItemContainerStyle = itemStyle;
+         for (int i = 0; i < result.Problems.Count; i++)
+             list.Items.Add(result.Problems[i].Title);
+         list.PreviewMouseLeftButtonUp += (_, ev) =>
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataBrowser.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataBrowser.cs
+index d9d54b622321c7b82472daf7a5d7eb3b5b4eb979..6e5e872fd48a214ec0a2079e5966d83fb67416f4 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataBrowser.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataBrowser.cs
+@@ -42,21 +42,24 @@ public partial class MainWindow
+         if (DataList.Items.Count == 0) DataBrowserRefresh_Click(sender, e);
+     }
+ 
+-    private string? DataRootBoundary => SaveFolderOwns(_dataCurrentDir) ? _saveDataFolder : _resolver.Roots.FirstOrDefault();
++    private string? _browserRoot;
+ 
+-    private bool SaveFolderOwns(string? path)
++    private void SelectBrowserRoot(string folder)
+     {
+-        if (string.IsNullOrEmpty(path) || string.IsNullOrWhiteSpace(_saveDataFolder)) return false;
+-        return PathsEqual(path, _saveDataFolder) || IsUnderPath(path, _saveDataFolder);
+-    }
+-
+-    private bool IsAtOrAboveDataRoot(string? path)
+-    {
+-        var root = DataRootBoundary;
+-        if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(path)) return true;
+-        string p = System.IO.Path.GetFullPath(path).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+-        string r = System.IO.Path.GetFullPath(root).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+-        return string.Equals(p, r, StringComparison.OrdinalIgnoreCase);
++        _browserRoot = Path.GetFullPath(folder);
++        _dataCurrentDir = _browserRoot;
++        DataFilterBox.Clear();
++        _viewerDirectory = null;
++        _viewerBrowserReady = false;
++        ++_viewerBrowserGeneration;
++        ViewerMeshList.ItemsSource = null;
++        _animBrowserReady = false;
++        ++_animBrowserGen;
++        _animScan?.Cancel();
++        _animExpanded.Clear();
++        AnimActorList.ItemsSource = null;
++        if (_activeTab == "anim") EnsureAnimBrowser();
++        if (_activeTab == "viewer") EnsureViewerBrowser();
+     }
+ 
+     private void DataClearSearch_Click(object sender, RoutedEventArgs e)
+@@ -69,19 +72,9 @@ public partial class MainWindow
+     {
+         try
+         {
+-            if (string.IsNullOrEmpty(_dataCurrentDir)) return;
+-            if (IsAtOrAboveDataRoot(_dataCurrentDir)) return; // do not go above configured Data root
+-            var parent = System.IO.Directory.GetParent(_dataCurrentDir);
+-            if (parent == null) return;
+-            string parentPath = parent.FullName;
+-            var root = DataRootBoundary;
+-            if (!string.IsNullOrEmpty(root))
+-            {
+-                string p = System.IO.Path.GetFullPath(parentPath).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+-                string r = System.IO.Path.GetFullPath(root).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+-                // block going above root
+-                if (!p.StartsWith(r, StringComparison.OrdinalIgnoreCase)) return;
+-            }
++            if (_browserRoot == null || _dataCurrentDir == null) return;
++            var parentPath = Directory.GetParent(_dataCurrentDir)?.FullName;
++            if (parentPath == null || !BrowserFolders.Contains(_browserRoot, parentPath)) return;
+             _dataCurrentDir = parentPath;
+             // keep search text (user asked to continue searching)
+             DataBrowserRefresh_Click(sender, e);
+@@ -151,27 +144,6 @@ public partial class MainWindow
+         try
+         {
+             _resolver.Paks = _paks;
+-            // ensure common sibling roots (compiledimage/material/mesh) are indexed
+-            try
+-            {
+-                foreach (var root in _resolver.Roots.ToList())
+-                {
+-                    var cur = new System.IO.DirectoryInfo(root);
+-                    for (int i = 0; i < 4 && cur != null; i++)
+-                    {
+-                        try
+-                        {
+-                            foreach (var sib in cur.GetDirectories())
+-                            {
+-                                string sn = sib.Name.ToLowerInvariant();
+-                                if (sn.Contains("material") || sn.Contains("image") || sn.Contains("texture") || sn.Contains("mesh") || sn.Contains("compiled") || sn.Contains("animation"))
+-                                    _resolver.AddRoot(sib.FullName);
+-                            }
+-                        } catch { }
+-                        cur = cur.Parent;
+-                    }
+-                }
+-            } catch { }
+             string rootSig = string.Join("|", _resolver.Roots);
+             if (!string.Equals(rootSig, _indexedBrowserRoots, StringComparison.Ordinal))
+             {
+@@ -185,27 +157,21 @@ public partial class MainWindow
+             _previewLoad?.Dispose();
+             _previewLoad = new System.Threading.CancellationTokenSource();
+ 
+-            if (string.IsNullOrEmpty(_dataCurrentDir))
+-            {
+-                // start at configured data root(s)
+-                string? root = _resolver.Roots.FirstOrDefault();
+-                if (root != null && System.IO.Directory.Exists(root)) _dataCurrentDir = root;
+-            }
+-
+-            if (string.IsNullOrEmpty(_dataCurrentDir) || !System.IO.Directory.Exists(_dataCurrentDir))
++            var root = _browserRoot;
++            if (root == null || !Directory.Exists(root))
+             {
+-                // fallback: show roots
+-                foreach (var r in _resolver.Roots)
+-                    DataList.Items.Add(new DataListItem { Name = System.IO.Path.GetFileName(r.TrimEnd(System.IO.Path.DirectorySeparatorChar)), Location = r, FullPath = r, IsFolder = true, Thumbnail = BrowserThumbnails.MakeTypeThumb("DIR") });
+-                DataPathText.Text = "(no data root)";
+-                Log("Data browser: no data root. Use Settings -> Add Data Folder...");
++                DataPathText.Text = root == null ? "(no data root)" : $"Folder unavailable: {root}";
++                Log("Data browser: select a Data folder in Settings.");
+                 return;
+             }
++            if (_dataCurrentDir == null || !Directory.Exists(_dataCurrentDir) ||
++                !BrowserFolders.Contains(root, _dataCurrentDir))
++                _dataCurrentDir = root;
+ 
+             DataPathText.Text = _dataCurrentDir;
+             string capturedDir = _dataCurrentDir;
+             string capturedFilter = filter;
+-            if (!IsAtOrAboveDataRoot(_dataCurrentDir))
++            if (!PathsEqual(root, _dataCurrentDir))
+             {
+                 var parent = System.IO.Directory.GetParent(_dataCurrentDir);
+                 if (parent != null)
+@@ -214,15 +180,8 @@ public partial class MainWindow
+ 
+             if (filter.Length > 0)
+             {
+-                var roots = _resolver.Roots.ToList();
+-                if (SaveFolderOwns(_dataCurrentDir))
+-                {
+-                    roots.Clear();
+-                    roots.Add(_saveDataFolder);
+-                }
+-                else if (roots.Count == 0) roots.Add(_dataCurrentDir);
+                 Log($"Data browser search started (filter='{filter}')");
+-                System.Threading.Tasks.Task.Run(() => BrowserFileSearch.CollectDataSearch(roots, filter)).ContinueWith(t =>
++                System.Threading.Tasks.Task.Run(() => BrowserFileSearch.CollectDataSearch(root, filter)).ContinueWith(t =>
+                 {
+                     Dispatcher.BeginInvoke(new Action(() =>
+                     {
+@@ -238,7 +197,7 @@ public partial class MainWindow
+             }
+ 
+             var folderRows = new System.Collections.Generic.List<(string name, string loc, string path, bool folder)>();
+-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => { var nm = System.IO.Path.GetFileName(x) ?? ""; return (nm.StartsWith("_") ? 0 : 1, nm.ToLowerInvariant()); }).Take(5000))
++            foreach (var dir in BrowserFolders.Children(_dataCurrentDir).Take(5000))
+             {
+                 string name = System.IO.Path.GetFileName(dir) ?? dir;
+                 folderRows.Add((name, "DIR", dir, true));
+@@ -357,18 +316,13 @@ public partial class MainWindow
+ 
+     private void DataViewMode_Click(object sender, RoutedEventArgs e)
+     {
+-        bool icons = BtnDataIcons.IsChecked == true;
+-        if (icons)
+-        {
+-            DataList.ItemsPanel = BrowserTemplates.CreateItemsPanelTemplate("WrapPanel");
+-            DataList.ItemTemplate = BrowserTemplates.CreateIconTemplate();
+-        }
+-        else
+-        {
+-            var sp = new FrameworkElementFactory(typeof(VirtualizingStackPanel));
+-            DataList.ItemsPanel = new ItemsPanelTemplate(sp);
+-            DataList.ItemTemplate = BrowserTemplates.CreateListTemplate();
+-        }
++        ApplyBrowserView(BtnDataIcons.IsChecked == true);
++    }
++
++    private void ApplyBrowserView(bool icons)
++    {
++        DataList.ItemsPanel = (ItemsPanelTemplate)FindResource(icons ? "BrowserIconsPanel" : "BrowserRowsPanel");
++        DataList.ItemTemplate = (DataTemplate)FindResource(icons ? "BrowserIcon" : "BrowserRow");
+         // The panel and template change, but the folder and rows stay the same.
+     }
+ }
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataTransfer.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataTransfer.cs
+index 62fa1863797ce8a0550816507de1ad2ae0cff4a7..d1b4d40a151fbaaf61caa6d506be761fa4bf23d0 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataTransfer.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.DataTransfer.cs
+@@ -138,8 +138,13 @@ public partial class MainWindow
+                 return;
+             }
+             string? path = it.FullPath;
+-            if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
+-                path = _resolver.ResolveByName(it.Name);
++            if (!string.IsNullOrEmpty(path) && (!File.Exists(path) || _browserRoot == null ||
++                !BrowserFolders.Contains(_browserRoot, path)))
++            {
++                Log($"Data file unavailable: {path}");
++                return;
++            }
++            if (string.IsNullOrEmpty(path)) path = _resolver.ResolveByName(it.Name);
+             if (string.IsNullOrEmpty(path))
+             {
+                 Log($"Data: cannot resolve path for {it.Name} ({it.Location})");
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Seams.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Seams.cs
+index 301bea412951a95a0e3a36e3faa2fa3af824d12f..661137ec1f7398f4bcee3e00958c2496095269fa 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Seams.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Seams.cs
+@@ -277,10 +277,6 @@ public partial class MainWindow
+             FontFamily = new FontFamily("Consolas"),
+             FontSize = 11
+         };
+-        var itemStyle = new Style(typeof(ListBoxItem));
+-        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Ink.Clone()));
+-        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 2, 4, 2)));
+-        list.ItemContainerStyle = itemStyle;
+         for (int i = 0; i < shown; i++) list.Items.Add(hits[i].Title);
+         list.MouseDoubleClick += (_, _) =>
+         {
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Settings.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Settings.cs
+index 1cca3b009ca6b2c8f9fb49e7d4e324dcd0cae888..cf5c548fa574e53178f0d85a4b148c8fbaa222a5 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Settings.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Settings.cs
+@@ -71,6 +71,7 @@ public partial class MainWindow
+             var lines = new System.Collections.Generic.List<string>();
+             foreach (var r in _resolver.Roots.Distinct(StringComparer.OrdinalIgnoreCase))
+                 lines.Add("root=" + r);
++            if (_browserRoot != null) lines.Add("browserroot=" + _browserRoot);
+             AppendDockLines(lines);
+             AppendUiLines(lines);
+             System.IO.File.WriteAllLines(SettingsFilePath, lines);
+@@ -78,7 +79,7 @@ public partial class MainWindow
+         catch { }
+     }
+ 
+-    private static readonly string[] UiPrefKeys = { "win", "datasort", "dataicons", "hidelrgeo", "secfocus", "navmesh", "camdst", "camspd", "tex", "collider", "bbox", "wire", "wireall", "gizmo", "gizmode", "show", "savedata", "saveover", "theme" };
++    private static readonly string[] UiPrefKeys = { "win", "datasort", "dataicons", "hidelrgeo", "secfocus", "navmesh", "camdst", "camspd", "tex", "collider", "bbox", "wire", "wireall", "gizmo", "gizmode", "show", "browserroot", "savedata", "saveover", "theme" };
+ 
+     private void TakeUiPref(string line)
+     {
+@@ -105,6 +106,10 @@ public partial class MainWindow
+     private void ApplyUiChrome()
+     {
+         ApplySavePrefs();
++        // Legacy settings only stored the game folder and the resolver's ordered roots.
++        _browserRoot = _uiPrefs.TryGetValue("browserroot", out var selected) && Path.IsPathFullyQualified(selected)
++            ? selected
++            : !string.IsNullOrWhiteSpace(_saveDataFolder) ? _saveDataFolder : _resolver.Roots.FirstOrDefault();
+         var inv = System.Globalization.CultureInfo.InvariantCulture;
+         try
+         {
+@@ -149,8 +154,7 @@ public partial class MainWindow
+             if (_uiPrefs.TryGetValue("dataicons", out var icons) && PrefOn(icons))
+             {
+                 BtnDataIcons.IsChecked = true;
+-                DataList.ItemsPanel = BrowserTemplates.CreateItemsPanelTemplate("WrapPanel");
+-                DataList.ItemTemplate = BrowserTemplates.CreateIconTemplate();
++                ApplyBrowserView(true);
+             }
+             if (_uiPrefs.TryGetValue("hidelrgeo", out var hide))
+                 ChkHideLrgeo.IsChecked = PrefOn(hide);
+@@ -308,6 +312,7 @@ public partial class MainWindow
+         string folder = dlg.FolderName ?? "";
+         if (!System.IO.Directory.Exists(folder)) return;
+         _saveDataFolder = folder;
++        SelectBrowserRoot(folder);
+         RefreshSaveFolderHeader();
+         SaveSettings();
+         Log("Set game Data folder: " + folder);
+@@ -317,8 +322,6 @@ public partial class MainWindow
+     private void ShowGameDataFolder()
+     {
+         if (string.IsNullOrWhiteSpace(_saveDataFolder) || !System.IO.Directory.Exists(_saveDataFolder)) return;
+-        _dataCurrentDir = _saveDataFolder;
+-        try { if (DataFilterBox != null) DataFilterBox.Text = ""; } catch { }
+         try { FocusDockTab(TabData); } catch { }
+         try { DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
+     }
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.ViewerBrowser.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.ViewerBrowser.cs
+index 2e6b67562df7d5d972be6b16027c9104a9724805..eb2d15581b4c10af8ab0d68e83e7c072cf93e59b 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.ViewerBrowser.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.ViewerBrowser.cs
+@@ -1,11 +1,7 @@
+-﻿using System;
+ using System.IO;
+-using System.Linq;
+-using System.Threading.Tasks;
+ using System.Windows;
+ using System.Windows.Controls;
+ using System.Windows.Input;
+-using System.Collections.Generic;
+ 
+ namespace GenomeWorldEditor.Dx11.Wpf.UI;
+ 
+@@ -13,222 +9,83 @@ public partial class MainWindow
+ {
+     private bool _viewerBrowserReady;
+     private int _viewerBrowserGeneration;
++    private string? _viewerDirectory;
+ 
+-    private static bool IsViewerMesh(string path)
++    private static bool IsViewerMesh(string path) =>
++        Path.GetExtension(path).ToLowerInvariant() is ".xcmsh" or ".xmsh" or ".xnvmsh";
++
++    private void EnsureViewerBrowser()
+     {
+-        return Path.GetExtension(path).ToLowerInvariant() switch
+-        {
+-            ".xcmsh" => true,
+-            ".xmsh" => true,
+-            ".xnvmsh" => true,
+-            _ => false
+-        };
++        if (!_viewerBrowserReady && ViewerMeshList != null)
++            _ = LoadViewerFolderAsync(_viewerDirectory);
+     }
+ 
+-    private async void EnsureViewerBrowser()
++    private async Task LoadViewerFolderAsync(string? requested)
+     {
+-        if (_viewerBrowserReady || ViewerMeshTree == null)
+-            return;
+-
+-        _viewerBrowserReady = true;
+-
+         int generation = ++_viewerBrowserGeneration;
+-        var roots = _resolver.Roots.ToArray();
+-
+-        ViewerMeshTree.Items.Clear();
+-        ViewerMeshTree.Items.Add("Loading mesh library...");
+-
++        _viewerBrowserReady = true;
++        var data = _browserRoot;
++        ViewerMeshList.ItemsSource = new[] { new DataListItem { Name = "Loading meshes..." } };
+         try
+         {
+-            var directories = await Task.Run(() =>
+-                FindViewerMeshDirectories(roots));
+-
+-            if (generation != _viewerBrowserGeneration)
+-                return;
+-
+-            ViewerMeshTree.Items.Clear();
+-
+-            foreach (string directory in directories)
+-                ViewerMeshTree.Items.Add(
+-                    CreateViewerFolder(directory));
+-
+-            if (directories.Length == 0)
+-                ViewerMeshTree.Items.Add(
+-                    "_compiledMesh not found");
++            var (directory, rows) = await Task.Run(() => ReadViewerFolder(data, requested));
++            if (generation != _viewerBrowserGeneration) return;
++            _viewerDirectory = directory;
++            foreach (var row in rows)
++            {
++                if (row.FullPath == null) continue;
++                row.Thumbnail = row.IsBack ? BrowserThumbnails.MakeBackThumb() :
++                    BrowserThumbnails.MakeTypeThumb(row.IsFolder ? "DIR" : BrowserThumbnails.ExtensionLabel(row.Name));
++            }
++            ViewerMeshList.ItemsSource = rows;
++            if (rows.Count > 0) ViewerMeshList.ScrollIntoView(rows[0]);
+         }
+         catch (Exception ex)
+         {
+-            if (generation != _viewerBrowserGeneration)
+-                return;
+-
+-            ViewerMeshTree.Items.Clear();
+-            ViewerMeshTree.Items.Add("Mesh library error");
+-            Log("Mesh library error: " + ex.Message);
++            if (generation != _viewerBrowserGeneration) return;
++            _viewerDirectory = null;
+             _viewerBrowserReady = false;
++            ViewerMeshList.ItemsSource = new[] { new DataListItem { Name = "Cannot read mesh folder. Refresh to retry." } };
++            Log($"Mesh folder error: {ex}");
+         }
+     }
+ 
+-    private TreeViewItem CreateViewerFolder(string path)
++    private static (string? directory, List<DataListItem> rows) ReadViewerFolder(string? data, string? requested)
+     {
+-        var label = new TextBlock
++        var root = BrowserFolders.Library(data, "_compiledMesh");
++        var rows = new List<DataListItem>();
++        if (root == null)
+         {
+-            Text = Path.GetFileName(path.TrimEnd('\\', '/')),
+-            Margin = new Thickness(2, 1, 2, 1)
+-        };
+-
+-        label.SetResourceReference(
+-            TextBlock.ForegroundProperty,
+-            "ChromeClip");
+-
+-        var item = new TreeViewItem
+-        {
+-            Header = label,
+-            Tag = path,
+-            ToolTip = path
+-        };
+-
+-        item.Items.Add("...");
+-        item.Expanded += ViewerFolder_Expanded;
+-
+-        return item;
+-    }
+-
+-    private async void ViewerFolder_Expanded(
+-        object sender,
+-        RoutedEventArgs e)
+-    {
+-        if (sender is not TreeViewItem item ||
+-            !ReferenceEquals(e.OriginalSource, item) ||
+-            item.Tag is not string path)
+-            return;
+-
+-        item.Expanded -= ViewerFolder_Expanded;
+-        item.Items.Clear();
+-        item.Items.Add("Loading...");
+-
+-        try
+-        {
+-            var result = await Task.Run(() =>
+-            {
+-                var folders = Directory.GetDirectories(path)
+-                    .OrderBy(x => x,
+-                        StringComparer.OrdinalIgnoreCase)
+-                    .ToArray();
+-
+-                var files = Directory.GetFiles(path)
+-                    .Where(IsViewerMesh)
+-                    .OrderBy(x => x,
+-                        StringComparer.OrdinalIgnoreCase)
+-                    .ToArray();
+-
+-                return (folders, files);
+-            });
+-
+-            item.Items.Clear();
+-
+-            foreach (string folder in result.folders)
+-                item.Items.Add(CreateViewerFolder(folder));
+-
+-            foreach (string file in result.files)
+-            {
+-                item.Items.Add(new TreeViewItem
+-                {
+-                    Header = Path.GetFileName(file),
+-                    Tag = file,
+-                    ToolTip = file
+-                });
+-            }
+-        }
+-        catch (Exception ex)
+-        {
+-            item.Items.Clear();
+-            item.Items.Add("Cannot read folder");
+-            Log("Mesh folder error: " + ex.Message);
++            rows.Add(new DataListItem { Name = "Mesh folder unavailable. Check Data settings." });
++            return (null, rows);
+         }
++
++        string dir = requested != null && Directory.Exists(requested) && BrowserFolders.Contains(root, requested)
++            ? requested : root;
++        if (!PathsEqual(root, dir) && Directory.GetParent(dir) is { } parent)
++            rows.Add(new DataListItem { Name = "Back", FullPath = parent.FullName, IsFolder = true, IsBack = true });
++
++        foreach (var path in BrowserFolders.Children(dir))
++            rows.Add(new DataListItem { Name = Path.GetFileName(path), FullPath = path, IsFolder = true });
++        foreach (var path in Directory.EnumerateFiles(dir, "*", BrowserFolders.Options())
++                     .Where(IsViewerMesh).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
++            rows.Add(new DataListItem { Name = Path.GetFileName(path), FullPath = path });
++        if (rows.All(row => row.IsBack)) rows.Add(new DataListItem { Name = "No meshes in this folder" });
++        return (dir, rows);
+     }
+ 
+-    private void ViewerMeshTree_DoubleClick(
+-        object sender,
+-        MouseButtonEventArgs e)
++    private void ViewerMeshList_DoubleClick(object sender, MouseButtonEventArgs e)
+     {
+-        if (_activeTab != "viewer")
+-            return;
+-
+-        if (ViewerMeshTree.SelectedItem
+-            is not TreeViewItem item)
+-            return;
+-
+-        if (item.Tag is not string path)
+-            return;
+-
+-        if (!File.Exists(path) || !IsViewerMesh(path))
+-            return;
++        if (_activeTab != "viewer" || e.ChangedButton != MouseButton.Left ||
++            e.OriginalSource is not DependencyObject source ||
++            ItemsControl.ContainerFromElement(ViewerMeshList, source) is not ListBoxItem item ||
++            item.Content is not DataListItem row || row.FullPath is not string path) return;
+ 
+         e.Handled = true;
+-        LoadMeshFile(path);
+-    }
+-
+-    private void ViewerMeshRefresh_Click(
+-        object sender,
+-        RoutedEventArgs e)
+-    {
+-        _viewerBrowserReady = false;
+-        EnsureViewerBrowser();
++        if (row.IsFolder) _ = LoadViewerFolderAsync(path);
++        else if (IsViewerMesh(path) && File.Exists(path)) LoadMeshFile(path);
+     }
+ 
+-    private static string[] FindViewerMeshDirectories(
+-    IEnumerable<string> roots)
+-    {
+-        var found = new HashSet<string>(
+-            StringComparer.OrdinalIgnoreCase);
+-
+-        var visited = new HashSet<string>(
+-            StringComparer.OrdinalIgnoreCase);
+-
+-        var pending = new Stack<string>(roots);
+-
+-        while (pending.Count > 0)
+-        {
+-            try
+-            {
+-                string path = Path.GetFullPath(pending.Pop())
+-                    .TrimEnd('\\', '/');
+-
+-                if (!Directory.Exists(path))
+-                    continue;
+-
+-                if (!visited.Add(path))
+-                    continue;
+-
+-                string name = Path.GetFileName(path);
+-
+-                if (name.Equals("_compiledMesh",
+-                    StringComparison.OrdinalIgnoreCase))
+-                {
+-                    found.Add(path);
+-                    continue;
+-                }
+-
+-                foreach (string child in
+-                    Directory.GetDirectories(path))
+-                {
+-                    if ((File.GetAttributes(child) &
+-                        FileAttributes.ReparsePoint) != 0)
+-                        continue;
+-
+-                    pending.Push(child);
+-                }
+-            }
+-            catch (UnauthorizedAccessException)
+-            {
+-            }
+-            catch (IOException)
+-            {
+-            }
+-        }
+-
+-        return found
+-            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+-            .ToArray();
+-    }
+-}
+\ No newline at end of file
++    private void ViewerMeshRefresh_Click(object sender, RoutedEventArgs e) =>
++        _ = LoadViewerFolderAsync(_viewerDirectory);
++}
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml
+index 16040087691074379b6b3becbd1b9b881537e11f..9030b8dcf8fa38c0f61c27803541874d93866bc2 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml
+@@ -11,20 +11,6 @@
+         MinHeight="420"
+         UseLayoutRounding="True">
+     <Window.Resources>
+-        <Style TargetType="Button">
+-            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
+-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+-            <Setter Property="BorderThickness" Value="0"/>
+-            <Setter Property="Padding" Value="8,4"/>
+-        </Style>
+-        <Style TargetType="ToggleButton">
+-            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
+-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+-            <Setter Property="BorderThickness" Value="0"/>
+-            <Setter Property="Padding" Value="6,3"/>
+-        </Style>
+         <Style x:Key="FlatIconButton" TargetType="Button">
+             <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+             <Setter Property="BorderThickness" Value="0"/>
+@@ -65,26 +51,6 @@
+                 </Setter.Value>
+             </Setter>
+         </Style>
+-        <Style TargetType="GroupBox">
+-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+-            <Setter Property="BorderThickness" Value="1"/>
+-            <Setter Property="Padding" Value="4"/>
+-        </Style>
+-        <Style TargetType="TextBox">
+-            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+-        </Style>
+-        <Style TargetType="ListBox">
+-            <Setter Property="Background" Value="{DynamicResource ChromePanel}"/>
+-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
+-            <Setter Property="BorderThickness" Value="0"/>
+-        </Style>
+-        <Style TargetType="GridSplitter">
+-            <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
+-        </Style>
+         <Style x:Key="DockSplitThumb" TargetType="Thumb">
+             <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
+             <Setter Property="Template">
+@@ -95,125 +61,6 @@
+                 </Setter.Value>
+             </Setter>
+         </Style>
+-        <Style TargetType="TabControl">
+-            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+-            <Setter Property="BorderThickness" Value="0"/>
+-        </Style>
+-        <Style TargetType="TabItem">
+-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+-            <Setter Property="Padding" Value="12,6"/>
+-            <Setter Property="Template">
+-                <Setter.Value>
+-                    <ControlTemplate TargetType="TabItem">
+-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+-                        </Border>
+-                        <ControlTemplate.Triggers>
+-                            <Trigger Property="IsSelected" Value="True">
+-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeSelected}"/>
+-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
+-                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
+-                            </Trigger>
+-                            <Trigger Property="IsSelected" Value="False">
+-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeWindow}"/>
+-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeBorderSoft}"/>
+-                                <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-                            </Trigger>
+-                        </ControlTemplate.Triggers>
+-                    </ControlTemplate>
+-                </Setter.Value>
+-            </Setter>
+-        </Style>
+-        <Style TargetType="ListBoxItem">
+-            <Setter Property="Foreground"
+-            Value="{DynamicResource ChromeInk}"/>
+-            <Setter Property="Background"
+-            Value="Transparent"/>
+-            <Setter Property="Padding" Value="4,2"/>
+-            <Setter Property="HorizontalContentAlignment"
+-            Value="Stretch"/>
+-            <Setter Property="VerticalContentAlignment"
+-            Value="Center"/>
+-            <Setter Property="Template">
+-                <Setter.Value>
+-                    <ControlTemplate TargetType="ListBoxItem">
+-
+-                        <Border x:Name="RowBorder"
+-                        Background="{TemplateBinding Background}"
+-                        BorderBrush="Transparent"
+-                        BorderThickness="3,0,0,0"
+-                        Padding="{TemplateBinding Padding}"
+-                        SnapsToDevicePixels="True">
+-
+-                            <ContentPresenter
+-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+-
+-                        </Border>
+-
+-                        <ControlTemplate.Triggers>
+-
+-                            <Trigger Property="IsMouseOver"
+-                             Value="True">
+-                                <Setter TargetName="RowBorder"
+-                                Property="Background"
+-                                Value="{DynamicResource ChromeButtonHover}"/>
+-                            </Trigger>
+-
+-                            <Trigger Property="IsSelected"
+-                             Value="True">
+-                                <Setter TargetName="RowBorder"
+-                                Property="Background"
+-                                Value="{DynamicResource ChromeSelected}"/>
+-                                <Setter TargetName="RowBorder"
+-                                Property="BorderBrush"
+-                                Value="{DynamicResource ChromeAccent}"/>
+-                                <Setter Property="Foreground"
+-                                Value="{DynamicResource ChromeText}"/>
+-                            </Trigger>
+-
+-                            <Trigger Property="IsEnabled"
+-                             Value="False">
+-                                <Setter Property="Opacity"
+-                                Value="0.4"/>
+-                            </Trigger>
+-
+-                        </ControlTemplate.Triggers>
+-
+-                    </ControlTemplate>
+-                </Setter.Value>
+-            </Setter>
+-        </Style>
+-        <Style TargetType="TreeViewItem">
+-            <Setter Property="Foreground"
+-            Value="{DynamicResource ChromeInk}"/>
+-
+-            <Setter Property="Padding" Value="4,2"/>
+-
+-            <Style.Resources>
+-                <SolidColorBrush
+-            x:Key="{x:Static SystemColors.HighlightBrushKey}"
+-            Color="#40352A"/>
+-
+-                <SolidColorBrush
+-            x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
+-            Color="#40352A"/>
+-
+-                <SolidColorBrush
+-            x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
+-            Color="#EEEEEE"/>
+-            </Style.Resources>
+-
+-            <Style.Triggers>
+-                <Trigger Property="IsSelected" Value="True">
+-                    <Setter Property="Background"
+-                    Value="{DynamicResource ChromeSelected}"/>
+-                    <Setter Property="Foreground"
+-                    Value="{DynamicResource ChromeText}"/>
+-                </Trigger>
+-            </Style.Triggers>
+-        </Style>
+         <DataTemplate x:Key="EyeRowTemplate">
+             <DockPanel LastChildFill="True" Margin="{Binding Indent}">
+                 <Button DockPanel.Dock="Left" Content="{Binding EyeGlyph}" FontFamily="Segoe MDL2 Assets"
+@@ -521,51 +368,25 @@
+                             PreviewMouseMove="WorldAdminTabs_HeaderMove"
+                             PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight">
+                     <TabItem x:Name="TabSceneMeshes" Header="Scene Meshes" Tag="persist">
+-                        <ListBox x:Name="SceneMeshesList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
++                        <ListBox x:Name="SceneMeshesList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
+                     </TabItem>
+                     <TabItem x:Name="TabSectorData" Header="Sector Data" Tag="persist">
+                         <DockPanel>
+                             <WrapPanel DockPanel.Dock="Top" Margin="6,4,6,2">
+                                 <CheckBox x:Name="ChkSectorAutofocus" Content="Autofocus entity from scene" Foreground="{DynamicResource ChromeInk}" Margin="0,2,16,2" VerticalAlignment="Center" IsChecked="True" ToolTip="When on, picking an object opens its folder in Sector Data, selects that entity, and scrolls to it."/>
+                             </WrapPanel>
+-                            <ListBox x:Name="SectorDataList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+-                            <ListBox.ItemContainerStyle>
+-                                <Style TargetType="ListBoxItem">
+-                                    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-                                    <Setter Property="Padding" Value="2,1"/>
+-                                    <Style.Triggers>
+-                                        <Trigger Property="IsSelected" Value="True">
+-                                            <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
+-                                            <Setter Property="Foreground" Value="White"/>
+-                                        </Trigger>
+-                                    </Style.Triggers>
+-                                </Style>
+-                            </ListBox.ItemContainerStyle>
+-                        </ListBox>
++                            <ListBox x:Name="SectorDataList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"/>
+                         </DockPanel>
+                     </TabItem>
+                     <TabItem x:Name="TabObjectParams" Header="Object params" Tag="persist">
+                         <DockPanel>
+                         <Button x:Name="BtnObjectFp" DockPanel.Dock="Top" Content="FP" Margin="6,4,6,2" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeAccent}" Click="ObjectFp_Click" ToolTip="Select an NPC, press FP, and click the yellow column. Work, Relax, and Sleep use that column. Save world writes them into the file."/>
+-                        <ListBox x:Name="ObjectParamsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" SelectionMode="Extended">
+-                            <ListBox.ItemContainerStyle>
+-                                <Style TargetType="ListBoxItem">
+-                                    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+-                                    <Setter Property="Padding" Value="2,0"/>
+-                                    <Style.Triggers>
+-                                        <Trigger Property="IsSelected" Value="True">
+-                                            <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
+-                                            <Setter Property="Foreground" Value="White"/>
+-                                        </Trigger>
+-                                    </Style.Triggers>
+-                                </Style>
+-                            </ListBox.ItemContainerStyle>
+-                        </ListBox>
++                        <ListBox x:Name="ObjectParamsList" FontFamily="Consolas" FontSize="11" SelectionMode="Extended"/>
+                         </DockPanel>
+                     </TabItem>
+                     <TabItem x:Name="TabSelectedGroups" Header="Selected groups" Tag="persist">
+                         <Grid>
+-                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SelectedGroupsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
++                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SelectedGroupsList" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
+                             <Popup x:Name="SelectionDetailPopup" Placement="Mouse" StaysOpen="False" AllowsTransparency="True">
+                                 <Border Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="1" Padding="8" MaxWidth="420">
+                                     <TextBlock x:Name="SelectionDetailText" Foreground="{DynamicResource ChromeInk}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
+@@ -623,7 +444,7 @@
+                                 <Button Content="New empty world" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewEmptyWorld_Click" ToolTip="Write an empty project the game can boot: this world, the plane, and the player start. Nothing is written into the game folder."/>
+                                 <Button Content="Test bbox" Padding="8,4" Margin="0,0,6,0" Click="ProxyBBoxAudit_Click" ToolTip="Import sector objects by every landscape box, then list duplicates, gaps and misses. Reuses the world index."/>
+                             </StackPanel>
+-                            <ListBox VirtualizingPanel.VirtualizationMode="Recycling" x:Name="ProxyLandscapesList" Grid.Row="2" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
++                            <ListBox VirtualizingPanel.VirtualizationMode="Recycling" x:Name="ProxyLandscapesList" Grid.Row="2" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
+                         </Grid>
+                     </TabItem>
+                     <TabItem x:Name="TabLoadSectors" Header="Sector viewer" Tag="persist">
+@@ -645,7 +466,7 @@
+                                     <ColumnDefinition Width="6"/>
+                                     <ColumnDefinition Width="*"/>
+                                 </Grid.ColumnDefinitions>
+-                                <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SectorCellList" DisplayMemberPath="Title" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
++                                <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SectorCellList" DisplayMemberPath="Title" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
+                                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{DynamicResource ChromeSplit}"/>
+                                 <Border Grid.Column="2" Margin="6,0,0,0" Background="#141414" BorderBrush="#333333" BorderThickness="1">
+                                     <local:SectorCellMap x:Name="SectorMap" ToolTip="Wheel zooms the grid toward the cursor. Right-drag or middle-drag pans. Right double-click fits the whole grid again."/>
+@@ -662,7 +483,7 @@
+                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                                 <Button Content="Clear" Padding="8,4" Click="ProxySectorList_Clear"/>
+                             </StackPanel>
+-                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="ProxySectorList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
++                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="ProxySectorList" Grid.Row="1" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
+                         </Grid>
+                     </TabItem>
+                 </TabControl>
+@@ -675,7 +496,7 @@
+                             PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight">
+                     <TabItem x:Name="TabLog" Header="Log" Tag="persist">
+                         <Grid x:Name="LogPanel" Background="{DynamicResource ChromeWindow}">
+-                            <ListBox x:Name="LogList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="#444" VirtualizingPanel.IsVirtualizing="False" />
++                            <ListBox x:Name="LogList" VirtualizingPanel.IsVirtualizing="False" />
+                         </Grid>
+                     </TabItem>
+                     <TabItem x:Name="TabData" Header="Data Browser" Tag="persist">
+@@ -693,16 +514,7 @@
+                             <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="0,0,0,0" Click="DataBrowserRefresh_Click"/>
+                             <TextBox x:Name="DataFilterBox" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorder}" />
+                         </DockPanel>
+-                        <ListBox x:Name="DataList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" PreviewMouseLeftButtonDown="DataList_PreviewMouseLeftButtonDown" PreviewMouseMove="DataList_PreviewMouseMove" PreviewMouseRightButtonUp="DataList_RightClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+-                            <ListBox.ItemTemplate>
+-                                <DataTemplate>
+-                                    <StackPanel Orientation="Horizontal" Margin="2">
+-                                        <Image Source="{Binding Thumbnail}" Width="32" Height="32" Margin="0,0,6,0" Stretch="Uniform"/>
+-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+-                                    </StackPanel>
+-                                </DataTemplate>
+-                            </ListBox.ItemTemplate>
+-                        </ListBox>
++                        <ListBox x:Name="DataList" Grid.Row="1" MouseDoubleClick="DataList_DoubleClick" PreviewMouseLeftButtonDown="DataList_PreviewMouseLeftButtonDown" PreviewMouseMove="DataList_PreviewMouseMove" PreviewMouseRightButtonUp="DataList_RightClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ItemTemplate="{StaticResource BrowserRow}"/>
+                     </Grid>
+                     </TabItem>
+                 </TabControl>
+@@ -756,7 +568,7 @@
+                                 <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
+                                 <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
+                                 <ListBox x:Name="AniSpeedList" Height="30" Margin="8,0,0,0" SelectedIndex="2" ToolTip="Playback speed"
+-                                         Background="{DynamicResource ChromePanel}" BorderThickness="0" Foreground="{DynamicResource ChromeInk}" IsEnabled="False" Opacity="0.4"
++                                         IsEnabled="False" Opacity="0.4"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                          SelectionChanged="AniSpeedList_SelectionChanged">
+                                     <ListBox.ItemsPanel>
+@@ -789,27 +601,23 @@
+                             <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click" ToolTip="Clear this view."/>
+                             <Separator Margin="0,8,0,8"/>
+                         </StackPanel>
+-                        <TabControl Grid.Row="1" Background="{DynamicResource ChromeWindow}" BorderThickness="0">
+-                            <TabItem Header="__compiledAnimation">
+-                                <ListBox x:Name="AnimActorList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"
+-                                         HorizontalContentAlignment="Stretch"
+-                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+-                                         ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+-                                         MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonUp="AnimActorList_RightClick">
+-                                    <ListBox.ItemTemplate>
+-                                        <DataTemplate>
+-                                            <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" Foreground="{DynamicResource ChromeInk}" TextTrimming="CharacterEllipsis"/>
+-                                            <DataTemplate.Triggers>
+-                                                <DataTrigger Binding="{Binding Clip}" Value="True">
+-                                                    <Setter TargetName="AnimLibLabel" Property="Margin" Value="18,1,2,1"/>
+-                                                    <Setter TargetName="AnimLibLabel" Property="Foreground" Value="{DynamicResource ChromeClip}"/>
+-                                                </DataTrigger>
+-                                            </DataTemplate.Triggers>
+-                                        </DataTemplate>
+-                                    </ListBox.ItemTemplate>
+-                                </ListBox>
+-                            </TabItem>
+-                        </TabControl>
++                        <ListBox Grid.Row="1" x:Name="AnimActorList"
++                                 HorizontalContentAlignment="Stretch"
++                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
++                                 ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
++                                 MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonUp="AnimActorList_RightClick">
++                            <ListBox.ItemTemplate>
++                                <DataTemplate>
++                                    <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" TextTrimming="CharacterEllipsis"/>
++                                    <DataTemplate.Triggers>
++                                        <DataTrigger Binding="{Binding Clip}" Value="True">
++                                            <Setter TargetName="AnimLibLabel" Property="Margin" Value="18,1,2,1"/>
++                                            <Setter TargetName="AnimLibLabel" Property="Foreground" Value="{DynamicResource ChromeClip}"/>
++                                        </DataTrigger>
++                                    </DataTemplate.Triggers>
++                                </DataTemplate>
++                            </ListBox.ItemTemplate>
++                        </ListBox>
+                     </Grid>
+                 </Border>
+             </Grid>
+@@ -862,21 +670,12 @@
+                     Click="ViewerMeshRefresh_Click"/>
+                         </StackPanel>
+ 
+-                        <TabControl Background="{DynamicResource ChromeWindow}"
+-                    BorderThickness="0">
+-
+-                            <TabItem Header="_compiledMesh">
+-                                <TreeView x:Name="ViewerMeshTree"
+-                          Background="{DynamicResource ChromePanel}"
+-                          Foreground="{DynamicResource ChromeInk}"
+-                          BorderThickness="0"
+-                          VirtualizingPanel.IsVirtualizing="True"
+-                          VirtualizingPanel.VirtualizationMode="Recycling"
+-                          ScrollViewer.CanContentScroll="True"
+-                          MouseDoubleClick="ViewerMeshTree_DoubleClick"/>
+-                            </TabItem>
+-
+-                        </TabControl>
++                        <ListBox x:Name="ViewerMeshList" ItemTemplate="{StaticResource BrowserRow}"
++                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
++                                 ScrollViewer.CanContentScroll="True"
++                                 VirtualizingPanel.IsVirtualizing="True"
++                                 VirtualizingPanel.VirtualizationMode="Recycling"
++                                 MouseDoubleClick="ViewerMeshList_DoubleClick"/>
+                     </DockPanel>
+                 </Border>
+             </Grid>
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml.cs
+index 62c64f22e006efedbda5ef697bbf38a0e36351a2..dddfb681e53338a8cca5d618f560e8cfa7a8effb 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.xaml.cs
+@@ -51,7 +51,7 @@ public partial class MainWindow : Window
+         RefreshDockChrome(save: false);
+         Closing += (_, _) => { if (!_dockApplying) SaveSettings(); };
+         InitializeGizmoIcons();
+-        try { if (_resolver.Roots.Count > 0) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
++        try { if (_browserRoot != null) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
+         try { RebuildSectorTree(); } catch { }
+         _camera = _demoWorld.Camera;
+         _rendererWorld = _demoWorld.CreateRenderer(waitForVBlank: false);
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/UiTheme.cs b/GenomeWorldEditor.Vortice.Wpf/UI/UiTheme.cs
+index b6bc5b7a62123f9f214d9be3b4f87ee58966047f..840d17f8462f89a9c49a1df2352b682156742830 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/UiTheme.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/UiTheme.cs
+@@ -14,7 +14,7 @@ internal static class UiTheme
+     public static readonly SolidColorBrush Panel = Make(0x1A, 0x1A, 0x1A);
+     public static readonly SolidColorBrush Button = Make(0x2D, 0x2D, 0x30);
+     public static readonly SolidColorBrush ButtonHover = Make(0x2A, 0x2D, 0x2E);
+-    public static readonly SolidColorBrush Selected = Make(0x2D, 0x2D, 0x30);
++    public static readonly SolidColorBrush Selected = Make(0x40, 0x35, 0x2A);
+     public static readonly SolidColorBrush Menu = Make(0x1F, 0x1F, 0x1F);
+     public static readonly SolidColorBrush Accent = Make(0xC5, 0x6A, 0x22);
+     public static readonly SolidColorBrush Text = Make(0xE6, 0xE6, 0xE6);
+@@ -44,7 +44,7 @@ internal static class UiTheme
+             Paint(Panel, 0xFF, 0xFF, 0xFF);
+             Paint(Button, 0xE8, 0xE8, 0xE8);
+             Paint(ButtonHover, 0xDC, 0xDC, 0xDC);
+-            Paint(Selected, 0xFF, 0xFF, 0xFF);
++            Paint(Selected, 0xFF, 0xE5, 0xCE);
+             Paint(Menu, 0xF7, 0xF7, 0xF7);
+             Paint(Text, 0x00, 0x00, 0x00);
+             Paint(Ink, 0x00, 0x00, 0x00);
+@@ -62,7 +62,7 @@ internal static class UiTheme
+             Paint(Panel, 0x1A, 0x1A, 0x1A);
+             Paint(Button, 0x2D, 0x2D, 0x30);
+             Paint(ButtonHover, 0x2A, 0x2D, 0x2E);
+-            Paint(Selected, 0x2D, 0x2D, 0x30);
++            Paint(Selected, 0x40, 0x35, 0x2A);
+             Paint(Menu, 0x1F, 0x1F, 0x1F);
+             Paint(Text, 0xE6, 0xE6, 0xE6);
+             Paint(Ink, 0xC5, 0x6A, 0x22);
+@@ -99,6 +99,7 @@ internal static class UiTheme
+         Put("ChromeDisabled", Disabled);
+         Put("ChromeOnAccent", OnAccent);
+         Put("ChromeClip", Clip);
++        Put("ChromeFolder", Light ? Make(0x99, 0x48, 0x0B) : Accent);
+     }
+ 
+     // The dictionary seals the instance it stores. A copy leaves the live brush mutable for Paint.

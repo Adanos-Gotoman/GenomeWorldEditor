@@ -1,11 +1,7 @@
-﻿using System;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Collections.Generic;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
@@ -13,222 +9,83 @@ public partial class MainWindow
 {
     private bool _viewerBrowserReady;
     private int _viewerBrowserGeneration;
+    private string? _viewerDirectory;
 
-    private static bool IsViewerMesh(string path)
+    private static bool IsViewerMesh(string path) =>
+        Path.GetExtension(path).ToLowerInvariant() is ".xcmsh" or ".xmsh" or ".xnvmsh";
+
+    private void EnsureViewerBrowser()
     {
-        return Path.GetExtension(path).ToLowerInvariant() switch
-        {
-            ".xcmsh" => true,
-            ".xmsh" => true,
-            ".xnvmsh" => true,
-            _ => false
-        };
+        if (!_viewerBrowserReady && ViewerMeshList != null)
+            _ = LoadViewerFolderAsync(_viewerDirectory);
     }
 
-    private async void EnsureViewerBrowser()
+    private async Task LoadViewerFolderAsync(string? requested)
     {
-        if (_viewerBrowserReady || ViewerMeshTree == null)
-            return;
-
-        _viewerBrowserReady = true;
-
         int generation = ++_viewerBrowserGeneration;
-        var roots = _resolver.Roots.ToArray();
-
-        ViewerMeshTree.Items.Clear();
-        ViewerMeshTree.Items.Add("Loading mesh library...");
-
+        _viewerBrowserReady = true;
+        var data = _browserRoot;
+        ViewerMeshList.ItemsSource = new[] { new DataListItem { Name = "Loading meshes..." } };
         try
         {
-            var directories = await Task.Run(() =>
-                FindViewerMeshDirectories(roots));
-
-            if (generation != _viewerBrowserGeneration)
-                return;
-
-            ViewerMeshTree.Items.Clear();
-
-            foreach (string directory in directories)
-                ViewerMeshTree.Items.Add(
-                    CreateViewerFolder(directory));
-
-            if (directories.Length == 0)
-                ViewerMeshTree.Items.Add(
-                    "_compiledMesh not found");
-        }
-        catch (Exception ex)
-        {
-            if (generation != _viewerBrowserGeneration)
-                return;
-
-            ViewerMeshTree.Items.Clear();
-            ViewerMeshTree.Items.Add("Mesh library error");
-            Log("Mesh library error: " + ex.Message);
-            _viewerBrowserReady = false;
-        }
-    }
-
-    private TreeViewItem CreateViewerFolder(string path)
-    {
-        var label = new TextBlock
-        {
-            Text = Path.GetFileName(path.TrimEnd('\\', '/')),
-            Margin = new Thickness(2, 1, 2, 1)
-        };
-
-        label.SetResourceReference(
-            TextBlock.ForegroundProperty,
-            "ChromeClip");
-
-        var item = new TreeViewItem
-        {
-            Header = label,
-            Tag = path,
-            ToolTip = path
-        };
-
-        item.Items.Add("...");
-        item.Expanded += ViewerFolder_Expanded;
-
-        return item;
-    }
-
-    private async void ViewerFolder_Expanded(
-        object sender,
-        RoutedEventArgs e)
-    {
-        if (sender is not TreeViewItem item ||
-            !ReferenceEquals(e.OriginalSource, item) ||
-            item.Tag is not string path)
-            return;
-
-        item.Expanded -= ViewerFolder_Expanded;
-        item.Items.Clear();
-        item.Items.Add("Loading...");
-
-        try
-        {
-            var result = await Task.Run(() =>
+            var (directory, rows) = await Task.Run(() => ReadViewerFolder(data, requested));
+            if (generation != _viewerBrowserGeneration) return;
+            _viewerDirectory = directory;
+            foreach (var row in rows)
             {
-                var folders = Directory.GetDirectories(path)
-                    .OrderBy(x => x,
-                        StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-
-                var files = Directory.GetFiles(path)
-                    .Where(IsViewerMesh)
-                    .OrderBy(x => x,
-                        StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-
-                return (folders, files);
-            });
-
-            item.Items.Clear();
-
-            foreach (string folder in result.folders)
-                item.Items.Add(CreateViewerFolder(folder));
-
-            foreach (string file in result.files)
-            {
-                item.Items.Add(new TreeViewItem
-                {
-                    Header = Path.GetFileName(file),
-                    Tag = file,
-                    ToolTip = file
-                });
+                if (row.FullPath == null) continue;
+                row.Thumbnail = row.IsBack ? BrowserThumbnails.MakeBackThumb() :
+                    BrowserThumbnails.MakeTypeThumb(row.IsFolder ? "DIR" : BrowserThumbnails.ExtensionLabel(row.Name));
             }
+            ViewerMeshList.ItemsSource = rows;
+            if (rows.Count > 0) ViewerMeshList.ScrollIntoView(rows[0]);
         }
         catch (Exception ex)
         {
-            item.Items.Clear();
-            item.Items.Add("Cannot read folder");
-            Log("Mesh folder error: " + ex.Message);
+            if (generation != _viewerBrowserGeneration) return;
+            _viewerDirectory = null;
+            _viewerBrowserReady = false;
+            ViewerMeshList.ItemsSource = new[] { new DataListItem { Name = "Cannot read mesh folder. Refresh to retry." } };
+            Log($"Mesh folder error: {ex}");
         }
     }
 
-    private void ViewerMeshTree_DoubleClick(
-        object sender,
-        MouseButtonEventArgs e)
+    private static (string? directory, List<DataListItem> rows) ReadViewerFolder(string? data, string? requested)
     {
-        if (_activeTab != "viewer")
-            return;
+        var root = BrowserFolders.Library(data, "_compiledMesh");
+        var rows = new List<DataListItem>();
+        if (root == null)
+        {
+            rows.Add(new DataListItem { Name = "Mesh folder unavailable. Check Data settings." });
+            return (null, rows);
+        }
 
-        if (ViewerMeshTree.SelectedItem
-            is not TreeViewItem item)
-            return;
+        string dir = requested != null && Directory.Exists(requested) && BrowserFolders.Contains(root, requested)
+            ? requested : root;
+        if (!PathsEqual(root, dir) && Directory.GetParent(dir) is { } parent)
+            rows.Add(new DataListItem { Name = "Back", FullPath = parent.FullName, IsFolder = true, IsBack = true });
 
-        if (item.Tag is not string path)
-            return;
+        foreach (var path in BrowserFolders.Children(dir))
+            rows.Add(new DataListItem { Name = Path.GetFileName(path), FullPath = path, IsFolder = true });
+        foreach (var path in Directory.EnumerateFiles(dir, "*", BrowserFolders.Options())
+                     .Where(IsViewerMesh).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            rows.Add(new DataListItem { Name = Path.GetFileName(path), FullPath = path });
+        if (rows.All(row => row.IsBack)) rows.Add(new DataListItem { Name = "No meshes in this folder" });
+        return (dir, rows);
+    }
 
-        if (!File.Exists(path) || !IsViewerMesh(path))
-            return;
+    private void ViewerMeshList_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_activeTab != "viewer" || e.ChangedButton != MouseButton.Left ||
+            e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(ViewerMeshList, source) is not ListBoxItem item ||
+            item.Content is not DataListItem row || row.FullPath is not string path) return;
 
         e.Handled = true;
-        LoadMeshFile(path);
+        if (row.IsFolder) _ = LoadViewerFolderAsync(path);
+        else if (IsViewerMesh(path) && File.Exists(path)) LoadMeshFile(path);
     }
 
-    private void ViewerMeshRefresh_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        _viewerBrowserReady = false;
-        EnsureViewerBrowser();
-    }
-
-    private static string[] FindViewerMeshDirectories(
-    IEnumerable<string> roots)
-    {
-        var found = new HashSet<string>(
-            StringComparer.OrdinalIgnoreCase);
-
-        var visited = new HashSet<string>(
-            StringComparer.OrdinalIgnoreCase);
-
-        var pending = new Stack<string>(roots);
-
-        while (pending.Count > 0)
-        {
-            try
-            {
-                string path = Path.GetFullPath(pending.Pop())
-                    .TrimEnd('\\', '/');
-
-                if (!Directory.Exists(path))
-                    continue;
-
-                if (!visited.Add(path))
-                    continue;
-
-                string name = Path.GetFileName(path);
-
-                if (name.Equals("_compiledMesh",
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    found.Add(path);
-                    continue;
-                }
-
-                foreach (string child in
-                    Directory.GetDirectories(path))
-                {
-                    if ((File.GetAttributes(child) &
-                        FileAttributes.ReparsePoint) != 0)
-                        continue;
-
-                    pending.Push(child);
-                }
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-            catch (IOException)
-            {
-            }
-        }
-
-        return found
-            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-    }
+    private void ViewerMeshRefresh_Click(object sender, RoutedEventArgs e) =>
+        _ = LoadViewerFolderAsync(_viewerDirectory);
 }

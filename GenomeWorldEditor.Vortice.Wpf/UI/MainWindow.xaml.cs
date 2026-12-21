@@ -51,7 +51,7 @@ public partial class MainWindow : Window
         RefreshDockChrome(save: false);
         Closing += (_, _) => { if (!_dockApplying) SaveSettings(); };
         InitializeGizmoIcons();
-        try { if (_resolver.Roots.Count > 0) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
+        try { if (_browserRoot != null) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
         try { RebuildSectorTree(); } catch { }
         _camera = _demoWorld.Camera;
         _rendererWorld = _demoWorld.CreateRenderer(waitForVBlank: false);
