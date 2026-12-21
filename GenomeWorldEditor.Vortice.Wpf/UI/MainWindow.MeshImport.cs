@@ -64,7 +64,7 @@ public partial class MainWindow
                 int index = existing.Items.Count - 1;
                 FrameSceneItems(existing);
                 MeshViewport.NoteSceneGrew();
-                MeshViewport.Select(index);
+                MeshViewport.Select(-1);
                 RefreshScenePanels();
                 Log($"Mesh merged: {name} subs={loaded.SubMeshes.Length} center={loaded.Center} radius={loaded.Radius:0.##}");
                 return;
@@ -83,7 +83,7 @@ public partial class MainWindow
             scene.Center = loaded.Center;
             scene.Radius = loaded.Radius;
             MeshViewport.SetScene(scene);
-            MeshViewport.Select(0);
+            MeshViewport.Select(_activeTab == "world" ? 0 : -1);
             _camera.Target = loaded.Center;
             RefreshScenePanels();
             if (Math.Abs(_camera.Distance - 25f) < 0.01f) _camera.Distance = CameraSettings.FitDistance(loaded.Radius);

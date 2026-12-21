@@ -126,12 +126,91 @@
             </Setter>
         </Style>
         <Style TargetType="ListBoxItem">
-            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
-            <Setter Property="Padding" Value="1,0"/>
+            <Setter Property="Foreground"
+            Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="Background"
+            Value="Transparent"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="HorizontalContentAlignment"
+            Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment"
+            Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+
+                        <Border x:Name="RowBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="Transparent"
+                        BorderThickness="3,0,0,0"
+                        Padding="{TemplateBinding Padding}"
+                        SnapsToDevicePixels="True">
+
+                            <ContentPresenter
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver"
+                             Value="True">
+                                <Setter TargetName="RowBorder"
+                                Property="Background"
+                                Value="{DynamicResource ChromeButtonHover}"/>
+                            </Trigger>
+
+                            <Trigger Property="IsSelected"
+                             Value="True">
+                                <Setter TargetName="RowBorder"
+                                Property="Background"
+                                Value="{DynamicResource ChromeSelected}"/>
+                                <Setter TargetName="RowBorder"
+                                Property="BorderBrush"
+                                Value="{DynamicResource ChromeAccent}"/>
+                                <Setter Property="Foreground"
+                                Value="{DynamicResource ChromeText}"/>
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled"
+                             Value="False">
+                                <Setter Property="Opacity"
+                                Value="0.4"/>
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TreeViewItem">
+            <Setter Property="Foreground"
+            Value="{DynamicResource ChromeInk}"/>
+
+            <Setter Property="Padding" Value="4,2"/>
+
+            <Style.Resources>
+                <SolidColorBrush
+            x:Key="{x:Static SystemColors.HighlightBrushKey}"
+            Color="#40352A"/>
+
+                <SolidColorBrush
+            x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
+            Color="#40352A"/>
+
+                <SolidColorBrush
+            x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
+            Color="#EEEEEE"/>
+            </Style.Resources>
+
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
-                    <Setter Property="Foreground" Value="{DynamicResource ChromeOnAccent}"/>
+                    <Setter Property="Background"
+                    Value="{DynamicResource ChromeSelected}"/>
+                    <Setter Property="Foreground"
+                    Value="{DynamicResource ChromeText}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -310,23 +389,7 @@
 
         <DockPanel Grid.Row="1" Margin="8,6,8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                <Button x:Name="TabWorldBtn" Content="World Admin" Padding="14,8" Margin="0,0,2,0" Click="ToolsButton_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeText}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="0,0,0,2" ToolTip="Open a panel in the center, then drag it to any edge to pin it.">
-                    <Button.ContextMenu>
-                        <ContextMenu x:Name="ToolsMenu" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}">
-                            <MenuItem Header="Scene Meshes" Tag="scenemeshes" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Sector Data" Tag="sectordata" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Object params" Tag="objectparams" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Selected groups" Tag="selectedgroups" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Proxy Level data" Tag="proxy" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Sector viewer" Tag="loadsectors" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Proxy sector list" Tag="proxysectors" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Log" Tag="log" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <MenuItem Header="Data Browser" Tag="data" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                            <Separator/>
-                            <MenuItem Header="Save world" Click="SaveSector_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                </Button>
+                <Button x:Name="TabWorldBtn" Content="World Admin" Padding="14,8" Margin="0,0,2,0" Click="WorldTab_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeText}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="0,0,0,2" ToolTip="Open a panel in the center, then drag it to any edge to pin it."></Button>
                 <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="14,8" Margin="0,0,2,0" Click="AnimationAdminTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
                 <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
                 <Button x:Name="TabScriptsBtn" Content="Scripts Admin" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="Scripts Admin is not available yet" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
@@ -761,16 +824,60 @@
                     <interop:WpfSwapChainHost x:Name="ViewportHostViewer" StretchSwapChain="True" Focusable="True" />
                 </Grid>
                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource ChromeSplit}" />
-                <Border Grid.Column="2" Background="{DynamicResource ChromeWindow}" BorderBrush="#555" BorderThickness="1" Padding="10">
-                    <StackPanel>
-                        <TextBlock Text="3D Viewer" Foreground="{DynamicResource ChromeInk}" FontSize="18" Margin="0,0,0,12"/>
-                        <Button Content="Import Mesh..." Padding="10,6" Margin="0,0,0,8" Click="ImportMesh_Click"/>
-                        <Button Content="Import Actor..." Padding="10,6" Margin="0,0,0,8" Click="ImportActor_Click"/>
-                        <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click" ToolTip="Clear this view."/>
-                        <CheckBox x:Name="ChkViewerMerge" Content="Merge" IsChecked="True" Foreground="{DynamicResource ChromeInk}" Margin="0,0,0,8" ToolTip="Add the next mesh to this view. Off replaces the view."/>
-                        <Separator Margin="0,8,0,8"/>
-                        <TextBlock Text="This tab has its own viewport. A collision mesh is orange." Foreground="{DynamicResource ChromeMuted}" TextWrapping="Wrap"/>
-                    </StackPanel>
+                <Border Grid.Column="2"
+        Background="{DynamicResource ChromeWindow}"
+        BorderBrush="#555"
+        BorderThickness="1"
+        Padding="10">
+
+                    <DockPanel LastChildFill="True">
+
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="3D Viewer"
+                       Foreground="{DynamicResource ChromeInk}"
+                       FontSize="18"
+                       Margin="0,0,0,12"/>
+
+                            <Button Content="Import Mesh..."
+                    Padding="10,6"
+                    Margin="0,0,0,8"
+                    Click="ImportMesh_Click"/>
+
+                            <Button Content="Clear Scene"
+                    Padding="10,6"
+                    Margin="0,0,0,8"
+                    Click="ClearScene_Click"/>
+
+                            <CheckBox x:Name="ChkViewerMerge"
+                      Content="Merge"
+                      IsChecked="False"
+                      Foreground="{DynamicResource ChromeInk}"
+                      Margin="0,0,0,8"/>
+
+                            <Separator Margin="0,8,0,8"/>
+
+                            <Button Content="Refresh mesh library"
+                    Padding="8,4"
+                    Margin="0,0,0,8"
+                    Click="ViewerMeshRefresh_Click"/>
+                        </StackPanel>
+
+                        <TabControl Background="{DynamicResource ChromeWindow}"
+                    BorderThickness="0">
+
+                            <TabItem Header="_compiledMesh">
+                                <TreeView x:Name="ViewerMeshTree"
+                          Background="{DynamicResource ChromePanel}"
+                          Foreground="{DynamicResource ChromeInk}"
+                          BorderThickness="0"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True"
+                          MouseDoubleClick="ViewerMeshTree_DoubleClick"/>
+                            </TabItem>
+
+                        </TabControl>
+                    </DockPanel>
                 </Border>
             </Grid>
         </Grid>

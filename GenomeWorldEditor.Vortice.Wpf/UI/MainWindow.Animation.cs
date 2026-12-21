@@ -194,7 +194,7 @@ public partial class MainWindow
             _animLastTick = DateTime.UtcNow;
             try {
                 var sc = MeshViewport.CurrentScene;
-                _animItemIndex = sc?.SelectedIndex ?? -1;
+                _animItemIndex = _activeTab == "anim" ? (sc != null && sc.Items.Count > 0 ? 0 : -1) : (sc?.SelectedIndex ?? -1);
                 if (sc != null && _animItemIndex >= 0 && _animItemIndex < sc.Items.Count)
                     _animBaseTransform = sc.Items[_animItemIndex].Transform;
                 else _animBaseTransform = System.Numerics.Matrix4x4.Identity;

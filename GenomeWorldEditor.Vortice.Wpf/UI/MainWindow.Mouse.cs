@@ -74,6 +74,14 @@ public partial class MainWindow
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
         {
+            // Disable object selection in Animation Admin.
+            if (_activeTab == "anim" || _activeTab == "viewer")
+            {
+                _lmbDown = false;
+                e.Handled = true;
+                return;
+            }
+
             _lmbDown = true;
             _dragged = false;
             _dragAxis = -1;
@@ -81,6 +89,7 @@ public partial class MainWindow
             _mouseDownPos = e.GetPosition((IInputElement)sender);
             var mods = System.Windows.Input.Keyboard.Modifiers;
             bool shift = (mods & System.Windows.Input.ModifierKeys.Shift) != 0;
+
             if (_doorEdit && sender is FrameworkElement doorVp)
             {
                 var p = e.GetPosition(doorVp);

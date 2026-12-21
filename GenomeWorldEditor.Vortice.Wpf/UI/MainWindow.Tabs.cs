@@ -117,6 +117,7 @@ public partial class MainWindow
             if (WorldActionsPanel != null) WorldActionsPanel.Visibility = tab == "world" ? Visibility.Visible : Visibility.Collapsed;
             if (BtnAnimAdminImportAni != null) BtnAnimAdminImportAni.IsEnabled = _actorSkin != null;
             if (tab == "anim") EnsureAnimBrowser();
+            if (tab == "viewer") EnsureViewerBrowser();
 
             // Viewport overlay pictograms stay always visible (no other window may hide them).
             if (ViewportOverlay != null) ViewportOverlay.Visibility = Visibility.Visible;
