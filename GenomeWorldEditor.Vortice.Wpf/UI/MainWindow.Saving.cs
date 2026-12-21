@@ -1,0 +1,194 @@
+using GenomeWorldEditor.Dx11.Formats.Mesh;
+using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Geometry;
+using GenomeWorldEditor.Dx11.Interfaces;
+using GenomeWorldEditor.Dx11.Rendering;
+using Microsoft.Win32;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Numerics;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+public partial class MainWindow
+{
+    private string _saveDataFolder = "";
+    private bool _saveOverwrite;
+    private bool _saveBusy;
+
+    private void SaveSector_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string? rowKey = SectorDataList.SelectedItem is EyeRow row ? row.Key : null;
+            var sources = SectorSaveService.Sources(MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), rowKey, Log);
+            if (sources.Count == 0)
+            {
+                if (SectorSaveService.HasLooseInsert(MeshViewport.CurrentScene))
+                    Log("Save sector: the new mesh is not in a sector yet. Right-click it, Assign to sector, then the green plus.");
+                else
+                    Log("Save sector: nothing moved, and no .node or .lrentdat is selected.");
+                return;
+            }
+            if (sources.Count != 1 && SectorSaveService.HasLooseInsert(MeshViewport.CurrentScene))
+                Log("Save sector: a new mesh stays in the editor until a single .node or .lrentdat is saved. Select that sector in Sector Data.");
+            sources.Sort((a, b) => SectorSaveService.Rank(a).CompareTo(SectorSaveService.Rank(b)));
+            var roots = _resolver.Roots;
+            bool only = sources.Count == 1;
+            var sceneNow = MeshViewport.CurrentScene;
+            var selectedNow = MeshViewport.SelectedIndices();
+            string projectDir = _projectDir ?? "";
+            var rest = new System.Collections.Generic.List<string>();
+            int pubOk = 0, pubMiss = 0, pubFail = 0;
+            for (int p = 0; p < sources.Count; p++)
+            {
+                if (!SectorSaveService.TrySaveInProject(sources[p], projectDir, sceneNow, selectedNow, only, roots, Log, out int report))
+                {
+                    rest.Add(sources[p]);
+                    continue;
+                }
+                if (report < 0) pubFail++;
+                else { pubOk++; pubMiss += report; }
+            }
+            if (rest.Count == 0)
+            {
+                if (pubFail == 0 && pubMiss == 0 && pubOk > 0)
+                    MessageBox.Show(this, "All files saved successfully.", "Save world", MessageBoxButton.OK, MessageBoxImage.Information);
+                else if (pubFail == 0 && pubOk > 0)
+                    MessageBox.Show(this, "Files were written, but not every object landed in a sector. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+                else if (pubOk + pubFail > 0)
+                    MessageBox.Show(this, "Not every file was saved. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            sources = rest;
+            if (_saveOverwrite)
+            {
+                BeginSaveChosenFolder(sources, only);
+                return;
+            }
+            string? batchDir = null;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                string source = sources[i];
+                string ext = System.IO.Path.GetExtension(source).ToLowerInvariant();
+                string kind = ext == ".node" ? "static .node" : ext == ".lrent" ? "dynamic .lrent" : "dynamic .lrentdat";
+                string startDir = !string.IsNullOrEmpty(batchDir) ? batchDir! : (System.IO.Path.GetDirectoryName(source) ?? "");
+                if (string.IsNullOrEmpty(batchDir) && _saveDataFolder.Length > 0)
+                {
+                    string? hinted = SectorSaveService.DestInFolder(source, _saveDataFolder, roots);
+                    string? hintedDir = string.IsNullOrEmpty(hinted) ? null : System.IO.Path.GetDirectoryName(hinted);
+                    if (!string.IsNullOrEmpty(hintedDir)) startDir = hintedDir;
+                }
+                var dlg = new SaveFileDialog
+                {
+                    Title = sources.Count == 1 ? "Save " + kind : "Save " + kind + " (" + (i + 1) + " of " + sources.Count + ")",
+                    FileName = System.IO.Path.GetFileName(source),
+                    InitialDirectory = startDir,
+                    DefaultExt = ext.TrimStart('.'),
+                    AddExtension = true,
+                    OverwritePrompt = true,
+                    Filter = ext == ".node"
+                        ? "Static sector (*.node)|*.node|All files (*.*)|*.*"
+                        : ext == ".lrent"
+                            ? "Dynamic sector (*.lrent)|*.lrent|All files (*.*)|*.*"
+                            : "Dynamic sector (*.lrentdat)|*.lrentdat|All files (*.*)|*.*"
+                };
+                if (dlg.ShowDialog(this) != true)
+                {
+                    Log("Save sector skipped: " + System.IO.Path.GetFileName(source));
+                    continue;
+                }
+                string dest = dlg.FileName ?? "";
+                if (!System.IO.Path.IsPathRooted(dest) && startDir.Length > 0)
+                    dest = System.IO.Path.Combine(startDir, dest);
+                var choice = SectorSaveService.Accept(source, dest, roots);
+                if (!choice.Ok)
+                {
+                    if (choice.Log.Length > 0) Log(choice.Log);
+                    if (choice.Dialog != null)
+                        MessageBox.Show(this, choice.Dialog, "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    continue;
+                }
+                string? dir = System.IO.Path.GetDirectoryName(choice.FullDest);
+                if (!string.IsNullOrEmpty(dir)) batchDir = dir;
+                SectorSaveService.Write(source, choice.FullDest, roots, MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), only, Log);
+            }
+        }
+        catch (Exception ex) { Log("Save sector error: " + ex.Message); }
+    }
+
+    private async void BeginSaveChosenFolder(System.Collections.Generic.List<string> sources, bool includeLoose)
+    {
+        if (_saveBusy) return;
+        _saveBusy = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_saveDataFolder) || !System.IO.Directory.Exists(_saveDataFolder))
+            {
+                MessageBox.Show(this, "Choose a folder in Settings → Set game Data folder first.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            Log("Save sector: looking up exact names in " + _saveDataFolder);
+            var cursor = System.Windows.Input.Mouse.OverrideCursor;
+            System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+            System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> index;
+            try
+            {
+                string root = _saveDataFolder;
+                index = await System.Threading.Tasks.Task.Run(() => SectorSaveService.IndexLeaves(root));
+            }
+            finally { System.Windows.Input.Mouse.OverrideCursor = cursor; }
+            var win = new SavePlaceWindow(_saveDataFolder, sources, index) { Owner = this };
+            if (win.ShowDialog() != true || win.Chosen == null)
+            {
+                Log("Save sector skipped.");
+                return;
+            }
+            int ok = 0, missed = 0;
+            var scene = MeshViewport.CurrentScene;
+            var selected = MeshViewport.SelectedIndices();
+            var roots = _resolver.Roots;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                string source = sources[i];
+                string dest = win.Chosen[i] ?? "";
+                if (dest.Length == 0)
+                {
+                    Log("Save sector: " + System.IO.Path.GetFileName(source) + " has no folder.");
+                    continue;
+                }
+                Log("Save sector: " + System.IO.Path.GetFileName(source) + " → " + dest);
+                try
+                {
+                    string? dir = System.IO.Path.GetDirectoryName(dest);
+                    if (!string.IsNullOrEmpty(dir)) System.IO.Directory.CreateDirectory(dir);
+                }
+                catch (Exception ex)
+                {
+                    Log("Save sector: cannot create " + dest + ". " + ex.Message);
+                    continue;
+                }
+                int report = SectorSaveService.Write(source, dest, roots, scene, selected, includeLoose, Log, replaceChosen: true);
+                if (report < 0) continue;
+                ok++;
+                missed += report;
+            }
+            if (ok == sources.Count && missed == 0)
+                MessageBox.Show(this, "All files saved successfully.", "Save world", MessageBoxButton.OK, MessageBoxImage.Information);
+            else if (ok == sources.Count)
+                MessageBox.Show(this, "Files were written, but not every object landed in a sector. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+            else
+                MessageBox.Show(this, "Not every file was saved. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex) { Log("Save sector error: " + ex.Message); }
+        finally { _saveBusy = false; }
+    }
+}

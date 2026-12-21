@@ -95,7 +95,7 @@ internal sealed class SavePlaceWindow : Window
             Margin = new Thickness(0, 0, 8, 0),
             Stretch = Stretch.Uniform,
             VerticalAlignment = VerticalAlignment.Center,
-            Source = MainWindow.MakeTypeThumb(MainWindow.extLabel(row.Leaf))
+            Source = BrowserThumbnails.MakeTypeThumb(BrowserThumbnails.ExtensionLabel(row.Leaf))
         };
         var path = new TextBlock
         {

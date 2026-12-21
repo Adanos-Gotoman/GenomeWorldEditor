@@ -1,0 +1,245 @@
+using GenomeWorldEditor.Dx11.Formats.Mesh;
+using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Geometry;
+using GenomeWorldEditor.Dx11.Interfaces;
+using GenomeWorldEditor.Dx11.Rendering;
+using Microsoft.Win32;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Numerics;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+public partial class MainWindow
+{
+    private enum SceneOpKind { Transform, Insert, Remove }
+    private sealed class SceneOp
+    {
+        public SceneOpKind Kind;
+        public LoadedScene.Item Item = null!;
+        public int Index;
+        public System.Numerics.Matrix4x4 Before;
+        public System.Numerics.Matrix4x4 After;
+        public System.Numerics.Vector3 CBefore;
+        public System.Numerics.Vector3 CAfter;
+        public LoadedScene.Item[]? Group;
+        public int[]? GroupIndex;
+        public System.Numerics.Matrix4x4[]? BeforeM;
+        public System.Numerics.Matrix4x4[]? AfterM;
+        public System.Numerics.Vector3[]? BeforeC;
+        public System.Numerics.Vector3[]? AfterC;
+    }
+    private readonly System.Collections.Generic.Stack<SceneOp> _undo = new();
+    private readonly System.Collections.Generic.Stack<SceneOp> _redo = new();
+
+    private void UndoScene()
+    {
+        if (_undo.Count == 0) return;
+        var op = _undo.Pop();
+        ApplySceneOp(op, forward: false);
+        _redo.Push(op);
+        Log("Undo");
+    }
+
+    private void RedoScene()
+    {
+        if (_redo.Count == 0) return;
+        var op = _redo.Pop();
+        ApplySceneOp(op, forward: true);
+        _undo.Push(op);
+        Log("Redo");
+    }
+
+    private void ApplySceneOp(SceneOp op, bool forward)
+    {
+        if (op.Kind == SceneOpKind.Transform)
+        {
+            if (op.Group != null && op.BeforeM != null && op.AfterM != null && op.BeforeC != null && op.AfterC != null)
+            {
+                for (int i = 0; i < op.Group.Length; i++)
+                {
+                    op.Group[i].Transform = forward ? op.AfterM[i] : op.BeforeM[i];
+                    op.Group[i].WorldCenter = forward ? op.AfterC[i] : op.BeforeC[i];
+                }
+                return;
+            }
+            op.Item.Transform = forward ? op.After : op.Before;
+            op.Item.WorldCenter = forward ? op.CAfter : op.CBefore;
+            return;
+        }
+        bool insert = op.Kind == SceneOpKind.Insert ? forward : !forward;
+        HoldSectorTouch();
+        try
+        {
+        if (op.Group != null && op.GroupIndex != null)
+        {
+            if (insert)
+            {
+                var order = Enumerable.Range(0, op.Group.Length).OrderBy(i => op.GroupIndex[i]).ToArray();
+                for (int k = 0; k < order.Length; k++)
+                {
+                    int i = order[k];
+                    AttachItem(op.Group[i], op.GroupIndex[i], refreshLists: false);
+                }
+            }
+            else
+            {
+                var order = Enumerable.Range(0, op.Group.Length).OrderByDescending(i => op.GroupIndex[i]).ToArray();
+                for (int k = 0; k < order.Length; k++)
+                    DetachItem(op.Group[order[k]], refreshLists: false);
+            }
+            RefreshObjectParams();
+            RefreshSelectedGroups();
+            var sc = MeshViewport.CurrentScene;
+            SyncSelectionPanels(sc?.SelectedIndex ?? -1);
+            return;
+        }
+        if (insert) AttachItem(op.Item, op.Index, refreshLists: false);
+        else DetachItem(op.Item, refreshLists: false);
+        RefreshObjectParams();
+        RefreshSelectedGroups();
+        }
+        finally { ReleaseSectorTouch(); }
+    }
+
+    private void DeleteSelected()
+    {
+        if (_activeTab != "world") return;
+        var sc = MeshViewport.CurrentScene;
+        if (sc == null) return;
+        int[] ids = MeshViewport.SelectedIndices();
+        if (ids.Length == 0) return;
+        Array.Sort(ids);
+        var items = new LoadedScene.Item[ids.Length];
+        for (int i = 0; i < ids.Length; i++) items[i] = sc.Items[ids[i]];
+        HoldSectorTouch();
+        try
+        {
+        for (int i = ids.Length - 1; i >= 0; i--) DetachItem(items[i], refreshLists: false);
+        MeshViewport.Select(-1);
+        SyncSelectionPanels(-1);
+        _undo.Push(new SceneOp { Kind = SceneOpKind.Remove, Item = items[0], Index = ids[0], Group = items, GroupIndex = ids });
+        _redo.Clear();
+        RefreshObjectParams();
+        RefreshSelectedGroups();
+        Log(ids.Length == 1 ? $"Deleted {items[0].Name}" : $"Deleted {ids.Length}");
+        }
+        finally { ReleaseSectorTouch(); }
+    }
+
+    private static bool IsInList(System.Windows.DependencyObject? el, System.Windows.Controls.ListBox list)
+    {
+        while (el != null)
+        {
+            if (ReferenceEquals(el, list)) return true;
+            if (el is System.Windows.Media.Visual || el is System.Windows.Media.Media3D.Visual3D)
+                el = System.Windows.Media.VisualTreeHelper.GetParent(el);
+            else
+                el = System.Windows.LogicalTreeHelper.GetParent(el);
+        }
+        return false;
+    }
+
+    private static bool IsEyeSource(System.Windows.DependencyObject? el)
+    {
+        while (el != null)
+        {
+            if (el is System.Windows.Controls.Button) return true;
+            if (el is System.Windows.Media.Visual || el is System.Windows.Media.Media3D.Visual3D)
+                el = System.Windows.Media.VisualTreeHelper.GetParent(el);
+            else
+                break;
+        }
+        return false;
+    }
+
+
+    private void DetachItem(LoadedScene.Item item, bool refreshLists = true)
+    {
+        var sc = MeshViewport.CurrentScene;
+        if (sc == null) return;
+        int i = sc.Items.IndexOf(item);
+        if (i < 0) return;
+        bool listSynced = SceneMeshesList.Items.Count == sc.Items.Count;
+        sc.Items.RemoveAt(i);
+        MeshViewport.NoteItemRemoved(i);
+        ShiftSelectionAfterRemove(sc, i);
+        if (!refreshLists && listSynced && i < SceneMeshesList.Items.Count)
+        {
+            _syncingListSelection = true;
+            try
+            {
+                SceneMeshesList.Items.RemoveAt(i);
+                for (int k = i; k < SceneMeshesList.Items.Count; k++)
+                    if (SceneMeshesList.Items[k] is EyeRow row) row.SceneIndex = k;
+                AdjustSectorRow(item.SourceFile, -1);
+            }
+            finally { _syncingListSelection = false; }
+            if (sc.SelectedIndex < 0) MeshViewport.Select(-1);
+            SyncSelectionPanels(sc.SelectedIndex);
+            return;
+        }
+        NoteSectorTouch(item.SourceFile);
+        if (sc.SelectedIndex < 0) MeshViewport.Select(-1);
+        RefreshScenePanels();
+        SyncSelectionPanels(sc.SelectedIndex);
+    }
+
+    private void AttachItem(LoadedScene.Item item, int index, bool refreshLists = true)
+    {
+        var sc = MeshViewport.CurrentScene ?? new LoadedScene();
+        bool fresh = MeshViewport.CurrentScene == null;
+        if (index < 0) index = 0;
+        if (index > sc.Items.Count) index = sc.Items.Count;
+        bool listSynced = !fresh && SceneMeshesList.Items.Count == sc.Items.Count;
+        sc.Items.Insert(index, item);
+        if (fresh) MeshViewport.SetScene(sc);
+        else MeshViewport.NoteItemInserted(index);
+        ShiftSelectionAfterInsert(sc, index);
+        MeshViewport.Select(index);
+        if (!refreshLists && listSynced)
+        {
+            for (int k = index; k < SceneMeshesList.Items.Count; k++)
+                if (SceneMeshesList.Items[k] is EyeRow row) row.SceneIndex = k + 1;
+            SceneMeshesList.Items.Insert(index, new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, item.Hidden));
+            AdjustSectorRow(item.SourceFile, 1);
+            SyncSelectionPanels(index);
+            return;
+        }
+        NoteSectorTouch(item.SourceFile);
+        RefreshScenePanels();
+        SyncSelectionPanels(index);
+    }
+
+    private static void ShiftSelectionAfterRemove(LoadedScene sc, int removed)
+    {
+        for (int i = sc.Selected.Count - 1; i >= 0; i--)
+        {
+            if (sc.Selected[i] == removed) sc.Selected.RemoveAt(i);
+            else if (sc.Selected[i] > removed) sc.Selected[i]--;
+        }
+        if (sc.SelectedIndex == removed) sc.SelectedIndex = sc.Selected.Count == 0 ? -1 : sc.Selected[sc.Selected.Count - 1];
+        else if (sc.SelectedIndex > removed) sc.SelectedIndex--;
+    }
+
+    private static void ShiftSelectionAfterInsert(LoadedScene sc, int index)
+    {
+        for (int i = 0; i < sc.Selected.Count; i++)
+            if (sc.Selected[i] >= index) sc.Selected[i]++;
+        if (sc.SelectedIndex >= index) sc.SelectedIndex++;
+    }
+
+    private void AdjustSectorRow(string? source, int delta)
+    {
+        _ = delta;
+        NoteSectorTouch(source);
+    }
+}
