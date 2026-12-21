@@ -327,9 +327,31 @@ public partial class MainWindow
     {
         if (!_dockRoot.TryGetValue(edge, out var root)) return;
         var host = HostGrid(edge);
-        if (root is DockLeaf leaf && host.Children.Count == 1 && ReferenceEquals(host.Children[0], leaf.Tabs))
-            return;
+        if (host.Children.Count == 1 && MatchesDockVisual(root, host.Children[0])) return;
         Realize(edge);
+    }
+
+    // Tab changes do not require new grids. Compare the actual visual tree because
+    // DockSplit.Children is edited in place. Preserve user-resized star widths.
+    private static bool MatchesDockVisual(DockNode node, UIElement element)
+    {
+        if (node is DockLeaf leaf) return ReferenceEquals(element, leaf.Tabs);
+        if (node is not DockSplit split || element is not Grid grid) return false;
+        int slots = 2 * split.Children.Count - 1;
+        if (grid.Children.Count != slots ||
+            grid.ColumnDefinitions.Count != (split.Horizontal ? slots : 0) ||
+            grid.RowDefinitions.Count != (split.Horizontal ? 0 : slots)) return false;
+        for (int i = 0; i < slots; i++)
+        {
+            var child = grid.Children[i];
+            if ((split.Horizontal ? Grid.GetColumn(child) : Grid.GetRow(child)) != i) return false;
+            if ((i & 1) == 0)
+            {
+                if (!MatchesDockVisual(split.Children[i / 2], child)) return false;
+            }
+            else if (child is not GridSplitter) return false;
+        }
+        return true;
     }
 
     private UIElement BuildVisual(DockNode node)

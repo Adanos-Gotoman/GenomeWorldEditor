@@ -177,7 +177,7 @@ public partial class MainWindow
             _syncingListSelection = true;
             try
             {
-                SceneMeshesList.Items.RemoveAt(i);
+                CurrentTabState.SceneRows.RemoveAt(i);
                 for (int k = i; k < SceneMeshesList.Items.Count; k++)
                     if (SceneMeshesList.Items[k] is EyeRow row) row.SceneIndex = k;
                 AdjustSectorRow(item.SourceFile, -1);
@@ -209,7 +209,7 @@ public partial class MainWindow
         {
             for (int k = index; k < SceneMeshesList.Items.Count; k++)
                 if (SceneMeshesList.Items[k] is EyeRow row) row.SceneIndex = k + 1;
-            SceneMeshesList.Items.Insert(index, new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, item.Hidden));
+            CurrentTabState.SceneRows.Insert(index, new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, item.Hidden));
             AdjustSectorRow(item.SourceFile, 1);
             SyncSelectionPanels(index);
             return;

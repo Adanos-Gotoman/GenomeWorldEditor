@@ -53,6 +53,7 @@ public partial class MainWindow : Window
             if (DataList.Items.Count < 60) Log(message);
         });
         InitializeComponent();
+        SceneMeshesList.ItemsSource = CurrentTabState.SceneRows;
         SectorMap.CellChosen += SectorMap_CellChosen;
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
@@ -100,6 +101,10 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _previewLoad?.Cancel();
+        _previewLoad?.Dispose();
+        _previewLoad = null;
+        _dataLoadGen++;
         frameTimer.Stop();
         frameTimer.Tick -= RenderFrame;
         try { _rendererWorld.Dispose(); } catch { }

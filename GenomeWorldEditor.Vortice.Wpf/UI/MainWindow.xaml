@@ -502,7 +502,7 @@
                     </TabItem>
                     <TabItem x:Name="TabSelectedGroups" Header="Selected groups" Tag="persist">
                         <Grid>
-                            <ListBox x:Name="SelectedGroupsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
+                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SelectedGroupsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
                             <Popup x:Name="SelectionDetailPopup" Placement="Mouse" StaysOpen="False" AllowsTransparency="True">
                                 <Border Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="1" Padding="8" MaxWidth="420">
                                     <TextBlock x:Name="SelectionDetailText" Foreground="{DynamicResource ChromeInk}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
@@ -560,7 +560,7 @@
                                 <Button Content="New empty world" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewEmptyWorld_Click" ToolTip="Write an empty project the game can boot: this world, the plane, and the player start. Nothing is written into the game folder."/>
                                 <Button Content="Test bbox" Padding="8,4" Margin="0,0,6,0" Click="ProxyBBoxAudit_Click" ToolTip="Import sector objects by every landscape box, then list duplicates, gaps and misses. Reuses the world index."/>
                             </StackPanel>
-                            <ListBox x:Name="ProxyLandscapesList" Grid.Row="2" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
+                            <ListBox VirtualizingPanel.VirtualizationMode="Recycling" x:Name="ProxyLandscapesList" Grid.Row="2" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
                         </Grid>
                     </TabItem>
                     <TabItem x:Name="TabLoadSectors" Header="Sector viewer" Tag="persist">
@@ -582,7 +582,7 @@
                                     <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <ListBox x:Name="SectorCellList" DisplayMemberPath="Title" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
+                                <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="SectorCellList" DisplayMemberPath="Title" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
                                 <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{DynamicResource ChromeSplit}"/>
                                 <Border Grid.Column="2" Margin="6,0,0,0" Background="#141414" BorderBrush="#333333" BorderThickness="1">
                                     <local:SectorCellMap x:Name="SectorMap" ToolTip="Wheel zooms the grid toward the cursor. Right-drag or middle-drag pans. Right double-click fits the whole grid again."/>
@@ -599,7 +599,7 @@
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                                 <Button Content="Clear" Padding="8,4" Click="ProxySectorList_Clear"/>
                             </StackPanel>
-                            <ListBox x:Name="ProxySectorList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
+                            <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.IsVirtualizing="True" x:Name="ProxySectorList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
                         </Grid>
                     </TabItem>
                 </TabControl>

@@ -101,7 +101,7 @@ internal sealed class BrowserThumbnails
                 if (mat?.DiffuseDds != null) return DdsPreview.TryDecodeDdsThumb(mat.DiffuseDds) ?? MakeTypeThumb("MAT");
                 return MakeTypeThumb("MAT");
             }
-            // Mesh rasters are queued one per frame from the folder batch. A sync raster here freezes the list.
+            // Mesh previews are queued separately.
             if (ext == ".xcmsh" || ext == ".xnvmsh") return MakeTypeThumb("MSH");
             if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return MakeTypeThumb("ACT");
             if (ext == ".xmot" || ext == "._xmot") return MakePlayThumb();
@@ -122,16 +122,16 @@ internal sealed class BrowserThumbnails
         return e.Length == 0 ? "?" : (e.Length > 3 ? e.Substring(0,3) : e);
     }
 
-    internal ImageSource? TryMakeMeshThumb(string name) => TryMakeMeshThumb(name, null);
-
-    internal ImageSource? TryMakeMeshThumb(string name, string? fullPath)
+    internal async System.Threading.Tasks.Task<ImageSource?> RenderMeshAsync(
+        string name, string? fullPath, System.Threading.CancellationToken token)
     {
         try
         {
             byte[]? bytes = null;
             if (!string.IsNullOrEmpty(fullPath) && System.IO.File.Exists(fullPath))
             {
-                try { bytes = System.IO.File.ReadAllBytes(fullPath); } catch { }
+                try { bytes = await File.ReadAllBytesAsync(fullPath, token); } catch (IOException) { }
+                token.ThrowIfCancellationRequested();
             }
             if (bytes == null) bytes = _resolver.ReadBytesByName(name);
             if (bytes == null) return null;
@@ -140,6 +140,55 @@ internal sealed class BrowserThumbnails
             if (mesh == null || mesh.SubMeshes.Count == 0) return null;
 
 
+            // The resolver and its indexes belong to the editor. Only pass the
+            // parsed preview and texture bytes to the background rasterizer.
+            var textures = new List<byte[]?>(mesh.SubMeshes.Count);
+            foreach (var sm in mesh.SubMeshes)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
+                    var texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                    if ((texDds == null || texDds.Length == 0) && matName != (sm.MaterialName ?? ""))
+                        texDds = _resolver.TryLoadTextureDdsForMaterial(matName);
+                    if (texDds == null || texDds.Length == 0)
+                    {
+                        string baseName = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(matName));
+                        if (string.IsNullOrWhiteSpace(baseName)) baseName = System.IO.Path.GetFileNameWithoutExtension(matName);
+                        texDds = _resolver.TryLoadTextureByBaseName(baseName);
+                    }
+                    if (texDds == null || texDds.Length == 0)
+                    {
+                        var fuzzy = _resolver.ResolveByNameContains(matName);
+                        if (fuzzy != null)
+                        {
+                            var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
+                            texDds = mat2?.DiffuseDds;
+                            if (texDds == null) texDds = _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
+                        }
+                    }
+                    if ((texDds == null || texDds.Length == 0) && !string.IsNullOrWhiteSpace(name))
+                    {
+                        string meshBase = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(name));
+                        texDds = _resolver.TryLoadTextureByBaseName(meshBase);
+                    }
+                    textures.Add(texDds);
+                }
+                catch { textures.Add(null); }
+            }
+            var preview = await System.Threading.Tasks.Task.Run(() => Rasterize(mesh, textures, token), token);
+            if (preview != null && !token.IsCancellationRequested)
+                _trace($"Thumb: {name} parts={textures.Count}");
+            return preview;
+        }
+        catch { return null; }
+    }
+
+    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, System.Threading.CancellationToken token)
+    {
+        try
+        {
             // bounds
             var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
             int totalTris = 0;
@@ -154,7 +203,7 @@ internal sealed class BrowserThumbnails
             }
             if (totalTris == 0) return null;
             var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
-            try { _trace($"Thumb: {name} min={min} max={max} radius={radius:0.##} tris={totalTris}"); } catch { }
+
 
             // camera like reset focus: look at center, fit whole mesh (orthographic fit)
             float yaw = 0.6f, pitch = 0.4f;
@@ -202,37 +251,15 @@ internal sealed class BrowserThumbnails
                 return new System.Numerics.Vector2(W*0.5f + x*scale, H*0.5f - y*scale);
             }
 
+            int part = -1;
             foreach (var sm in mesh.SubMeshes)
             {
-                // try load texture (same logic as scene import)
+                token.ThrowIfCancellationRequested();
+                part++;
                 byte[]? texPixels = null; int tw=0, th=0;
                 try
                 {
-                    string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
-                    var texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
-                    if ((texDds == null || texDds.Length == 0) && matName != (sm.MaterialName ?? ""))
-                        texDds = _resolver.TryLoadTextureDdsForMaterial(matName);
-                    if (texDds == null || texDds.Length == 0)
-                    {
-                        string baseName = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(matName));
-                        if (string.IsNullOrWhiteSpace(baseName)) baseName = System.IO.Path.GetFileNameWithoutExtension(matName);
-                        texDds = _resolver.TryLoadTextureByBaseName(baseName);
-                    }
-                    if (texDds == null || texDds.Length == 0)
-                    {
-                        var fuzzy = _resolver.ResolveByNameContains(matName);
-                        if (fuzzy != null)
-                        {
-                            var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
-                            texDds = mat2?.DiffuseDds;
-                            if (texDds == null) texDds = _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
-                        }
-                    }
-                    if ((texDds == null || texDds.Length == 0) && !string.IsNullOrWhiteSpace(name))
-                    {
-                        string meshBase = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(name));
-                        texDds = _resolver.TryLoadTextureByBaseName(meshBase);
-                    }
+                    var texDds = textures[part];
                     if (texDds != null && texDds.Length > 0)
                         DdsPreview.TryDecodeDdsPixels(texDds, out texPixels, out tw, out th);
                 } catch { texPixels = null; }
@@ -242,6 +269,7 @@ internal sealed class BrowserThumbnails
                 var idx = sm.Indices;
                 for (int i=0; i+2 < idx.Count; i+=3)
                 {
+                    if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
                     int ia=(int)idx[i], ib=(int)idx[i+1], ic=(int)idx[i+2];
                     if ((ia*3+2)>=pos.Count || (ib*3+2)>=pos.Count || (ic*3+2)>=pos.Count) continue;
                     var a = new System.Numerics.Vector3(pos[ia*3],pos[ia*3+1],pos[ia*3+2]);

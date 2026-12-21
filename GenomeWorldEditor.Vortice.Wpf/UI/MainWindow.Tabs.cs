@@ -40,6 +40,10 @@ public partial class MainWindow
     private void LoadTabState(ViewTabState s)
     {
         MeshViewport.SetScene(s.Scene);
+        bool syncing = _syncingListSelection;
+        _syncingListSelection = true;
+        try { SceneMeshesList.ItemsSource = s.SceneRows; }
+        finally { _syncingListSelection = syncing; }
         _camera.Target = s.CamTarget; _camera.Distance = s.CamDistance; _camera.Yaw = s.CamYaw; _camera.Pitch = s.CamPitch;
         _currentMotion = s.Motion; _animTime = s.AnimTime; _animPlaying = s.AnimPlaying; _animLastTick = s.AnimLastTick;
         _animBaseTransform = s.AnimBaseTransform; _animItemIndex = s.AnimItemIndex;

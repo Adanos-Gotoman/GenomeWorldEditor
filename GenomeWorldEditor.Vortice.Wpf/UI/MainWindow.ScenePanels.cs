@@ -274,7 +274,7 @@ public partial class MainWindow
         Show(ProxySectorList);
     }
 
-    private void SyncEyeGlyphs(LoadedScene? scene)
+    private void SyncEyeGlyphs(LoadedScene? scene, bool includeScene = true)
     {
         void Sync(System.Windows.Controls.ListBox box)
         {
@@ -284,19 +284,29 @@ public partial class MainWindow
                 row.SetHidden(scene != null && RowIsHidden(scene, row));
             }
         }
-        Sync(SceneMeshesList);
+        if (includeScene) Sync(SceneMeshesList);
         Sync(ProxyLandscapesList);
         Sync(ProxySectorList);
     }
 
     private void RefreshScenePanels()
     {
+        bool syncing = _syncingListSelection;
+        _syncingListSelection = true;
         try
         {
             EnsureFreePoints();
-            SceneMeshesList.Items.Clear();
+            // Preserve row objects and scroll position across tab changes.
+            var tab = CurrentTabState;
+            var rows = tab.SceneRows;
             ObjectParamsList.Items.Clear();
             var scene = MeshViewport.CurrentScene;
+            int count = scene?.Items.Count ?? 0;
+            // Populate bulk replacements off the visual tree, then bind once.
+            bool replace = count > 0 && Math.Abs(rows.Count - count) > 256;
+            if (replace) rows = new System.Collections.ObjectModel.ObservableCollection<EyeRow>();
+            if (count == 0 && rows.Count != 0) rows.Clear();
+            while (rows.Count > count) rows.RemoveAt(rows.Count - 1);
             int have = 0;
             if (scene == null)
             {
@@ -314,7 +324,23 @@ public partial class MainWindow
             {
                 var it = scene.Items[i];
                 have |= FilterKindBit(it.Kind);
-                SceneMeshesList.Items.Add(new EyeRow(SceneRowLabel(i, it), it.SourceFile ?? "", i, EyeRow.Kind.SceneItem, it.Hidden));
+                string key = it.SourceFile ?? "";
+                string label = SceneRowLabel(i, it);
+                var old = i < rows.Count ? rows[i] : null;
+                if (old != null && old.Key == key && old.SceneIndex == i)
+                {
+                    if (old.Label != label) old.SetLabel(label);
+                    old.SetHidden(it.Hidden);
+                    continue;
+                }
+                var row = new EyeRow(label, key, i, EyeRow.Kind.SceneItem, it.Hidden);
+                if (i == rows.Count) rows.Add(row);
+                else rows[i] = row;
+            }
+            if (replace)
+            {
+                tab.SceneRows = rows;
+                SceneMeshesList.ItemsSource = rows;
             }
 
             if (!_listsHeld)
@@ -323,7 +349,8 @@ public partial class MainWindow
                 else AnnotateSectorRows();
             }
 
-            SyncEyeGlyphs(scene);
+            SceneMeshesList.SelectedIndex = scene.SelectedIndex >= 0 && scene.SelectedIndex < count ? scene.SelectedIndex : -1;
+            SyncEyeGlyphs(scene, includeScene: false);
             RefreshObjectParams();
             RefreshSelectedGroups();
             if (have != _filterHave)
@@ -333,6 +360,7 @@ public partial class MainWindow
             }
         }
         catch (Exception ex) { Log("RefreshScenePanels error: " + ex.Message); }
+        finally { _syncingListSelection = syncing; }
     }
 
     private void RefreshObjectParams()

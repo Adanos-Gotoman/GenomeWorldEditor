@@ -82,7 +82,7 @@ public partial class MainWindow
             scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, OriginalTransform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, OriginalWorldCenter = loaded.Center, WorldRadius = loaded.Radius, LocalMin = loaded.LocalMin, LocalMax = loaded.LocalMax, Name = name, SourceFile = path });
             scene.Center = loaded.Center;
             scene.Radius = loaded.Radius;
-            MeshViewport.SetScene(scene); RefreshScenePanels();
+            MeshViewport.SetScene(scene);
             MeshViewport.Select(0);
             _camera.Target = loaded.Center;
             RefreshScenePanels();
@@ -160,7 +160,7 @@ public partial class MainWindow
             if (fresh) MeshViewport.SetScene(scene);
             else MeshViewport.NoteSceneGrew();
             if (appendRow)
-                SceneMeshesList.Items.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, false));
+                CurrentTabState.SceneRows.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, false));
             else RefreshScenePanels();
             MeshViewport.Select(index);
             _syncingListSelection = true;

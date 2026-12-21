@@ -21,9 +21,8 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 public partial class MainWindow
 {
     private int _dataLoadGen;
-    private readonly System.Collections.Generic.List<DataListItem> _meshThumbQueue = new();
-    private int _meshThumbCursor;
-    private int _meshThumbsBudget;
+    private System.Threading.CancellationTokenSource? _previewLoad;
+    private readonly PreviewCache _previewCache = new();
     private string _indexedBrowserRoots = "";
 
     private string? _dataCurrentDir;
@@ -181,9 +180,10 @@ public partial class MainWindow
             }
             string filter = (DataFilterBox.Text ?? "").Trim();
             DataList.Items.Clear();
-            _meshThumbQueue.Clear();
-            _meshThumbCursor = 0;
-            _meshThumbsBudget = 200;
+            int gen = ++_dataLoadGen;
+            _previewLoad?.Cancel();
+            _previewLoad?.Dispose();
+            _previewLoad = new System.Threading.CancellationTokenSource();
 
             if (string.IsNullOrEmpty(_dataCurrentDir))
             {
@@ -203,7 +203,6 @@ public partial class MainWindow
             }
 
             DataPathText.Text = _dataCurrentDir;
-            int gen = ++_dataLoadGen;
             string capturedDir = _dataCurrentDir;
             string capturedFilter = filter;
             if (!IsAtOrAboveDataRoot(_dataCurrentDir))
@@ -297,17 +296,6 @@ public partial class MainWindow
                     IsFolder = f.folder,
                     Thumbnail = BrowserThumbnails.MakeTypeThumb(f.folder ? "DIR" : BrowserThumbnails.ExtensionLabel(f.name))
                 };
-                if (!f.folder)
-                {
-                    string ext = System.IO.Path.GetExtension(f.name).ToLowerInvariant();
-                    if (BrowserThumbnails.IsBrowserImage(ext))
-                    {
-                        var real = _thumbnails.TryMakeThumbnail(f.name, f.path);
-                        if (real != null) item.Thumbnail = real;
-                    }
-                    else if (BrowserThumbnails.IsBrowserMesh(ext) && _meshThumbQueue.Count < 200)
-                        _meshThumbQueue.Add(item);
-                }
                 DataList.Items.Add(item);
             }
             if (end < rows.Count)
@@ -320,30 +308,51 @@ public partial class MainWindow
             if (_dataSortMode != "name" || ChkHideLrgeo?.IsChecked == true)
                 ApplyDataSortFilter();
             Log($"Data browser: {DataList.Items.Count} items in {dir} (filter='{filter}', sort={_dataSortMode})");
-            PumpMeshThumbs(gen);
+            _ = LoadPreviewsAsync(gen, _previewLoad!.Token);
         }
         catch (Exception ex) { Log("Data browser batch error: " + ex.Message); }
     }
 
-    private void PumpMeshThumbs(int gen)
+    private async System.Threading.Tasks.Task LoadPreviewsAsync(int gen, System.Threading.CancellationToken token)
     {
-        if (gen != _dataLoadGen)
-        {
-            _meshThumbQueue.Clear();
-            return;
-        }
-        if (_meshThumbCursor >= _meshThumbQueue.Count || _meshThumbsBudget <= 0) return;
-        var item = _meshThumbQueue[_meshThumbCursor++];
-        _meshThumbsBudget--;
         try
         {
-            var thumb = _thumbnails.TryMakeMeshThumb(item.Name, item.FullPath);
-            if (gen == _dataLoadGen && thumb != null)
-                item.Thumbnail = thumb;
+            // Snapshot the sorted rows. Sorting may reorder them during a decode.
+            var rows = DataList.Items.OfType<DataListItem>().Where(x => !x.IsFolder).ToArray();
+            int meshes = 0;
+            var slice = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var item in rows)
+            {
+                if (gen != _dataLoadGen || token.IsCancellationRequested) return;
+                if (slice.ElapsedMilliseconds >= 6)
+                {
+                    await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
+                    if (gen != _dataLoadGen || token.IsCancellationRequested) return;
+                    slice.Restart();
+                }
+                string ext = System.IO.Path.GetExtension(item.Name).ToLowerInvariant();
+                ImageSource? preview;
+                if (BrowserThumbnails.IsBrowserMesh(ext))
+                {
+                    if (++meshes > 200) continue;
+                    preview = await _thumbnails.RenderMeshAsync(item.Name, item.FullPath, token);
+                }
+                else if (BrowserThumbnails.IsBrowserImage(ext))
+                {
+                    // Material and PAK lookup use the shared resolver on its owning thread.
+                    preview = item.FullPath is string path && ext is not (".xshmat" or "._xmat" or ".xmat")
+                        ? await _previewCache.LoadAsync(path, ext, token)
+                        : null;
+                    if (gen != _dataLoadGen || token.IsCancellationRequested) return;
+                    preview ??= _thumbnails.TryMakeThumbnail(item.Name, item.FullPath);
+                }
+                else continue;
+                if (gen != _dataLoadGen || token.IsCancellationRequested) return;
+                if (preview != null) item.Thumbnail = preview;
+            }
         }
-        catch { }
-        if (_meshThumbCursor < _meshThumbQueue.Count && _meshThumbsBudget > 0)
-            Dispatcher.BeginInvoke(new Action(() => PumpMeshThumbs(gen)), System.Windows.Threading.DispatcherPriority.Background);
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Log("Browser previews: " + ex.Message); }
     }
 
     private void DataViewMode_Click(object sender, RoutedEventArgs e)
@@ -360,7 +369,6 @@ public partial class MainWindow
             DataList.ItemsPanel = new ItemsPanelTemplate(sp);
             DataList.ItemTemplate = BrowserTemplates.CreateListTemplate();
         }
-        // auto refresh when switching view
-        try { DataBrowserRefresh_Click(sender, e); } catch { }
+        // The panel and template change, but the folder and rows stay the same.
     }
 }

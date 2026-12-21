@@ -84,7 +84,7 @@ public partial class MainWindow
             made[n] = item;
             idxs[n] = index;
             if (listSynced)
-                SceneMeshesList.Items.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, false));
+                CurrentTabState.SceneRows.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, false));
         }
         if (fresh) MeshViewport.SetScene(scene);
         else MeshViewport.NoteSceneGrew();

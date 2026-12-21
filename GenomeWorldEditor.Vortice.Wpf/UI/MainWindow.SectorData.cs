@@ -3528,7 +3528,7 @@ public partial class MainWindow
         if (SceneMeshesList.Items.Count != scene.Items.Count - 1) return;
         int index = scene.Items.Count - 1;
         var item = scene.Items[index];
-        SceneMeshesList.Items.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, item.Hidden));
+        CurrentTabState.SceneRows.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, item.Hidden));
     }
 
     private void SayOnce(string key, string line)

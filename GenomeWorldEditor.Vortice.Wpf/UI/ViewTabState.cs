@@ -20,6 +20,8 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 internal sealed class ViewTabState
 {
+    // Only UI rows live here. Geometry and selection remain in the viewport context.
+    public System.Collections.ObjectModel.ObservableCollection<EyeRow> SceneRows { get; set; } = new();
     public LoadedScene? Scene;
     public Vector3 CamTarget = Vector3.Zero;
     public float CamDistance = 25f;
