@@ -14,6 +14,9 @@ internal sealed class WorldImportService
     private readonly WpfResourceResolver _resolver;
     private readonly PakStore _paks;
     private readonly Action<string> _log;
+    private int _indexDupLogs;
+    private int _indexDupHidden;
+    private readonly Dictionary<string, string> _indexKept = new(StringComparer.OrdinalIgnoreCase);
 
     public WorldImportService(WpfResourceResolver resolver, PakStore paks, Action<string> log)
     {
@@ -30,6 +33,9 @@ internal sealed class WorldImportService
         int added = 0;
         int files = 0;
         var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        _indexDupLogs = 0;
+        _indexDupHidden = 0;
+        _indexKept.Clear();
 
         if (_paks.Paks.Count > 0)
         {
@@ -39,41 +45,125 @@ internal sealed class WorldImportService
                 {
                     string name = (entry.Name ?? "").Replace('\\','/');
                     string ext = Path.GetExtension(name).ToLowerInvariant();
-                    if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat" || ext == ".lrent")
+                    if (ext == ".secdat" || ext == ".node" || ext == ".lrentdat")
                         entries.Add((pak, entry, name, ext));
                 }
-            foreach (var it in entries.Where(x => x.ext == ".secdat" || x.ext == ".sec"))
+            foreach (var it in entries.Where(x => x.ext == ".secdat"))
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
+                _indexKept[key] = it.name;
                 try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report, loaded); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
                 catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
-            foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat" || x.ext == ".lrent"))
+            foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
             {
                 string key = Path.GetFileName(it.name) ?? it.name;
                 if (!loaded.Add(key)) continue;
+                _indexKept[key] = it.name;
                 try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data, report, loaded); files++; _log($"  indexed {it.name}"); report?.Invoke($"indexed: {it.name}"); progress?.Invoke(files, 0, $"Indexing PAK world files... {files}"); }
                 catch (Exception ex) { _log($"World index skip {it.name}: {ex.Message}"); report?.Invoke($"skip: {it.name} ({ex.Message})"); }
             }
             _log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
         }
 
+        var groups = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var root in _resolver.Roots)
         {
             if (!Directory.Exists(root)) continue;
             foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
             {
                 string ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat" && ext != ".lrent") continue;
+                if (ext != ".secdat" && ext != ".node" && ext != ".lrentdat") continue;
                 string key = Path.GetFileName(path) ?? path;
-                if (!loaded.Add(key)) continue;
-                try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data, report, loaded); files++; _log($"  indexed {path}"); report?.Invoke($"indexed: {path}"); progress?.Invoke(files, 0, $"Indexing world files... {files}"); }
-                catch (Exception ex) { _log($"World index skip {path}: {ex.Message}"); report?.Invoke($"skip: {path} ({ex.Message})"); }
+                if (!groups.TryGetValue(key, out var list))
+                {
+                    list = new List<string>();
+                    groups[key] = list;
+                }
+                bool seen = false;
+                for (int i = 0; i < list.Count; i++)
+                    if (string.Equals(list[i], path, StringComparison.OrdinalIgnoreCase)) { seen = true; break; }
+                if (!seen) list.Add(path);
             }
         }
+        foreach (var kv in groups)
+        {
+            string key = kv.Key;
+            var list = kv.Value;
+            int best = 0;
+            int bestDepth = PathDepth(list[0]);
+            for (int i = 1; i < list.Count; i++)
+            {
+                int d = PathDepth(list[i]);
+                if (d > bestDepth || (d == bestDepth && string.Compare(list[i], list[best], StringComparison.OrdinalIgnoreCase) < 0))
+                {
+                    best = i;
+                    bestDepth = d;
+                }
+            }
+            string path = list[best];
+            if (loaded.Contains(key))
+            {
+                _indexKept.TryGetValue(key, out var kept);
+                for (int i = 0; i < list.Count; i++) LogIndexDup(kept ?? key, list[i]);
+                continue;
+            }
+            _indexKept[key] = path;
+            for (int i = 0; i < list.Count; i++)
+                if (i != best) LogIndexDup(path, list[i]);
+        }
+        foreach (var kv in groups)
+        {
+            string key = kv.Key;
+            if (!loaded.Add(key)) continue;
+            if (!_indexKept.TryGetValue(key, out string? path) || string.IsNullOrEmpty(path)) continue;
+            try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data, report, loaded); files++; _log($"  indexed {path}"); report?.Invoke($"indexed: {path}"); progress?.Invoke(files, 0, $"Indexing world files... {files}"); }
+            catch (Exception ex) { _log($"World index skip {path}: {ex.Message}"); report?.Invoke($"skip: {path} ({ex.Message})"); }
+        }
+        if (_indexDupHidden > 0)
+            _log($"World index: {_indexDupHidden} more duplicate names skipped. The deeper folder is kept. A newer time does not win.");
 
         return (index, files, added);
+    }
+
+    /// <summary>Pictures from the .node and .lrentdat files of one project world. The file path stays on the instance, so Sector Data can match it.</summary>
+    public int IndexFolder(WorldIndex index, string root, Action<string>? report = null, Action<int, int, string>? progress = null)
+    {
+        if (index == null) throw new ArgumentNullException(nameof(index));
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return 0;
+        var paths = new List<string>();
+        foreach (string path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+        {
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".node" || ext == ".lrentdat") paths.Add(path);
+        }
+        var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int added = 0;
+        for (int i = 0; i < paths.Count; i++)
+        {
+            string path = paths[i];
+            string key = Path.GetFileName(path) ?? path;
+            if (!loaded.Add(key))
+            {
+                report?.Invoke("skip duplicate " + key);
+                continue;
+            }
+            try
+            {
+                byte[] data = File.ReadAllBytes(path);
+                added += LoadWorldIndexFromBytes(index, path, data, report, loaded);
+            }
+            catch (Exception ex)
+            {
+                _log("World index skip " + path + ": " + ex.Message);
+                report?.Invoke("skip: " + Path.GetFileName(path) + " (" + ex.Message + ")");
+            }
+            if ((i % 25) == 0 || i + 1 == paths.Count)
+                progress?.Invoke(i + 1, paths.Count, Path.GetFileName(path) ?? "");
+        }
+        _log("Project files: " + paths.Count + " shelves, " + added + " pictures");
+        return added;
     }
 
     public int LoadWorldIndexFromBytes(WorldIndex index, string name, byte[] data, Action<string>? report = null, HashSet<string>? indexed = null)
@@ -83,8 +173,24 @@ internal sealed class WorldImportService
         if (ext == ".node")
         {
             var nf = NodeFile.Read(data);
-            foreach (var m in nf.MeshRefs) index.Add(new WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(name) ?? ""));
-            foreach (var s in nf.SptRefs) index.Add(new WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name) ?? "", ""));
+            foreach (var m in nf.MeshRefs) index.Add(new WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, false, m.EntityName, Path.GetFileName(name) ?? "", m.Guid ?? ""));
+            foreach (var s in nf.SptRefs) index.Add(new WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name) ?? "", s.Guid ?? ""));
+            int vegPlaced = 0, vegRejected = 0;
+            for (int vi = 0; vi < nf.Vegetation.Count; vi++)
+            {
+                var v = nf.Vegetation[vi];
+                var inst = new WorldIndex.Inst(name, v.MeshFileName, v.WorldMatrix, false, false, v.MeshFileName, Path.GetFileName(name) ?? "", "");
+                inst.Vegetation = true;
+                int vegBefore = index.TotalInst;
+                index.Add(inst);
+                if (index.TotalInst > vegBefore) vegPlaced++; else vegRejected++;
+            }
+            if (vegPlaced > 0 || vegRejected > 0)
+                _log($"Vegetation {Path.GetFileName(name)}: placed {vegPlaced}, rejected {vegRejected}, meshes {nf.VegetationMeshes.Count}.");
+            else if (nf.VegetationMeshes.Count > 0)
+                _log(nf.VegetationRaw > 0
+                    ? $"Vegetation {Path.GetFileName(name)}: {nf.VegetationRaw} positions failed the extent check — nothing placed."
+                    : $"Vegetation {Path.GetFileName(name)}: {nf.VegetationMeshes.Count} mesh names, the placement grid is empty — nothing placed.");
         }
         else if (ext == ".lrentdat" || ext == ".lrent")
         {
@@ -96,12 +202,12 @@ internal sealed class WorldImportService
                 {
                     if (!string.IsNullOrEmpty(ent.MeshFile))
                     {
-                        index.Add(new WorldIndex.Inst(name, ent.MeshFile, ent.WorldMatrix, false, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+                        index.Add(new WorldIndex.Inst(name, ent.MeshFile, ent.WorldMatrix, false, false, ent.EntityName ?? "", Path.GetFileName(name) ?? "", ent.Guid ?? ""));
                         meshRefs++;
                     }
                     if (!string.IsNullOrEmpty(ent.ActorFile))
                     {
-                        index.Add(new WorldIndex.Inst(name, ent.ActorFile, ent.WorldMatrix, true, ent.EntityName ?? "", Path.GetFileName(name) ?? ""));
+                        index.Add(new WorldIndex.Inst(name, ent.ActorFile, ent.WorldMatrix, true, false, ent.EntityName ?? "", Path.GetFileName(name) ?? "", ent.Guid ?? ""));
                         actorRefs++;
                     }
                 }
@@ -133,17 +239,15 @@ internal sealed class WorldImportService
                         int resolvedNodes = 0, missingNodes = 0, resolvedLrents = 0, missingLrents = 0;
                         foreach (string nf in sec.NodeFiles)
                         {
-                            var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                            if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
-                            if (b != null && ClaimChild(nf, indexed)) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report, indexed); }
-                            else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf}"); }
+                            if (TryReadListed(nf, srcDir, indexed, out var b, out string uri, out bool dup))
+                            { resolvedNodes++; LoadWorldIndexFromBytes(index, uri, b, report, indexed); }
+                            else if (!dup) { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf}"); }
                         }
                         foreach (string lf in sec.LrentdatFiles)
                         {
-                            var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                            if (b == null && !string.IsNullOrEmpty(srcDir)) { try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { } }
-                            if (b != null && ClaimChild(lf, indexed)) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report, indexed); }
-                            else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf}"); }
+                            if (TryReadListed(lf, srcDir, indexed, out var b, out string uri, out bool dup))
+                            { resolvedLrents++; LoadWorldIndexFromBytes(index, uri, b, report, indexed); }
+                            else if (!dup) { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf}"); }
                         }
                         report?.Invoke($"lrent parsed as sec container: nodes={sec.NodeFiles.Count} lrents={sec.LrentdatFiles.Count} okNodes={resolvedNodes} missNodes={missingNodes}");
                     }
@@ -167,23 +271,15 @@ internal sealed class WorldImportService
                 try { srcDir = Path.GetDirectoryName(name); } catch { srcDir = null; }
                 foreach (string nf in sec.NodeFiles)
                 {
-                    var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                    if (b == null && !string.IsNullOrEmpty(srcDir))
-                    {
-                        try { string p = Path.Combine(srcDir, Path.GetFileName(nf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
-                    }
-                    if (b != null && ClaimChild(nf, indexed)) { resolvedNodes++; LoadWorldIndexFromBytes(index, nf, b, report, indexed); }
-                    else { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf} (srcDir={srcDir})"); }
+                    if (TryReadListed(nf, srcDir, indexed, out var b, out string uri, out bool dup))
+                    { resolvedNodes++; LoadWorldIndexFromBytes(index, uri, b, report, indexed); }
+                    else if (!dup) { missingNodes++; if (missingNodes <= 30) report?.Invoke($"missing child node: {nf} (srcDir={srcDir})"); }
                 }
                 foreach (string lf in sec.LrentdatFiles)
                 {
-                    var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                    if (b == null && !string.IsNullOrEmpty(srcDir))
-                    {
-                        try { string p = Path.Combine(srcDir, Path.GetFileName(lf)); if (File.Exists(p)) b = File.ReadAllBytes(p); } catch { }
-                    }
-                    if (b != null && ClaimChild(lf, indexed)) { resolvedLrents++; LoadWorldIndexFromBytes(index, lf, b, report, indexed); }
-                    else { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf} (srcDir={srcDir})"); }
+                    if (TryReadListed(lf, srcDir, indexed, out var b, out string uri, out bool dup))
+                    { resolvedLrents++; LoadWorldIndexFromBytes(index, uri, b, report, indexed); }
+                    else if (!dup) { missingLrents++; if (missingLrents <= 30) report?.Invoke($"missing child lrent: {lf} (srcDir={srcDir})"); }
                 }
                 report?.Invoke($"secdat children: nodes ok={resolvedNodes} miss={missingNodes} lrents ok={resolvedLrents} miss={missingLrents}");
             }
@@ -200,15 +296,17 @@ internal sealed class WorldImportService
                         {
                             report?.Invoke($"companion .secdat used for {name}");
                             var sec2 = SecDat.Read(secdatBytes);
+                            string? srcDir = null;
+                            try { srcDir = Path.GetDirectoryName(name); } catch { srcDir = null; }
                             foreach (string nf in sec2.NodeFiles)
                             {
-                                var b = _resolver.ReadBytesByName(nf) ?? _paks.ReadByName(nf);
-                                if (b != null && ClaimChild(nf, indexed)) LoadWorldIndexFromBytes(index, nf, b, report, indexed);
+                                if (TryReadListed(nf, srcDir, indexed, out var b, out string uri, out _))
+                                    LoadWorldIndexFromBytes(index, uri, b, report, indexed);
                             }
                             foreach (string lf in sec2.LrentdatFiles)
                             {
-                                var b = _resolver.ReadBytesByName(lf) ?? _paks.ReadByName(lf);
-                                if (b != null && ClaimChild(lf, indexed)) LoadWorldIndexFromBytes(index, lf, b, report, indexed);
+                                if (TryReadListed(lf, srcDir, indexed, out var b, out string uri, out _))
+                                    LoadWorldIndexFromBytes(index, uri, b, report, indexed);
                             }
                             recovered = true;
                         }
@@ -258,7 +356,11 @@ internal sealed class WorldImportService
             // A depth volume sits a meter under the surface. Its material is a water shader
             // with no diffuse, so leaving it in the scene draws a white sheet under the blue proxy.
             if (MeshIsDepth(mesh)) { depthSkipped++; continue; }
-            if (!water && MeshIsWaterMaterial(mesh)) water = true;
+            // A drink barrel carries a water material on the liquid. That must not
+            // turn the whole lrentdat prop into a water sheet: those stay visible
+            // when every category is hidden, and pick skips them.
+            if (!water && !HasToken(key, "barrel") && !HasToken(inst.EntityName ?? "", "barrel") && MeshIsWaterMaterial(mesh))
+                water = true;
 
             // Terrain cells are authored in world space and their instance matrix is identity.
             // A water plane whose name contains "landscape" is a local mesh and must be shifted,
@@ -292,6 +394,7 @@ internal sealed class WorldImportService
             if (terrain) terrainPlaced++;
             if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
         }
+        int seated = SeatFacialAttachments(scene);
         if (scene.Items.Count > 0)
         {
             var min = new Vector3(float.MaxValue); var maxv = new Vector3(float.MinValue);
@@ -315,7 +418,7 @@ internal sealed class WorldImportService
             scene.Radius = (maxv - min).Length() * 0.5f;
             if (scene.Radius < 1f) scene.Radius = 1f;
         }
-        _log($"World scene build: placed={scene.Items.Count} terrain={terrainPlaced} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} xardas={xardas} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} (max={max}/{index.Instances.Count})");
+        _log($"World scene build: placed={scene.Items.Count} terrain={terrainPlaced} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} xardas={xardas} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} facial={seated} (max={max}/{index.Instances.Count})");
         return scene;
 
         void EnsureWaterColor(LoadedMeshData mesh)
@@ -340,6 +443,73 @@ internal sealed class WorldImportService
                     sm.TextureDds = waterFallback;
             }
         }
+    }
+
+    bool TryReadListed(string listed, string? srcDir, HashSet<string>? indexed, out byte[] bytes, out string uri, out bool duplicate)
+    {
+        duplicate = false;
+        bytes = Array.Empty<byte>();
+        string leaf = Path.GetFileName(listed) ?? listed;
+        uri = listed;
+        string? disk = null;
+        if (indexed != null && _indexKept.TryGetValue(leaf, out var kept) && File.Exists(kept))
+            disk = kept;
+        else if (!string.IsNullOrEmpty(srcDir))
+        {
+            try
+            {
+                string beside = Path.Combine(srcDir, leaf);
+                if (File.Exists(beside)) disk = beside;
+            }
+            catch { }
+        }
+        if (disk != null) uri = disk;
+        if (indexed != null && !indexed.Add(leaf))
+        {
+            duplicate = true;
+            return false;
+        }
+        if (disk != null)
+        {
+            try
+            {
+                bytes = File.ReadAllBytes(disk);
+                return true;
+            }
+            catch { return false; }
+        }
+        byte[]? resolved = _resolver.ReadBytesByName(listed) ?? _paks.ReadByName(listed);
+        if (resolved == null && !string.Equals(leaf, listed, StringComparison.OrdinalIgnoreCase))
+            resolved = _resolver.ReadBytesByName(leaf) ?? _paks.ReadByName(leaf);
+        if (resolved == null) return false;
+        bytes = resolved;
+        return true;
+    }
+
+    void LogIndexDup(string kept, string skipped)
+    {
+        if (string.IsNullOrEmpty(skipped)) return;
+        if (_indexDupLogs >= 24) { _indexDupHidden++; return; }
+        _indexDupLogs++;
+        _log("World index keeps " + kept + " (" + FileStamp(kept) + "), skips " + skipped + " (" + FileStamp(skipped) + "). Same file name. The deeper folder is kept. A newer time does not win.");
+    }
+
+    static string FileStamp(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) return File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm:ss");
+        }
+        catch { }
+        return "not a disk file";
+    }
+
+    static int PathDepth(string path)
+    {
+        int n = 0;
+        for (int i = 0; i < path.Length; i++)
+            if (path[i] == '\\' || path[i] == '/') n++;
+        return n;
     }
 
     static bool ClaimChild(string listed, HashSet<string>? indexed)
@@ -421,10 +591,15 @@ internal sealed class WorldImportService
     static bool MeshIsWaterMaterial(LoadedMeshData mesh)
     {
         var subs = mesh.SubMeshes;
-        if (subs == null) return false;
+        if (subs == null || subs.Length == 0) return false;
+        bool any = false;
         for (int i = 0; i < subs.Length; i++)
-            if (IsWaterSurface(subs[i].MaterialName)) return true;
-        return false;
+        {
+            string mat = subs[i].MaterialName ?? "";
+            if (mat.Length == 0 || !IsWaterSurface(mat)) return false;
+            any = true;
+        }
+        return any;
     }
 
     /// <summary>One water sheet per 4 m. A second surface at the same spot is the white duplicate.</summary>
@@ -461,6 +636,89 @@ internal sealed class WorldImportService
             MathF.Round(m[14]).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    /// <summary>
+    /// Hair and beards are separate meshes whose instance matrix sits on the actor origin.
+    /// The skeleton keeps them on Slot_Hair and Slot_Beard, so a wig that is still at the feet is moved onto that slot.
+    /// </summary>
+    int SeatFacialAttachments(LoadedScene scene)
+    {
+        var actors = new List<LoadedScene.Item>();
+        var facial = new List<LoadedScene.Item>();
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var it = scene.Items[i];
+            string who = (it.Name ?? "") + " " + (it.Mesh?.SourceName ?? "");
+            if (HasWord(who, "hair") || HasWord(who, "beard")) facial.Add(it);
+            else if (it.Kind == LoadedScene.StreamKind.Actor) actors.Add(it);
+        }
+        if (facial.Count == 0 || actors.Count == 0) return 0;
+        var slots = new Dictionary<string, (Matrix4x4 hair, Matrix4x4 beard, bool ok)>(StringComparer.OrdinalIgnoreCase);
+        int moved = 0;
+        for (int f = 0; f < facial.Count; f++)
+        {
+            var hair = facial[f];
+            Vector3 hp = hair.Transform.Translation;
+            LoadedScene.Item? best = null;
+            float bestD = 400f * 400f;
+            for (int a = 0; a < actors.Count; a++)
+            {
+                Vector3 feet = actors[a].Transform.Translation;
+                float dx = hp.X - feet.X;
+                float dy = hp.Y - feet.Y;
+                float d = dx * dx + dy * dy;
+                if (d < bestD) { bestD = d; best = actors[a]; }
+            }
+            if (best == null) continue;
+            string src = best.Mesh?.SourceName ?? "";
+            if (src.Length == 0) continue;
+            if (!slots.TryGetValue(src, out var slot))
+            {
+                slot = LoadFacialSlots(src);
+                slots[src] = slot;
+            }
+            if (!slot.ok) continue;
+            bool beard = HasWord((hair.Name ?? "") + " " + (hair.Mesh?.SourceName ?? ""), "beard");
+            Matrix4x4 lifted = (beard ? slot.beard : slot.hair) * best.Transform;
+            Vector3 expect = lifted.Translation;
+            Vector3 feetNow = best.Transform.Translation;
+            float toFeet = Vector3.Distance(hp, feetNow);
+            float toSlot = Vector3.Distance(hp, expect);
+            if (toSlot + 30f < toFeet) continue;
+            if (toFeet > 400f) continue;
+            hair.Transform = lifted;
+            hair.OriginalTransform = lifted;
+            Vector3 local = hair.Mesh != null ? hair.Mesh.Center : Vector3.Zero;
+            hair.WorldCenter = Vector3.Transform(local, lifted);
+            hair.OriginalWorldCenter = hair.WorldCenter;
+            moved++;
+        }
+        return moved;
+    }
+
+    (Matrix4x4 hair, Matrix4x4 beard, bool ok) LoadFacialSlots(string actorName)
+    {
+        try
+        {
+            string? path = _resolver.ResolveByName(actorName);
+            byte[]? bytes = path != null && File.Exists(path) ? File.ReadAllBytes(path) : _resolver.ReadBytesByName(actorName);
+            if (bytes == null || bytes.Length == 0) return (Matrix4x4.Identity, Matrix4x4.Identity, false);
+            var actor = XactActor.Read(bytes, actorName);
+            var g = AnimationRuntime.ComputeGlobals(actor, null, 0);
+            Matrix4x4 hair = Matrix4x4.Identity, beard = Matrix4x4.Identity;
+            bool hairOk = false, beardOk = false;
+            for (int i = 0; i < actor.Nodes.Count && i < g.Length; i++)
+            {
+                string n = actor.Nodes[i].Name ?? "";
+                if (!hairOk && n.Contains("Slot_Hair", StringComparison.OrdinalIgnoreCase)) { hair = g[i]; hairOk = true; }
+                if (!beardOk && n.Contains("Slot_Beard", StringComparison.OrdinalIgnoreCase)) { beard = g[i]; beardOk = true; }
+            }
+            if (!hairOk) hair = beardOk ? beard : Matrix4x4.Identity;
+            if (!beardOk) beard = hair;
+            return (hair, beard, hairOk || beardOk);
+        }
+        catch { return (Matrix4x4.Identity, Matrix4x4.Identity, false); }
+    }
+
     static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool water, bool terrain)
     {
         Matrix4x4 tr = Matrix4x4.Identity;
@@ -488,57 +746,67 @@ internal sealed class WorldImportService
         string file = inst.FileUri ?? "";
         string refName = inst.Ref ?? "";
         string entity = inst.EntityName ?? "";
-        if (inst.Actor || EndsWith(refName, ".xact") || EndsWith(refName, ".xmac") || EndsWith(file, ".xact"))
-            return LoadedScene.StreamKind.Actor;
         if (inst.SpeedTree || EndsWith(refName, ".spt") || EndsWith(file, ".spt"))
             return LoadedScene.StreamKind.Tree;
-        if (HasToken(entity, "grass") || HasToken(refName, "grass") || HasToken(file, "grass"))
+        if (inst.Vegetation || HasToken(entity, "grass") || HasToken(refName, "grass"))
             return LoadedScene.StreamKind.Grass;
-        if (EndsWith(file, ".lrent") || EndsWith(file, ".lrentdat"))
-        {
-            // Interaction props stay on the entity toggle. Bodies, heads and creatures
-            // follow the actor toggle, so hiding beds and fires does not hide them.
-            if (IsInteraction(entity) || IsInteraction(refName) || IsInteraction(file))
-                return LoadedScene.StreamKind.Entity;
-            if (IsLiving(entity) || IsLiving(refName) || IsLiving(file))
-                return LoadedScene.StreamKind.Actor;
+        // Chests, grindstones, barbecues and chest pods are dynamic even when the mesh
+        // name also contains Body or Head. A static barrel in a .node stays a node.
+        if (IsDynamicProp(entity) || IsDynamicProp(refName))
             return LoadedScene.StreamKind.Entity;
-        }
-        if (EndsWith(file, ".node"))
+        bool node = EndsWith(file, ".node");
+        if (node && (HasToken(entity, "barrel") || HasToken(refName, "barrel")))
             return LoadedScene.StreamKind.Node;
+        if (IsDecoration(entity) || IsDecoration(refName) || IsDecoration(file))
+        {
+            if (EndsWith(file, ".lrent") || EndsWith(file, ".lrentdat"))
+                return LoadedScene.StreamKind.Entity;
+            return LoadedScene.StreamKind.Node;
+        }
+        string who = string.IsNullOrEmpty(refName) ? entity : refName;
+        // A static .node trophy, including an animal head on a wall, stays a node.
+        // Living creatures in .xact / .lrent keep the capsule.
+        if (!node && (HasWord(who, "body") || HasWord(who, "head") || IsCreature(who) || IsCreature(entity)))
+            return LoadedScene.StreamKind.Actor;
+        if (EndsWith(file, ".lrent") || EndsWith(file, ".lrentdat"))
+            return LoadedScene.StreamKind.Entity;
+        if (node)
+            return LoadedScene.StreamKind.Node;
+        if (inst.Actor || EndsWith(refName, ".xact") || EndsWith(refName, ".xmac") || EndsWith(file, ".xact"))
+            return LoadedScene.StreamKind.Actor;
         return LoadedScene.StreamKind.Other;
     }
 
-    static readonly string[] InteractionWords =
+    static bool IsDynamicProp(string value)
     {
-        "bed", "bench", "campfire", "bonfire", "fireplace", "firepit", "chair", "stool", "seat",
-        "table", "chest", "door", "ladder", "torch", "barrel", "anvil", "cauldron", "shelf", "rack",
-        "crate", "sack", "tent", "signpost", "lever", "coffin", "altar", "candle", "lamp", "lantern",
-        "forge", "oven", "grill", "hammock", "throne", "cupboard", "wagon", "cart", "fence", "gate",
-        "well", "dummy", "trap", "pillar", "column", "statue", "carpet", "rug"
-    };
+        if (string.IsNullOrEmpty(value)) return false;
+        return HasToken(value, "chest") || HasToken(value, "chestpod")
+            || HasToken(value, "whet") || HasToken(value, "grind") || HasToken(value, "grindstone")
+            || HasToken(value, "sharpen") || HasToken(value, "anvil") || HasToken(value, "campfire")
+            || HasToken(value, "barbecue") || HasToken(value, "barbeque") || HasToken(value, "grill")
+            || HasToken(value, "bench") || HasToken(value, "stool")
+            || HasToken(value, "crate") || HasToken(value, "torch")
+            || HasWord(value, "bed") || HasToken(value, "interact");
+    }
 
-    static readonly string[] LivingWords =
+    static bool IsDecoration(string value)
     {
-        "body", "head", "face", "npc", "hero", "human", "character", "creature", "monster",
-        "guard", "citizen", "warrior", "bandit", "slave", "trader", "smith", "hunter", "mage",
-        "priest", "farmer", "beggar", "paladin", "orc", "goblin", "wolf", "scavenger", "lurker",
-        "crawler", "skeleton", "zombie", "troll", "razor", "bloodfly", "snapper", "lizard", "bison",
-        "boar", "beast", "demon", "golem", "molerat", "alligator", "vulture", "varan", "ripper",
-        "harpy", "meatbug", "nautilus", "shark", "turtle", "chicken", "dog", "pig", "cow", "rat",
-        "warg", "rhino", "mammoth", "tiger", "lion", "jackal", "bear", "fox", "deer", "horse",
-        "spider", "scorpion", "snake", "dragon", "drake", "ghoul", "undead"
-    };
+        if (string.IsNullOrEmpty(value)) return false;
+        return HasToken(value, "trophy") || HasToken(value, "decor") || HasToken(value, "pelt")
+            || HasToken(value, "mounted") || HasToken(value, "taxidermy");
+    }
 
-    static bool IsInteraction(string value) => HasAnyWord(value, InteractionWords);
-
-    static bool IsLiving(string value) => HasAnyWord(value, LivingWords);
-
-    static bool HasAnyWord(string value, string[] words)
+    static bool IsCreature(string value)
     {
-        for (int i = 0; i < words.Length; i++)
-            if (HasWord(value, words[i])) return true;
-        return false;
+        if (string.IsNullOrEmpty(value)) return false;
+        return HasWord(value, "wolf") || HasWord(value, "boar") || HasWord(value, "scavenger")
+            || HasWord(value, "lizard") || HasWord(value, "snapper") || HasWord(value, "bison")
+            || HasWord(value, "buffalo") || HasWord(value, "shadowbeast") || HasWord(value, "minecrawler")
+            || HasWord(value, "vulture") || HasWord(value, "bloodfly") || HasWord(value, "ripper")
+            || HasWord(value, "razor") || HasWord(value, "troll") || HasWord(value, "goblin")
+            || HasWord(value, "zombie") || HasWord(value, "skeleton") || HasWord(value, "swampshark")
+            || HasWord(value, "firevaran") || HasWord(value, "varan") || HasWord(value, "alligator")
+            || HasWord(value, "mole") || HasWord(value, "orc");
     }
 
     static bool EndsWith(string value, string ext) =>
@@ -582,15 +850,17 @@ internal sealed class WorldImportService
             {
                 string leaf = Path.GetFileName(listed) ?? listed;
                 string beside = Path.Combine(dir, leaf);
-                byte[]? bytes = File.Exists(beside) ? File.ReadAllBytes(beside) : _paks.ReadByName(leaf);
+                bool besideHit = File.Exists(beside);
+                byte[]? bytes = besideHit ? File.ReadAllBytes(beside) : _paks.ReadByName(leaf);
+                string used = besideHit ? beside : leaf;
                 if (bytes == null)
                 {
                     string? resolved = _resolver.ResolveByName(leaf);
-                    if (resolved != null && File.Exists(resolved)) bytes = File.ReadAllBytes(resolved);
+                    if (resolved != null && File.Exists(resolved)) { bytes = File.ReadAllBytes(resolved); used = resolved; }
                 }
                 if (bytes != null)
                 {
-                    added += LoadWorldIndexFromBytes(index, leaf, bytes, report);
+                    added += LoadWorldIndexFromBytes(index, used, bytes, report);
                     pulled++;
                     report?.Invoke($"child {label}: {leaf}");
                 }
@@ -657,5 +927,63 @@ internal sealed class WorldImportService
             catch { }
         }
         return (index, added, data);
+    }
+
+    public readonly struct FileMerge
+    {
+        public readonly int Added;
+        public readonly int Updated;
+        public readonly List<LoadedScene.Item> Touched;
+        public FileMerge(int added, int updated, List<LoadedScene.Item> touched)
+        {
+            Added = added;
+            Updated = updated;
+            Touched = touched;
+        }
+    }
+
+    public static FileMerge MergeLoadedFile(LoadedScene current, LoadedScene incoming, string path)
+    {
+        int added = 0, updated = 0;
+        var touched = new List<LoadedScene.Item>();
+        var byGuid = new Dictionary<string, LoadedScene.Item>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < current.Items.Count; i++)
+        {
+            var live = current.Items[i];
+            if (live == null) continue;
+            string g = SceneIds.Norm(live.Guid);
+            if (g.Length == 32 && !byGuid.ContainsKey(g)) byGuid[g] = live;
+        }
+        var have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < current.Items.Count; i++)
+        {
+            var live = current.Items[i];
+            if (live != null) have.Add(WorldProxyImportService.SectorItemKey(live));
+        }
+        for (int i = 0; i < incoming.Items.Count; i++)
+        {
+            var it = incoming.Items[i];
+            if (it == null || it.Terrain || it.ViewportOnly || it.Mesh == null) continue;
+            string g = SceneIds.Norm(it.Guid);
+            if (g.Length == 32 && byGuid.TryGetValue(g, out var live))
+            {
+                live.Transform = it.Transform;
+                live.OriginalTransform = it.Transform;
+                live.WorldCenter = it.WorldCenter;
+                live.OriginalWorldCenter = it.WorldCenter;
+                live.SourceFile = string.IsNullOrEmpty(it.SourceFile) ? path : it.SourceFile;
+                updated++;
+                touched.Add(live);
+                continue;
+            }
+            string key = WorldProxyImportService.SectorItemKey(it);
+            if (!have.Add(key)) continue;
+            if (string.IsNullOrEmpty(it.SourceFile)) it.SourceFile = path;
+            current.Items.Add(it);
+            if (g.Length == 32) byGuid[g] = it;
+            added++;
+            touched.Add(it);
+        }
+        return new FileMerge(added, updated, touched);
     }
 }

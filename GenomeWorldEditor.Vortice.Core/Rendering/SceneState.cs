@@ -15,8 +15,16 @@ public sealed class ViewportContext
     public LoadedMeshData? CurrentMesh;
     public byte[]? PendingDds;
     public bool PendingClear;
+    public bool PendingGrid;
     public int PendingVertexItem = -1;
+    public readonly List<StructureEdit> PendingStructure = new();
     public readonly object Sync = new();
+
+    public struct StructureEdit
+    {
+        public int Index;
+        public bool Insert;
+    }
 }
 
 internal sealed class SceneState : IDrawTarget, ISceneVisibility

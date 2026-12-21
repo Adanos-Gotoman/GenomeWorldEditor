@@ -2,8 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:interop="clr-namespace:GenomeWorldEditor.Dx11.Wpf.Interop"
+        xmlns:local="clr-namespace:GenomeWorldEditor.Dx11.Wpf.UI"
         Title="GWE"
-        Background="#1E1E1E"
+        Background="{DynamicResource ChromeWindow}"
         Width="1280"
         Height="760"
         MinWidth="640"
@@ -11,21 +12,21 @@
         UseLayoutRounding="True">
     <Window.Resources>
         <Style TargetType="Button">
-            <Setter Property="Background" Value="#2D2D30"/>
-            <Setter Property="Foreground" Value="#E6E6E6"/>
-            <Setter Property="BorderBrush" Value="#3F3F46"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="8,4"/>
         </Style>
         <Style TargetType="ToggleButton">
-            <Setter Property="Background" Value="#2D2D30"/>
-            <Setter Property="Foreground" Value="#E6E6E6"/>
-            <Setter Property="BorderBrush" Value="#3F3F46"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeButton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="6,3"/>
         </Style>
         <Style x:Key="FlatIconButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#E6E6E6"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="Template">
@@ -39,24 +40,24 @@
             </Setter>
         </Style>
         <Style x:Key="FlatIconToggle" TargetType="ToggleButton">
-            <Setter Property="Background" Value="#1E1E1E"/>
-            <Setter Property="Foreground" Value="#CCCCCC"/>
-            <Setter Property="BorderBrush" Value="#444444"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorderSoft}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Bd" Background="#1E1E1E" BorderBrush="#444444" BorderThickness="0" SnapsToDevicePixels="True">
+                        <Border x:Name="Bd" Background="{DynamicResource ChromeWindow}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2A2A2E"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeButtonHover}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2D2D30"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C56A22"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeButton}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,0,0,2"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -65,62 +66,94 @@
             </Setter>
         </Style>
         <Style TargetType="GroupBox">
-            <Setter Property="Foreground" Value="#DDD"/>
-            <Setter Property="BorderBrush" Value="#3F3F46"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="4"/>
         </Style>
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="#1E1E1E"/>
-            <Setter Property="Foreground" Value="#DDD"/>
-            <Setter Property="BorderBrush" Value="#3F3F46"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
         </Style>
         <Style TargetType="ListBox">
-            <Setter Property="Background" Value="#1A1A1A"/>
-            <Setter Property="Foreground" Value="#D0D0D0"/>
-            <Setter Property="BorderBrush" Value="#333"/>
+            <Setter Property="Background" Value="{DynamicResource ChromePanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style TargetType="GridSplitter">
-            <Setter Property="Background" Value="#2F2F2F"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
+        </Style>
+        <Style x:Key="DockSplitThumb" TargetType="Thumb">
+            <Setter Property="Background" Value="{DynamicResource ChromeSplit}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="TabControl">
-            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="#CCCCCC"/>
-            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="Background" Value="{DynamicResource ChromeWindow}"/>
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#444" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
                             <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2D2D30"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C56A22"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeSelected}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeAccent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeText}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="#1E1E1E"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#444444"/>
-                                <Setter Property="Foreground" Value="#CCCCCC"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChromeWindow}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ChromeBorderSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+            <Setter Property="Padding" Value="1,0"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource ChromeOnAccent}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="EyeRowTemplate">
-            <DockPanel LastChildFill="True">
+            <DockPanel LastChildFill="True" Margin="{Binding Indent}">
                 <Button DockPanel.Dock="Left" Content="{Binding EyeGlyph}" FontFamily="Segoe MDL2 Assets"
-                        FontSize="14" Width="22" Height="22" Padding="0" Margin="0,0,6,0"
-                        Background="Transparent" BorderThickness="0" Foreground="#E6E6E6"
+                        FontSize="14" Width="22" Height="22" Padding="0" Margin="0,0,2,0"
+                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource ChromeInk}"
                         ToolTip="Show or hide" PreviewMouseLeftButtonDown="EyeToggle_PreviewMouseDown"/>
-                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="#D0D0D0" TextTrimming="CharacterEllipsis"/>
+                <Button DockPanel.Dock="Left" Content="{Binding TwistGlyph}"
+                        Visibility="{Binding TwistVisibility}"
+                        FontSize="11" Width="16" Height="22" Padding="0" Margin="0,0,4,0"
+                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource ChromeInk}"
+                        ToolTip="Expand or collapse" PreviewMouseLeftButtonDown="SectorTwist_PreviewMouseDown"/>
+                <Button DockPanel.Dock="Right" Content="+"
+                        Visibility="{Binding AssignVisibility}"
+                        FontSize="16" FontWeight="Bold" Width="22" Height="22" Padding="0" Margin="6,0,2,0"
+                        Background="Transparent" BorderThickness="0" Foreground="#3DDC84"
+                        ToolTip="Write the object into this sector" PreviewMouseLeftButtonDown="SectorAssign_PreviewMouseDown"/>
+                <TextBlock Text="{Binding Label}" ToolTip="{Binding Key}" VerticalAlignment="Center"
+                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                           TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </DataTemplate>
         <Style x:Key="AniTrackRepeat" TargetType="RepeatButton">
@@ -143,7 +176,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid VerticalAlignment="Center" Height="18">
-                            <Border Height="4" Background="#3A3A3A" VerticalAlignment="Center" CornerRadius="2" Margin="7,0"/>
+                            <Border Height="4" Background="{DynamicResource ChromeSplit}" VerticalAlignment="Center" CornerRadius="2" Margin="7,0"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource AniTrackRepeat}"/>
@@ -166,6 +199,73 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="DockTabItem" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+        </Style>
+        <ControlTemplate x:Key="DockTabTemplate" TargetType="TabControl">
+            <Grid KeyboardNavigation.TabNavigation="Local">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Background="{DynamicResource ChromeWindow}" BorderBrush="{DynamicResource ChromeBorder}" BorderThickness="0,0,0,1">
+                    <TabPanel IsItemsHost="True" Background="Transparent" Margin="2"/>
+                </Border>
+                <Border Grid.Row="1" Background="{DynamicResource ChromeWindow}">
+                    <ContentPresenter ContentSource="SelectedContent"/>
+                </Border>
+            </Grid>
+        </ControlTemplate>
+        <StackPanel x:Key="StreamFilterBar" x:Shared="False" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,2,4,0">
+            <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" IsEnabled="False" Opacity="0.4" Tag="actor" ToolTip="Bodies and heads — none in the scene" Click="ToggleStreamKind_Click">
+                <Viewbox Width="16" Height="16">
+                    <Canvas Width="16" Height="16">
+                        <Ellipse Canvas.Left="5.5" Canvas.Top="1" Width="5" Height="5" Fill="{DynamicResource ChromeText}"/>
+                        <Path Fill="{DynamicResource ChromeText}" Data="M3.2,8.2 C3.2,7 5,6.4 8,6.4 C11,6.4 12.8,7 12.8,8.2 L13.4,15 L10.6,15 L10,11.2 L8,14 L6,11.2 L5.4,15 L2.6,15 Z"/>
+                    </Canvas>
+                </Viewbox>
+            </ToggleButton>
+            <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" IsEnabled="False" Opacity="0.4" Tag="node" ToolTip="Static meshes — none in the scene" Click="ToggleStreamKind_Click">
+                <Viewbox Width="16" Height="16">
+                    <Path Stroke="{DynamicResource ChromeText}" StrokeThickness="1.2" StrokeLineJoin="Round" Fill="Transparent" Data="M8,1.6 L14.2,4.8 L14.2,11.2 L8,14.4 L1.8,11.2 L1.8,4.8 Z M8,1.6 L8,8 M1.8,4.8 L8,8 L14.2,4.8"/>
+                </Viewbox>
+            </ToggleButton>
+            <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" IsEnabled="False" Opacity="0.4" Tag="entity" ToolTip="Dynamic objects — none in the scene" Click="ToggleStreamKind_Click">
+                <Viewbox Width="16" Height="16">
+                    <Canvas Width="16" Height="16">
+                        <Ellipse Canvas.Left="3.2" Canvas.Top="1" Width="4.6" Height="4.6" Fill="{DynamicResource ChromeText}"/>
+                        <Path Fill="{DynamicResource ChromeText}" Data="M1.6,8 C1.6,6.8 3,6.3 5.5,6.3 C8,6.3 9.2,6.8 9.2,8 L9.6,15 L7.4,15 L7,11 L5.5,13.6 L4.2,11 L3.6,15 L1.4,15 Z"/>
+                        <Path Fill="{DynamicResource ChromeText}" Data="M8.6,8.2 L14.4,6.6 L14.8,8.5 L9.2,10.1 Z"/>
+                    </Canvas>
+                </Viewbox>
+            </ToggleButton>
+            <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" IsEnabled="False" Opacity="0.4" Tag="tree" ToolTip="Trees — none in the scene" Click="ToggleStreamKind_Click">
+                <Viewbox Width="16" Height="16">
+                    <Path Fill="{DynamicResource ChromeText}" Data="M8,1 L13.2,7.2 L9.4,7.2 L13.6,12.2 L10,12.2 L10,15 L6,15 L6,12.2 L2.4,12.2 L6.6,7.2 L2.8,7.2 Z"/>
+                </Viewbox>
+            </ToggleButton>
+            <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" IsEnabled="False" Opacity="0.4" Tag="grass" ToolTip="Grass — none in the scene" Click="ToggleStreamKind_Click">
+                <Viewbox Width="16" Height="16">
+                    <Path Stroke="{DynamicResource ChromeText}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Data="M4,14.5 C3.2,10 2.2,8 4.6,3.5 M8,14.5 C8.2,9 9.4,6 7.2,2 M12,14.5 C12.8,10 13.6,8 11.4,4.2"/>
+                </Viewbox>
+            </ToggleButton>
+            <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" IsChecked="False" IsEnabled="False" Opacity="0.4" Tag="hideall" ToolTip="Hide all entities" Click="ToggleStreamKind_Click">
+                <Grid Width="16" Height="16">
+                    <Viewbox Tag="eye-open" Visibility="Collapsed" Width="16" Height="16">
+                        <Canvas Width="16" Height="16">
+                            <Path Stroke="{DynamicResource ChromeText}" StrokeThickness="1.35" StrokeLineJoin="Round" Fill="Transparent" Data="M1.2,8 C4,3.8 12,3.8 14.8,8 C12,12.2 4,12.2 1.2,8 Z"/>
+                            <Ellipse Canvas.Left="6.3" Canvas.Top="6.3" Width="3.4" Height="3.4" Fill="{DynamicResource ChromeText}"/>
+                        </Canvas>
+                    </Viewbox>
+                    <Viewbox Tag="eye-closed" Width="16" Height="16">
+                        <Canvas Width="16" Height="16">
+                            <Path Stroke="{DynamicResource ChromeText}" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Data="M1.4,9 C4.8,5.6 11.2,5.6 14.6,9 M1.4,9 C4.8,9 11.2,9 14.6,9 M3.1,8.2 L2.2,6.4 M8,7.6 L8,5.6 M12.9,8.2 L13.8,6.4"/>
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
+            </ToggleButton>
+        </StackPanel>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -174,301 +274,392 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Menu Grid.Row="0" Background="#1F1F1F" Foreground="#E6E6E6">
+        <Menu Grid.Row="0" Background="{DynamicResource ChromeMenu}" Foreground="{DynamicResource ChromeInk}">
             <MenuItem Header="_File">
-                <MenuItem Header="Open PAK..." Click="OpenPak_Click" />
-                <MenuItem Header="Open World..." Click="OpenWorld_Click" />
-                <MenuItem Header="Import Mesh..." Click="ImportMesh_Click" />
-                <MenuItem Header="Import Actor..." Click="ImportActor_Click" />
-                <MenuItem x:Name="MenuImportAni" Header="Import ANI..." Click="ImportAni_Click" IsEnabled="False" />
-                <Separator />
-                <MenuItem Header="Build World" Click="BuildWorld_Click" />
-                <MenuItem Header="Clear Scene" Click="ClearScene_Click" />
-                <MenuItem Header="Clear World" Click="ClearWorld_Click" />
+                <MenuItem Header="Open World..." Click="OpenWorld_Click" ToolTip="Open a prj. A decompiled project shows the raw world. The original project shows its sectors." />
+                <MenuItem Header="Decompile world..." Click="DecompileWorld_Click" ToolTip="Keeps each entity's parent and its property sets. A root's parent is the sector folder. A child points at the entity it hangs on. The game Data is not changed. Creating an entity is a later step." />
+                <MenuItem Header="Find entity..." Click="FindEntity_Click" ToolTip="Look up a decompiled entity by name, guid, parent, or property set. Shows the parent and the properties the file stores." />
+                <MenuItem Header="Save world" Click="SaveSector_Click" />
                 <Separator />
                 <MenuItem Header="Exit" Click="Exit_Click" />
             </MenuItem>
             <MenuItem Header="_Settings">
                 <MenuItem Header="Add Data Folder..." Click="AddDataFolder_Click" />
+                <MenuItem x:Name="MenuSaveDataFolder" Header="Set game Data folder" Click="ChooseSaveDataFolder_Click" ToolTip="Game Data folder. The Data Browser lists it with the same file types, and Save world looks up each file by its exact name, extension included." />
+                <MenuItem x:Name="MenuSaveOverwrite" Header="Allow autosave data" IsCheckable="True" Click="SaveOverwrite_Click" ToolTip="Save world looks up the exact name in this folder and shows the file and folder before it writes." />
+                <Separator />
                 <MenuItem Header="VFS..." Click="Vfs_Click" />
                 <MenuItem Header="PAK Browser..." Click="PakBrowser_Click" />
             </MenuItem>
-            <MenuItem Header="_World">
-                <MenuItem Header="Scene Meshes..." Click="SceneMeshes_Click" />
-                <MenuItem Header="Landscape List..." Click="LandscapeList_Click" />
-                <MenuItem Header="Proxy Sector List..." Click="ProxySectorList_Click" />
+            <MenuItem Header="_Tools">
+                <MenuItem Header="Index game Data" Click="TestIndex_Click" ToolTip="Build the world index only. Does not import meshes into the scene." />
+                <MenuItem x:Name="MenuSeamCheck" Header="Check bbox object collision" Click="SeamCheck_Click" IsEnabled="False" ToolTip="After Merge of two landscapes, finds two meshes with the same file name and the same visible point in the 20 m strip. Grass counts only when the rotation matches too." />
+                <Separator />
+                <MenuItem Header="Scene Meshes" Tag="scenemeshes" Click="ToolsOpen_Click" />
+                <MenuItem Header="Sector Data" Tag="sectordata" Click="ToolsOpen_Click" />
+                <MenuItem Header="Object params" Tag="objectparams" Click="ToolsOpen_Click" />
+                <MenuItem Header="Selected groups" Tag="selectedgroups" Click="ToolsOpen_Click" />
+                <MenuItem Header="Proxy Level data" Tag="proxy" Click="ToolsOpen_Click" />
+                <MenuItem Header="Sector viewer" Tag="loadsectors" Click="ToolsOpen_Click" />
+                <MenuItem Header="Proxy sector list" Tag="proxysectors" Click="ToolsOpen_Click" />
+                <MenuItem Header="Log" Tag="log" Click="ToolsOpen_Click" />
+                <MenuItem Header="Data Browser" Tag="data" Click="ToolsOpen_Click" />
             </MenuItem>
+            <MenuItem x:Name="MenuLightTheme" Header="Light" IsCheckable="True" Click="LightTheme_Click" ToolTip="Light theme for windows, menus, and lists." />
         </Menu>
 
         <DockPanel Grid.Row="1" Margin="8,6,8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                <Button x:Name="TabWorldBtn" Content="World Admin" Padding="14,8" Margin="0,0,2,0" Click="WorldTab_Click" Background="#2D2D30" Foreground="White" BorderBrush="#C56A22" BorderThickness="0,0,0,2"/>
-                <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="14,8" Margin="0,0,2,0" Click="AnimationAdminTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
-                <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
-                <Button x:Name="TabScriptsBtn" Content="Scripts Admin" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="Scripts Admin is not available yet" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
-                <Button x:Name="TabPakBtn" Content="PAK" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="PAK is not available yet" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444444" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabWorldBtn" Content="World Admin" Padding="14,8" Margin="0,0,2,0" Click="ToolsButton_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeText}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="0,0,0,2" ToolTip="Open a panel in the center, then drag it to any edge to pin it.">
+                    <Button.ContextMenu>
+                        <ContextMenu x:Name="ToolsMenu" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}">
+                            <MenuItem Header="Scene Meshes" Tag="scenemeshes" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Sector Data" Tag="sectordata" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Object params" Tag="objectparams" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Selected groups" Tag="selectedgroups" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Proxy Level data" Tag="proxy" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Sector viewer" Tag="loadsectors" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Proxy sector list" Tag="proxysectors" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Log" Tag="log" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <MenuItem Header="Data Browser" Tag="data" Click="ToolsOpen_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                            <Separator/>
+                            <MenuItem Header="Save world" Click="SaveSector_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="14,8" Margin="0,0,2,0" Click="AnimationAdminTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabScriptsBtn" Content="Scripts Admin" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="Scripts Admin is not available yet" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabPakBtn" Content="PAK" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="PAK is not available yet" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
             </StackPanel>
             <StackPanel x:Name="WorldActionsPanel" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Build World" Padding="10,6" Margin="8,0,6,0" Click="BuildWorld_Click"/>
-                <Button Content="Clear Scene" Padding="10,6" Margin="0,0,6,0" Click="ClearScene_Click"/>
-                <Button Content="Clear World" Padding="10,6" Click="ClearWorld_Click"/>
+                <TextBlock Text="CamDST" Foreground="{DynamicResource ChromeInk}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Draw distance, cm"/>
+                <Slider x:Name="CullRadiusSlider" Minimum="5000" Maximum="500000" Value="150000" Width="110" Margin="0,0,16,0" VerticalAlignment="Center" ToolTip="Draw distance, 50 m to 5 km. The indexed world already fits inside 5 km, so a longer slider did not show more."/>
+                <TextBlock Text="CamSPD" Foreground="{DynamicResource ChromeInk}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Camera speed, cm/s"/>
+                <Slider x:Name="FlySpeedSlider" Minimum="100" Maximum="500000" Value="8000" Width="110" Margin="0,0,16,0" VerticalAlignment="Center" ToolTip="Camera speed, cm/s"/>
+                <ContentPresenter x:Name="FilterHostWorld" Content="{StaticResource StreamFilterBar}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                <Button x:Name="BuildWorldButton" Content="Build World" Padding="10,6" Margin="0,0,6,0" Click="BuildWorld_Click" ToolTip="Compile the open partial project into a new folder. This does not load the world and does not change the decompile."/>
+                <Button Content="Clear World" Padding="10,6" Click="ClearWorld_Click" ToolTip="Remove the scene and reset the camera."/>
             </StackPanel>
         </DockPanel>
 
         <Grid Grid.Row="2" Margin="8,6,8,8">
             <Grid x:Name="WorldViewPanel" Visibility="Visible">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="380" MinWidth="260" />
+                <ColumnDefinition x:Name="ColDockLeft" Width="0" />
+                <ColumnDefinition x:Name="SplitColLeft" Width="0" />
+                <ColumnDefinition x:Name="ColViewport" Width="*" MinWidth="220" />
+                <ColumnDefinition x:Name="SplitColRight" Width="6" />
+                <ColumnDefinition x:Name="ColDockRight" Width="380" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="6" />
-                <RowDefinition Height="160" MinHeight="90" />
+                <RowDefinition x:Name="RowDockOuterTop" Height="0" />
+                <RowDefinition x:Name="SplitRowOuterTop" Height="0" />
+                <RowDefinition x:Name="RowDockTop" Height="0" />
+                <RowDefinition x:Name="SplitRowTop" Height="0" />
+                <RowDefinition x:Name="RowViewport" Height="*" MinHeight="140" />
+                <RowDefinition x:Name="SplitRowBottom" Height="6" />
+                <RowDefinition x:Name="RowDockBottom" Height="160" />
+                <RowDefinition x:Name="SplitRowOuterBottom" Height="0" />
+                <RowDefinition x:Name="RowDockOuterBottom" Height="0" />
             </Grid.RowDefinitions>
 
-            <Grid x:Name="ViewportPanel" Grid.Row="0" Grid.Column="0" Background="#2B2B2B">
+            <Grid x:Name="DockHostOuterTop" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Background="{DynamicResource ChromeWindow}">
+                <TabControl x:Name="DockTabsOuterTop" Background="{DynamicResource ChromeWindow}" BorderThickness="0" TabStripPlacement="Top" ItemContainerStyle="{StaticResource DockTabItem}" Template="{StaticResource DockTabTemplate}"
+                            PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight"/>
+            </Grid>
+            <GridSplitter x:Name="SplitOuterTop" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Height="6" HorizontalAlignment="Stretch" Background="{DynamicResource ChromeSplit}" Visibility="Collapsed"/>
+
+            <Grid x:Name="DockHostTop" Grid.Row="2" Grid.Column="2" Background="{DynamicResource ChromeWindow}">
+                <TabControl x:Name="DockTabsTop" Background="{DynamicResource ChromeWindow}" BorderThickness="0" TabStripPlacement="Top" ItemContainerStyle="{StaticResource DockTabItem}" Template="{StaticResource DockTabTemplate}"
+                            PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight"/>
+            </Grid>
+            <Thumb x:Name="SplitTop" Grid.Row="3" Grid.Column="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Cursor="SizeNS" Style="{StaticResource DockSplitThumb}" Tag="top" DragDelta="DockSplit_Drag" Visibility="Collapsed"/>
+
+            <Grid x:Name="DockHostLeft" Grid.Row="2" Grid.Column="0" Grid.RowSpan="5" Background="{DynamicResource ChromeWindow}">
+                <TabControl x:Name="DockTabsLeft" Background="{DynamicResource ChromeWindow}" BorderThickness="0" TabStripPlacement="Top" ItemContainerStyle="{StaticResource DockTabItem}" Template="{StaticResource DockTabTemplate}"
+                            PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight"/>
+            </Grid>
+            <Thumb x:Name="SplitLeft" Grid.Row="2" Grid.Column="1" Grid.RowSpan="5" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Cursor="SizeWE" Style="{StaticResource DockSplitThumb}" Tag="left" DragDelta="DockSplit_Drag" Visibility="Collapsed"/>
+
+            <Grid x:Name="ViewportPanel" Grid.Row="4" Grid.Column="2" Background="{DynamicResource ChromeWindow}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="ViewportOverlayLeft" Grid.Row="0" Margin="10,6,0,2"
-                           Foreground="#D8D8D8" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
+                           Foreground="{DynamicResource ChromeInk}" FontSize="12" IsHitTestVisible="False" Text="Verts: 0  Tris: 0" />
                 <interop:WpfSwapChainHost x:Name="ViewportHost" Grid.Row="1" StretchSwapChain="True" Focusable="True" />
-                <Grid x:Name="ViewportBottomBar" Grid.Row="2" Margin="10,4,8,4" Background="#252526">
+                <Popup x:Name="MarqueePopup" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" IsHitTestVisible="False" StaysOpen="True">
+                    <Border x:Name="MarqueeRect" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="1" Background="#40C56A22" Width="1" Height="1"/>
+                </Popup>
+                <DockPanel x:Name="ViewportBottomBar" Grid.Row="2" Margin="10,4,8,4" Background="{DynamicResource ChromeButton}" LastChildFill="True" ClipToBounds="True">
+                    <StackPanel x:Name="ViewportCamCluster" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="8,0,0,0"
+                                VerticalAlignment="Center" Click="ResetView_Click" ToolTip="Reset view"/>
+                    </StackPanel>
+                    <Grid DockPanel.Dock="Left" Width="{Binding ActualWidth, ElementName=ViewportCamCluster}" ClipToBounds="True">
+                        <TextBlock x:Name="ViewportOverlayBottomLeft" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ChromeInk}" FontSize="11" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" Text="Device: -" />
+                    </Grid>
+                    <Grid ClipToBounds="True">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ViewportOverlayBottomLeft" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center"
-                               Foreground="#A8A8A8" FontSize="11" IsHitTestVisible="False" Text="Device: -" />
                     <StackPanel x:Name="ViewportOverlay" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
                         <ToggleButton x:Name="BtnTex" Style="{StaticResource FlatIconToggle}" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
+                        <ToggleButton x:Name="BtnCollider" Style="{StaticResource FlatIconToggle}" ToolTip="Actor colliders: orange capsules instead of body and head meshes" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" Click="ToggleColliders_Click">
+                            <Viewbox Width="16" Height="16">
+                                <Path Stroke="{DynamicResource ChromeText}" StrokeThickness="1.2" Fill="Transparent" Data="M5.2,4.6 A2.8,2.8 0 0 1 10.8,4.6 L10.8,11.4 A2.8,2.8 0 0 1 5.2,11.4 Z"/>
+                            </Viewbox>
+                        </ToggleButton>
                         <ToggleButton x:Name="BtnBBox" Style="{StaticResource FlatIconToggle}" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
-                        <ToggleButton x:Name="BtnWire" Style="{StaticResource FlatIconToggle}" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
+                        <ToggleButton x:Name="BtnWire" Style="{StaticResource FlatIconToggle}" Content="&#x25A7;" ToolTip="Wireframe of the selection" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
+                        <ToggleButton x:Name="BtnWireAll" Style="{StaticResource FlatIconToggle}" ToolTip="Wireframe of everything in view" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframeAll_Click">
+                            <Viewbox Width="14" Height="14">
+                                <Canvas Width="16" Height="16">
+                                    <Path Stroke="{DynamicResource ChromeText}" StrokeThickness="1.1" Data="M1.5,1.5 H14.5 M1.5,8 H14.5 M1.5,14.5 H14.5 M1.5,1.5 V14.5 M8,1.5 V14.5 M14.5,1.5 V14.5"/>
+                                </Canvas>
+                            </Viewbox>
+                        </ToggleButton>
+                        <ToggleButton x:Name="BtnNavMap" Style="{StaticResource FlatIconToggle}" ToolTip="World NavMap" Width="30" Height="26" Margin="0,0,4,0" IsChecked="False" Click="NavMap_Click">
+                            <ToggleButton.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Only NavMap" Click="NavOnlySheet_Click"/>
+                                    <MenuItem Header="Only Freepoint" Click="NavOnlyPoints_Click"/>
+                                </ContextMenu>
+                            </ToggleButton.ContextMenu>
+                            <Viewbox Width="16" Height="16">
+                                <Path Fill="#339E8C" Stroke="#73E6C7" StrokeThickness="1.15" StrokeLineJoin="Round" Data="M2.2,4.4 L7.6,1.8 L13.8,4.8 L12.6,11.6 L7.2,14.2 L2.2,10.4 Z"/>
+                            </Viewbox>
+                        </ToggleButton>
                         <ToggleButton x:Name="BtnGizmo" Style="{StaticResource FlatIconToggle}" ToolTip="Gizmo (G)" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
                     </StackPanel>
-                    <Grid Grid.Column="2" VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel x:Name="GizmoModePanel" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed">
-                            <Button x:Name="BtnGizmoMove" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#C56A22" BorderThickness="0,0,0,2" Click="GizmoMove_Click" ToolTip="Move (T)"/>
-                            <Button x:Name="BtnGizmoRot" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#C56A22" Click="GizmoRotate_Click" ToolTip="Rotate (R)"/>
-                            <Button x:Name="BtnGizmoScale" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="#2D2D30" BorderBrush="#C56A22" Click="GizmoScale_Click" ToolTip="Scale (S)"/>
-                            <Button x:Name="BtnGizmoResetTransform" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Background="#2D2D30" Click="GizmoResetTransform_Click" ToolTip="Reset transform (X)"/>
+                    <Border Grid.Column="2" ClipToBounds="True" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <StackPanel x:Name="GizmoModePanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Button x:Name="BtnGizmoMove" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="0,0,0,2" Click="GizmoMove_Click" ToolTip="Move (T)"/>
+                            <Button x:Name="BtnGizmoRot" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" Click="GizmoRotate_Click" ToolTip="Rotate (R)"/>
+                            <Button x:Name="BtnGizmoScale" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Margin="0,0,3,0" Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" Click="GizmoScale_Click" ToolTip="Scale (S)"/>
+                            <Button x:Name="BtnGizmoResetTransform" Style="{StaticResource FlatIconButton}" Width="30" Height="26" Background="{DynamicResource ChromeButton}" Click="GizmoResetTransform_Click" ToolTip="Reset transform"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock Text="CamDST" Foreground="#A8A8A8" FontSize="11" VerticalAlignment="Center" Margin="12,0,6,0" ToolTip="Draw distance, cm"/>
-                            <Slider x:Name="CullRadiusSlider" Minimum="5000" Maximum="1000000" Value="150000" Width="110" Margin="0,0,16,0" VerticalAlignment="Center" ToolTip="Draw distance around the camera, centimeters"/>
-                            <TextBlock Text="CamSPD" Foreground="#A8A8A8" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Camera speed, cm/s"/>
-                            <Slider x:Name="FlySpeedSlider" Minimum="100" Maximum="500000" Value="8000" Width="110" Margin="0,0,8,0"
-                                    VerticalAlignment="Center" ToolTip="Camera speed, cm/s"/>
-                            <Button x:Name="BtnResetView" Content="Reset view" Padding="10,4" Margin="8,0,0,0"
-                                    VerticalAlignment="Center" Click="ResetView_Click" ToolTip="Reset view"/>
-                        </StackPanel>
+                    </Border>
                     </Grid>
-                </Grid>
+                </DockPanel>
             </Grid>
 
-            <GridSplitter Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
+            <Thumb x:Name="SplitRight" Grid.Row="2" Grid.Column="3" Grid.RowSpan="5" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Cursor="SizeWE" Style="{StaticResource DockSplitThumb}" Tag="right" DragDelta="DockSplit_Drag"/>
 
-            <Grid Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" Background="#1E1E1E" Margin="0,4,0,0">
-                <TabControl Background="#1E1E1E" BorderThickness="0">
-                    <TabControl.Template>
-                        <ControlTemplate TargetType="TabControl">
-                            <Grid KeyboardNavigation.TabNavigation="Local">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-                                <DockPanel Grid.Row="0" LastChildFill="False" Background="#1E1E1E">
-                                    <TabPanel DockPanel.Dock="Left" IsItemsHost="True" Background="Transparent"/>
-                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0">
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="actor" ToolTip="Actors (.xact)" Click="ToggleStreamKind_Click">
-                                            <Viewbox Width="16" Height="16">
-                                                <Canvas Width="16" Height="16">
-                                                    <Ellipse Canvas.Left="5.5" Canvas.Top="1" Width="5" Height="5" Fill="#E6E6E6"/>
-                                                    <Path Fill="#E6E6E6" Data="M3.2,8.2 C3.2,7 5,6.4 8,6.4 C11,6.4 12.8,7 12.8,8.2 L13.4,15 L10.6,15 L10,11.2 L8,14 L6,11.2 L5.4,15 L2.6,15 Z"/>
-                                                </Canvas>
-                                            </Viewbox>
-                                        </ToggleButton>
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="node" ToolTip="Static meshes (.node)" Click="ToggleStreamKind_Click">
-                                            <Viewbox Width="16" Height="16">
-                                                <Path Stroke="#E6E6E6" StrokeThickness="1.2" StrokeLineJoin="Round" Fill="Transparent" Data="M8,1.6 L14.2,4.8 L14.2,11.2 L8,14.4 L1.8,11.2 L1.8,4.8 Z M8,1.6 L8,8 M1.8,4.8 L8,8 L14.2,4.8"/>
-                                            </Viewbox>
-                                        </ToggleButton>
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="entity" ToolTip="Interaction props: beds, fires, benches. Characters, monsters and heads stay." Click="ToggleStreamKind_Click">
-                                            <Viewbox Width="16" Height="16">
-                                                <Canvas Width="16" Height="16">
-                                                    <Ellipse Canvas.Left="3.2" Canvas.Top="1" Width="4.6" Height="4.6" Fill="#E6E6E6"/>
-                                                    <Path Fill="#E6E6E6" Data="M1.6,8 C1.6,6.8 3,6.3 5.5,6.3 C8,6.3 9.2,6.8 9.2,8 L9.6,15 L7.4,15 L7,11 L5.5,13.6 L4.2,11 L3.6,15 L1.4,15 Z"/>
-                                                    <Path Fill="#E6E6E6" Data="M8.6,8.2 L14.4,6.6 L14.8,8.5 L9.2,10.1 Z"/>
-                                                </Canvas>
-                                            </Viewbox>
-                                        </ToggleButton>
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Tag="tree" ToolTip="Trees (.spt)" Click="ToggleStreamKind_Click">
-                                            <Viewbox Width="16" Height="16">
-                                                <Path Fill="#E6E6E6" Data="M8,1 L13.2,7.2 L9.4,7.2 L13.6,12.2 L10,12.2 L10,15 L6,15 L6,12.2 L2.4,12.2 L6.6,7.2 L2.8,7.2 Z"/>
-                                            </Viewbox>
-                                        </ToggleButton>
-                                        <ToggleButton Style="{StaticResource FlatIconToggle}" Width="30" Height="26" IsChecked="True" IsEnabled="False" Opacity="0.4" ToolTip="Grass — not available yet">
-                                            <Viewbox Width="16" Height="16">
-                                                <Path Stroke="#E6E6E6" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Data="M4,14.5 C3.2,10 2.2,8 4.6,3.5 M8,14.5 C8.2,9 9.4,6 7.2,2 M12,14.5 C12.8,10 13.6,8 11.4,4.2"/>
-                                            </Viewbox>
-                                        </ToggleButton>
-                                    </StackPanel>
-                                </DockPanel>
-                                <Border Grid.Row="1" Background="#1E1E1E" BorderThickness="0">
-                                    <ContentPresenter ContentSource="SelectedContent"/>
+            <Grid x:Name="WorldAdminHost" Grid.Row="2" Grid.Column="4" Grid.RowSpan="5" Background="{DynamicResource ChromeWindow}" Margin="0">
+                <TabControl x:Name="WorldAdminTabs" Background="{DynamicResource ChromeWindow}" BorderThickness="0" TabStripPlacement="Top" ItemContainerStyle="{StaticResource DockTabItem}" Template="{StaticResource DockTabTemplate}"
+                            PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown"
+                            PreviewMouseMove="WorldAdminTabs_HeaderMove"
+                            PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight">
+                    <TabItem x:Name="TabSceneMeshes" Header="Scene Meshes" Tag="persist">
+                        <ListBox x:Name="SceneMeshesList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
+                    </TabItem>
+                    <TabItem x:Name="TabSectorData" Header="Sector Data" Tag="persist">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="6,4,6,2">
+                                <CheckBox x:Name="ChkSectorAutofocus" Content="Autofocus entity from scene" Foreground="{DynamicResource ChromeInk}" Margin="0,2,16,2" VerticalAlignment="Center" IsChecked="True" ToolTip="When on, picking an object opens its folder in Sector Data, selects that entity, and scrolls to it."/>
+                            </WrapPanel>
+                            <ListBox x:Name="SectorDataList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+                                    <Setter Property="Padding" Value="2,1"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem x:Name="TabObjectParams" Header="Object params" Tag="persist">
+                        <DockPanel>
+                        <Button x:Name="BtnObjectFp" DockPanel.Dock="Top" Content="FP" Margin="6,4,6,2" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeAccent}" Click="ObjectFp_Click" ToolTip="Select an NPC, press FP, and click the yellow column. Work, Relax, and Sleep use that column. Save world writes them into the file."/>
+                        <ListBox x:Name="ObjectParamsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" SelectionMode="Extended">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+                                    <Setter Property="Padding" Value="2,0"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource ChromeAccent}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem x:Name="TabSelectedGroups" Header="Selected groups" Tag="persist">
+                        <Grid>
+                            <ListBox x:Name="SelectedGroupsList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" PreviewMouseRightButtonUp="SelectedGroupsList_RightClick"/>
+                            <Popup x:Name="SelectionDetailPopup" Placement="Mouse" StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="{DynamicResource ChromeButton}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="1" Padding="8" MaxWidth="420">
+                                    <TextBlock x:Name="SelectionDetailText" Foreground="{DynamicResource ChromeInk}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"/>
                                 </Border>
-                            </Grid>
-                        </ControlTemplate>
-                    </TabControl.Template>
-                    <TabItem Header="Level data">
-                        <Grid Background="#1E1E1E">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" MinHeight="80"/>
-                                <RowDefinition Height="6"/>
-                                <RowDefinition Height="*" MinHeight="80"/>
-                                <RowDefinition Height="6"/>
-                                <RowDefinition Height="*" MinHeight="80"/>
-                            </Grid.RowDefinitions>
-
-                            <Grid Grid.Row="0" Background="#1E1E1E">
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="Scene Meshes" Foreground="#DDD" FontWeight="SemiBold"/>
-                                </Border>
-                                <ListBox x:Name="SceneMeshesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" SelectionChanged="SceneMeshesList_SelectionChanged" MouseDoubleClick="SceneMeshesList_MouseDoubleClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
-                            </Grid>
-
-                            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
-
-                            <Grid Grid.Row="2" Background="#1E1E1E">
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="Sector Data (by file)" Foreground="#DDD" FontWeight="SemiBold"/>
-                                </Border>
-                                <ListBox x:Name="SectorDataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
-                            </Grid>
-
-                            <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
-
-                            <Grid Grid.Row="4" Background="#1E1E1E">
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="Object Params" Foreground="#DDD" FontWeight="SemiBold"/>
-                                </Border>
-                                <ListBox x:Name="ObjectParamsList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" FontFamily="Consolas" FontSize="11" />
-                            </Grid>
+                            </Popup>
                         </Grid>
                     </TabItem>
-                    <TabItem Header="Proxy Level data">
-                        <Grid Background="#1E1E1E">
+                    <TabItem x:Name="TabProxyLevel" Header="Proxy Level data" Tag="persist">
+                        <Grid Background="{DynamicResource ChromeWindow}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*" MinHeight="72"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Import world landscape" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportWorldLandscape_Click"/>
+                                <Button Content="New landscape plane" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewLandscapePlane_Click" ToolTip="Write a flat 200 m Landscape_Cell into the open world and load it as terrain. The mesh is an xcmsh the game can read."/>
+                                <Button x:Name="BtnProxyMyrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click" MouseRightButtonUp="ProxyImportMyrtana_RightClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Import" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <Viewbox Width="16" Height="16">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Fill="#3E8E46" Data="M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z"/>
+                                                <Path Fill="#67C16A" Data="M6,5.2 L8.4,8.6 L7.1,8.6 L6.6,7.4 Z"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnProxyNordmar" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportNordmar_Click" MouseRightButtonUp="ProxyImportNordmar_RightClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Import" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <Viewbox Width="16" Height="16">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Fill="#3D7EBF" Data="M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z"/>
+                                                <Path Fill="#E7F3FB" Data="M10.4,5.4 L11.8,3 L13.2,5.4 Z"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnProxyVarant" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportVarant_Click" MouseRightButtonUp="ProxyImportVarant_RightClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Import" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <Viewbox Width="16" Height="16">
+                                            <Canvas Width="16" Height="16">
+                                                <Ellipse Canvas.Left="11.2" Canvas.Top="1.2" Width="3.1" Height="3.1" Fill="#F0D56A"/>
+                                                <Path Fill="#E2B340" Data="M0.8,11 C3.4,8 5.6,8.2 7.4,10.6 C9,12.6 10.8,8.2 13.4,9.2 C14.6,9.6 15.2,10.4 15.2,11.2 L15.2,14.4 L0.8,14.4 Z"/>
+                                                <Path Fill="#C4922A" Data="M0.8,12.6 C2.8,11.2 4.6,11.6 6,12.8 C7.8,14.2 10,11.2 12.4,11.8 C13.8,12.2 14.8,12.8 15.2,13.2 L15.2,14.4 L0.8,14.4 Z"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxyLandscapesList_Clear"/>
+                                <Button Content="New empty world" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewEmptyWorld_Click" ToolTip="Write an empty project the game can boot: this world, the plane, and the player start. Nothing is written into the game folder."/>
+                                <Button Content="Test bbox" Padding="8,4" Margin="0,0,6,0" Click="ProxyBBoxAudit_Click" ToolTip="Import sector objects by every landscape box, then list duplicates, gaps and misses. Reuses the world index."/>
+                            </StackPanel>
+                            <ListBox x:Name="ProxyLandscapesList" Grid.Row="2" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
+                        </Grid>
+                    </TabItem>
+                    <TabItem x:Name="TabLoadSectors" Header="Sector viewer" Tag="persist">
+                        <Grid Background="{DynamicResource ChromeWindow}">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
-                                <RowDefinition Height="6"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Load sectors" Padding="8,4" Margin="0,0,6,0" Click="ProxySectorCells_Load" ToolTip="Read cells of the open world from the file names. Original cells are 100 m. A grid compile's cells are C300. No meshes."/>
+                                <Button x:Name="BtnWorldSectors" Content="Show world sectors" Padding="8,4" Margin="0,0,6,0" Click="ShowWorldSectors_Click" ToolTip="Draw every sector ContextBox of the open world in the viewport. Click again to hide. The camera stays."/>
+                                <CheckBox x:Name="ChkSectorBox" Content="Show sector box" Foreground="{DynamicResource ChromeInk}" VerticalAlignment="Center" Margin="8,0,0,0" Checked="SectorBox_Changed" Unchecked="SectorBox_Changed" ToolTip="Draw the selected cell in the viewport: its column and its dashed ContextBox. Off hides that box at once."/>
+                                <CheckBox x:Name="SectorMapAllBounds" Content="All bounds" Foreground="{DynamicResource ChromeInk}" VerticalAlignment="Center" Margin="8,0,0,0" Checked="SectorMapAll_Changed" Unchecked="SectorMapAll_Changed" ToolTip="Draw every sector cell at once."/>
+                                <TextBlock x:Name="SectorMapStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ChromeMuted}" FontSize="11"/>
+                            </StackPanel>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="260" MinWidth="140"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <ListBox x:Name="SectorCellList" DisplayMemberPath="Title" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" FontFamily="Consolas" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="SectorCellList_SelectionChanged" PreviewMouseLeftButtonUp="SectorCellList_Click"/>
+                                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{DynamicResource ChromeSplit}"/>
+                                <Border Grid.Column="2" Margin="6,0,0,0" Background="#141414" BorderBrush="#333333" BorderThickness="1">
+                                    <local:SectorCellMap x:Name="SectorMap" ToolTip="Wheel zooms the grid toward the cursor. Right-drag or middle-drag pans. Right double-click fits the whole grid again."/>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+                    <TabItem x:Name="TabProxySectors" Header="Proxy sector list" Tag="persist">
+                        <Grid Background="{DynamicResource ChromeWindow}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                                <Button Content="Import world landscape" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportWorldLandscape_Click"/>
-                                <Button x:Name="BtnProxyMyrtana" Content="Import Myrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click" MouseRightButtonUp="ProxyImportMyrtana_RightClick"/>
-                                <Button x:Name="BtnProxyNordmar" Content="Import Nordmar" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportNordmar_Click" MouseRightButtonUp="ProxyImportNordmar_RightClick"/>
-                                <Button x:Name="BtnProxyVarant" Content="Import Varant" Padding="8,4" Click="ProxyImportVarant_Click" MouseRightButtonUp="ProxyImportVarant_RightClick"/>
+                                <Button Content="Clear" Padding="8,4" Click="ProxySectorList_Clear"/>
                             </StackPanel>
-
-                            <Grid Grid.Row="1" Background="#1E1E1E">
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0" Orientation="Horizontal">
-                                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1" Margin="0,0,6,0">
-                                        <TextBlock Text="Landscapes" Foreground="#DDD" FontWeight="SemiBold"/>
-                                    </Border>
-                                    <Button Content="Merge sector data" Padding="8,4" Margin="0,0,6,0" Click="MergeSectorData_Click" ToolTip="Add this landscape's sector objects. Existing sector data stays."/>
-                                    <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxyLandscapesList_Clear"/>
-                                </StackPanel>
-                                <ListBox x:Name="ProxyLandscapesList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick"/>
-                            </Grid>
-
-                            <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#2F2F2F" />
-
-                            <Grid Grid.Row="3" Background="#1E1E1E">
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0" Orientation="Horizontal">
-                                    <Border Background="#252526" Padding="8,6" BorderBrush="#333" BorderThickness="0,0,0,1" Margin="0,0,6,0">
-                                        <TextBlock Text="Proxy sector list" Foreground="#DDD" FontWeight="SemiBold"/>
-                                    </Border>
-                                    <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxySectorList_Clear"/>
-                                </StackPanel>
-                                <ListBox x:Name="ProxySectorList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
-                            </Grid>
+                            <ListBox x:Name="ProxySectorList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxySectorList_MouseDoubleClick"/>
                         </Grid>
                     </TabItem>
                 </TabControl>
             </Grid>
 
-            <GridSplitter Grid.Row="1" Grid.Column="0" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
+            <Thumb x:Name="SplitBottom" Grid.Row="5" Grid.Column="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Cursor="SizeNS" Style="{StaticResource DockSplitThumb}" Tag="bottom" DragDelta="DockSplit_Drag"/>
 
-            <Border Grid.Row="2" Grid.Column="0" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="6">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                        <Button x:Name="BtnShowLog" Content="Log" Padding="12,4" Margin="0,0,0,0" Click="ShowLog_Click" Background="#2D2D30" Foreground="White" BorderBrush="#C56A22" BorderThickness="0,0,0,2"/>
-                        <Rectangle Width="1" Fill="#444" Margin="6,2,6,2"/>
-                        <Button x:Name="BtnShowData" Content="Data Browser" Padding="12,4" Margin="0,0,8,0" Click="ShowData_Click" Background="#1E1E1E" Foreground="#CCCCCC" BorderBrush="#444" BorderThickness="0,0,0,0"/>
-                        <TextBlock x:Name="DataPathText" Foreground="#999" VerticalAlignment="Center"/>
-                    </StackPanel>
-
-                    <Grid x:Name="LogPanel" Grid.Row="1" Visibility="Visible">
-                        <ListBox x:Name="LogList" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
-                    </Grid>
-
-                    <Grid x:Name="DataPanel" Grid.Row="1" Visibility="Collapsed">
+            <Grid x:Name="DockHostBottom" Grid.Row="6" Grid.Column="2" Background="{DynamicResource ChromeWindow}">
+                <TabControl x:Name="DockTabsBottom" Background="{DynamicResource ChromeWindow}" BorderThickness="0" TabStripPlacement="Top" ItemContainerStyle="{StaticResource DockTabItem}" Template="{StaticResource DockTabTemplate}"
+                            PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight">
+                    <TabItem x:Name="TabLog" Header="Log" Tag="persist">
+                        <Grid x:Name="LogPanel" Background="{DynamicResource ChromeWindow}">
+                            <ListBox x:Name="LogList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="#444" VirtualizingPanel.IsVirtualizing="False" />
+                        </Grid>
+                    </TabItem>
+                    <TabItem x:Name="TabData" Header="Data Browser" Tag="persist">
+                    <Grid x:Name="DataPanel">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                            <TextBlock x:Name="DataPathText" Foreground="{DynamicResource ChromeInk}" VerticalAlignment="Center" Margin="4,0,8,0"/>
                             <ToggleButton x:Name="BtnDataIcons" Content="Icons" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataViewMode_Click"/>
                             <Button x:Name="BtnDataSort" Content="⇅ Name" ToolTip="Sort: Name/Size/Format" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataSort_Click"/>
-                            <CheckBox x:Name="ChkHideLrgeo" Content="Hide lrgeo" DockPanel.Dock="Right" Foreground="#CCC" VerticalAlignment="Center" Margin="6,0,0,0" Checked="DataSortFilter_Changed" Unchecked="DataSortFilter_Changed"/>
+                            <CheckBox x:Name="ChkHideLrgeo" Content="Hide lrgeo" DockPanel.Dock="Right" Foreground="{DynamicResource ChromeInk}" VerticalAlignment="Center" Margin="6,0,0,0" Checked="DataSortFilter_Changed" Unchecked="DataSortFilter_Changed"/>
                             <Button Content="&#x232B;" ToolTip="Clear search" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataClearSearch_Click"/>
                             <Button Content="&#x1F50D;" ToolTip="Search" DockPanel.Dock="Right" Padding="8,2" Margin="0,0,0,0" Click="DataBrowserRefresh_Click"/>
-                            <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
+                            <TextBox x:Name="DataFilterBox" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorder}" />
                         </DockPanel>
-                        <ListBox x:Name="DataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+                        <ListBox x:Name="DataList" Grid.Row="1" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" PreviewMouseLeftButtonDown="DataList_PreviewMouseLeftButtonDown" PreviewMouseMove="DataList_PreviewMouseMove" PreviewMouseRightButtonUp="DataList_RightClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Margin="2">
                                         <Image Source="{Binding Thumbnail}" Width="32" Height="32" Margin="0,0,6,0" Stretch="Uniform"/>
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="#DDD"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Grid>
-                </Grid>
-            </Border>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+            <GridSplitter x:Name="SplitOuterBottom" Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="5" Height="6" HorizontalAlignment="Stretch" Background="{DynamicResource ChromeSplit}" Visibility="Collapsed"/>
+            <Grid x:Name="DockHostOuterBottom" Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="5" Background="{DynamicResource ChromeWindow}">
+                <TabControl x:Name="DockTabsOuterBottom" Background="{DynamicResource ChromeWindow}" BorderThickness="0" TabStripPlacement="Top" ItemContainerStyle="{StaticResource DockTabItem}" Template="{StaticResource DockTabTemplate}"
+                            PreviewMouseLeftButtonDown="WorldAdminTabs_HeaderDown" PreviewMouseMove="WorldAdminTabs_HeaderMove" PreviewMouseRightButtonUp="WorldAdminTabs_HeaderRight"/>
+            </Grid>
+            <Border x:Name="DockPreview" Grid.Row="0" Grid.Column="0" Grid.RowSpan="9" Grid.ColumnSpan="5" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="2" Background="#33C56A22" Visibility="Collapsed" IsHitTestVisible="False"/>
         </Grid>
 
-            <Grid x:Name="ScriptsViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+            <Grid x:Name="ScriptsViewPanel" Visibility="Collapsed" Background="{DynamicResource ChromeWindow}">
                 <TextBox x:Name="ScriptsTextBox" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                         FontFamily="Consolas" FontSize="13" Foreground="#DCDCDC" Background="#1A1A1A" BorderThickness="0" Padding="8" TextWrapping="NoWrap"/>
+                         FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource ChromeText}" Background="{DynamicResource ChromePanel}" BorderThickness="0" Padding="8" TextWrapping="NoWrap"/>
             </Grid>
 
-            <Grid x:Name="PakViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+            <Grid x:Name="PakViewPanel" Visibility="Collapsed" Background="{DynamicResource ChromeWindow}">
                 <StackPanel Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
-                    <TextBlock Text="PAK" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                    <TextBlock Text="PAK" Foreground="{DynamicResource ChromeInk}" FontSize="18" Margin="0,0,0,12"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <Button Content="Open PAK..." Padding="10,6" Margin="0,0,8,0" Click="OpenPak_Click"/>
                         <Button Content="PAK Browser..." Padding="10,6" Margin="0,0,8,0" Click="PakBrowser_Click"/>
@@ -480,29 +671,29 @@
                 </StackPanel>
             </Grid>
 
-            <Grid x:Name="AnimAdminViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+            <Grid x:Name="AnimAdminViewPanel" Visibility="Collapsed" Background="{DynamicResource ChromeWindow}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="6" />
                     <ColumnDefinition Width="380" MinWidth="240" />
                 </Grid.ColumnDefinitions>
 
-                <Grid Grid.Column="0" Background="#2B2B2B">
+                <Grid Grid.Column="0" Background="{DynamicResource ChromeWindow}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid x:Name="AnimViewportSlot" Grid.Row="0" Background="#2B2B2B">
+                    <Grid x:Name="AnimViewportSlot" Grid.Row="0" Background="{DynamicResource ChromeWindow}">
                         <interop:WpfSwapChainHost x:Name="ViewportHostAnim" StretchSwapChain="True" Focusable="True" />
                     </Grid>
-                    <Border Grid.Row="1" Background="#1F1F1F" BorderBrush="#333" BorderThickness="0,1,0,0" Padding="12,8">
+                    <Border Grid.Row="1" Background="{DynamicResource ChromeMenu}" BorderBrush="{DynamicResource ChromeBorder}" BorderThickness="0,1,0,0" Padding="12,8">
                         <StackPanel HorizontalAlignment="Center" MaxWidth="700">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
-                                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play" Padding="14,6" Margin="0,0,8,0" Click="AniPlay_Click" IsEnabled="False" Opacity="0.4" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
-                                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" IsEnabled="False" Opacity="0.4" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
-                                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" IsEnabled="False" Opacity="0.4" Background="#2D2D30" Foreground="#E6E6E6" BorderThickness="0"/>
+                                <Button x:Name="BtnAniPlay" Content="&#x25B6;" ToolTip="Play" Padding="14,6" Margin="0,0,8,0" Click="AniPlay_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
+                                <Button x:Name="BtnAniPause" Content="&#x23F8;" ToolTip="Pause" Padding="14,6" Margin="0,0,8,0" Click="AniPause_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
+                                <Button x:Name="BtnAniStop" Content="&#x23F9;" ToolTip="Reset" Padding="14,6" Click="AniStop_Click" IsEnabled="False" Opacity="0.4" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"/>
                                 <ListBox x:Name="AniSpeedList" Height="30" Margin="8,0,0,0" SelectedIndex="2" ToolTip="Playback speed"
-                                         Background="#1A1A1A" BorderThickness="0" Foreground="#E6E6E6" IsEnabled="False" Opacity="0.4"
+                                         Background="{DynamicResource ChromePanel}" BorderThickness="0" Foreground="{DynamicResource ChromeInk}" IsEnabled="False" Opacity="0.4"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                          SelectionChanged="AniSpeedList_SelectionChanged">
                                     <ListBox.ItemsPanel>
@@ -521,34 +712,34 @@
                     </Border>
                 </Grid>
 
-                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
-                <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource ChromeSplit}" />
+                <Border Grid.Column="2" Background="{DynamicResource ChromeWindow}" BorderBrush="#555" BorderThickness="1" Padding="10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0">
-                            <TextBlock Text="Animation admin" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                            <TextBlock Text="Animation admin" Foreground="{DynamicResource ChromeInk}" FontSize="18" Margin="0,0,0,12"/>
                             <Button Content="Import Actor..." Padding="10,6" Margin="0,0,0,8" Click="ImportActor_Click"/>
                             <Button x:Name="BtnAnimAdminImportAni" Content="Import ANI..." Padding="10,6" Margin="0,0,0,8" Click="ImportAni_Click" IsEnabled="False"/>
-                            <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click"/>
+                            <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click" ToolTip="Clear this view."/>
                             <Separator Margin="0,8,0,8"/>
                         </StackPanel>
-                        <TabControl Grid.Row="1" Background="#1E1E1E" BorderThickness="0">
+                        <TabControl Grid.Row="1" Background="{DynamicResource ChromeWindow}" BorderThickness="0">
                             <TabItem Header="__compiledAnimation">
-                                <ListBox x:Name="AnimActorList" Background="#1A1A1A" Foreground="#D0D0D0" BorderThickness="0"
+                                <ListBox x:Name="AnimActorList" Background="{DynamicResource ChromePanel}" Foreground="{DynamicResource ChromeInk}" BorderThickness="0"
                                          HorizontalContentAlignment="Stretch"
                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                          ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          MouseDoubleClick="AnimActorList_DoubleClick" PreviewMouseRightButtonUp="AnimActorList_RightClick">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" Foreground="#E6E6E6" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock x:Name="AnimLibLabel" Text="{Binding Label}" ToolTip="{Binding Label}" Margin="2,1" Foreground="{DynamicResource ChromeInk}" TextTrimming="CharacterEllipsis"/>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding Clip}" Value="True">
                                                     <Setter TargetName="AnimLibLabel" Property="Margin" Value="18,1,2,1"/>
-                                                    <Setter TargetName="AnimLibLabel" Property="Foreground" Value="#9AB4D0"/>
+                                                    <Setter TargetName="AnimLibLabel" Property="Foreground" Value="{DynamicResource ChromeClip}"/>
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -560,24 +751,25 @@
                 </Border>
             </Grid>
 
-            <Grid x:Name="Viewer3DViewPanel" Visibility="Collapsed" Background="#1E1E1E">
+            <Grid x:Name="Viewer3DViewPanel" Visibility="Collapsed" Background="{DynamicResource ChromeWindow}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="6" />
                     <ColumnDefinition Width="320" MinWidth="220" />
                 </Grid.ColumnDefinitions>
-                <Grid x:Name="ViewerViewportSlot" Grid.Column="0" Background="#2B2B2B">
+                <Grid x:Name="ViewerViewportSlot" Grid.Column="0" Background="{DynamicResource ChromeWindow}">
                     <interop:WpfSwapChainHost x:Name="ViewportHostViewer" StretchSwapChain="True" Focusable="True" />
                 </Grid>
-                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#3A3A3A" />
-                <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" Padding="10">
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource ChromeSplit}" />
+                <Border Grid.Column="2" Background="{DynamicResource ChromeWindow}" BorderBrush="#555" BorderThickness="1" Padding="10">
                     <StackPanel>
-                        <TextBlock Text="3D Viewer" Foreground="#DDD" FontSize="18" Margin="0,0,0,12"/>
+                        <TextBlock Text="3D Viewer" Foreground="{DynamicResource ChromeInk}" FontSize="18" Margin="0,0,0,12"/>
                         <Button Content="Import Mesh..." Padding="10,6" Margin="0,0,0,8" Click="ImportMesh_Click"/>
                         <Button Content="Import Actor..." Padding="10,6" Margin="0,0,0,8" Click="ImportActor_Click"/>
-                        <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click"/>
+                        <Button Content="Clear Scene" Padding="10,6" Margin="0,0,0,8" Click="ClearScene_Click" ToolTip="Clear this view."/>
+                        <CheckBox x:Name="ChkViewerMerge" Content="Merge" IsChecked="True" Foreground="{DynamicResource ChromeInk}" Margin="0,0,0,8" ToolTip="Add the next mesh to this view. Off replaces the view."/>
                         <Separator Margin="0,8,0,8"/>
-                        <TextBlock Text="Viewport этой вкладки независимый." Foreground="#999" TextWrapping="Wrap"/>
+                        <TextBlock Text="This tab has its own viewport. A collision mesh is orange." Foreground="{DynamicResource ChromeMuted}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </Grid>

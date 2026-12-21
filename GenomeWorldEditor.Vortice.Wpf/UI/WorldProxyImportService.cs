@@ -1,14 +1,43 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using System.Text.RegularExpressions;
 using GenomeWorldEditor.Dx11.Formats.Mesh;
 using GenomeWorldEditor.Dx11.Formats.World;
 using GenomeWorldEditor.Dx11.Rendering;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+/// <summary>One compiler sector cell. The square is 100 m, centered on the filename.</summary>
+public sealed class SectorCell
+{
+    public string Title { get; init; } = "";
+    public string FileName { get; init; } = "";
+    public string Path { get; init; } = "";
+    public float X { get; init; }
+    public float Z { get; init; }
+    public float MinX { get; init; }
+    public float MaxX { get; init; }
+    public float MinZ { get; init; }
+    public float MaxZ { get; init; }
+    public override string ToString() => Title.Length > 0 ? Title : FileName;
+}
+
+/// <summary>ContextBox of one sector file. X/Z are the filename axes. Up is file altitude when HasUp is set.</summary>
+public readonly struct SectorFootprint
+{
+    public readonly float MinX, MinZ, MaxX, MaxZ, MinUp, MaxUp;
+    public readonly bool HasUp;
+    public SectorFootprint(float minX, float minZ, float maxX, float maxZ, float minUp, float maxUp, bool hasUp)
+    {
+        MinX = minX; MinZ = minZ; MaxX = maxX; MaxZ = maxZ;
+        MinUp = minUp; MaxUp = maxUp; HasUp = hasUp;
+    }
+}
 
 /// <summary>
 /// World proxy import service: landscape discovery/loading and the Android port
@@ -46,6 +75,26 @@ internal sealed class WorldProxyImportService
             && gyNorth >= b[2] - pad && gyNorth <= b[5] + pad;
     }
 
+    const float BBoxPad = 2000f;
+
+    // Same test Import sectors uses: render-space landscape box, file (X, north, up) = (Cx, Cy, Cz).
+    private static bool FilePointInRenderBox(Vector3 min, Vector3 max, float cx, float cy, float cz)
+    {
+        float[] box =
+        {
+            min.X - BBoxPad, min.Y - BBoxPad, min.Z - BBoxPad,
+            max.X + BBoxPad, max.Y + BBoxPad, max.Z + BBoxPad
+        };
+        return AabbContains(box, cx, cy, cz, 0f);
+    }
+
+    private static bool IsBBoxCandidate(WorldIndex.Inst inst)
+    {
+        if (inst == null || inst.Ref == null || inst.Ref.Length == 0) return false;
+        if (IsLandMeshName(inst.Ref)) return false;
+        return inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16;
+    }
+
     // ===== Landscape discovery (proxy landscapes list) =====
     public List<string> FindLandscapePaths(string? region)
     {
@@ -69,6 +118,202 @@ internal sealed class WorldProxyImportService
             }
         }
         return hits.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Names are G3_World_01_x{X}y0z{Z}_CStat. Every X and Z is 5000 mod 10000.
+    // The compiler cell is the 10000 cm square centered on that point. A 20000 step
+    // on the axis is a missing neighbor, not a wider cell. ContextBox in the
+    // sibling .lrgeodat is the geometry footprint (X, up, filename z), not this square.
+    const float SectorCellHalf = 5000f;
+    static readonly Regex SectorNameRx = new(
+        @"_x(-?\d+)y(-?\d+)z(-?\d+)_CStat\.(lrgeodat|node|lrentdat|lrent)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    static readonly Regex GridNameRx = new(
+        @"^C(\d+)_x(-?\d+)_z(-?\d+)\.lrgeodat$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>Cell center from a compiler file name. X and Z are east and north, in centimeters. Y in the name is 0.</summary>
+    public static bool TryCellFromFileName(string? path, out float x, out float z)
+    {
+        x = z = 0f;
+        if (string.IsNullOrEmpty(path)) return false;
+        var m = SectorNameRx.Match(System.IO.Path.GetFileName(path));
+        if (!m.Success) return false;
+        if (!int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ix)) return false;
+        if (!int.TryParse(m.Groups[3].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int iz)) return false;
+        x = ix;
+        z = iz;
+        return true;
+    }
+
+    /// <summary>Cells of one open world. Original shelves are *_CStat, 100 m. A grid compile is C{meters}_x_z, and _Dyn is not a second cell.</summary>
+    public List<SectorCell> FindWorldCells(string worldDir)
+    {
+        var hits = new List<SectorCell>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(worldDir) || !Directory.Exists(worldDir)) return hits;
+        IEnumerable<string> files;
+        try { files = Directory.EnumerateFiles(worldDir, "*.lrgeodat", SearchOption.AllDirectories); }
+        catch { return hits; }
+        foreach (string p in files)
+        {
+            string file = Path.GetFileName(p);
+            if (!seen.Add(file)) continue;
+            if (!TryWorldCell(file, out int x, out int z, out float half, out int meters)) continue;
+            hits.Add(new SectorCell
+            {
+                Title = string.Format(CultureInfo.InvariantCulture, "x {0,8}   z {1,8}   {2,3} m", x, z, meters),
+                FileName = file,
+                Path = p,
+                X = x,
+                Z = z,
+                MinX = x - half,
+                MaxX = x + half,
+                MinZ = z - half,
+                MaxZ = z + half
+            });
+        }
+        hits.Sort((a, b) =>
+        {
+            int c = a.Z.CompareTo(b.Z);
+            if (c != 0) return c;
+            c = a.X.CompareTo(b.X);
+            return c != 0 ? c : string.Compare(a.FileName, b.FileName, StringComparison.OrdinalIgnoreCase);
+        });
+        return hits;
+    }
+
+    static bool TryWorldCell(string file, out int x, out int z, out float half, out int meters)
+    {
+        x = z = meters = 0;
+        half = 0f;
+        var grid = GridNameRx.Match(file);
+        if (grid.Success
+            && int.TryParse(grid.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out meters)
+            && meters > 0 && meters <= 10000
+            && int.TryParse(grid.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out x)
+            && int.TryParse(grid.Groups[3].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out z))
+        {
+            half = meters * 50f;
+            return true;
+        }
+        var stat = SectorNameRx.Match(file);
+        if (!stat.Success) return false;
+        if (!file.EndsWith(".lrgeodat", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!int.TryParse(stat.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out x)) return false;
+        if (!int.TryParse(stat.Groups[3].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out z)) return false;
+        half = SectorCellHalf;
+        meters = 100;
+        return true;
+    }
+
+    /// <summary>Geometry footprint from ContextBox. Null when the box is missing or infinite.</summary>
+    public static SectorFootprint? TryReadContextBox(string path)
+    {
+        try
+        {
+            byte[] data = File.ReadAllBytes(path);
+            if (data.Length < 40 || Encoding.ASCII.GetString(data, 0, 8) != "GENOMFLE") return null;
+            int tableOff = BitConverter.ToInt32(data, 10);
+            if (tableOff < 14 || tableOff > data.Length - 8) return null;
+            var table = ReadStringTable(data, tableOff);
+            if (table == null) return null;
+            int pos = 14;
+            if (!Skip(data, ref pos, 2) || data[pos++] == 0) return null;
+            if (!Skip(data, ref pos, 3) || !TakeString(data, table, ref pos, out _)) return null;
+            if (!Skip(data, ref pos, 3)) return null;
+            if (!TakeU16(data, ref pos, out _)) return null;
+            if (!TakeU16(data, ref pos, out int propSys)) return null;
+            if (!TakeI32(data, ref pos, out int size)) return null;
+            int sizeStart = pos;
+            if (propSys < 81 && !TakeString(data, table, ref pos, out _)) return null;
+            if (propSys < 82) pos += 20;
+            int end = sizeStart + size;
+            if (end > tableOff) end = tableOff;
+            if (end > data.Length) end = data.Length;
+            if (!TakeU16(data, ref pos, out _)) return null;
+            if (!TakeI32(data, ref pos, out int count) || count < 0 || count > 64) return null;
+            for (int i = 0; i < count; i++)
+            {
+                if (!TakeString(data, table, ref pos, out string name)) return null;
+                if (!TakeString(data, table, ref pos, out string type)) return null;
+                if (!TakeU16(data, ref pos, out _)) return null;
+                if (!TakeI32(data, ref pos, out int psz) || psz < 0 || pos + psz > data.Length) return null;
+                if (name == "ContextBox" && type == "bCBox" && psz >= 24)
+                {
+                    float minX = BitConverter.ToSingle(data, pos);
+                    float minUp = BitConverter.ToSingle(data, pos + 4);
+                    float minZ = BitConverter.ToSingle(data, pos + 8);
+                    float maxX = BitConverter.ToSingle(data, pos + 12);
+                    float maxUp = BitConverter.ToSingle(data, pos + 16);
+                    float maxZ = BitConverter.ToSingle(data, pos + 20);
+                    if (maxX < minX) (minX, maxX) = (maxX, minX);
+                    if (maxZ < minZ) (minZ, maxZ) = (maxZ, minZ);
+                    if (maxUp < minUp) (minUp, maxUp) = (maxUp, minUp);
+                    const float lim = 2_000_000f;
+                    if (!float.IsFinite(minX) || !float.IsFinite(minZ) || !float.IsFinite(maxX) || !float.IsFinite(maxZ)) return null;
+                    if (MathF.Abs(minX) >= lim || MathF.Abs(minZ) >= lim || MathF.Abs(maxX) >= lim || MathF.Abs(maxZ) >= lim) return null;
+                    if (maxX - minX <= 1f || maxZ - minZ <= 1f) return null;
+                    bool hasUp = float.IsFinite(minUp) && float.IsFinite(maxUp)
+                        && MathF.Abs(minUp) < lim && MathF.Abs(maxUp) < lim
+                        && maxUp - minUp > 1f && maxUp - minUp < 500000f;
+                    return new SectorFootprint(minX, minZ, maxX, maxZ, minUp, maxUp, hasUp);
+                }
+                pos += psz;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    static List<string>? ReadStringTable(byte[] data, int tableOff)
+    {
+        int p = tableOff;
+        if (p + 5 > data.Length) return null;
+        if (BitConverter.ToInt32(data, p) != unchecked((int)0xDEADBEEF)) return null;
+        p += 4;
+        int flag = data[p++];
+        var table = new List<string>();
+        if (flag == 0) return table;
+        if (p + 4 > data.Length) return null;
+        int count = BitConverter.ToInt32(data, p);
+        p += 4;
+        if (count < 0 || count > 10000) return null;
+        for (int i = 0; i < count; i++)
+        {
+            if (p + 2 > data.Length) return null;
+            int len = BitConverter.ToUInt16(data, p);
+            p += 2;
+            if (len < 0 || p + len > data.Length) return null;
+            table.Add(Encoding.Latin1.GetString(data, p, len));
+            p += len;
+        }
+        return table;
+    }
+
+    static bool Skip(byte[] data, ref int pos, int n) { if (n < 0 || pos + n > data.Length) return false; pos += n; return true; }
+    static bool TakeU16(byte[] data, ref int pos, out int v)
+    {
+        v = 0;
+        if (pos + 2 > data.Length) return false;
+        v = data[pos] | (data[pos + 1] << 8);
+        pos += 2;
+        return true;
+    }
+    static bool TakeI32(byte[] data, ref int pos, out int v)
+    {
+        v = 0;
+        if (pos + 4 > data.Length) return false;
+        v = BitConverter.ToInt32(data, pos);
+        pos += 4;
+        return true;
+    }
+    static bool TakeString(byte[] data, List<string> table, ref int pos, out string s)
+    {
+        s = "";
+        if (!TakeU16(data, ref pos, out int idx)) return false;
+        if (idx >= 0 && idx < table.Count) s = table[idx];
+        return true;
     }
 
     // ===== Landscape mesh loading (background friendly, one IndexRoots per batch) =====
@@ -359,12 +604,8 @@ internal sealed class WorldProxyImportService
         for (int i = 0; i < index.Instances.Count; i++)
         {
             var inst = index.Instances[i];
-            if (inst == null || inst.Ref == null || inst.Ref.Length == 0) continue;
-            if (IsLandMeshName(inst.Ref)) continue;
-            if (inst.WorldMatrix == null || inst.WorldMatrix.Length < 16) continue;
-            // Box is render-space (X, up, north). AabbContains compares file (X, north, up)
-            // against that box: up lands on Y, north lands on Z. Same swap as GenomeCoords.
-            if (box != null && !AabbContains(box, inst.Cx, inst.Cy, inst.Cz, 0f)) continue;
+            if (!IsBBoxCandidate(inst)) continue;
+            if (min.HasValue && max.HasValue && !FilePointInRenderBox(min.Value, max.Value, inst.Cx, inst.Cy, inst.Cz)) continue;
             if (allowedSources.Count > 0)
             {
                 string fu = inst.FileUri ?? "";
@@ -489,6 +730,9 @@ internal sealed class WorldProxyImportService
 
     // Chunk AABB in render space (X, up, north). The old center±radius cube covered a sphere
     // around the cell and, with a default radius, the origin. Android keeps objects inside the node box.
+    public static bool TryLandscapeRenderAabb(LoadedScene.Item? landscape, out Vector3 min, out Vector3 max)
+        => TryLandscapeAabb(landscape, out min, out max);
+
     private static bool TryLandscapeAabb(LoadedScene.Item? landscape, out Vector3 min, out Vector3 max)
     {
         min = default;
@@ -548,4 +792,661 @@ internal sealed class WorldProxyImportService
     }
 
     private static bool HasExtent(Vector3 min, Vector3 max) => (max - min).LengthSquared() > 1f;
+
+    public sealed class BBoxAuditHit
+    {
+        public string Title = "";
+        public string Name = "";
+        public string File = "";
+        public string Guid = "";
+        public Vector3 Render;
+    }
+
+    public sealed class BBoxAuditResult
+    {
+        public int Landscapes;
+        public int FromScene;
+        public int FromDisk;
+        public int Eligible;
+        public int Single;
+        public int Outside;
+        public int Overlap;
+        public int Gap;
+        public int Missing;
+        public int BorderOverlap;
+        public int BorderGap;
+        public int GuidFar;
+        public long SumInBoxes;
+        public WorldIndex ImportIndex = new WorldIndex();
+        public int EmptyBoxes;
+        public string Error = "";
+        public readonly List<BBoxAuditHit> Problems = new List<BBoxAuditHit>();
+        public int ProblemTotal;
+    }
+
+    /// <summary>
+    /// Every indexed object against every Landscape_Cell box, using the same padded test as Import sectors.
+    /// Identity is the entity GUID at one place. The same GUID at the other end of the map is another placement.
+    /// A duplicate is one placement inside two landscape boxes. Border scan reports box overlap and gaps between cells.
+    /// </summary>
+    public BBoxAuditResult AuditLandscapeCoverage(WorldIndex index, LoadedScene? scene, Action<string> report, int[]? selected = null)
+    {
+        var result = new BBoxAuditResult();
+        if (index == null || index.Instances.Count == 0)
+        {
+            result.Error = "The index is empty.";
+            return result;
+        }
+        var paths = FindLandscapePaths(null);
+        var boxes = new List<(string name, Vector3 min, Vector3 max)>();
+        var have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (scene != null)
+        {
+            for (int i = 0; i < scene.Items.Count; i++)
+            {
+                var it = scene.Items[i];
+                if (it == null || !it.Terrain) continue;
+                string fn = LandscapeFileName(it);
+                if (fn.Length == 0 || fn.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (fn.IndexOf("Lowpoly", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (!TryLandscapeAabb(it, out var min, out var max)) continue;
+                if (!have.Add(fn)) continue;
+                boxes.Add((fn, min, max));
+            }
+        }
+        result.FromScene = boxes.Count;
+        for (int i = 0; i < paths.Count; i++)
+        {
+            string fn = Path.GetFileName(paths[i]) ?? "";
+            if (fn.Length == 0 || !have.Add(fn)) continue;
+            if ((i % 25) == 0)
+                report?.Invoke("Landscape bounds " + (i + 1) + "/" + paths.Count);
+            LoadedMeshData mesh = null;
+            try { mesh = _resolver.LoadMeshFromPath(paths[i]); } catch { mesh = null; }
+            if (mesh == null || !TryMeshAabb(mesh, Matrix4x4.Identity, out var min, out var max)) continue;
+            boxes.Add((fn, min, max));
+            result.FromDisk++;
+        }
+        result.Landscapes = boxes.Count;
+        if (boxes.Count == 0)
+        {
+            result.Error = "There are no Landscape_Cell boxes.";
+            return result;
+        }
+
+        const float cell = 20000f;
+        var grid = new Dictionary<long, List<int>>();
+        var broad = new List<int>();
+        for (int b = 0; b < boxes.Count; b++)
+        {
+            float minX = boxes[b].min.X - BBoxPad, maxX = boxes[b].max.X + BBoxPad;
+            float minZ = boxes[b].min.Z - BBoxPad, maxZ = boxes[b].max.Z + BBoxPad;
+            int x0 = (int)Math.Floor(minX / cell);
+            int x1 = (int)Math.Floor(maxX / cell);
+            int z0 = (int)Math.Floor(minZ / cell);
+            int z1 = (int)Math.Floor(maxZ / cell);
+            if (x1 - x0 > 48 || z1 - z0 > 48) { broad.Add(b); continue; }
+            for (int x = x0; x <= x1; x++)
+            {
+                for (int z = z0; z <= z1; z++)
+                {
+                    long key = ((long)x << 32) ^ (uint)z;
+                    List<int> list;
+                    if (!grid.TryGetValue(key, out list)) { list = new List<int>(); grid[key] = list; }
+                    list.Add(b);
+                }
+            }
+        }
+
+        var counts = new int[boxes.Count];
+        const int capEach = 1200;
+        const float gapReach = 5000f;
+        var dups = new List<BBoxAuditHit>();
+        var gaps = new List<BBoxAuditHit>();
+        var lost = new List<BBoxAuditHit>();
+        bool selection = selected != null;
+        var focus = selection ? new bool[boxes.Count] : null;
+        var probes = new List<(string name, string file, string guid, float cx, float cy, float cz, Vector3 render)>();
+        if (selected != null && scene != null)
+        {
+            for (int s = 0; s < selected.Length; s++)
+            {
+                int si = selected[s];
+                if ((uint)si >= (uint)scene.Items.Count) continue;
+                var it = scene.Items[si];
+                if (it == null) continue;
+                string fn = LandscapeFileName(it);
+                bool land = it.Terrain || fn.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) >= 0;
+                int boxAt = -1;
+                if (land && fn.Length > 0)
+                {
+                    for (int b = 0; b < boxes.Count; b++)
+                    {
+                        if (string.Equals(boxes[b].name, fn, StringComparison.OrdinalIgnoreCase)) { boxAt = b; break; }
+                    }
+                }
+                if (boxAt >= 0 && focus != null) focus[boxAt] = true;
+                else
+                {
+                    var c = it.WorldCenter;
+                    probes.Add((it.Name ?? fn, it.SourceFile ?? "", it.Guid ?? "", c.X, c.Z, c.Y, c));
+                }
+            }
+        }
+        bool anyFocus = false;
+        if (focus != null)
+        {
+            for (int b = 0; b < focus.Length; b++) if (focus[b]) anyFocus = true;
+        }
+        if (selection && !anyFocus && probes.Count == 0)
+        {
+            result.Error = "Select an object. The bbox check runs only for that object.";
+            return result;
+        }
+        if (!selection)
+            ClassifyCoverageByGuid(index, boxes, grid, broad, cell, counts, result, dups, gaps, lost, capEach, gapReach);
+        else if (anyFocus)
+        {
+            for (int i = 0; i < index.Instances.Count; i++)
+            {
+                var inst = index.Instances[i];
+                if (!IsBBoxCandidate(inst)) continue;
+                int nbox = 0;
+                bool hitFocus = false;
+                string first = "";
+                string second = "";
+                int gx = (int)Math.Floor(inst.Cx / cell);
+                int gz = (int)Math.Floor(inst.Cy / cell);
+                long key = ((long)gx << 32) ^ (uint)gz;
+                List<int> bucket;
+                if (grid.TryGetValue(key, out bucket))
+                {
+                    for (int k = 0; k < bucket.Count; k++)
+                        NoteBox(boxes, counts, bucket[k], inst, focus, ref hitFocus, ref nbox, ref first, ref second, ref result.SumInBoxes);
+                }
+                for (int k = 0; k < broad.Count; k++)
+                    NoteBox(boxes, counts, broad[k], inst, focus, ref hitFocus, ref nbox, ref first, ref second, ref result.SumInBoxes);
+                if (!hitFocus) continue;
+                result.Eligible++;
+                string leaf = Path.GetFileName(inst.Ref ?? "");
+                var render = GenomeCoords.FileToRender(inst.Cx, inst.Cy, inst.Cz);
+                if (nbox == 0)
+                {
+                    result.Outside++;
+                    float dist = NearestOutside(boxes, grid, broad, cell, inst.Cx, inst.Cy, inst.Cz, out string nearName);
+                    if (dist <= gapReach)
+                    {
+                        result.Gap++;
+                        if (gaps.Count < capEach)
+                            AddAuditHit(gaps, "Gap: " + (dist / 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                                + " m past the edge of " + nearName + ". A box import does not take it",
+                                leaf, inst.FileUri ?? "", inst.Guid ?? "", inst.Cx, inst.Cy, inst.Cz, render);
+                    }
+                    else
+                    {
+                        result.Missing++;
+                        if (lost.Count < capEach)
+                            AddAuditHit(lost, "Missing: no landscape covers it",
+                                leaf, inst.FileUri ?? "", inst.Guid ?? "", inst.Cx, inst.Cy, inst.Cz, render);
+                    }
+                }
+                else if (nbox == 1) result.Single++;
+                else
+                {
+                    result.Overlap++;
+                    if (dups.Count < capEach)
+                        AddAuditHit(dups, "Duplicate: one object is in " + nbox + " landscapes (" + first
+                            + (second.Length > 0 ? ", " + second : "") + "). The scene keeps one copy. Importing each cell on its own would add another",
+                            leaf, inst.FileUri ?? "", inst.Guid ?? "", inst.Cx, inst.Cy, inst.Cz, render);
+                }
+            }
+        }
+        for (int p = 0; p < probes.Count; p++)
+        {
+            var probe = probes[p];
+            int nbox = 0;
+            string first = "";
+            string second = "";
+            CountProbe(boxes, grid, broad, cell, probe.cx, probe.cy, probe.cz, ref nbox, ref first, ref second);
+            result.Eligible++;
+            if (nbox == 0) result.Outside++;
+            else if (nbox == 1) result.Single++;
+            else result.Overlap++;
+            if (nbox == 1) continue;
+            string why = nbox == 0
+                ? "Missing: no landscape covers it"
+                : "Duplicate: one object is in " + nbox + " landscapes (" + first + (second.Length > 0 ? ", " + second : "") + ")";
+            AddAuditHit(result.Problems, why, Path.GetFileName(probe.name), probe.file, probe.guid, probe.cx, probe.cy, probe.cz, probe.render);
+        }
+        if (!selection)
+        {
+            var borderOverlap = new List<BBoxAuditHit>();
+            var borderGap = new List<BBoxAuditHit>();
+            ScanLandscapeBorders(boxes, result, borderOverlap, borderGap, capEach, gapReach);
+            result.Problems.AddRange(borderOverlap);
+            result.Problems.AddRange(borderGap);
+            result.Problems.AddRange(dups);
+            result.Problems.AddRange(gaps);
+            result.Problems.AddRange(lost);
+            result.ProblemTotal = result.BorderOverlap + result.BorderGap + result.Overlap + result.Gap + result.Missing;
+        }
+        else
+            result.ProblemTotal = result.Outside + result.Overlap;
+        if (anyFocus && focus != null)
+        {
+            for (int b = 0; b < counts.Length; b++) if (focus[b] && counts[b] == 0) result.EmptyBoxes++;
+        }
+        else if (!selection)
+        {
+            for (int b = 0; b < counts.Length; b++) if (counts[b] == 0) result.EmptyBoxes++;
+        }
+        report?.Invoke("bbox audit: landscapes=" + result.Landscapes + " eligible=" + result.Eligible
+            + " single=" + result.Single + " gap=" + result.Gap + " missing=" + result.Missing
+            + " overlap=" + result.Overlap + " borderOverlap=" + result.BorderOverlap
+            + " borderGap=" + result.BorderGap + " guidFar=" + result.GuidFar
+            + " import=" + result.ImportIndex.Instances.Count
+            + " emptyBoxes=" + result.EmptyBoxes);
+        return result;
+    }
+
+    sealed class GuidAgg
+    {
+        public WorldIndex.Inst Inst;
+        public List<int>? Boxes;
+        public bool InBox;
+        public float OutsideDist = float.MaxValue;
+        public string Near = "";
+
+        public GuidAgg(WorldIndex.Inst inst) { Inst = inst; }
+    }
+
+    static string AuditNormGuid(string guid)
+    {
+        if (string.IsNullOrEmpty(guid)) return "";
+        var sb = new StringBuilder(32);
+        for (int i = 0; i < guid.Length; i++)
+        {
+            char c = guid[i];
+            if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))
+                sb.Append(char.ToUpperInvariant(c));
+        }
+        if (sb.Length != 32) return "";
+        for (int i = 0; i < sb.Length; i++) if (sb[i] != '0') return sb.ToString();
+        return "";
+    }
+
+    static string AuditObjectKey(WorldIndex.Inst inst)
+    {
+        string g = AuditNormGuid(inst.Guid);
+        if (g.Length == 32) return g;
+        return "noguid:" + (inst.FileUri ?? "") + "|" + (inst.Ref ?? "") + "|"
+            + inst.Cx.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+            + inst.Cy.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+            + inst.Cz.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    static void CollectBoxHits(List<(string name, Vector3 min, Vector3 max)> boxes, Dictionary<long, List<int>> grid, List<int> broad, float cell, float cx, float cy, float cz, List<int> dest)
+    {
+        dest.Clear();
+        int gx = (int)Math.Floor(cx / cell);
+        int gz = (int)Math.Floor(cy / cell);
+        long key = ((long)gx << 32) ^ (uint)gz;
+        List<int> bucket;
+        if (grid.TryGetValue(key, out bucket))
+        {
+            for (int k = 0; k < bucket.Count; k++)
+            {
+                int b = bucket[k];
+                if (FilePointInRenderBox(boxes[b].min, boxes[b].max, cx, cy, cz)) dest.Add(b);
+            }
+        }
+        for (int k = 0; k < broad.Count; k++)
+        {
+            int b = broad[k];
+            if (FilePointInRenderBox(boxes[b].min, boxes[b].max, cx, cy, cz)) dest.Add(b);
+        }
+    }
+
+    static float PlacementDist2(GuidAgg agg, WorldIndex.Inst inst)
+    {
+        float dx = agg.Inst.Cx - inst.Cx;
+        float dy = agg.Inst.Cy - inst.Cy;
+        float dz = agg.Inst.Cz - inst.Cz;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    static void ScanLandscapeBorders(
+        List<(string name, Vector3 min, Vector3 max)> boxes,
+        BBoxAuditResult result,
+        List<BBoxAuditHit> overlaps,
+        List<BBoxAuditHit> gaps,
+        int capEach,
+        float gapReach)
+    {
+        const float minReport = 100f;
+        for (int i = 0; i < boxes.Count; i++)
+        {
+            for (int j = i + 1; j < boxes.Count; j++)
+            {
+                var a = boxes[i];
+                var b = boxes[j];
+                float gx = AxisGap(a.min.X, a.max.X, b.min.X, b.max.X, out float ox);
+                float gz = AxisGap(a.min.Z, a.max.Z, b.min.Z, b.max.Z, out float oz);
+                float overlap = gx <= 0f && gz <= 0f ? MathF.Min(ox, oz) : 0f;
+                float gap = MathF.Sqrt(gx * gx + gz * gz);
+                bool hitOverlap = overlap >= minReport;
+                bool hitGap = !hitOverlap && gap >= minReport && gap <= gapReach;
+                if (!hitOverlap && !hitGap) continue;
+                Vector3 at = BorderPoint(a.min, a.max, b.min, b.max, gx, gz);
+                string meters = ((hitOverlap ? overlap : gap) / 100f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                string why = hitOverlap
+                    ? "Border overlap: " + a.name + " and " + b.name + " overlap by " + meters + " m"
+                    : "No join: " + a.name + " and " + b.name + " have a " + meters + " m gap";
+                var dest = hitOverlap ? overlaps : gaps;
+                if (hitOverlap) result.BorderOverlap++;
+                else result.BorderGap++;
+                if (dest.Count < capEach)
+                    AddAuditHit(dest, why, "", "", "", at.X, at.Z, at.Y, at);
+            }
+        }
+    }
+
+    static float AxisGap(float a0, float a1, float b0, float b1, out float overlap)
+    {
+        overlap = MathF.Min(a1, b1) - MathF.Max(a0, b0);
+        if (overlap > 0f) return 0f;
+        return -overlap;
+    }
+
+    static Vector3 BorderPoint(Vector3 aMin, Vector3 aMax, Vector3 bMin, Vector3 bMax, float gx, float gz)
+    {
+        float x = gx <= 0f
+            ? (MathF.Max(aMin.X, bMin.X) + MathF.Min(aMax.X, bMax.X)) * 0.5f
+            : (aMax.X < bMin.X ? (aMax.X + bMin.X) : (bMax.X + aMin.X)) * 0.5f;
+        float z = gz <= 0f
+            ? (MathF.Max(aMin.Z, bMin.Z) + MathF.Min(aMax.Z, bMax.Z)) * 0.5f
+            : (aMax.Z < bMin.Z ? (aMax.Z + bMin.Z) : (bMax.Z + aMin.Z)) * 0.5f;
+        float y = (aMin.Y + aMax.Y + bMin.Y + bMax.Y) * 0.25f;
+        return new Vector3(x, y, z);
+    }
+
+    static void ClassifyCoverageByGuid(
+        WorldIndex index,
+        List<(string name, Vector3 min, Vector3 max)> boxes,
+        Dictionary<long, List<int>> grid,
+        List<int> broad,
+        float cell,
+        int[] counts,
+        BBoxAuditResult result,
+        List<BBoxAuditHit> dups,
+        List<BBoxAuditHit> gaps,
+        List<BBoxAuditHit> lost,
+        int capEach,
+        float gapReach)
+    {
+        var groups = new Dictionary<string, GuidAgg>(StringComparer.Ordinal);
+        var extra = new Dictionary<string, List<GuidAgg>>(StringComparer.Ordinal);
+        var all = new List<GuidAgg>();
+        var hits = new List<int>(8);
+        var importSeen = new HashSet<string>(StringComparer.Ordinal);
+        const float mergeRadius = 1000f;
+        float merge2 = mergeRadius * mergeRadius;
+        for (int i = 0; i < index.Instances.Count; i++)
+        {
+            var inst = index.Instances[i];
+            if (!IsBBoxCandidate(inst)) continue;
+            string key = AuditObjectKey(inst);
+            GuidAgg? agg = null;
+            if (!groups.TryGetValue(key, out GuidAgg? first) || first == null)
+            {
+                agg = new GuidAgg(inst);
+                groups[key] = agg;
+                all.Add(agg);
+            }
+            else if (PlacementDist2(first, inst) <= merge2)
+                agg = first;
+            else
+            {
+                if (!extra.TryGetValue(key, out List<GuidAgg>? list))
+                {
+                    list = new List<GuidAgg>();
+                    extra[key] = list;
+                }
+                for (int t = 0; t < list.Count; t++)
+                {
+                    if (PlacementDist2(list[t], inst) > merge2) continue;
+                    agg = list[t];
+                    break;
+                }
+                if (agg == null)
+                {
+                    agg = new GuidAgg(inst);
+                    list.Add(agg);
+                    all.Add(agg);
+                    result.GuidFar++;
+                }
+            }
+            if (agg == null) continue;
+            CollectBoxHits(boxes, grid, broad, cell, inst.Cx, inst.Cy, inst.Cz, hits);
+            if (hits.Count == 0)
+            {
+                float dist = NearestOutside(boxes, grid, broad, cell, inst.Cx, inst.Cy, inst.Cz, out string nearName);
+                if (dist < agg.OutsideDist) { agg.OutsideDist = dist; agg.Near = nearName; }
+                continue;
+            }
+            if (!agg.InBox) { agg.Inst = inst; agg.InBox = true; }
+            string ik = key + "|" + agg.Inst.Cx.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + "," + agg.Inst.Cy.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + "," + agg.Inst.Cz.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + "|" + (inst.Ref ?? "");
+            if (importSeen.Add(ik)) result.ImportIndex.Add(inst);
+            List<int>? owned = agg.Boxes;
+            if (owned == null)
+            {
+                owned = new List<int>(2);
+                agg.Boxes = owned;
+            }
+            for (int h = 0; h < hits.Count; h++)
+            {
+                int b = hits[h];
+                bool known = false;
+                for (int t = 0; t < owned.Count; t++) if (owned[t] == b) { known = true; break; }
+                if (known) continue;
+                owned.Add(b);
+                counts[b]++;
+                result.SumInBoxes++;
+            }
+        }
+        for (int g = 0; g < all.Count; g++)
+        {
+            GuidAgg agg = all[g];
+            var inst = agg.Inst;
+            List<int>? boxList = agg.Boxes;
+            int n = boxList == null ? 0 : boxList.Count;
+            result.Eligible++;
+            string leaf = Path.GetFileName(inst.Ref ?? "");
+            var render = GenomeCoords.FileToRender(inst.Cx, inst.Cy, inst.Cz);
+            string shown = AuditNormGuid(inst.Guid);
+            if (boxList == null || boxList.Count == 0)
+            {
+                result.Outside++;
+                float dist = agg.OutsideDist;
+                if (dist <= gapReach)
+                {
+                    result.Gap++;
+                    if (gaps.Count < capEach)
+                        AddAuditHit(gaps, "Gap: " + (dist / 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                            + " m past the edge of " + agg.Near + ". A box import does not take it",
+                            leaf, inst.FileUri ?? "", shown, inst.Cx, inst.Cy, inst.Cz, render);
+                }
+                else
+                {
+                    result.Missing++;
+                    if (lost.Count < capEach)
+                        AddAuditHit(lost, "Missing: no landscape covers it",
+                            leaf, inst.FileUri ?? "", shown, inst.Cx, inst.Cy, inst.Cz, render);
+                }
+            }
+            else if (boxList.Count == 1) result.Single++;
+            else
+            {
+                result.Overlap++;
+                if (dups.Count < capEach)
+                {
+                    string first = boxes[boxList[0]].name;
+                    string second = boxes[boxList[1]].name;
+                    AddAuditHit(dups, "Overlap: this GUID point lies in " + n + " landscapes (" + first
+                        + (second.Length > 0 ? ", " + second : "") + "). The same GUID at the other end of the map is not included",
+                        leaf, inst.FileUri ?? "", shown, inst.Cx, inst.Cy, inst.Cz, render);
+                }
+            }
+        }
+    }
+
+    static void NoteBox(List<(string name, Vector3 min, Vector3 max)> boxes, int[] counts, int b, WorldIndex.Inst inst, bool[]? focus, ref bool hitFocus, ref int nbox, ref string first, ref string second, ref long sum)
+    {
+        if (!FilePointInRenderBox(boxes[b].min, boxes[b].max, inst.Cx, inst.Cy, inst.Cz)) return;
+        bool isFocus = focus != null && focus[b];
+        if (isFocus) hitFocus = true;
+        if (focus == null || isFocus)
+        {
+            counts[b]++;
+            sum++;
+        }
+        nbox++;
+        if (nbox == 1) first = boxes[b].name;
+        else if (nbox == 2) second = boxes[b].name;
+    }
+
+    static void CountProbe(List<(string name, Vector3 min, Vector3 max)> boxes, Dictionary<long, List<int>> grid, List<int> broad, float cell, float cx, float cy, float cz, ref int nbox, ref string first, ref string second)
+    {
+        int gx = (int)Math.Floor(cx / cell);
+        int gz = (int)Math.Floor(cy / cell);
+        long key = ((long)gx << 32) ^ (uint)gz;
+        List<int> bucket;
+        if (grid.TryGetValue(key, out bucket))
+        {
+            for (int k = 0; k < bucket.Count; k++)
+            {
+                int b = bucket[k];
+                if (!FilePointInRenderBox(boxes[b].min, boxes[b].max, cx, cy, cz)) continue;
+                nbox++;
+                if (nbox == 1) first = boxes[b].name;
+                else if (nbox == 2) second = boxes[b].name;
+            }
+        }
+        for (int k = 0; k < broad.Count; k++)
+        {
+            int b = broad[k];
+            if (!FilePointInRenderBox(boxes[b].min, boxes[b].max, cx, cy, cz)) continue;
+            nbox++;
+            if (nbox == 1) first = boxes[b].name;
+            else if (nbox == 2) second = boxes[b].name;
+        }
+    }
+
+    static float NearestOutside(List<(string name, Vector3 min, Vector3 max)> boxes, Dictionary<long, List<int>> grid, List<int> broad, float cell, float cx, float cy, float cz, out string name)
+    {
+        float best = float.MaxValue;
+        name = "";
+        int gx = (int)Math.Floor(cx / cell);
+        int gz = (int)Math.Floor(cy / cell);
+        for (int ox = -1; ox <= 1; ox++)
+        {
+            for (int oz = -1; oz <= 1; oz++)
+            {
+                long key = ((long)(gx + ox) << 32) ^ (uint)(gz + oz);
+                List<int> bucket;
+                if (!grid.TryGetValue(key, out bucket)) continue;
+                for (int k = 0; k < bucket.Count; k++)
+                {
+                    int b = bucket[k];
+                    float d = OutsideRenderDistance(boxes[b].min, boxes[b].max, cx, cy, cz);
+                    if (d < best) { best = d; name = boxes[b].name; }
+                }
+            }
+        }
+        for (int k = 0; k < broad.Count; k++)
+        {
+            int b = broad[k];
+            float d = OutsideRenderDistance(boxes[b].min, boxes[b].max, cx, cy, cz);
+            if (d < best) { best = d; name = boxes[b].name; }
+        }
+        return best;
+    }
+
+    static float OutsideRenderDistance(Vector3 min, Vector3 max, float cx, float cy, float cz)
+    {
+        float minX = min.X - BBoxPad, maxX = max.X + BBoxPad;
+        float minY = min.Y - BBoxPad, maxY = max.Y + BBoxPad;
+        float minZ = min.Z - BBoxPad, maxZ = max.Z + BBoxPad;
+        float x = cx, y = cz, z = cy;
+        float dx = x < minX ? minX - x : (x > maxX ? x - maxX : 0f);
+        float dy = y < minY ? minY - y : (y > maxY ? y - maxY : 0f);
+        float dz = z < minZ ? minZ - z : (z > maxZ ? z - maxZ : 0f);
+        return MathF.Sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    static void AddAuditHit(List<BBoxAuditHit> dest, string why, string leaf, string file, string guid, float cx, float cy, float cz, Vector3 render)
+    {
+        string id = string.IsNullOrEmpty(guid) ? "no GUID" : guid;
+        dest.Add(new BBoxAuditHit
+        {
+            Title = why + "   " + id + "   " + leaf + "   " + Path.GetFileName(file)
+                + "   " + cx.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + " " + cy.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                + " " + cz.ToString("0", System.Globalization.CultureInfo.InvariantCulture),
+            Name = leaf,
+            File = file,
+            Guid = guid,
+            Render = render
+        });
+    }
+
+    static string LandscapeFileName(LoadedScene.Item it)
+    {
+        string fn = Path.GetFileName(it.SourceFile ?? "");
+        if (string.IsNullOrEmpty(fn)) fn = Path.GetFileName(it.Name ?? "");
+        return fn ?? "";
+    }
+
+    public static string SectorItemKey(LoadedScene.Item it)
+    {
+        var c = it.WorldCenter;
+        string pos = (int)MathF.Round(c.X) + "," + (int)MathF.Round(c.Y) + "," + (int)MathF.Round(c.Z);
+        if (!string.IsNullOrEmpty(it.Guid)) return it.Guid + "|" + pos;
+        return (it.Name ?? "") + "|" + (it.SourceFile ?? "") + "|" + pos;
+    }
+
+    public static (int added, List<LoadedScene.Item> tracked) AppendNewSectorItems(LoadedScene current, LoadedScene incoming)
+    {
+        var have = new Dictionary<string, LoadedScene.Item>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < current.Items.Count; i++)
+        {
+            var live = current.Items[i];
+            if (live == null) continue;
+            string liveKey = SectorItemKey(live);
+            if (!have.ContainsKey(liveKey)) have[liveKey] = live;
+        }
+        int added = 0;
+        var addedItems = new List<LoadedScene.Item>();
+        var trackedSet = new HashSet<LoadedScene.Item>();
+        for (int i = 0; i < incoming.Items.Count; i++)
+        {
+            var it = incoming.Items[i];
+            if (it == null || it.Terrain || it.Mesh == null) continue;
+            if (IsLandMeshName(it.Name) || IsLandMeshName(Path.GetFileName(it.SourceFile ?? ""))) continue;
+            string key = SectorItemKey(it);
+            if (have.TryGetValue(key, out var live))
+            {
+                if (!live.Terrain && live.Mesh != null && trackedSet.Add(live)) addedItems.Add(live);
+                continue;
+            }
+            have[key] = it;
+            current.Items.Add(it);
+            if (trackedSet.Add(it)) addedItems.Add(it);
+            added++;
+        }
+        return (added, addedItems);
+    }
 }

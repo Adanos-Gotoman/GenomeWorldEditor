@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Numerics;
 using System.Text;
 
 namespace GenomeWorldEditor.Dx11.Formats.World
@@ -12,6 +13,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         public sealed class MeshRef
         {
             public string EntityName = "";
+            public string Guid = "";
             public string MeshFileName = "";
             public float[] WorldMatrix = new float[16];
             public int MatrixOffset = -1;
@@ -20,6 +22,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         public sealed class SptRef
         {
             public string EntityName = "";
+            public string Guid = "";
             public string SptFileName = "";
             public float[] WorldMatrix = new float[16];
             public int MatrixOffset = -1;
@@ -28,6 +31,23 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         public readonly List<MeshRef> MeshRefs = new List<MeshRef>();
         public readonly List<SptRef> SptRefs = new List<SptRef>();
         public readonly List<string> VegetationMeshes = new List<string>();
+        public readonly List<VegInst> Vegetation = new List<VegInst>();
+        /// <summary>Plant records read from the grid before the extent check. Zero means the grid was empty.</summary>
+        public int VegetationRaw;
+
+        public sealed class VegInst
+        {
+            public string MeshFileName = "";
+            public float[] WorldMatrix = new float[16];
+        }
+
+        /// <summary>Every entity, including ones with no mesh. Save matches these by GUID.</summary>
+        public sealed class EntityPose
+        {
+            public string Guid = "";
+            public int MatrixOffset = -1;
+        }
+        public readonly List<EntityPose> EntityPoses = new List<EntityPose>();
 
         public static NodeFile Read(byte[] data)
         {
@@ -65,18 +85,20 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         string mesh = c.GetStringProp("ResourceFileName");
                         if (string.IsNullOrEmpty(mesh)) mesh = c.GetStringProp("ResourceFilePath");
                         if (!string.IsNullOrEmpty(mesh))
-                            nf.MeshRefs.Add(new MeshRef { EntityName = e.Name, MeshFileName = mesh, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
+                            nf.MeshRefs.Add(new MeshRef { EntityName = e.Name, Guid = e.Guid, MeshFileName = mesh, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
                     }
                     if (c.ClassName == "eCSpeedTree_PS")
                     {
                         string spt = c.GetStringProp("ResourceFilePath");
                         if (string.IsNullOrEmpty(spt)) spt = c.GetStringProp("ResourceFileName");
                         if (!string.IsNullOrEmpty(spt))
-                            nf.SptRefs.Add(new SptRef { EntityName = e.Name, SptFileName = spt, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
+                            nf.SptRefs.Add(new SptRef { EntityName = e.Name, Guid = e.Guid, SptFileName = spt, WorldMatrix = e.WorldMatrix, MatrixOffset = e.WorldMatrixOffset });
                     }
                     if (c.ClassName == "eCVegetation_PS")
                         ReadVegMeshes(nf, c);
                 }
+                if (!string.IsNullOrEmpty(e.Guid) && e.WorldMatrixOffset >= 0)
+                    nf.EntityPoses.Add(new EntityPose { Guid = e.Guid, MatrixOffset = e.WorldMatrixOffset });
             }
             catch (Exception ex)
             {
@@ -97,10 +119,17 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         static readonly byte[] VegMagic = new byte[] { 1, 0, 1, 1, 0, 1 };
 
-        // Mesh names sit in embedded eCVegetation_Mesh objects after the five
-        // small properties. The following placement blob is not decoded, so
-        // nothing is instanced.
+        // Mesh names sit in embedded eCVegetation_Mesh objects. Instances are the
+        // eCVegetation_Grid that follows them: world-space position, quaternion, two scales.
         private static void ReadVegMeshes(NodeFile nf, ClassBlock c)
+        {
+            bool parsed = false;
+            try { parsed = TryReadVegGrid(nf, c); }
+            catch (Exception) { parsed = false; }
+            if (!parsed) ReadVegMeshNames(nf, c);
+        }
+
+        private static void ReadVegMeshNames(NodeFile nf, ClassBlock c)
         {
             byte[] t = c.Tail;
             if (t == null || t.Length < 32 || c.Props.Count == 0) return;
@@ -163,6 +192,164 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return "";
         }
 
+        // Tail layout, after the five properties: u16 version 2, bool, types, mesh counts,
+        // then eCVegetation_Mesh subclasses, then eCVegetation_Grid (version 2, cell size,
+        // rect, sparse nodes of 44-byte plants). Positions are already world space.
+        private static bool TryReadVegGrid(NodeFile nf, ClassBlock c)
+        {
+            byte[] t = c.Tail;
+            if (t == null || t.Length < 64 || c.Props.Count == 0) return false;
+            string[] table = c.Props[0].Table;
+            if (table == null) return false;
+            int o = 0;
+            if (U16At(t, o) != 2) return false;
+            o += 2;
+            if (t[o] != 1) return false;
+            o += 1;
+            if (o + 4 > t.Length) return false;
+            int typeCount = I32At(t, o); o += 4;
+            if (typeCount < 0 || typeCount > 16 || o + typeCount * 4 > t.Length) return false;
+            o += typeCount * 4;
+            if (o + 8 > t.Length) return false;
+            int meshCount = I32At(t, o); o += 4;
+            int meshIdCount = I32At(t, o); o += 4;
+            if (meshCount < 0 || meshCount > 512 || meshIdCount < 0 || meshIdCount > 512) return false;
+            var files = new Dictionary<int, string>();
+            for (int i = 0; i < meshIdCount; i++)
+            {
+                if (o + 21 > t.Length || !MatchAt(t, o, VegMagic)) return false;
+                int nameIdx = U16At(t, o + 6);
+                if (nameIdx < 0 || nameIdx >= table.Length || table[nameIdx] != "eCVegetation_Mesh") return false;
+                int size = I32At(t, o + 15);
+                int body = o + 19;
+                if (size < 20 || body + size > t.Length) return false;
+                int mend = body + size;
+                int after;
+                string file = VegMeshFileAt(t, table, body, mend, out after);
+                if (file.Length > 0) AddVegName(nf, file);
+                if (after + 6 <= mend && file.Length > 0)
+                {
+                    int index = U16At(t, after + 4);
+                    if (!files.ContainsKey(index)) files.Add(index, file);
+                }
+                o = mend;
+                if (o + 4 <= t.Length && I32At(t, o) == unchecked((int)0xDEADC0DE)) o += 4;
+            }
+            if (o + 26 > t.Length) return false;
+            if (U16At(t, o) != 2) return false;
+            float nodeDim = BitConverter.ToSingle(t, o + 2);
+            if (float.IsNaN(nodeDim) || float.IsInfinity(nodeDim) || nodeDim < 100f || nodeDim > 100000f) return false;
+            o += 6 + 16;
+            int nodeCount = I32At(t, o); o += 4;
+            if (nodeCount < 0 || nodeCount > 200000) return false;
+            var pending = new List<VegInst>();
+            float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue;
+            float maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
+            for (int n = 0; n < nodeCount; n++)
+            {
+                if (o + 34 > t.Length) return false;
+                o += 4;
+                int nv = U16At(t, o); o += 2;
+                if (nv != 1) return false;
+                o += 24;
+                int ec = I32At(t, o); o += 4;
+                if (ec < 0 || ec > 2000000 || o + (long)ec * 44 > t.Length) return false;
+                for (int e = 0; e < ec; e++)
+                {
+                    int at = o;
+                    o += 44;
+                    int meshIndex = U16At(t, at + 2);
+                    string meshFile;
+                    if (!files.TryGetValue(meshIndex, out meshFile) || meshFile.Length == 0) continue;
+                    float x = BitConverter.ToSingle(t, at + 4);
+                    float y = BitConverter.ToSingle(t, at + 8);
+                    float z = BitConverter.ToSingle(t, at + 12);
+                    if (!WorldIndex.SanePos(x, y, z)) continue;
+                    float sw = BitConverter.ToSingle(t, at + 32);
+                    float sh = BitConverter.ToSingle(t, at + 36);
+                    if (!SaneVegScale(sw) || !SaneVegScale(sh)) continue;
+                    float[] wm = PlantFileMatrix(x, y, z,
+                        BitConverter.ToSingle(t, at + 16), BitConverter.ToSingle(t, at + 20),
+                        BitConverter.ToSingle(t, at + 24), BitConverter.ToSingle(t, at + 28), sw, sh);
+                    pending.Add(new VegInst { MeshFileName = meshFile, WorldMatrix = wm });
+                    if (x < minX) minX = x; if (x > maxX) maxX = x;
+                    if (y < minY) minY = y; if (y > maxY) maxY = y;
+                    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+                }
+            }
+            nf.VegetationRaw = pending.Count;
+            if (pending.Count >= 8)
+            {
+                int axes = 0;
+                if (maxX - minX > 100f) axes++;
+                if (maxY - minY > 100f) axes++;
+                if (maxZ - minZ > 100f) axes++;
+                if (axes < 2) return true;
+            }
+            for (int i = 0; i < pending.Count; i++) nf.Vegetation.Add(pending[i]);
+            return true;
+        }
+
+        private static void AddVegName(NodeFile nf, string file)
+        {
+            for (int i = 0; i < nf.VegetationMeshes.Count; i++)
+                if (string.Equals(nf.VegetationMeshes[i], file, StringComparison.OrdinalIgnoreCase)) return;
+            nf.VegetationMeshes.Add(file);
+        }
+
+        private static string VegMeshFileAt(byte[] t, string[] table, int body, int end, out int after)
+        {
+            after = body;
+            if (body + 6 > end) return "";
+            int pc = I32At(t, body + 2);
+            if (pc < 1 || pc > 32) return "";
+            int q = body + 6;
+            string found = "";
+            for (int i = 0; i < pc; i++)
+            {
+                if (q + 10 > end) { after = q; return found; }
+                int ni = U16At(t, q); q += 2;
+                q += 4;
+                int psz = I32At(t, q); q += 4;
+                if (psz < 0 || q + psz > end) { after = q; return found; }
+                if (psz >= 2 && ni >= 0 && ni < table.Length && table[ni] == "MeshFilePath")
+                {
+                    int id = U16At(t, q);
+                    if (id >= 0 && id < table.Length && !string.IsNullOrEmpty(table[id]))
+                        found = Path.GetFileName(table[id].Replace('/', '\\'));
+                }
+                q += psz;
+            }
+            after = q;
+            return found;
+        }
+
+        private static bool SaneVegScale(float s)
+        {
+            if (float.IsNaN(s) || float.IsInfinity(s)) return false;
+            float a = Math.Abs(s);
+            return a >= 0.01f && a <= 100f;
+        }
+
+        // File space, same layout as other sector instances. Height is engine Y. ShiftMatrix happens at place.
+        private static float[] PlantFileMatrix(float x, float y, float z, float qx, float qy, float qz, float qw, float sw, float sh)
+        {
+            float len = qx * qx + qy * qy + qz * qz + qw * qw;
+            Quaternion q = len > 1e-8f ? Quaternion.Normalize(new Quaternion(qx, qy, qz, qw)) : Quaternion.Identity;
+            Matrix4x4 m = Matrix4x4.CreateFromQuaternion(q);
+            m.M11 *= sw; m.M12 *= sw; m.M13 *= sw;
+            m.M21 *= sh; m.M22 *= sh; m.M23 *= sh;
+            m.M31 *= sw; m.M32 *= sw; m.M33 *= sw;
+            m.M41 = x; m.M42 = y; m.M43 = z; m.M44 = 1f;
+            return new float[]
+            {
+                m.M11, m.M12, m.M13, m.M14,
+                m.M21, m.M22, m.M23, m.M24,
+                m.M31, m.M32, m.M33, m.M34,
+                m.M41, m.M42, m.M43, m.M44
+            };
+        }
+
         private static bool MatchAt(byte[] d, int p, byte[] m)
         {
             if (p < 0 || p + m.Length > d.Length) return false;
@@ -183,6 +370,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         private sealed class Entity
         {
             public string Name = "";
+            public string Guid = "";
             public float[] WorldMatrix = new float[16];
             public int WorldMatrixOffset = -1;
             public readonly List<ClassBlock> Classes = new List<ClassBlock>();
@@ -197,7 +385,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 int eVer = r.U16();
                 if (eVer != 0x53) { r.U16(); int e3 = r.U16(); if (e3 == 0x53) { r.U16(); } else { r.Pos -= 6; r.U16(); r.U16(); } }
                 else { r.U16(); }
-                r.Guid();
+                Guid = r.ReadGuid();
                 r.Bool(); r.Bool(); r.Bool(); r.Bool(); r.Bool(); r.Bool(); r.Bool();
                 r.F32();
                 r.U16();
@@ -432,6 +620,13 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 string s = Encoding.Latin1.GetString(D, Pos, len); Pos += len; return s;
             }
             public void Guid() { Skip(16); }
+            public string ReadGuid()
+            {
+                byte[] b = Bytes(16);
+                var sb = new StringBuilder(32);
+                for (int i = 0; i < b.Length; i++) sb.Append(b[i].ToString("X2", CultureInfo.InvariantCulture));
+                return sb.ToString();
+            }
         }
     }
 }

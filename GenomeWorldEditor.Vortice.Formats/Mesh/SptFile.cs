@@ -71,6 +71,8 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public float Size = 1f;
             public int Seed = 1;
             public string Bark = "";
+            public string Composite = "";
+            public readonly List<float[]> LeafMaps = new List<float[]>();
             public readonly List<Level> Levels = new List<Level>();
             public readonly List<LeafTex> Leaves = new List<LeafTex>();
             public readonly List<float> LeafPos = new List<float>();
@@ -124,6 +126,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 r.I32();
                 ReadCluster(r, tree);
             }
+            try { ReadTail(r, tree); }
+            catch { /* a later block must not drop the tree */ }
+            if (tree.Composite.Length == 0) tree.Composite = ScanComposite(data);
             return tree;
         }
 
@@ -280,11 +285,12 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                         else return;
                         token = r.I32();
                     }
-                    if (lod == 0 && has && tree.LeafPos.Count < 512 * 3)
+                    if (lod == 0 && has && tree.LeafPos.Count < 4096 * 3)
                     {
+                        // Same Y-up space as the grown branches. FixSptMeshCoords swaps once.
                         tree.LeafPos.Add(px);
-                        tree.LeafPos.Add(pz);
                         tree.LeafPos.Add(py);
+                        tree.LeafPos.Add(pz);
                     }
                     token = r.I32();
                 }
@@ -309,6 +315,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             var rng = new Lcg(tree.Seed);
             int budget = 25000;
             var tips = new List<Vector3>();
+            bool storedLeaves = tree.LeafPos.Count >= 3;
             if (tree.Levels.Count > 0)
                 Grow(tree, bark, tips, 0, 0f, Vector3.Zero, Vector3.UnitY, 0f, ref rng, ref budget);
             float height = 0.2f;
@@ -324,61 +331,69 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             LeafTex leaf = tree.Leaves.Count > 0 ? tree.Leaves[0] : null;
             float cardW;
             float cardH;
-            if (leaf != null && leaf.W > 0.0001f)
-            {
-                cardW = leaf.W * tree.Size;
-                cardH = (leaf.H > 0.0001f ? leaf.H : leaf.W) * tree.Size;
-            }
-            else if (leaf != null && leaf.UsedW > 0.05f)
+            // SpeedTree uses the authored leaf size in tree units. Multiplying by Size again
+            // and then clamping every species to 35% of the height made every crown the same blob.
+            if (leaf != null && leaf.UsedW > 0.0001f)
             {
                 cardW = leaf.UsedW;
-                cardH = leaf.UsedH > 0.05f ? leaf.UsedH : leaf.UsedW;
+                cardH = leaf.UsedH > 0.0001f ? leaf.UsedH : leaf.UsedW;
+            }
+            else if (leaf != null && leaf.W > 0.0001f)
+            {
+                cardW = leaf.W;
+                cardH = leaf.H > 0.0001f ? leaf.H : leaf.W;
+                if (cardW < 0.02f) { cardW *= tree.Size; cardH *= tree.Size; }
             }
             else
             {
-                cardW = height * 0.12f;
+                cardW = height * 0.08f;
                 cardH = cardW;
             }
-            float cap = height * 0.35f;
-            if (cap < 0.3f) cap = 0.3f;
+            float cap = height * 0.16f;
+            if (cap < 0.15f) cap = 0.15f;
             if (cardW > cap) cardW = cap;
             if (cardH > cap) cardH = cap;
-            if (cardW < 0.05f) cardW = height * 0.12f;
-            if (cardH < 0.05f) cardH = cardW;
+            if (cardW < 0.04f) cardW = height * 0.08f;
+            if (cardH < 0.04f) cardH = cardW;
             var cards = new XmshData.SubMesh();
             string leafName = leaf != null && leaf.File.Length > 0 ? leaf.File : "leaf";
-            cards.MaterialName = leafName.IndexOf("leaf", StringComparison.OrdinalIgnoreCase) >= 0 ? leafName : ("leaf_" + leafName);
-            cards.DiffuseTexture = leaf != null ? leaf.File : "";
+            cards.MaterialName = "leaf_" + leafName;
+            cards.DiffuseTexture = tree.Composite.Length > 0 ? tree.Composite : (leaf != null ? leaf.File : "");
+            int cardsLeft = 1800;
             if (tree.LeafPos.Count >= 3)
             {
                 int n = tree.LeafPos.Count / 3;
-                if (n > 400) n = 400;
-                for (int i = 0; i < n; i++)
+                int step = n > cardsLeft ? (n + cardsLeft - 1) / cardsLeft : 1;
+                if (step < 1) step = 1;
+                int drawn = 0;
+                for (int i = 0; i < n && cardsLeft > 0; i += step)
                 {
                     float x = tree.LeafPos[i * 3];
                     float y = tree.LeafPos[i * 3 + 1];
                     float z = tree.LeafPos[i * 3 + 2];
-                    AddCard(cards, x, y, z, i * 0.9f, cardW, cardH);
-                }
-            }
-            else if (tips.Count > 0)
-            {
-                int n = tips.Count > 400 ? 400 : tips.Count;
-                for (int i = 0; i < n; i++)
-                {
-                    var p = tips[i];
-                    AddCard(cards, p.X, p.Y, p.Z, i * 0.9f, cardW, cardH);
+                    AddCard(cards, x, y, z, i * 0.9f, cardW, cardH, MapOrFull(tree, drawn));
+                    drawn++;
+                    cardsLeft--;
                 }
             }
             else
             {
-                int n = 10;
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < tips.Count && cardsLeft > 0; i++)
                 {
-                    float yaw = (float)(i * Math.PI * 2.0 / n);
-                    float y = height * (0.55f + 0.38f * ((i % 3) / 2f));
-                    float ring = height * 0.22f;
-                    AddCard(cards, (float)Math.Cos(yaw) * ring, y, (float)Math.Sin(yaw) * ring, yaw, cardW, cardH);
+                    var p = tips[i];
+                    AddCard(cards, p.X, p.Y, p.Z, i * 0.9f, cardW, cardH, MapOrFull(tree, i));
+                    cardsLeft--;
+                }
+                if (cards.Positions.Count == 0)
+                {
+                    int n = 10;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float yaw = (float)(i * Math.PI * 2.0 / n);
+                        float y = height * (0.55f + 0.38f * ((i % 3) / 2f));
+                        float ring = height * 0.22f;
+                        AddCard(cards, (float)Math.Cos(yaw) * ring, y, (float)Math.Sin(yaw) * ring, yaw, cardW, cardH, MapOrFull(tree, i));
+                    }
                 }
             }
             if (cards.Positions.Count > 0) mesh.SubMeshes.Add(cards);
@@ -660,22 +675,30 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             }
         }
 
-        static void AddCard(XmshData.SubMesh sm, float x, float y, float z, float yaw, float w, float h)
+        static float[] MapOrFull(Tree tree, int index)
         {
-            AddQuad(sm, x, y, z, yaw, w, h);
-            AddQuad(sm, x, y, z, yaw + 1.5707963f, w, h);
+            if (tree.LeafMaps.Count == 0) return new float[] { 0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f };
+            int i = index % tree.LeafMaps.Count;
+            if (i < 0) i = 0;
+            return tree.LeafMaps[i];
         }
 
-        static void AddQuad(XmshData.SubMesh sm, float x, float y, float z, float yaw, float w, float h)
+        static void AddCard(XmshData.SubMesh sm, float x, float y, float z, float yaw, float w, float h, float[] uv)
+        {
+            AddQuad(sm, x, y, z, yaw, w, h, uv);
+            AddQuad(sm, x, y, z, yaw + 1.5707963f, w, h, uv);
+        }
+
+        static void AddQuad(XmshData.SubMesh sm, float x, float y, float z, float yaw, float w, float h, float[] uv)
         {
             float c = (float)Math.Cos(yaw);
             float s = (float)Math.Sin(yaw);
             float hw = w * 0.5f;
             uint b = (uint)(sm.Positions.Count / 3);
-            AddVert(sm, x - c * hw, y, z - s * hw, 0, 1);
-            AddVert(sm, x + c * hw, y, z + s * hw, 1, 1);
-            AddVert(sm, x + c * hw, y + h, z + s * hw, 1, 0);
-            AddVert(sm, x - c * hw, y + h, z - s * hw, 0, 0);
+            AddVert(sm, x - c * hw, y, z - s * hw, uv[0], uv[1]);
+            AddVert(sm, x + c * hw, y, z + s * hw, uv[2], uv[3]);
+            AddVert(sm, x + c * hw, y + h, z + s * hw, uv[4], uv[5]);
+            AddVert(sm, x - c * hw, y + h, z - s * hw, uv[6], uv[7]);
             sm.Indices.Add(b); sm.Indices.Add(b + 1); sm.Indices.Add(b + 2);
             sm.Indices.Add(b); sm.Indices.Add(b + 2); sm.Indices.Add(b + 3);
         }
@@ -722,6 +745,103 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 prevX = x; prevY = cy; y = cy;
             }
             return y * (max - min) + min;
+        }
+
+        static void ReadTail(R r, Tree tree)
+        {
+            while (r.Left >= 4)
+            {
+                int token = r.PeekI32();
+                if (token == 8000) { r.I32(); SkipLighting(r); }
+                else if (token == 9000) { r.I32(); SkipLod(r); }
+                else if (token == 11000) { r.I32(); SkipNewWind(r); }
+                else if (token == 10000) { r.I32(); ReadTexCoords(r, tree); }
+                else return;
+            }
+        }
+
+        static void SkipLighting(R r)
+        {
+            int token = r.I32();
+            while (token != 8001)
+            {
+                if (token == 8002 || token == 8004 || token == 8007 || token == 8008) r.I32();
+                else if (token == 8003 || token == 8005 || token == 8009)
+                {
+                    for (int i = 0; i < 13; i++) r.F32();
+                }
+                else if (token == 8006) r.F32();
+                else throw new InvalidDataException("light " + token);
+                token = r.I32();
+            }
+        }
+
+        static void SkipLod(R r)
+        {
+            int token = r.I32();
+            while (token != 9001)
+            {
+                if (token == 9002 || token == 9007 || token == 9011) r.I32();
+                else if (token == 9003 || token == 9004 || token == 9008 || token == 9009 || token == 9010 || token == 9012 || token == 9013 || token == 9014) r.F32();
+                else if (token != 9005 && token != 9006) throw new InvalidDataException("lod " + token);
+                token = r.I32();
+            }
+        }
+
+        static void SkipNewWind(R r)
+        {
+            int token = r.I32();
+            while (token != 11001)
+            {
+                if (token == 11002) r.I32();
+                else throw new InvalidDataException("wind " + token);
+                token = r.I32();
+            }
+        }
+
+        static void ReadTexCoords(R r, Tree tree)
+        {
+            int token = r.I32();
+            while (token != 10001)
+            {
+                if (token == 10002 || token == 10003 || token == 10004)
+                {
+                    int n = r.I32();
+                    if (n < 0 || n > 64) throw new InvalidDataException("tex maps");
+                    for (int i = 0; i < n; i++)
+                    {
+                        var map = new float[8];
+                        for (int j = 0; j < 8; j++) map[j] = r.F32();
+                        if (token == 10002) tree.LeafMaps.Add(map);
+                    }
+                }
+                else if (token == 10005)
+                {
+                    string name = LeafName(r.Str());
+                    if (name.Length > 0) tree.Composite = name;
+                }
+                else if (token == 10006 || token == 10007) r.U8();
+                else throw new InvalidDataException("tex " + token);
+                token = r.I32();
+            }
+        }
+
+        static string ScanComposite(byte[] data)
+        {
+            string ascii = System.Text.Encoding.ASCII.GetString(data);
+            int hit = ascii.IndexOf("Composite_", StringComparison.OrdinalIgnoreCase);
+            if (hit < 0) return "";
+            int a = hit;
+            while (a > 0 && IsNameChar(ascii[a - 1])) a--;
+            int b = hit;
+            while (b < ascii.Length && IsNameChar(ascii[b])) b++;
+            if (b <= a) return "";
+            return ascii.Substring(a, b - a);
+        }
+
+        static bool IsNameChar(char c)
+        {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.';
         }
 
         sealed class R

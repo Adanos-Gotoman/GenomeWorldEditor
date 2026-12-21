@@ -24,8 +24,22 @@ public static class SceneCulling
     /// <summary>Meshes smaller than this bounding radius only draw inside SmallObjectReach. Grass and clutter, not a house.</summary>
     public const float SmallObjectRadius = 500f;
 
-    /// <summary>Draw distance for small meshes, in centimeters. The slider still limits everything else.</summary>
+    /// <summary>Draw distance for small meshes, in centimeters. The slider still shortens this.</summary>
     public const float SmallObjectReach = 20000f;
+
+    /// <summary>Props and trees smaller than this use MediumObjectReach. A house-sized mesh uses the slider.</summary>
+    public const float MediumObjectRadius = 4000f;
+
+    /// <summary>Cap for trees and mid-size props, in centimeters. The slider still shortens this. Landscape and large meshes use the slider itself.</summary>
+    public const float MediumObjectReach = 40000f;
+
+    /// <summary>How far this mesh may stream. The slider is the ceiling. Clutter and trees stop sooner so a long horizon does not draw the forest.</summary>
+    public static float ReachFor(float worldRadius, float slider)
+    {
+        if (IsSmallMesh(worldRadius)) return MathF.Min(slider, SmallObjectReach);
+        if (worldRadius < MediumObjectRadius) return MathF.Min(slider, MediumObjectReach);
+        return slider;
+    }
 
     /// <summary>Extra meters kept resident past the draw cone so a turn does not pop.</summary>
     public const float PrefetchPad = 5000f;
@@ -95,7 +109,7 @@ public static class SceneCulling
         return lat2 <= allow * allow;
     }
 
-    /// <summary>Grass, clutter, and other small meshes stay near the camera. A house is larger than SmallObjectRadius and uses the slider distance.</summary>
+    /// <summary>Grass, clutter, and other small meshes stay near the camera. A mesh at least MediumObjectRadius uses the slider.</summary>
     public static bool IsSmallMesh(float worldRadius) => worldRadius > 0f && worldRadius < SmallObjectRadius;
 
     public static Vector3 Look(CameraSettings cam, Vector3 eye)

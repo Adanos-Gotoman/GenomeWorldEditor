@@ -666,8 +666,15 @@ internal sealed class WpfResourceResolver
         if (string.IsNullOrEmpty(baseName)) return null;
         if (_sptCache.TryGetValue(baseName, out var cached)) return cached;
 
-        // 1) If an OBJ already exists next to / near the SPT, load it.
         string? sptPath = ResolveByName(sptName) ?? ResolveByName(baseName);
+        var native = TryNativeSptMesh(sptPath, sptName ?? "", baseName);
+        if (native != null)
+        {
+            _sptCache[baseName] = native;
+            return native;
+        }
+
+        // Sibling OBJ only if the SpeedTree runtime is not available.
         string? objPath = null;
         if (!string.IsNullOrEmpty(sptPath))
         {
@@ -729,8 +736,116 @@ internal sealed class WpfResourceResolver
         return null;
     }
 
+    private LoadedMeshData? TryNativeSptMesh(string? sptPath, string sptName, string baseName)
+    {
+        try
+        {
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gwe_spt");
+            Directory.CreateDirectory(tempDir);
+            string safe = SanitizeFileName(baseName);
+            string src = sptPath ?? "";
+            if (string.IsNullOrEmpty(src) || !File.Exists(src))
+            {
+                byte[]? bytes = ReadBytesByName(sptName) ?? ReadBytesByName(baseName);
+                if (bytes == null || bytes.Length == 0) return null;
+                src = System.IO.Path.Combine(tempDir, safe);
+                File.WriteAllBytes(src, bytes);
+            }
+            string obj = System.IO.Path.Combine(tempDir, safe + ".sdk.obj");
+            if (!TryNativeSptExport(src, obj)) return null;
+            var mesh = ObjMeshLoader.Parse(obj);
+            SplitSptMaterials(mesh);
+            float extent = 0f;
+            for (int si = 0; si < mesh.SubMeshes.Count; si++)
+            {
+                var sm = mesh.SubMeshes[si];
+                for (int i = 0; i < sm.Positions.Count; i++)
+                {
+                    float a = sm.Positions[i];
+                    if (a < 0f) a = -a;
+                    if (a > extent) extent = a;
+                }
+            }
+            FixSptMeshCoords(mesh, extent < 400f ? 100f : 1f);
+            return BuildMesh(mesh, sptName);
+        }
+        catch { return null; }
+    }
+
+    private static void SplitSptMaterials(XmshData mesh)
+    {
+        for (int i = 0; i < mesh.SubMeshes.Count; i++)
+        {
+            string n = mesh.SubMeshes[i].MaterialName ?? "";
+            int bar = n.IndexOf('|');
+            if (bar <= 0 || bar >= n.Length - 1) continue;
+            mesh.SubMeshes[i].MaterialName = n.Substring(0, bar);
+            mesh.SubMeshes[i].DiffuseTexture = n.Substring(bar + 1);
+        }
+    }
+
+    private static string ResolveSptDll()
+    {
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string native = @"D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\Native";
+        string[] candidates =
+        {
+            System.IO.Path.Combine(baseDir, "gwe_spt_leaf.dll"),
+            System.IO.Path.Combine(native, "gwe_spt_leaf.dll"),
+            System.IO.Path.Combine(baseDir, "gwe_spt.dll"),
+            System.IO.Path.Combine(native, "gwe_spt.dll"),
+        };
+        for (int i = 0; i < candidates.Length; i++)
+            if (File.Exists(candidates[i])) return candidates[i];
+        return "";
+    }
+
+    private delegate int SptExportFn(IntPtr sptPath, IntPtr objPath);
+    private static SptExportFn? _sptExport;
+    private static bool _sptDllMissing;
+
+    private static bool TryNativeSptExport(string sptPath, string objPath)
+    {
+        if (_sptDllMissing) return false;
+        try
+        {
+            if (_sptExport == null)
+            {
+                string dll = ResolveSptDll();
+                if (dll.Length == 0 || !System.Runtime.InteropServices.NativeLibrary.TryLoad(dll, out var handle))
+                {
+                    _sptDllMissing = true;
+                    return false;
+                }
+                var proc = System.Runtime.InteropServices.NativeLibrary.GetExport(handle, "GweExportSpt");
+                _sptExport = System.Runtime.InteropServices.Marshal.GetDelegateForFunctionPointer<SptExportFn>(proc);
+            }
+            IntPtr a = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(sptPath);
+            IntPtr b = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(objPath);
+            try { return _sptExport(a, b) == 0 && File.Exists(objPath); }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.FreeHGlobal(a);
+                System.Runtime.InteropServices.Marshal.FreeHGlobal(b);
+            }
+        }
+        catch { return false; }
+    }
+
     private LoadedMeshData? LoadSptFromBytes(byte[] sptBytes, string name)
     {
+        try
+        {
+            string baseName = System.IO.Path.GetFileName(name.Replace('\\', '/'));
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gwe_spt");
+            Directory.CreateDirectory(tempDir);
+            string safe = SanitizeFileName(string.IsNullOrEmpty(baseName) ? "tree.spt" : baseName);
+            string src = System.IO.Path.Combine(tempDir, safe);
+            File.WriteAllBytes(src, sptBytes);
+            var native = TryNativeSptMesh(src, name, safe);
+            if (native != null) return native;
+        }
+        catch { }
         var preview = BuildSptPreview(sptBytes, name);
         if (preview != null) return preview;
         try

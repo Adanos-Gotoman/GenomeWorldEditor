@@ -18,6 +18,22 @@ public sealed class WpfSwapChainHost : HwndHost, ISwapChainHost
 
     public bool StretchSwapChain { get; set; }
 
+    /// <summary>Wheel delta from the child window. The hosted HWND does not raise WPF MouseWheel.</summary>
+    public event Action<int>? WheelDelta;
+
+    protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int mouseWheel = 0x020A;
+        if (msg == mouseWheel)
+        {
+            int delta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
+            if (delta != 0) WheelDelta?.Invoke(delta);
+            handled = true;
+            return IntPtr.Zero;
+        }
+        return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
+    }
+
     public Size PixelSize
     {
         get

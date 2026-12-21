@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace GenomeWorldEditor.Dx11.Formats.World
+{
+    public sealed partial class WorldFile
+    {
+        /// <summary>One property on one property set. Text is the value the file stores, or a byte count when the value is a nested mesh.</summary>
+        public sealed class Field
+        {
+            public string Name = "";
+            public string Type = "";
+            public string Text = "";
+        }
+
+        /// <summary>One property set on eCEntity. The ordered list of these is what the entity is.</summary>
+        public sealed class ClassBody
+        {
+            public string Name = "";
+            public readonly List<Field> Fields = new List<Field>();
+        }
+
+        /// <summary>
+        /// eCEntity as the file stores it: name, guid, the link parent, the creator stamp, and each property set.
+        /// A root has no link parent. The sector folder is that parent, and the caller knows the file.
+        /// </summary>
+        public sealed class EntityBody
+        {
+            public string Name = "";
+            public byte[] Guid = new byte[16];
+            public byte[] ParentGuid = new byte[16];
+            public string ParentName = "";
+            public bool HasEntityParent;
+            public bool HasCreator;
+            public byte[] Creator = new byte[20];
+            public readonly List<ClassBody> Classes = new List<ClassBody>();
+        }
+
+        public EntityBody BodyOf(int index)
+        {
+            var body = new EntityBody();
+            if (index < 0 || index >= Ents.Count) return body;
+            Entity e = Ents[index];
+            body.Name = e.Name ?? "";
+            if (e.Guid != null && e.Guid.Length >= 16) Buffer.BlockCopy(e.Guid, 0, body.Guid, 0, 16);
+            if (e.HasCreatorGuid && e.CreatorGuid != null && e.CreatorGuid.Length >= 20)
+            {
+                body.HasCreator = true;
+                Buffer.BlockCopy(e.CreatorGuid, 0, body.Creator, 0, 20);
+            }
+            int parent = ParentIndex(index);
+            if (parent >= 0)
+            {
+                body.HasEntityParent = true;
+                body.ParentName = Ents[parent].Name ?? "";
+                byte[] g = Ents[parent].Guid;
+                if (g != null && g.Length >= 16) Buffer.BlockCopy(g, 0, body.ParentGuid, 0, 16);
+            }
+            if (index < Raw.Count && e.Span.Valid)
+                ReadClassBodies(Raw[index], e.Span.Matrix - e.Span.Start, body);
+            return body;
+        }
+
+        void ReadClassBodies(byte[] raw, int mOff, EntityBody body)
+        {
+            int p = mOff + 251;
+            if (mOff < 2 || p < 0 || p + 4 > raw.Length) return;
+            int n = ReadI32(raw, p);
+            p += 4;
+            if (n < 0 || n > 2000) return;
+            for (int ci = 0; ci < n; ci++)
+            {
+                if (p + 10 > raw.Length) return;
+                p += 2;
+                p += 6;
+                string cn = StrAt(raw, ref p);
+                if (p + 11 > raw.Length) return;
+                p += 5;
+                p += 2;
+                if (p + 4 > raw.Length) return;
+                int size = ReadI32(raw, p);
+                p += 4;
+                int end = p + size;
+                if (size < 0 || end < p || end > raw.Length) return;
+                var cls = new ClassBody { Name = cn ?? "" };
+                if (p + 6 > raw.Length) return;
+                p += 2;
+                int np = ReadI32(raw, p);
+                p += 4;
+                if (np < 0 || np > 4000) return;
+                for (int pi = 0; pi < np; pi++)
+                {
+                    if (p + 10 > raw.Length || p > end) return;
+                    string pn = StrAt(raw, ref p);
+                    string tn = StrAt(raw, ref p);
+                    if (p + 6 > raw.Length) return;
+                    p += 2;
+                    int sz = ReadI32(raw, p);
+                    p += 4;
+                    if (sz < 0 || p + sz > end) return;
+                    cls.Fields.Add(new Field { Name = pn ?? "", Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
+                    p += sz;
+                }
+                if (cn == "eCCollisionShape_PS")
+                    ReadShapeFields(raw, ref p, end, cls);
+                if (end - p > 0)
+                    cls.Fields.Add(new Field { Name = "Rest", Type = "bytes", Text = (end - p).ToString(CultureInfo.InvariantCulture) + " bytes" });
+                body.Classes.Add(cls);
+                p = end;
+                if (p + 4 > raw.Length || ReadU32(raw, p) != 0xDEADC0DEu) return;
+                p += 4;
+            }
+        }
+
+        void ReadShapeFields(byte[] raw, ref int p, int end, ClassBody cls)
+        {
+            if (p + 6 > end) return;
+            int mark = p;
+            p += 2;
+            int shapes = ReadI32(raw, p);
+            p += 4;
+            if (shapes < 1 || shapes > 8) { p = mark; return; }
+            for (int s = 0; s < shapes; s++)
+            {
+                if (!EnterShapeFields(raw, ref p, end, out int shapeEnd)) { p = mark; return; }
+                if (p + 6 > shapeEnd) { p = mark; return; }
+                p += 2;
+                int np = ReadI32(raw, p);
+                p += 4;
+                if (np < 0 || np > 64) { p = mark; return; }
+                string prefix = shapes == 1 ? "Shape." : "Shape" + (s + 1).ToString(CultureInfo.InvariantCulture) + ".";
+                for (int pi = 0; pi < np; pi++)
+                {
+                    if (p + 10 > shapeEnd) { p = mark; return; }
+                    string pn = StrAt(raw, ref p);
+                    string tn = StrAt(raw, ref p);
+                    if (p + 6 > shapeEnd) { p = mark; return; }
+                    p += 2;
+                    int sz = ReadI32(raw, p);
+                    p += 4;
+                    if (sz < 0 || p + sz > shapeEnd) { p = mark; return; }
+                    cls.Fields.Add(new Field { Name = prefix + (pn ?? ""), Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
+                    p += sz;
+                }
+                p = shapeEnd;
+            }
+        }
+
+        static bool EnterShapeFields(byte[] raw, ref int cursor, int end, out int shapeEnd)
+        {
+            shapeEnd = cursor;
+            if (cursor + 16 > end) return false;
+            cursor += 2;
+            if (raw[cursor++] == 0) return false;
+            cursor += 3;
+            cursor += 2;
+            cursor += 3;
+            if (cursor + 8 > end) return false;
+            cursor += 2;
+            int propSys = raw[cursor] | (raw[cursor + 1] << 8);
+            cursor += 2;
+            int sz = ReadI32(raw, cursor);
+            cursor += 4;
+            int sizeStart = cursor;
+            if (propSys < 81) cursor += 2;
+            if (propSys < 82) cursor += 20;
+            int remain = sz - (cursor - sizeStart);
+            if (remain < 0 || cursor + remain > end) return false;
+            shapeEnd = cursor + remain;
+            return true;
+        }
+
+        string FormatValue(string type, byte[] raw, int p, int sz)
+        {
+            if (sz <= 0) return "";
+            string t = type ?? "";
+            if (sz == 2 && (t.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0 || t == "bCString" || t == "bCUnicodeString"))
+                return StrAtValue(raw, p);
+            if ((t == "bool" || t == "bCBool") && sz >= 1)
+                return raw[p] == 0 ? "0" : "1";
+            if (sz == 6 && (t.IndexOf("enum", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("PropertyContainer", StringComparison.Ordinal) >= 0 || t.IndexOf("Type", StringComparison.Ordinal) >= 0))
+                return ReadI32(raw, p + 2).ToString(CultureInfo.InvariantCulture);
+            if ((t == "float" || t == "bCFloat") && sz >= 4)
+                return F3(BitConverter.ToSingle(raw, p));
+            if ((t == "int" || t == "long" || t == "short" || t == "bCInt") && sz >= 4)
+                return ReadI32(raw, p).ToString(CultureInfo.InvariantCulture);
+            if (t == "short" && sz >= 2)
+                return ReadU16(raw, p).ToString(CultureInfo.InvariantCulture);
+            if (LooksLikeFloats(t) && sz >= 4 && sz <= 64 && (sz % 4) == 0)
+                return FloatList(raw, p, sz / 4);
+            if (sz == 2)
+            {
+                string s = StrAtValue(raw, p);
+                if (s.Length > 0) return s;
+            }
+            if (sz <= 24) return HexBytes(raw, p, sz);
+            return sz.ToString(CultureInfo.InvariantCulture) + " bytes";
+        }
+
+        static bool LooksLikeFloats(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return false;
+            return t.IndexOf("Vector", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Matrix", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Box", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Range", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Euler", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Quaternion", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Color", StringComparison.Ordinal) >= 0
+                || t.IndexOf("Sphere", StringComparison.Ordinal) >= 0;
+        }
+
+        static string FloatList(byte[] raw, int p, int n)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < n; i++)
+            {
+                if (i > 0) sb.Append(' ');
+                sb.Append(F3(BitConverter.ToSingle(raw, p + i * 4)));
+            }
+            return sb.ToString();
+        }
+
+        static string F3(float v)
+        {
+            if (!float.IsFinite(v)) return "0";
+            return v.ToString("0.######", CultureInfo.InvariantCulture);
+        }
+
+        static string HexBytes(byte[] raw, int p, int n)
+        {
+            var sb = new StringBuilder(n * 2);
+            for (int i = 0; i < n; i++) sb.Append(raw[p + i].ToString("X2"));
+            return sb.ToString();
+        }
+    }
+}

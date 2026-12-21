@@ -15,7 +15,106 @@ public static class MeshViewport
     public static GizmoModeKind GizmoMode { get; set; } = GizmoModeKind.Move;
     public static bool ShowTextures { get; set; } = true;
     public static bool ShowWireframe { get; set; } = false;
+    /// <summary>Wire overlay for every visible mesh, including terrain and water. ShowWireframe stays selection-only.</summary>
+    public static bool ShowWireframeAll { get; set; } = false;
+    public static bool SectorVisible { get; set; }
+    public static float SectorMinX, SectorMaxX, SectorMinZ, SectorMaxZ, SectorY;
+    /// <summary>Column altitudes, render Z. SectorBase is below the ground, SectorTop is above it.</summary>
+    public static float SectorBase, SectorTop;
+    /// <summary>Dashed ContextBox from a .lrgeodat. Not the 100 m compiler cell.</summary>
+    public static bool FootVisible { get; set; }
+    public static float FootMinX, FootMaxX, FootMinZ, FootMaxZ, FootY;
+    /// <summary>One geometry-layer door. East and north are the ground axes. Up is file altitude. HasUp is false for a flat floor.</summary>
+    public readonly struct SectorVolume
+    {
+        public readonly float MinEast, MaxEast, MinNorth, MaxNorth, MinUp, MaxUp;
+        public readonly bool HasUp;
+        public SectorVolume(float minEast, float maxEast, float minNorth, float maxNorth, float minUp, float maxUp, bool hasUp)
+        {
+            MinEast = minEast; MaxEast = maxEast; MinNorth = minNorth; MaxNorth = maxNorth;
+            MinUp = minUp; MaxUp = maxUp; HasUp = hasUp;
+        }
+    }
+    static SectorVolume[] _volumes = Array.Empty<SectorVolume>();
+    /// <summary>Gray dashed doors of one sector, or the single door of one .lrgeodat. Not the orange 100 m column.</summary>
+    public static SectorVolume[] Volumes => _volumes;
+    public static int VolumeEpoch { get; private set; }
+    public static void SetVolumes(SectorVolume[]? boxes)
+    {
+        _volumes = boxes ?? Array.Empty<SectorVolume>();
+        VolumeEpoch++;
+    }
+    public static void ClearVolumes()
+    {
+        if (_volumes.Length == 0) return;
+        _volumes = Array.Empty<SectorVolume>();
+        VolumeEpoch++;
+    }
+    static SectorVolume[] _worldVolumes = Array.Empty<SectorVolume>();
+    /// <summary>Every ContextBox of the open world. Independent of the one-sector door list and the 100 m column.</summary>
+    public static SectorVolume[] WorldVolumes => _worldVolumes;
+    public static void SetWorldVolumes(SectorVolume[]? boxes)
+    {
+        _worldVolumes = boxes ?? Array.Empty<SectorVolume>();
+        VolumeEpoch++;
+    }
+    public static void ClearWorldVolumes()
+    {
+        if (_worldVolumes.Length == 0) return;
+        _worldVolumes = Array.Empty<SectorVolume>();
+        VolumeEpoch++;
+    }
+    /// <summary>Create-sector cube. Face arrows draw and pick only while this is set. The box is Volumes[0].</summary>
+    public static bool DoorEdit { get; set; }
+    /// <summary>Sector-face arrows only. The object gizmo stays hidden when the world gizmo was off.</summary>
+    public static bool SectorGizmoOnly { get; set; }
+    /// <summary>0 west, 1 east, 2 south, 3 north, 4 bottom, 5 top.</summary>
+    public static int ActiveDoorFace { get; set; } = -1;
+    /// <summary>Outward axis of one face of the create-sector cube. Render X is east, Y is north, Z is altitude.</summary>
+    public static bool DoorFace(int face, out Vector3 origin, out Vector3 axis)
+    {
+        origin = Vector3.Zero;
+        axis = Vector3.UnitX;
+        if ((uint)face > 5 || _volumes.Length == 0) return false;
+        var v = _volumes[0];
+        float mx = (v.MinEast + v.MaxEast) * 0.5f;
+        float mn = (v.MinNorth + v.MaxNorth) * 0.5f;
+        float mu = (v.MinUp + v.MaxUp) * 0.5f;
+        switch (face)
+        {
+            case 0: origin = new Vector3(v.MinEast, mn, mu); axis = -Vector3.UnitX; break;
+            case 1: origin = new Vector3(v.MaxEast, mn, mu); axis = Vector3.UnitX; break;
+            case 2: origin = new Vector3(mx, v.MinNorth, mu); axis = -Vector3.UnitY; break;
+            case 3: origin = new Vector3(mx, v.MaxNorth, mu); axis = Vector3.UnitY; break;
+            case 4: origin = new Vector3(mx, mn, v.MinUp); axis = -Vector3.UnitZ; break;
+            default: origin = new Vector3(mx, mn, v.MaxUp); axis = Vector3.UnitZ; break;
+        }
+        return true;
+    }
+    /// <summary>Nav zone fill, path lines, and yellow column freepoints. Not the 100 m cell and not the lrgeo footprint.</summary>
+    public static bool NavVisible { get; set; }
+    public static bool NavReady { get; private set; }
+    public static int NavEpoch { get; private set; }
+    public static Vector3[] NavFill { get; private set; } = Array.Empty<Vector3>();
+    public static Vector3[] NavEdges { get; private set; } = Array.Empty<Vector3>();
+    public static Vector3[] NavPaths { get; private set; } = Array.Empty<Vector3>();
+    public static Vector3[] NavMarks { get; private set; } = Array.Empty<Vector3>();
+
+    public static void SetNav(Vector3[]? fill, Vector3[]? edges, Vector3[]? paths, Vector3[]? marks)
+    {
+        NavFill = fill ?? Array.Empty<Vector3>();
+        NavEdges = edges ?? Array.Empty<Vector3>();
+        NavPaths = paths ?? Array.Empty<Vector3>();
+        NavMarks = marks ?? Array.Empty<Vector3>();
+        NavReady = true;
+        NavEpoch++;
+    }
     public static bool ShowBBox { get; set; } = false;
+    /// <summary>Bodies and heads draw as orange capsules. Their meshes are not uploaded.</summary>
+    public static bool ShowActorColliders { get; set; } = false;
+    public const int ColliderCap = 8192;
+    public static readonly int[] ColliderItems = new int[ColliderCap];
+    public static int ColliderCount { get; set; }
     public static bool ShowGizmo { get; set; } = false;
     /// <summary>World-tab pictograms. Terrain and water ignore these. Tree and grass stay on until those buttons work.</summary>
     public static bool ShowActors { get; set; } = true;
@@ -23,6 +122,27 @@ public static class MeshViewport
     public static bool ShowEntities { get; set; } = true;
     public static bool ShowTrees { get; set; } = true;
     public static bool ShowGrass { get; set; } = true;
+    /// <summary>Proxy Level data may pick landscapes. Water stays out. Level data does not set this.</summary>
+    public static bool AllowTerrainPick { get; set; }
+    /// <summary>Last Pick hit, render space: X east, Y north, Z altitude.</summary>
+    public static Vector3 PickPoint { get; private set; }
+    public static bool PickPointValid { get; private set; }
+    public static void NotePickPoint(Vector3 point)
+    {
+        PickPoint = point;
+        PickPointValid = true;
+    }
+    public static void ClearPickPoint() => PickPointValid = false;
+    public static float GroundY(float x, float z, float fallback = 0f) => LoadedMeshRenderer.GroundY(x, z, fallback);
+    /// <summary>Altitude (render Z) of the ground under a foot. The search is not limited to a short gap.</summary>
+    public static bool SupportZ(float x, float y, float footZ, float topZ, int skipIndex, out float surfaceZ) =>
+        LoadedMeshRenderer.SupportZ(x, y, footZ, topZ, skipIndex, out surfaceZ);
+    public static float SectorPlaneY() => LoadedMeshRenderer.SectorPlaneY();
+    /// <summary>Altitude range of landscape chunks whose east/north box meets the 100 m cell.</summary>
+    public static bool TerrainOverlapZ(float minX, float maxX, float minNorth, float maxNorth, out float lo, out float hi) =>
+        LoadedMeshRenderer.TerrainOverlapZ(minX, maxX, minNorth, maxNorth, out lo, out hi);
+    public static bool MarqueeActive { get; set; }
+    public static float MarqueeX0, MarqueeY0, MarqueeX1, MarqueeY1, MarqueeW, MarqueeH;
     /// <summary>Rotation rings are drawn a half-turn from the basis start. Picking uses the same angle. Drag math does not.</summary>
     public const float RotateRingAngle = MathF.PI;
 
@@ -39,6 +159,18 @@ public static class MeshViewport
             _ => true
         };
     }
+
+    /// <summary>Bits of StreamKind that the world-tab pictograms still draw. Hidden kinds are not walked or kept on the GPU.</summary>
+    public static int LiveKindMask()
+    {
+        int m = 1 << (int)LoadedScene.StreamKind.Other;
+        if (ShowActors) m |= 1 << (int)LoadedScene.StreamKind.Actor;
+        if (ShowNodes) m |= 1 << (int)LoadedScene.StreamKind.Node;
+        if (ShowEntities) m |= 1 << (int)LoadedScene.StreamKind.Entity;
+        if (ShowTrees) m |= 1 << (int)LoadedScene.StreamKind.Tree;
+        if (ShowGrass) m |= 1 << (int)LoadedScene.StreamKind.Grass;
+        return m;
+    }
     public static int ActiveGizmoAxis { get; set; } = -1;
     public static int SceneVertexCount { get; internal set; }
     public static int SceneTriangleCount { get; internal set; }
@@ -48,14 +180,37 @@ public static class MeshViewport
     public static void InvalidateItemVertices(int itemIndex) => LoadedMeshRenderer.InvalidateItemVertices(itemIndex);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
+    public static void NoteSceneGrew() => LoadedMeshRenderer.NoteSceneGrew();
+    public static void NotePickDirty() => LoadedMeshRenderer.NotePickDirty();
+    public static void NoteItemRemoved(int index) => LoadedMeshRenderer.NoteStructure(index, false);
+    public static void NoteItemInserted(int index) => LoadedMeshRenderer.NoteStructure(index, true);
+    public static bool ViewRay(float sx, float sy, float width, float height, CameraSettings cam, out Vector3 origin, out Vector3 dir)
+        => LoadedMeshRenderer.ViewRay(sx, sy, width, height, cam, out origin, out dir);
     public static LoadedScene? CurrentScene => LoadedMeshRenderer.CurrentScene;
-    public static int Pick(float sx, float sy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.Pick(sx, sy, width, height, cam);
+    public static int Pick(float sx, float sy, float width, float height, CameraSettings cam, bool preferFree = false) => LoadedMeshRenderer.Pick(sx, sy, width, height, cam, preferFree);
     public static void Select(int index) => LoadedMeshRenderer.Select(index);
+    public static void ToggleSelect(int index) => LoadedMeshRenderer.ToggleSelect(index);
+    public static void SelectSet(System.Collections.Generic.IReadOnlyList<int> indices) => LoadedMeshRenderer.SelectSet(indices);
+    public static int[] PickRect(float x0, float y0, float x1, float y1, float width, float height, CameraSettings cam) => LoadedMeshRenderer.PickRect(x0, y0, x1, y1, width, height, cam);
+    public static System.Numerics.Vector3 SelectionAnchor()
+    {
+        var s = CurrentScene;
+        return s == null ? System.Numerics.Vector3.Zero : LoadedMeshRenderer.SelectionAnchor(s);
+    }
+    public static int[] SelectedIndices() => LoadedMeshRenderer.SelectedIndices();
+    public static bool CanGroupSelect(LoadedScene.Item it) => LoadedMeshRenderer.CanGroupSelect(it);
+    public static float DragEyeDistance(CameraSettings cam)
+    {
+        var s = CurrentScene;
+        return s == null ? 50f : LoadedMeshRenderer.DragEyeDistance(cam, s);
+    }
+    public static bool DrawsCollider(LoadedScene.Item it) => LoadedMeshRenderer.DrawsCollider(it);
     public static void FocusSelected(CameraSettings cam) => LoadedMeshRenderer.FocusSelected(cam);
     public static void MoveSelected(System.Numerics.Vector3 delta) => LoadedMeshRenderer.MoveSelected(delta);
     public static void RotateSelected(int axis, float radians) => LoadedMeshRenderer.RotateSelected(axis, radians);
     public static void ScaleSelected(int axis, float factor) => LoadedMeshRenderer.ScaleSelected(axis, factor);
     public static int PickGizmoAxis(float sx, float sy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.PickGizmoAxis(sx, sy, width, height, cam);
+    public static int PickDoorFace(float sx, float sy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.PickDoorFace(sx, sy, width, height, cam);
     public static bool IsNearSelected(float sx, float sy, float width, float height, CameraSettings cam, float marginPx = 30f) => LoadedMeshRenderer.IsNearSelected(sx, sy, width, height, cam, marginPx);
     public static System.Numerics.Vector3 AxisVector(int axis) => LoadedMeshRenderer.AxisVector(axis);
     public static System.Numerics.Vector2? ProjectWorld(System.Numerics.Vector3 world, float width, float height, CameraSettings cam) => LoadedMeshRenderer.ProjectWorld(world, width, height, cam);
@@ -102,6 +257,10 @@ public sealed class LoadedScene
         public string SourceFile = string.Empty;
         public string Guid = string.Empty;
         public string Template = string.Empty;
+        /// <summary>Replacement gCNavigation_PS point GUIDs. Empty leaves the file value. Save writes them onto this item's entity.</summary>
+        public string BindWork = string.Empty;
+        public string BindRelax = string.Empty;
+        public string BindSleep = string.Empty;
         /// <summary>Viewport stand-in. Must not be written when the world is saved.</summary>
         public bool ViewportOnly;
         /// <summary>Hidden from the viewport by the eye toggle. Still in the scene.</summary>
@@ -112,6 +271,10 @@ public sealed class LoadedScene
         public bool Water;
         /// <summary>Which world-tab pictogram hides this item. Terrain and water stay Other and are not filtered.</summary>
         public StreamKind Kind;
+        /// <summary>Copied or placed in this session. Save Sector writes a new entity into the sector file.</summary>
+        public bool Inserted;
+        /// <summary>Sector entity this paste was copied from. Save clones that entity, collision included.</summary>
+        public string DonorGuid = string.Empty;
     }
 
     public enum StreamKind : byte
@@ -127,6 +290,8 @@ public sealed class LoadedScene
     public Vector3 Center;
     public float Radius = 1f;
     public int SelectedIndex = -1;
+    /// <summary>Multi-selection. SelectedIndex is the last item in this list, or -1 when it is empty.</summary>
+    public readonly List<int> Selected = new List<int>();
 }
 
 internal sealed class LoadedMeshRenderer : ISceneLayer
@@ -148,6 +313,46 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var vctx = Ctx; lock (vctx.Sync) { vctx.PendingScene = scene; vctx.PendingMesh = null; vctx.Scene = scene; vctx.PendingClear = scene == null; vctx.PendingVertexItem = -1; }
     }
 
+    /// <summary>The scene list grew by append. Rebuild the spatial grid without dropping GPU buffers.</summary>
+    public static void NoteSceneGrew()
+    {
+        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingGrid = true; }
+    }
+
+    public static void NotePickDirty() => _pickEpoch++;
+
+    public static void NoteStructure(int index, bool insert)
+    {
+        var vctx = Ctx;
+        lock (vctx.Sync)
+        {
+            vctx.PendingStructure.Add(new ViewportContext.StructureEdit { Index = index, Insert = insert });
+            vctx.PendingGrid = true;
+        }
+        _pickEpoch++;
+    }
+
+    public static bool ViewRay(float sx, float sy, float width, float height, CameraSettings cam, out Vector3 origin, out Vector3 dir)
+    {
+        origin = default;
+        dir = default;
+        if (width <= 1f || height <= 1f) return false;
+        float x = 2f * sx / width - 1f;
+        float y = 1f - 2f * sy / height;
+        var vp = cam.RelativeViewProjection(width / height, out Vector3 eye);
+        if (!Matrix4x4.Invert(vp, out var inv)) return false;
+        var near = Vector4.Transform(new Vector4(x, y, 0f, 1f), inv);
+        var far = Vector4.Transform(new Vector4(x, y, 1f, 1f), inv);
+        if (MathF.Abs(near.W) < 1e-8f || MathF.Abs(far.W) < 1e-8f) return false;
+        Vector3 nRel = new Vector3(near.X / near.W, near.Y / near.W, near.Z / near.W);
+        Vector3 fRel = new Vector3(far.X / far.W, far.Y / far.W, far.Z / far.W);
+        origin = eye + nRel;
+        dir = fRel - nRel;
+        if (dir.LengthSquared() < 1e-8f) return false;
+        dir = Vector3.Normalize(dir);
+        return true;
+    }
+
     public static void InvalidateItemVertices(int itemIndex)
     {
         var vctx = Ctx; lock (vctx.Sync) { if (itemIndex >= 0) vctx.PendingVertexItem = itemIndex; }
@@ -162,7 +367,147 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static void Select(int index)
     {
-        var vctx = Ctx; lock (vctx.Sync) { if (vctx.Scene != null) vctx.Scene.SelectedIndex = index; }
+        var vctx = Ctx;
+        lock (vctx.Sync)
+        {
+            if (vctx.Scene == null) return;
+            vctx.Scene.Selected.Clear();
+            vctx.Scene.SelectedIndex = index;
+            if (index >= 0) vctx.Scene.Selected.Add(index);
+        }
+    }
+
+    public static void ToggleSelect(int index)
+    {
+        var vctx = Ctx;
+        lock (vctx.Sync)
+        {
+            var s = vctx.Scene;
+            if (s == null || index < 0 || index >= s.Items.Count) return;
+            if (!CanGroupSelect(s.Items[index])) return;
+            int at = s.Selected.IndexOf(index);
+            if (at >= 0) s.Selected.RemoveAt(at);
+            else s.Selected.Add(index);
+            s.SelectedIndex = s.Selected.Count == 0 ? -1 : s.Selected[s.Selected.Count - 1];
+        }
+    }
+
+    public static void SelectSet(IReadOnlyList<int> indices)
+    {
+        var vctx = Ctx;
+        lock (vctx.Sync)
+        {
+            var s = vctx.Scene;
+            if (s == null) return;
+            s.Selected.Clear();
+            if (indices != null)
+            {
+                for (int n = 0; n < indices.Count; n++)
+                {
+                    int i = indices[n];
+                    if ((uint)i >= (uint)s.Items.Count) continue;
+                    if (!CanGroupSelect(s.Items[i])) continue;
+                    if (!s.Selected.Contains(i)) s.Selected.Add(i);
+                }
+            }
+            s.SelectedIndex = s.Selected.Count == 0 ? -1 : s.Selected[s.Selected.Count - 1];
+        }
+    }
+
+    public static bool CanGroupSelect(LoadedScene.Item it)
+    {
+        if (it == null || it.Hidden || !MeshViewport.CategoryVisible(it)) return false;
+        if (IsGroundItem(it) && !MeshViewport.AllowTerrainPick) return false;
+        return true;
+    }
+
+    static bool IsGroundItem(LoadedScene.Item it) =>
+        it.Terrain || it.Water || it.Kind == LoadedScene.StreamKind.Grass;
+
+    public static float DragEyeDistance(CameraSettings cam, LoadedScene s)
+    {
+        Vector3 eye = cam.GetEye();
+        float best = float.MaxValue;
+        int n = 0;
+        void Take(int i)
+        {
+            if ((uint)i >= (uint)s.Items.Count) return;
+            float d = Vector3.Distance(eye, ItemCenter(s.Items[i]));
+            if (d < best) best = d;
+            n++;
+        }
+        if (s.Selected.Count == 0)
+        {
+            if ((uint)s.SelectedIndex < (uint)s.Items.Count) Take(s.SelectedIndex);
+        }
+        else
+        {
+            for (int k = 0; k < s.Selected.Count; k++) Take(s.Selected[k]);
+        }
+        if (n == 0) best = Vector3.Distance(eye, SelectionAnchor(s));
+        if (best < 50f || float.IsNaN(best) || float.IsInfinity(best)) best = 50f;
+        return best;
+    }
+
+    public static bool DrawsCollider(LoadedScene.Item it)
+    {
+        if (it == null || it.Kind != LoadedScene.StreamKind.Actor || it.Hidden) return false;
+        string file = it.SourceFile ?? "";
+        if (file.EndsWith(".node", StringComparison.OrdinalIgnoreCase)) return false;
+        if (DecorName(it.Name) || DecorName(file)) return false;
+        return true;
+    }
+
+    static bool DecorName(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        return value.Contains("trophy", StringComparison.OrdinalIgnoreCase)
+            || value.Contains("decor", StringComparison.OrdinalIgnoreCase)
+            || value.Contains("pelt", StringComparison.OrdinalIgnoreCase)
+            || value.Contains("mounted", StringComparison.OrdinalIgnoreCase)
+            || value.Contains("taxidermy", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Average of the selected mesh centers. The gizmo length stays the eye-distance formula.</summary>
+    public static Vector3 SelectionAnchor(LoadedScene s)
+    {
+        int n = 0;
+        Vector3 a = Vector3.Zero;
+        if (s.Selected.Count == 0)
+        {
+            if ((uint)s.SelectedIndex < (uint)s.Items.Count) return ItemCenter(s.Items[s.SelectedIndex]);
+            return s.Center;
+        }
+        for (int k = 0; k < s.Selected.Count; k++)
+        {
+            int i = s.Selected[k];
+            if ((uint)i >= (uint)s.Items.Count) continue;
+            var it = s.Items[i];
+            if (!CanGroupSelect(it)) continue;
+            a += ItemCenter(it);
+            n++;
+        }
+        if (n == 0)
+        {
+            if ((uint)s.SelectedIndex < (uint)s.Items.Count) return ItemCenter(s.Items[s.SelectedIndex]);
+            return s.Center;
+        }
+        return a / n;
+    }
+
+    public static int[] SelectedIndices()
+    {
+        var vctx = Ctx; LoadedScene? s; lock (vctx.Sync) s = vctx.Scene;
+        if (s == null) return Array.Empty<int>();
+        if (s.Selected.Count == 0)
+            return (uint)s.SelectedIndex < (uint)s.Items.Count ? new[] { s.SelectedIndex } : Array.Empty<int>();
+        var ids = new List<int>(s.Selected.Count);
+        for (int k = 0; k < s.Selected.Count; k++)
+        {
+            int i = s.Selected[k];
+            if ((uint)i < (uint)s.Items.Count) ids.Add(i);
+        }
+        return ids.ToArray();
     }
     public static void FocusSelected(CameraSettings cam)
     {
@@ -174,7 +519,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             {
                 var it = s.Items[s.SelectedIndex];
                 cam.Target = it.WorldCenter;
-                cam.Distance = Math.Max(2f, it.WorldRadius * 3f);
+                float r = it.WorldRadius;
+                if (!(r > 0f) || float.IsNaN(r) || r > 50000f) r = 1500f;
+                cam.Distance = Math.Clamp(r * 2.2f, 200f, 40000f);
                 return;
             }
             cam.Target = s.Center;
@@ -192,10 +539,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
-        var it = s.Items[s.SelectedIndex];
-        it.WorldCenter = ItemCenter(it);
-        float size = GizmoLength(cam, it.WorldCenter);
-        Vector3 c = it.WorldCenter;
+        Vector3 c = SelectionAnchor(s);
+        float size = GizmoLength(cam, c);
         Vector3[] dirs = { Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ };
         int best = -1; float bestDist = 7f; // pixels (tight to avoid wrong axis)
 
@@ -240,6 +585,25 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return best; // 0=X,1=Y,2=Z
     }
 
+    /// <summary>Nearest create-sector face arrow, in the same screen space as the object gizmo. -1 misses.</summary>
+    public static int PickDoorFace(float sx, float sy, float width, float height, CameraSettings cam)
+    {
+        if (!MeshViewport.DoorEdit || MeshViewport.Volumes.Length == 0) return -1;
+        int best = -1;
+        float bestDist = 16f;
+        for (int i = 0; i < 6; i++)
+        {
+            if (!MeshViewport.DoorFace(i, out Vector3 origin, out Vector3 axis)) continue;
+            float size = GizmoLength(cam, origin);
+            var p0 = Project(origin, width, height, cam);
+            var p1 = Project(origin + axis * size, width, height, cam);
+            if (p0 == null || p1 == null) continue;
+            float d = DistanceToSegment(new Vector2(sx, sy), p0.Value, p1.Value);
+            if (d < bestDist) { bestDist = d; best = i; }
+        }
+        return best;
+    }
+
     /// <summary>Gizmo length from the eye to the mesh center, so a flown-in camera does not keep the old orbit radius.</summary>
     public static float GizmoLength(CameraSettings cam, Vector3 center)
     {
@@ -268,8 +632,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return 0;
-        var it = s.Items[s.SelectedIndex];
-        Vector3 c = ItemCenter(it);
+        Vector3 c = SelectionAnchor(s);
         var p0 = Project(c, width, height, cam);
         var p1 = Project(c + AxisVector(axis), width, height, cam);
         if (p0 == null || p1 == null) return 0;
@@ -286,11 +649,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private static Vector2? Project(Vector3 world, float width, float height, CameraSettings cam)
     {
         float aspect = width / height;
-        var proj = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4, aspect, 0.1f, 100000f);
-        var view = Matrix4x4.CreateLookAt(cam.GetEye(), cam.Target, new Vector3(cam.UpX, cam.UpY, cam.UpZ));
-        var clip = Vector4.Transform(new Vector4(world, 1f), view * proj);
-        if (clip.W == 0) return null;
-        var ndc = new Vector3(clip.X/clip.W, clip.Y/clip.W, clip.Z/clip.W);
+        var vp = cam.RelativeViewProjection(aspect, out Vector3 eye);
+        var clip = Vector4.Transform(new Vector4(world - eye, 1f), vp);
+        if (clip.W <= 1e-4f) return null;
+        var ndc = new Vector3(clip.X / clip.W, clip.Y / clip.W, clip.Z / clip.W);
         return new Vector2((ndc.X + 1f) * 0.5f * width, (1f - ndc.Y) * 0.5f * height);
     }
 
@@ -306,10 +668,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
-        var it = s.Items[s.SelectedIndex];
-        // Row-vector: post-multiply so delta is world space and the mesh follows the gizmo.
-        it.Transform = it.Transform * Matrix4x4.CreateTranslation(delta);
-        it.WorldCenter = ItemCenter(it);
+        // Row-vector: post-multiply so delta is world space and every selected mesh follows the gizmo.
+        var shift = Matrix4x4.CreateTranslation(delta);
+        ApplyToSelection(s, it =>
+        {
+            it.Transform = it.Transform * shift;
+            it.WorldCenter = ItemCenter(it);
+        });
         _pickEpoch++;
     }
 
@@ -317,35 +682,596 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
-        var it = s.Items[s.SelectedIndex];
-        Vector3 c = ItemCenter(it);
+        Vector3 c = SelectionAnchor(s);
         Matrix4x4 rot = axis switch {
             0 => Matrix4x4.CreateRotationX(radians),
             1 => Matrix4x4.CreateRotationY(radians),
             2 => Matrix4x4.CreateRotationZ(radians),
             _ => Matrix4x4.Identity
         };
-        // Spin around the current world center. The center itself does not move.
-        it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * rot * Matrix4x4.CreateTranslation(c);
-        it.WorldCenter = ItemCenter(it);
+        // Spin the whole selection around the shared center. That center itself does not move.
+        var spin = Matrix4x4.CreateTranslation(-c) * rot * Matrix4x4.CreateTranslation(c);
+        ApplyToSelection(s, it =>
+        {
+            it.Transform = it.Transform * spin;
+            it.WorldCenter = ItemCenter(it);
+        });
     }
 
     public static void ScaleSelected(int axis, float factor)
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
-        var it = s.Items[s.SelectedIndex];
         if (factor < 0.01f) factor = 0.01f;
-        Vector3 c = ItemCenter(it);
+        Vector3 c = SelectionAnchor(s);
         Vector3 scale = axis switch {
             0 => new Vector3(factor, 1, 1),
             1 => new Vector3(1, factor, 1),
             2 => new Vector3(1, 1, factor),
             _ => new Vector3(factor, factor, factor)
         };
-        it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
-        it.WorldCenter = ItemCenter(it);
+        var spin = Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
+        ApplyToSelection(s, it =>
+        {
+            it.Transform = it.Transform * spin;
+            it.WorldCenter = ItemCenter(it);
+        });
     }
+
+    static void ApplyToSelection(LoadedScene s, Action<LoadedScene.Item> body)
+    {
+        if (s.Selected.Count == 0)
+        {
+            if ((uint)s.SelectedIndex < (uint)s.Items.Count) body(s.Items[s.SelectedIndex]);
+            return;
+        }
+        for (int k = 0; k < s.Selected.Count; k++)
+        {
+            int i = s.Selected[k];
+            if ((uint)i >= (uint)s.Items.Count) continue;
+            body(s.Items[i]);
+        }
+    }
+
+    /// <summary>Items whose centers project inside the rectangle and inside the view. Landscape, water and grass are included only while Proxy Level data picking is on.</summary>
+    public static int[] PickRect(float x0, float y0, float x1, float y1, float width, float height, CameraSettings cam)
+    {
+        var vctx = Ctx; LoadedScene? s; lock (vctx.Sync) s = vctx.Scene;
+        if (s == null || width <= 1f || height <= 1f) return Array.Empty<int>();
+        float left = MathF.Min(x0, x1), right = MathF.Max(x0, x1);
+        float top = MathF.Min(y0, y1), bottom = MathF.Max(y0, y1);
+        if (right - left < 3f && bottom - top < 3f) return Array.Empty<int>();
+        EnsurePickGrid(s);
+        if (!MarqueeFootprint(left, right, top, bottom, width, height, cam, out float minX, out float maxX, out float minZ, out float maxZ))
+            return Array.Empty<int>();
+        const float cell = 8000f;
+        int gx0 = (int)MathF.Floor(minX / cell);
+        int gx1 = (int)MathF.Floor(maxX / cell);
+        int gz0 = (int)MathF.Floor(minZ / cell);
+        int gz1 = (int)MathF.Floor(maxZ / cell);
+        const int spanCap = 64;
+        if (gx1 - gx0 > spanCap) { int mid = (gx0 + gx1) / 2; gx0 = mid - spanCap / 2; gx1 = mid + spanCap / 2; }
+        if (gz1 - gz0 > spanCap) { int mid = (gz0 + gz1) / 2; gz0 = mid - spanCap / 2; gz1 = mid + spanCap / 2; }
+        var candidates = new List<int>();
+        if (_pickStamp.Length < s.Items.Count) _pickStamp = new int[s.Items.Count];
+        if (++_pickStampId == int.MaxValue) { Array.Clear(_pickStamp); _pickStampId = 1; }
+        int stamp = _pickStampId;
+        void Offer(int i, bool groundList)
+        {
+            if (candidates.Count >= 600) return;
+            if ((uint)i >= (uint)s.Items.Count) return;
+            if (_pickStamp[i] == stamp) return;
+            _pickStamp[i] = stamp;
+            var it = s.Items[i];
+            if (!CanGroupSelect(it)) return;
+            if (!groundList && it.WorldRadius > 80000f) return;
+            if (!MarqueeOverlaps(it, left, right, top, bottom, width, height, cam)) return;
+            candidates.Add(i);
+        }
+        for (int gx = gx0; gx <= gx1; gx++)
+        {
+            for (int gz = gz0; gz <= gz1; gz++)
+            {
+                if (!_pickGrid.TryGetValue(((long)gx << 32) ^ (uint)gz, out var bucket)) continue;
+                for (int b = 0; b < bucket.Count; b++) Offer(bucket[b], false);
+            }
+        }
+        for (int i = 0; i < _pickLoose.Count; i++)
+        {
+            int idx = _pickLoose[i];
+            if ((uint)idx >= (uint)s.Items.Count) continue;
+            var c = s.Items[idx].WorldCenter;
+            float r = s.Items[idx].WorldRadius;
+            if (c.X + r < minX || c.X - r > maxX || c.Z + r < minZ || c.Z - r > maxZ) continue;
+            Offer(idx, false);
+        }
+        if (MeshViewport.AllowTerrainPick)
+        {
+            for (int g = 0; g < _pickGround.Count; g++) Offer(_pickGround[g], true);
+        }
+        // The rectangle test is the selection. A terrain-triangle occlusion pass
+        // walked the landscape on the UI thread and froze the marquee.
+        int take = candidates.Count < 400 ? candidates.Count : 400;
+        var hits = new int[take];
+        for (int n = 0; n < take; n++) hits[n] = candidates[n];
+        return hits;
+    }
+
+    static bool MarqueeFootprint(float left, float right, float top, float bottom, float width, float height, CameraSettings cam, out float minX, out float maxX, out float minZ, out float maxZ)
+    {
+        Vector3 eye = cam.GetEye();
+        float x0 = eye.X, x1 = eye.X, z0 = eye.Z, z1 = eye.Z;
+        float reach = MathF.Min(MathF.Max(SceneCulling.Radius, 20000f), 180000f);
+        bool any = false;
+        void Take(float sx, float sy)
+        {
+            if (!Unproject(sx, sy, 0.05f, width, height, cam, out Vector3 near)) return;
+            if (!Unproject(sx, sy, 0.85f, width, height, cam, out Vector3 far)) return;
+            Vector3 dir = far - near;
+            float len = dir.Length();
+            if (len < 1f) return;
+            dir /= len;
+            Vector3 tip = near + dir * reach;
+            any = true;
+            if (near.X < x0) x0 = near.X; if (near.X > x1) x1 = near.X;
+            if (near.Z < z0) z0 = near.Z; if (near.Z > z1) z1 = near.Z;
+            if (tip.X < x0) x0 = tip.X; if (tip.X > x1) x1 = tip.X;
+            if (tip.Z < z0) z0 = tip.Z; if (tip.Z > z1) z1 = tip.Z;
+        }
+        Take(left, top); Take(right, top); Take(left, bottom); Take(right, bottom);
+        minX = x0; maxX = x1; minZ = z0; maxZ = z1;
+        if (!any) return false;
+        minX = x0 - 4000f; maxX = x1 + 4000f; minZ = z0 - 4000f; maxZ = z1 + 4000f;
+        return true;
+    }
+
+    static bool Unproject(float sx, float sy, float depth, float width, float height, CameraSettings cam, out Vector3 world)
+    {
+        world = default;
+        float aspect = width / MathF.Max(height, 1f);
+        var vp = cam.RelativeViewProjection(aspect, out Vector3 eye);
+        if (!Matrix4x4.Invert(vp, out var inv)) return false;
+        float x = 2f * sx / width - 1f;
+        float y = 1f - 2f * sy / height;
+        var p = Vector4.Transform(new Vector4(x, y, depth, 1f), inv);
+        if (MathF.Abs(p.W) < 1e-6f) return false;
+        world = eye + new Vector3(p.X / p.W, p.Y / p.W, p.Z / p.W);
+        return true;
+    }
+
+    static bool Occluded(LoadedScene s, Vector3 eye, Vector3 center)
+    {
+        Vector3 delta = center - eye;
+        float dist = delta.Length();
+        if (dist < 80f) return false;
+        Vector3 dir = delta / dist;
+        // Mesh boxes stick out past the triangles. Treating a box as a wall
+        // dropped every object behind it, including ones sitting in the rectangle.
+        // The landscape is still tested as triangles.
+        return TerrainBlocks(s, eye, dir, dist);
+    }
+
+    // Landscape AABBs are huge, so the surface is tested as triangles on the ground
+    // plane (X east, Z north). Y is up and is not a grid axis. Hits in the last
+    // 150 cm belong to the object standing on the ground. A camera under the shell (a cave)
+    // still selects what is on its side of the surface; a ray that crosses the shell does not.
+    static bool TerrainBlocks(LoadedScene s, Vector3 eye, Vector3 dir, float dist)
+    {
+        const float tMin = 40f;
+        float tMax = dist - 150f;
+        if (tMax <= tMin) return false;
+        EnsureTerrainGrid(s, eye);
+        if (_terrN <= 0) return false;
+        const float cell = 4000f;
+        int ix = (int)MathF.Floor(eye.X / cell);
+        int iz = (int)MathF.Floor(eye.Z / cell);
+        int stepX = dir.X >= 0f ? 1 : -1;
+        int stepZ = dir.Z >= 0f ? 1 : -1;
+        float tDeltaX = MathF.Abs(dir.X) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.X);
+        float tDeltaZ = MathF.Abs(dir.Z) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.Z);
+        float nextBorderX = (dir.X >= 0f ? (ix + 1) : ix) * cell;
+        float nextBorderZ = (dir.Z >= 0f ? (iz + 1) : iz) * cell;
+        float tMaxX = MathF.Abs(dir.X) < 1e-8f ? float.MaxValue : (nextBorderX - eye.X) / dir.X;
+        float tMaxZ = MathF.Abs(dir.Z) < 1e-8f ? float.MaxValue : (nextBorderZ - eye.Z) / dir.Z;
+        float traveled = 0f;
+        for (int steps = 0; steps < 96 && traveled <= tMax; steps++)
+        {
+            float leave = tMaxX < tMaxZ ? tMaxX : tMaxZ;
+            if (leave < tMin) leave = tMin;
+            long key = ((long)ix << 32) ^ (uint)iz;
+            if (_terrGrid.TryGetValue(key, out var bucket) && bucket.Count > 0)
+            {
+                float y0 = eye.Y + dir.Y * MathF.Max(traveled, tMin);
+                float y1 = eye.Y + dir.Y * MathF.Min(leave, tMax);
+                float yLo = y0 < y1 ? y0 : y1;
+                float yHi = y0 < y1 ? y1 : y0;
+                if (yHi >= _terrMinY[key] && yLo <= _terrMaxY[key])
+                {
+                    for (int b = 0; b < bucket.Count; b++)
+                    {
+                        int ti = bucket[b];
+                        if (RayTri(eye, dir, _terrA[ti], _terrB[ti], _terrC[ti], tMin, tMax, out _)) return true;
+                    }
+                }
+            }
+            if (tMaxX < tMaxZ)
+            {
+                ix += stepX;
+                traveled = tMaxX;
+                tMaxX += tDeltaX;
+            }
+            else
+            {
+                iz += stepZ;
+                traveled = tMaxZ;
+                tMaxZ += tDeltaZ;
+            }
+        }
+        return false;
+    }
+
+    static bool RayTri(Vector3 origin, Vector3 dir, Vector3 v0, Vector3 v1, Vector3 v2, float tMin, float tMax, out float t)
+    {
+        t = 0f;
+        Vector3 e1 = v1 - v0;
+        Vector3 e2 = v2 - v0;
+        Vector3 pvec = Vector3.Cross(dir, e2);
+        float det = Vector3.Dot(e1, pvec);
+        if (det > -1e-6f && det < 1e-6f) return false;
+        float inv = 1f / det;
+        Vector3 tvec = origin - v0;
+        float u = inv * Vector3.Dot(tvec, pvec);
+        if (u < 0f || u > 1f) return false;
+        Vector3 qvec = Vector3.Cross(tvec, e1);
+        float v = inv * Vector3.Dot(dir, qvec);
+        if (v < 0f || u + v > 1f) return false;
+        t = inv * Vector3.Dot(e2, qvec);
+        return t >= tMin && t <= tMax;
+    }
+
+    /// <summary>Height of the landscape under a world x/z. Fallback when no triangle is hit.</summary>
+    public static float GroundY(float x, float z, float fallback = 0f)
+    {
+        var vctx = Ctx; LoadedScene? s; lock (vctx.Sync) s = vctx.Scene;
+        if (s == null) return fallback;
+        Vector3 origin = new Vector3(x, 1000000f, z);
+        Vector3 dir = -Vector3.UnitY;
+        float best = float.NegativeInfinity;
+        bool hit = false;
+        int tested = 0;
+        const int cap = 400000;
+        for (int i = 0; i < s.Items.Count && tested < cap; i++)
+        {
+            var it = s.Items[i];
+            if (!it.Terrain || it.Hidden || it.Mesh == null) continue;
+            Vector3 c = it.WorldCenter;
+            float lim = it.WorldRadius + 100f;
+            if (MathF.Abs(c.X - x) > lim || MathF.Abs(c.Z - z) > lim) continue;
+            var subs = it.Mesh.SubMeshes;
+            if (subs == null) continue;
+            for (int si = 0; si < subs.Length && tested < cap; si++)
+            {
+                var sm = subs[si];
+                if (sm == null || sm.Vertices == null || sm.Indices == null) continue;
+                var verts = sm.Vertices;
+                var idx = sm.Indices;
+                int ntri = idx.Length / 3;
+                for (int t = 0; t < ntri && tested < cap; t++)
+                {
+                    tested++;
+                    int i0 = (int)idx[t * 3];
+                    int i1 = (int)idx[t * 3 + 1];
+                    int i2 = (int)idx[t * 3 + 2];
+                    if ((uint)i0 >= (uint)verts.Length || (uint)i1 >= (uint)verts.Length || (uint)i2 >= (uint)verts.Length) continue;
+                    Vector3 a = Vector3.Transform(verts[i0].Position, it.Transform);
+                    Vector3 b = Vector3.Transform(verts[i1].Position, it.Transform);
+                    Vector3 c3 = Vector3.Transform(verts[i2].Position, it.Transform);
+                    if (RayTri(origin, dir, a, b, c3, 0f, 2000000f, out float th))
+                    {
+                        float y = origin.Y - th;
+                        if (y > best) { best = y; hit = true; }
+                    }
+                }
+            }
+        }
+        return hit ? best : fallback;
+    }
+
+    /// <summary>
+    /// Ground altitude under (x, y). Render Z is up. The ray covers 5 km above and below the foot,
+    /// so a floating object still finds the surface. A surface in the lower half of the body is
+    /// ground the foot has sunk through; a higher surface is a ceiling and is not the ground.
+    /// skipIndex is the object being landed, so its own triangles are not the ground.
+    /// </summary>
+    public static bool SupportZ(float x, float y, float footZ, float topZ, int skipIndex, out float surfaceZ)
+    {
+        surfaceZ = footZ;
+        if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(footZ)) return false;
+        if (!float.IsFinite(topZ) || topZ < footZ) topZ = footZ;
+        const float span = 500000f;
+        var vctx = Ctx; LoadedScene? s; lock (vctx.Sync) s = vctx.Scene;
+        if (s == null) return false;
+        Vector3 origin = new Vector3(x, y, footZ + span);
+        Vector3 dir = -Vector3.UnitZ;
+        float bestBelow = float.NegativeInfinity;
+        float bestAbove = float.PositiveInfinity;
+        bool below = false, above = false;
+        int tested = 0;
+        const int cap = 250000;
+        for (int i = 0; i < s.Items.Count && tested < cap; i++)
+        {
+            if (i == skipIndex) continue;
+            var it = s.Items[i];
+            if (it == null || it.Hidden || it.Water || it.Mesh == null) continue;
+            if (it.Kind == LoadedScene.StreamKind.Grass || it.Template == "FreePoint") continue;
+            Vector3 c = it.WorldCenter;
+            float lim = it.WorldRadius + 200f;
+            if (MathF.Abs(c.X - x) > lim || MathF.Abs(c.Y - y) > lim) continue;
+            var subs = it.Mesh.SubMeshes;
+            if (subs == null) continue;
+            for (int si = 0; si < subs.Length && tested < cap; si++)
+            {
+                var sm = subs[si];
+                if (sm == null || sm.Vertices == null || sm.Indices == null) continue;
+                var verts = sm.Vertices;
+                var idx = sm.Indices;
+                int ntri = idx.Length / 3;
+                for (int t = 0; t < ntri && tested < cap; t++)
+                {
+                    tested++;
+                    int i0 = (int)idx[t * 3];
+                    int i1 = (int)idx[t * 3 + 1];
+                    int i2 = (int)idx[t * 3 + 2];
+                    if ((uint)i0 >= (uint)verts.Length || (uint)i1 >= (uint)verts.Length || (uint)i2 >= (uint)verts.Length) continue;
+                    Vector3 a = Vector3.Transform(verts[i0].Position, it.Transform);
+                    Vector3 b = Vector3.Transform(verts[i1].Position, it.Transform);
+                    Vector3 c3 = Vector3.Transform(verts[i2].Position, it.Transform);
+                    if (!RayTri(origin, dir, a, b, c3, 0f, span * 2f, out float th)) continue;
+                    float z = origin.Z - th;
+                    if (!float.IsFinite(z) || MathF.Abs(z - footZ) > span) continue;
+                    if (z <= footZ)
+                    {
+                        if (z > bestBelow) { bestBelow = z; below = true; }
+                    }
+                    else if (z < bestAbove)
+                    {
+                        bestAbove = z;
+                        above = true;
+                    }
+                }
+            }
+        }
+        float half = MathF.Max((topZ - footZ) * 0.5f, 1f);
+        bool sunk = above && (bestAbove - footZ) <= half && (!below || (bestAbove - footZ) < (footZ - bestBelow));
+        if (sunk) { surfaceZ = bestAbove; return true; }
+        if (below) { surfaceZ = bestBelow; return true; }
+        return false;
+    }
+
+    static LoadedScene? _planeScene;
+    static int _planeCount;
+    static float _planeY = 400f;
+
+    /// <summary>One shared altitude for every sector column: the median landscape-chunk midpoint, plus 8 m. Render Z is up.</summary>
+    public static float SectorPlaneY()
+    {
+        var vctx = Ctx; LoadedScene? s; lock (vctx.Sync) s = vctx.Scene;
+        if (s == null) return 400f;
+        if (ReferenceEquals(_planeScene, s) && _planeCount == s.Items.Count) return _planeY;
+        var ys = new List<float>();
+        for (int i = 0; i < s.Items.Count; i++)
+        {
+            var it = s.Items[i];
+            if (!it.Terrain || it.Hidden) continue;
+            if (!TerrainMidZ(it, out float mid)) continue;
+            ys.Add(mid);
+        }
+        float y = 400f;
+        if (ys.Count > 0)
+        {
+            ys.Sort();
+            y = ys[ys.Count / 2] + 800f;
+        }
+        _planeScene = s;
+        _planeCount = s.Items.Count;
+        _planeY = y;
+        return y;
+    }
+
+    static bool TerrainMidZ(LoadedScene.Item it, out float mid)
+    {
+        mid = it.WorldCenter.Z;
+        if (!TerrainBounds(it, out _, out _, out _, out _, out float z0, out float z1)) return true;
+        mid = (z0 + z1) * 0.5f;
+        return true;
+    }
+
+    /// <summary>Render X east, Y north, Z altitude. True when the chunk box meets the cell.</summary>
+    public static bool TerrainOverlapZ(float minX, float maxX, float minNorth, float maxNorth, out float lo, out float hi)
+    {
+        lo = 0f;
+        hi = 0f;
+        var vctx = Ctx; LoadedScene? s; lock (vctx.Sync) s = vctx.Scene;
+        if (s == null) return false;
+        float z0 = float.MaxValue, z1 = float.MinValue;
+        bool any = false;
+        for (int i = 0; i < s.Items.Count; i++)
+        {
+            var it = s.Items[i];
+            if (it == null || !it.Terrain || it.Hidden) continue;
+            if (!TerrainBounds(it, out float x0, out float x1, out float y0, out float y1, out float a0, out float a1)) continue;
+            if (x1 < minX || x0 > maxX || y1 < minNorth || y0 > maxNorth) continue;
+            if (a0 < z0) z0 = a0;
+            if (a1 > z1) z1 = a1;
+            any = true;
+        }
+        if (!any) return false;
+        lo = z0;
+        hi = z1;
+        return true;
+    }
+
+    static bool TerrainBounds(LoadedScene.Item it, out float x0, out float x1, out float y0, out float y1, out float z0, out float z1)
+    {
+        var c = it.WorldCenter;
+        x0 = x1 = c.X;
+        y0 = y1 = c.Y;
+        z0 = z1 = c.Z;
+        var lo = it.LocalMin;
+        var hi = it.LocalMax;
+        if ((hi - lo).LengthSquared() <= 1f) return true;
+        var m = it.Transform;
+        bool any = false;
+        for (int i = 0; i < 8; i++)
+        {
+            var p = Vector3.Transform(new Vector3((i & 1) == 0 ? lo.X : hi.X, (i & 2) == 0 ? lo.Y : hi.Y, (i & 4) == 0 ? lo.Z : hi.Z), m);
+            if (!any)
+            {
+                x0 = x1 = p.X; y0 = y1 = p.Y; z0 = z1 = p.Z;
+                any = true;
+                continue;
+            }
+            if (p.X < x0) x0 = p.X; if (p.X > x1) x1 = p.X;
+            if (p.Y < y0) y0 = p.Y; if (p.Y > y1) y1 = p.Y;
+            if (p.Z < z0) z0 = p.Z; if (p.Z > z1) z1 = p.Z;
+        }
+        return true;
+    }
+
+    static void EnsureTerrainGrid(LoadedScene s, Vector3 eye)
+    {
+        const float cache = 8000f;
+        const float reach = 120000f;
+        const float window = reach + cache;
+        const float cell = 4000f;
+        int cx = (int)MathF.Floor(eye.X / cache);
+        int cz = (int)MathF.Floor(eye.Z / cache);
+        int ground = _pickGround.Count;
+        if (ReferenceEquals(_terrScene, s) && _terrCount == s.Items.Count && _terrGround == ground && _terrCx == cx && _terrCz == cz)
+            return;
+        _terrScene = s;
+        _terrCount = s.Items.Count;
+        _terrGround = ground;
+        _terrCx = cx;
+        _terrCz = cz;
+        _terrN = 0;
+        _terrGrid.Clear();
+        _terrMinY.Clear();
+        _terrMaxY.Clear();
+        float x0 = eye.X - window, x1 = eye.X + window, z0 = eye.Z - window, z1 = eye.Z + window;
+        const int cap = 300000;
+        var order = new List<(int idx, float d2)>(_pickGround.Count);
+        for (int g = 0; g < _pickGround.Count; g++)
+        {
+            int ii = _pickGround[g];
+            if ((uint)ii >= (uint)s.Items.Count) continue;
+            var it = s.Items[ii];
+            if (!it.Terrain || it.Hidden || it.Mesh == null) continue;
+            Vector3 c = it.WorldCenter;
+            float lim = window + it.WorldRadius;
+            float dx = c.X - eye.X, dz = c.Z - eye.Z;
+            float d2 = dx * dx + dz * dz;
+            if (d2 > lim * lim) continue;
+            order.Add((ii, d2));
+        }
+        order.Sort((a, b) => a.d2.CompareTo(b.d2));
+        for (int g = 0; g < order.Count && _terrN < cap; g++)
+        {
+            var it = s.Items[order[g].idx];
+            var subs = it.Mesh?.SubMeshes;
+            if (subs == null) continue;
+            for (int si = 0; si < subs.Length && _terrN < cap; si++)
+            {
+                var sm = subs[si];
+                if (sm == null || sm.Vertices == null || sm.Indices == null) continue;
+                var verts = sm.Vertices;
+                var idx = sm.Indices;
+                int ntri = idx.Length / 3;
+                for (int t = 0; t < ntri && _terrN < cap; t++)
+                {
+                    int i0 = (int)idx[t * 3];
+                    int i1 = (int)idx[t * 3 + 1];
+                    int i2 = (int)idx[t * 3 + 2];
+                    if ((uint)i0 >= (uint)verts.Length || (uint)i1 >= (uint)verts.Length || (uint)i2 >= (uint)verts.Length) continue;
+                    Vector3 a = Vector3.Transform(verts[i0].Position, it.Transform);
+                    Vector3 b = Vector3.Transform(verts[i1].Position, it.Transform);
+                    Vector3 c3 = Vector3.Transform(verts[i2].Position, it.Transform);
+                    float minX = a.X < b.X ? a.X : b.X; if (c3.X < minX) minX = c3.X;
+                    float maxX = a.X > b.X ? a.X : b.X; if (c3.X > maxX) maxX = c3.X;
+                    float minZ = a.Z < b.Z ? a.Z : b.Z; if (c3.Z < minZ) minZ = c3.Z;
+                    float maxZ = a.Z > b.Z ? a.Z : b.Z; if (c3.Z > maxZ) maxZ = c3.Z;
+                    if (maxX < x0 || minX > x1 || maxZ < z0 || minZ > z1) continue;
+                    Vector3 e1 = b - a, e2 = c3 - a;
+                    if (Vector3.Cross(e1, e2).LengthSquared() < 1e-4f) continue;
+                    if (_terrN >= _terrA.Length)
+                    {
+                        int ncap = _terrA.Length == 0 ? 4096 : _terrA.Length * 2;
+                        if (ncap > cap) ncap = cap;
+                        if (ncap <= _terrN) return;
+                        Array.Resize(ref _terrA, ncap);
+                        Array.Resize(ref _terrB, ncap);
+                        Array.Resize(ref _terrC, ncap);
+                    }
+                    int slot = _terrN++;
+                    _terrA[slot] = a;
+                    _terrB[slot] = b;
+                    _terrC[slot] = c3;
+                    int gx0 = (int)MathF.Floor(minX / cell);
+                    int gx1 = (int)MathF.Floor(maxX / cell);
+                    int gz0 = (int)MathF.Floor(minZ / cell);
+                    int gz1 = (int)MathF.Floor(maxZ / cell);
+                    if (gx1 - gx0 > 2 || gz1 - gz0 > 2)
+                    {
+                        gx0 = gx1 = (int)MathF.Floor((a.X + b.X + c3.X) / (3f * cell));
+                        gz0 = gz1 = (int)MathF.Floor((a.Z + b.Z + c3.Z) / (3f * cell));
+                    }
+                    float yLo = a.Y < b.Y ? a.Y : b.Y; if (c3.Y < yLo) yLo = c3.Y;
+                    float yHi = a.Y > b.Y ? a.Y : b.Y; if (c3.Y > yHi) yHi = c3.Y;
+                    for (int gx = gx0; gx <= gx1; gx++)
+                    {
+                        for (int gz = gz0; gz <= gz1; gz++)
+                        {
+                            long key = ((long)gx << 32) ^ (uint)gz;
+                            if (!_terrGrid.TryGetValue(key, out var list))
+                            {
+                                list = new List<int>();
+                                _terrGrid[key] = list;
+                                _terrMinY[key] = yLo;
+                                _terrMaxY[key] = yHi;
+                            }
+                            else
+                            {
+                                if (yLo < _terrMinY[key]) _terrMinY[key] = yLo;
+                                if (yHi > _terrMaxY[key]) _terrMaxY[key] = yHi;
+                            }
+                            list.Add(slot);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static bool MarqueeOverlaps(LoadedScene.Item it, float left, float right, float top, float bottom, float width, float height, CameraSettings cam)
+    {
+        Vector3 world = ItemCenter(it);
+        float aspect = width / MathF.Max(height, 1f);
+        var vp = cam.RelativeViewProjection(aspect, out Vector3 eye);
+        var clip = Vector4.Transform(new Vector4(world - eye, 1f), vp);
+        if (clip.W <= 0.05f) return false;
+        float inv = 1f / clip.W;
+        float ndcX = clip.X * inv;
+        float ndcY = clip.Y * inv;
+        float ndcZ = clip.Z * inv;
+        if (!float.IsFinite(ndcX) || !float.IsFinite(ndcY) || !float.IsFinite(ndcZ)) return false;
+        // Outside the view, or past the far plane. A pad used to pull those centers into the rectangle.
+        if (ndcZ < 0f || ndcZ > 1f) return false;
+        if (MathF.Abs(ndcX) > 1f || MathF.Abs(ndcY) > 1f) return false;
+        float x = (ndcX + 1f) * 0.5f * width;
+        float y = (1f - ndcY) * 0.5f * height;
+        return x >= left && x <= right && y >= top && y <= bottom;
+    }
+
     public static bool IsNearSelected(float sx, float sy, float width, float height, CameraSettings cam, float marginPx = 30f)
     {
         var vctx = Ctx; LoadedScene? s; lock(vctx.Sync) s = vctx.Scene;
@@ -362,23 +1288,28 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return (dx*dx + dy*dy) <= (rPx + marginPx) * (rPx + marginPx);
     }
 
-    public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
+    public static int Pick(float sx, float sy, float width, float height, CameraSettings cam, bool preferFree = false)
     {
+        MeshViewport.ClearPickPoint();
         var vctx = Ctx; LoadedScene? s; LoadedMeshData? m;
         lock(vctx.Sync) { s = vctx.Scene; m = vctx.CurrentMesh; }
         if (width <= 0 || height <= 0) return -1;
-        // build ray in world space
+        // Same camera-relative projection the renderer uses. An absolute LookAt at
+        // Gothic coordinates (hundreds of thousands of cm) unprojects into the wrong cell.
         float x = (2f * sx / width - 1f);
         float y = (1f - 2f * sy / height);
         float aspect = width / height;
-        var proj = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4, aspect, 0.1f, 100000f);
-        var view = Matrix4x4.CreateLookAt(cam.GetEye(), cam.Target, new Vector3(cam.UpX, cam.UpY, cam.UpZ));
-        if (!Matrix4x4.Invert(view * proj, out var inv)) return -1;
+        var vp = cam.RelativeViewProjection(aspect, out Vector3 eye);
+        if (!Matrix4x4.Invert(vp, out var inv)) return -1;
         var near = Vector4.Transform(new Vector4(x, y, 0f, 1f), inv);
         var far = Vector4.Transform(new Vector4(x, y, 1f, 1f), inv);
-        Vector3 n = new Vector3(near.X/near.W, near.Y/near.W, near.Z/near.W);
-        Vector3 f = new Vector3(far.X/far.W, far.Y/far.W, far.Z/far.W);
-        Vector3 dir = Vector3.Normalize(f - n);
+        Vector3 nRel = new Vector3(near.X / near.W, near.Y / near.W, near.Z / near.W);
+        Vector3 fRel = new Vector3(far.X / far.W, far.Y / far.W, far.Z / far.W);
+        Vector3 n = eye + nRel;
+        Vector3 dir = fRel - nRel;
+        float dirLen = dir.Length();
+        if (dirLen < 1e-8f) return -1;
+        dir /= dirLen;
 
         // single mesh mode: hit-test bounding sphere
         if (s == null)
@@ -390,6 +1321,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         EnsurePickGrid(s);
         int best = -1; float bestT = float.MaxValue;
+        int bestFree = -1; float bestFreeT = float.MaxValue;
         if (_pickStamp.Length < s.Items.Count) _pickStamp = new int[s.Items.Count];
         if (++_pickStampId == int.MaxValue)
         {
@@ -404,35 +1336,71 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (_pickStamp[i] == stamp) return;
             _pickStamp[i] = stamp;
             var it = s.Items[i];
-            if (it.Hidden || !MeshViewport.CategoryVisible(it)) return;
-            if (RayHitsSphere(n, dir, it.WorldCenter, it.WorldRadius, out float tHit) && tHit < bestT)
+            bool groundPick = MeshViewport.AllowTerrainPick && IsGroundItem(it);
+            if (it.Hidden || (IsGroundItem(it) && !MeshViewport.AllowTerrainPick) || !MeshViewport.CategoryVisible(it)) return;
+            Vector3 bmin = it.LocalMin;
+            Vector3 bmax = it.LocalMax;
+            if (it.Mesh != null)
             {
-                bestT = tHit;
-                best = i;
+                if ((bmax - bmin).LengthSquared() <= 1f)
+                {
+                    bmin = it.Mesh.LocalMin;
+                    bmax = it.Mesh.LocalMax;
+                }
+            }
+            if ((bmax - bmin).LengthSquared() <= 1f)
+            {
+                float r = it.WorldRadius > 1f ? it.WorldRadius : 1f;
+                Vector3 c = it.Mesh != null ? it.Mesh.Center : Vector3.Zero;
+                bmin = c - new Vector3(r);
+                bmax = c + new Vector3(r);
+            }
+            if (!groundPick)
+            {
+                if (it.WorldRadius > 50000f) return;
+                Vector3 ext = bmax - bmin;
+                if (ext.X > 100000f || ext.Y > 100000f || ext.Z > 100000f) return;
+            }
+            bool free = it.Template == "FreePoint";
+            float limit = free ? bestFreeT : bestT;
+            if (RayHitsLocalBox(n, dir, it.Transform, bmin, bmax, out float tHit) && tHit < limit)
+            {
+                // The box is only a broad phase. Empty space above a tree still
+                // lies inside the box and used to steal the click from the object behind it.
+                if (RayHitsSurface(n, dir, it, limit, out float tSurf))
+                {
+                    if (free) { bestFreeT = tSurf; bestFree = i; }
+                    else { bestT = tSurf; best = i; }
+                }
+                else if (!HasSurfaceTriangles(it))
+                {
+                    if (free) { bestFreeT = tHit; bestFree = i; }
+                    else { bestT = tHit; best = i; }
+                }
             }
         }
 
         const float cell = 8000f;
         const float maxTravel = 8000000f;
         int ix = (int)MathF.Floor(n.X / cell);
-        int iy = (int)MathF.Floor(n.Y / cell);
+        int iz = (int)MathF.Floor(n.Z / cell);
         int stepX = dir.X >= 0f ? 1 : -1;
-        int stepY = dir.Y >= 0f ? 1 : -1;
+        int stepZ = dir.Z >= 0f ? 1 : -1;
         float tDeltaX = MathF.Abs(dir.X) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.X);
-        float tDeltaY = MathF.Abs(dir.Y) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.Y);
+        float tDeltaZ = MathF.Abs(dir.Z) < 1e-8f ? float.MaxValue : cell / MathF.Abs(dir.Z);
         float nextBorderX = (dir.X >= 0f ? (ix + 1) : ix) * cell;
-        float nextBorderY = (dir.Y >= 0f ? (iy + 1) : iy) * cell;
+        float nextBorderZ = (dir.Z >= 0f ? (iz + 1) : iz) * cell;
         float tMaxX = MathF.Abs(dir.X) < 1e-8f ? float.MaxValue : (nextBorderX - n.X) / dir.X;
-        float tMaxY = MathF.Abs(dir.Y) < 1e-8f ? float.MaxValue : (nextBorderY - n.Y) / dir.Y;
+        float tMaxZ = MathF.Abs(dir.Z) < 1e-8f ? float.MaxValue : (nextBorderZ - n.Z) / dir.Z;
         float traveled = 0f;
         for (int steps = 0; steps < 4096 && traveled <= maxTravel; steps++)
         {
-            if (_pickGrid.TryGetValue(((long)ix << 32) ^ (uint)iy, out var bucket))
+            if (_pickGrid.TryGetValue(((long)ix << 32) ^ (uint)iz, out var bucket))
             {
                 for (int b = 0; b < bucket.Count; b++) Consider(bucket[b]);
             }
-            if (steps > 0 && tMaxX > maxTravel && tMaxY > maxTravel) break;
-            if (tMaxX < tMaxY)
+            if (steps > 0 && tMaxX > maxTravel && tMaxZ > maxTravel) break;
+            if (tMaxX < tMaxZ)
             {
                 ix += stepX;
                 traveled = tMaxX;
@@ -440,17 +1408,112 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             }
             else
             {
-                iy += stepY;
-                traveled = tMaxY;
-                tMaxY += tDeltaY;
+                iz += stepZ;
+                traveled = tMaxZ;
+                tMaxZ += tDeltaZ;
             }
         }
         for (int i = 0; i < _pickLoose.Count; i++) Consider(_pickLoose[i]);
-        if (best < 0)
+        if (MeshViewport.AllowTerrainPick)
         {
-            for (int i = 0; i < _pickGround.Count; i++) Consider(_pickGround[i]);
+            for (int g = 0; g < _pickGround.Count; g++) Consider(_pickGround[g]);
         }
-        return best;
+        // Armed FP pick wants the column even when the actor stands on it.
+        if (preferFree && bestFree >= 0)
+        {
+            MeshViewport.NotePickPoint(n + dir * bestFreeT);
+            return bestFree;
+        }
+        // A yellow column stands on the NPC. Its name is the routine point (Smalltalk, Guard, Pace).
+        // Prefer the actor when it is under the same click, so that name does not become the selection.
+        if (best >= 0 && (bestFree < 0 || bestT <= bestFreeT + 200f))
+        {
+            MeshViewport.NotePickPoint(n + dir * bestT);
+            return best;
+        }
+        if (bestFree >= 0) MeshViewport.NotePickPoint(n + dir * bestFreeT);
+        return bestFree >= 0 ? bestFree : best;
+    }
+
+    static bool RayHitsLocalBox(Vector3 origin, Vector3 dir, Matrix4x4 world, Vector3 bmin, Vector3 bmax, out float worldT)
+    {
+        worldT = 0f;
+        if (!Matrix4x4.Invert(world, out var inv)) return false;
+        Vector3 o = Vector3.Transform(origin, inv);
+        Vector3 d = Vector3.TransformNormal(dir, inv);
+        float tmin = 0f;
+        float tmax = 1e12f;
+        if (!PickSlab(o.X, d.X, bmin.X, bmax.X, ref tmin, ref tmax)) return false;
+        if (!PickSlab(o.Y, d.Y, bmin.Y, bmax.Y, ref tmin, ref tmax)) return false;
+        if (!PickSlab(o.Z, d.Z, bmin.Z, bmax.Z, ref tmin, ref tmax)) return false;
+        // tmin stays 0 when the camera is inside the box. That hit beat every real surface
+        // and Focus framed the whole world.
+        if (tmin <= 1e-4f) return false;
+        float t = tmin;
+        if (t > tmax) return false;
+        Vector3 hitW = Vector3.Transform(o + d * t, world);
+        worldT = Vector3.Dot(hitW - origin, dir);
+        return worldT >= 1f;
+    }
+
+    static bool HasSurfaceTriangles(LoadedScene.Item it)
+    {
+        var subs = it.Mesh?.SubMeshes;
+        if (subs == null) return false;
+        int tris = 0;
+        for (int s = 0; s < subs.Length; s++)
+        {
+            var idx = subs[s]?.Indices;
+            if (idx != null) tris += idx.Length / 3;
+        }
+        return tris > 0 && tris <= 80000;
+    }
+
+    static bool RayHitsSurface(Vector3 origin, Vector3 dir, LoadedScene.Item it, float maxWorldT, out float worldT)
+    {
+        worldT = 0f;
+        if (!HasSurfaceTriangles(it)) return false;
+        if (!Matrix4x4.Invert(it.Transform, out var inv)) return false;
+        Vector3 o = Vector3.Transform(origin, inv);
+        Vector3 d = Vector3.TransformNormal(dir, inv);
+        var subs = it.Mesh.SubMeshes;
+        bool hit = false;
+        float best = maxWorldT;
+        for (int s = 0; s < subs.Length; s++)
+        {
+            var sm = subs[s];
+            if (sm == null || sm.Vertices == null || sm.Indices == null) continue;
+            var verts = sm.Vertices;
+            var idx = sm.Indices;
+            int ntri = idx.Length / 3;
+            for (int t = 0; t < ntri; t++)
+            {
+                int i0 = (int)idx[t * 3];
+                int i1 = (int)idx[t * 3 + 1];
+                int i2 = (int)idx[t * 3 + 2];
+                if ((uint)i0 >= (uint)verts.Length || (uint)i1 >= (uint)verts.Length || (uint)i2 >= (uint)verts.Length) continue;
+                if (!RayTri(o, d, verts[i0].Position, verts[i1].Position, verts[i2].Position, 1e-4f, 1e8f, out float tl)) continue;
+                Vector3 hitW = Vector3.Transform(o + d * tl, it.Transform);
+                float wt = Vector3.Dot(hitW - origin, dir);
+                if (wt >= 1f && wt < best) { best = wt; hit = true; }
+            }
+        }
+        if (!hit) return false;
+        worldT = best;
+        return true;
+    }
+
+    static bool PickSlab(float origin, float dir, float min, float max, ref float tmin, ref float tmax)
+    {
+        if (MathF.Abs(dir) < 1e-8f)
+            return origin >= min && origin <= max;
+        float inv = 1f / dir;
+        float t0 = (min - origin) * inv;
+        float t1 = (max - origin) * inv;
+        if (t0 > t1) { float s = t0; t0 = t1; t1 = s; }
+        if (t0 > tmin) tmin = t0;
+        if (t1 < tmax) tmax = t1;
+        return tmin <= tmax;
     }
 
     private static int _pickEpoch = -1;
@@ -462,6 +1525,17 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private static readonly List<int> _pickGround = new();
     private static int[] _pickStamp = Array.Empty<int>();
     private static int _pickStampId;
+    private static LoadedScene? _terrScene;
+    private static int _terrCount = -1;
+    private static int _terrGround = -1;
+    private static int _terrCx, _terrCz;
+    private static int _terrN;
+    private static Vector3[] _terrA = Array.Empty<Vector3>();
+    private static Vector3[] _terrB = Array.Empty<Vector3>();
+    private static Vector3[] _terrC = Array.Empty<Vector3>();
+    private static readonly Dictionary<long, List<int>> _terrGrid = new();
+    private static readonly Dictionary<long, float> _terrMinY = new();
+    private static readonly Dictionary<long, float> _terrMaxY = new();
 
     private static void EnsurePickGrid(LoadedScene s)
     {
@@ -490,13 +1564,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             var c = it.WorldCenter;
             int x0 = (int)MathF.Floor((c.X - r) / cell);
             int x1 = (int)MathF.Floor((c.X + r) / cell);
-            int y0 = (int)MathF.Floor((c.Y - r) / cell);
-            int y1 = (int)MathF.Floor((c.Y + r) / cell);
+            int z0 = (int)MathF.Floor((c.Z - r) / cell);
+            int z1 = (int)MathF.Floor((c.Z + r) / cell);
             for (int gx = x0; gx <= x1; gx++)
             {
-                for (int gy = y0; gy <= y1; gy++)
+                for (int gz = z0; gz <= z1; gz++)
                 {
-                    long key = ((long)gx << 32) ^ (uint)gy;
+                    long key = ((long)gx << 32) ^ (uint)gz;
                     if (!_pickGrid.TryGetValue(key, out var list))
                     {
                         list = new List<int>(4);
@@ -532,6 +1606,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly ID3D11RasterizerState _rsSolid = null!;
     private readonly ID3D11RasterizerState _rsWater = null!;
     private readonly ID3D11RasterizerState _rsWire = null!;
+    private readonly ID3D11RasterizerState _rsTint = null!;
+    private readonly ID3D11DepthStencilState _depthRead = null!;
     private ID3D11Texture2D _tex = null!;
     private ID3D11ShaderResourceView _srv = null!;
     private ID3D11Texture2D _whiteTex = null!;
@@ -548,7 +1624,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private const int SmallUploadBudget = 16;
     private const int TerrainUploadBudget = 24;
     private const int MaxResidentGpuItems = 1000;
-    private readonly Dictionary<long, List<int>> _grid = new();
+    private sealed class StreamCell
+    {
+        public readonly List<int> Items = new(8);
+        public byte Band;
+        public int KindBits;
+    }
+
+    private readonly Dictionary<long, StreamCell> _grid = new();
+    private readonly HashSet<long> _seenCell = new();
     private readonly List<int> _oversized = new();
     private readonly List<int> _terrain = new();
     private readonly List<Vector3> _terrainMin = new();
@@ -604,6 +1688,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _rsSolid = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true });
             _rsWater = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true, DepthBias = -8, SlopeScaledDepthBias = -1f });
             _rsWire = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Wireframe, DepthClipEnable = true, DepthBias = -1000, DepthBiasClamp = 0.0f, SlopeScaledDepthBias = -1.0f });
+            _rsTint = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true, DepthBias = -1000, DepthBiasClamp = 0.0f, SlopeScaledDepthBias = -1.0f });
+            _depthRead = device.CreateDepthStencilState(new DepthStencilDescription { DepthEnable = true, DepthWriteMask = DepthWriteMask.Zero, DepthFunc = ComparisonFunction.LessEqual });
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);
             _whiteTex = CreateSolid(device, new Color(0xFFFFFFFF));
@@ -625,11 +1711,39 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         byte[]? pendingDds;
         bool pendingClear;
         int dirtyItem;
-        lock (sceneCtx.Sync) { pendingMesh = sceneCtx.PendingMesh; sceneCtx.PendingMesh = null; pendingScene = sceneCtx.PendingScene; sceneCtx.PendingScene = null; pendingDds = sceneCtx.PendingDds; sceneCtx.PendingDds = null; pendingClear = sceneCtx.PendingClear; sceneCtx.PendingClear = false; dirtyItem = sceneCtx.PendingVertexItem; sceneCtx.PendingVertexItem = -1; }
+        bool pendingGrid;
+        List<ViewportContext.StructureEdit>? structure = null;
+        lock (sceneCtx.Sync)
+        {
+            pendingMesh = sceneCtx.PendingMesh; sceneCtx.PendingMesh = null;
+            pendingScene = sceneCtx.PendingScene; sceneCtx.PendingScene = null;
+            pendingDds = sceneCtx.PendingDds; sceneCtx.PendingDds = null;
+            pendingClear = sceneCtx.PendingClear; sceneCtx.PendingClear = false;
+            dirtyItem = sceneCtx.PendingVertexItem; sceneCtx.PendingVertexItem = -1;
+            pendingGrid = sceneCtx.PendingGrid; sceneCtx.PendingGrid = false;
+            if (sceneCtx.PendingStructure.Count > 0)
+            {
+                structure = new List<ViewportContext.StructureEdit>(sceneCtx.PendingStructure);
+                sceneCtx.PendingStructure.Clear();
+            }
+        }
         if (pendingClear) { ClearGpu(); ClearScene(); _current = null; _currentScene = null; }
         if (pendingScene != null) { UploadScene(pendingScene); _currentScene = pendingScene; _current = null; }
         else if (pendingMesh != null) { Upload(pendingMesh); _current = pendingMesh; _currentScene = null; }
-        else if (dirtyItem >= 0) UpdateItemVertices(frame.Context, dirtyItem);
+        else
+        {
+            if (structure != null && _currentScene != null)
+            {
+                for (int s = 0; s < structure.Count; s++)
+                {
+                    if (structure[s].Insert) ShiftGpuUp(structure[s].Index);
+                    else ShiftGpuDown(structure[s].Index);
+                }
+                pendingGrid = true;
+            }
+            if (pendingGrid && _currentScene != null) BuildGrid(_currentScene);
+            if (dirtyItem >= 0) UpdateItemVertices(frame.Context, dirtyItem);
+        }
         if (pendingDds != null) UploadTexture(pendingDds);
 
         var ctx = frame.Context;
@@ -644,6 +1758,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         Matrix4x4 relVp = cam.RelativeViewProjection(aspect, out Vector3 eye);
         Matrix4x4 eyeShift = Matrix4x4.CreateTranslation(-eye);
+        MeshViewport.ColliderCount = 0;
         if (_currentScene != null && _currentScene.Items.Count > 0)
             CollectVisible(cam);
 
@@ -651,14 +1766,18 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             var item = _currentScene!.Items[index];
             if (item.Hidden || !MeshViewport.CategoryVisible(item)) return;
+            if (MeshViewport.ShowActorColliders && MeshViewport.DrawsCollider(item)) return;
             gi.LastUsedFrame = _frameNo;
+            if (gi.BornFrame == 0) gi.BornFrame = _frameNo;
+            float fade = wireOverlay ? 1f : PropFade(item, gi, eye);
             _transform.Write(ctx, item.Transform * eyeShift * relVp);
             for (int j = 0; j < gi.Subs.Count; j++)
             {
                 var g = gi.Subs[j];
-                ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
+                bool soft = fade < 0.98f;
+                ctx.OMSetBlendState(g.Alpha || soft ? _alphaBlend : null);
                 if (!wireOverlay)
-                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha);
+                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web, fade);
                 var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                 ctx.PSSetShaderResource(0, srv);
                 ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
@@ -678,6 +1797,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 for (int n = 0; n < _visibleIdx.Count; n++)
                 {
                     int i = _visibleIdx[n];
+                    if (wireOverlay && !MeshViewport.ShowWireframeAll)
+                    {
+                        if (!IsSceneSelected(_currentScene, i)) continue;
+                        var wired = _currentScene.Items[i];
+                        if (wired.Water) continue;
+                    }
                     if (_sceneGpu.TryGetValue(i, out var gi))
                     {
                         bool water = !wireOverlay && _currentScene.Items[i].Water;
@@ -727,7 +1852,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     var g = _gpu[i];
                     ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                     if (!wireOverlay)
-                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha);
+                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web);
                     ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
                     ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
@@ -739,8 +1864,59 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
 
         DrawPass(false);
-        if (MeshViewport.ShowWireframe)
+        if (MeshViewport.ShowWireframe || MeshViewport.ShowWireframeAll)
             DrawPass(true);
+        DrawSelectionTint(ctx, eyeShift, relVp);
+    }
+
+    static bool IsSceneSelected(LoadedScene scene, int index)
+    {
+        if (scene.SelectedIndex == index) return true;
+        var sel = scene.Selected;
+        for (int k = 0; k < sel.Count; k++)
+            if (sel[k] == index) return true;
+        return false;
+    }
+
+    void DrawSelectionTint(ID3D11DeviceContext1 ctx, Matrix4x4 eyeShift, Matrix4x4 relVp)
+    {
+        var scene = _currentScene;
+        if (scene == null || _depthRead == null) return;
+        int nsel = scene.Selected.Count;
+        bool one = nsel == 0 && (uint)scene.SelectedIndex < (uint)scene.Items.Count;
+        if (!one && nsel == 0) return;
+        ctx.RSSetState(_rsTint);
+        ctx.OMGetDepthStencilState(out var oldDepth, out var oldStencil);
+        ctx.OMSetDepthStencilState(_depthRead, 0);
+        var tint = new Vector4(0.773f, 0.416f, 0.133f, 0.28f);
+        void One(int index)
+        {
+            if ((uint)index >= (uint)scene.Items.Count) return;
+            if (!_sceneGpu.TryGetValue(index, out var gi)) return;
+            var item = scene.Items[index];
+            if (item.Hidden || item.Water || !MeshViewport.CategoryVisible(item)) return;
+            _transform.Write(ctx, item.Transform * eyeShift * relVp);
+            for (int j = 0; j < gi.Subs.Count; j++)
+            {
+                var g = gi.Subs[j];
+                ctx.OMSetBlendState(_alphaBlend);
+                WriteMaterial(ctx, tint, g.Cutoff, g.Alpha, g.Web);
+                ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv);
+                ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                ctx.DrawIndexed(g.IndexCount, 0, 0);
+            }
+        }
+        if (one) One(scene.SelectedIndex);
+        else
+        {
+            for (int k = 0; k < nsel; k++) One(scene.Selected[k]);
+        }
+        ctx.OMSetBlendState(null);
+        ctx.OMSetDepthStencilState(oldDepth, oldStencil);
+        oldDepth?.Dispose();
+        ctx.RSSetState(_rsSolid);
     }
 
     private void CollectVisible(CameraSettings cam)
@@ -760,65 +1936,114 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _streamLook = look;
         _streamRadius = SceneCulling.Radius;
         for (int i = 0; i < _terrain.Count; i++)
+        {
+            if (!GroundCovers(scene.Items[_terrain[i]], eye, _streamRadius)) continue;
             ConsiderTerrain(scene, _terrain[i], eye);
+        }
         for (int i = 0; i < _water.Count; i++)
+        {
+            if (!GroundCovers(scene.Items[_water[i]], eye, _streamRadius)) continue;
             QueuePinned(scene, _water[i]);
+        }
         CollectView(scene, eye, look, _streamRadius);
     }
 
+    /// <summary>Chunk overlaps the slider disk on the ground. Radius is the mesh sphere, so a cell under the camera stays even when its center is outside the disk.</summary>
+    private static bool GroundCovers(LoadedScene.Item it, Vector3 eye, float reach)
+    {
+        float dx = it.WorldCenter.X - eye.X;
+        float dz = it.WorldCenter.Z - eye.Z;
+        float rad = it.WorldRadius > 1f ? it.WorldRadius : GridCell;
+        float lim = reach + rad;
+        return dx * dx + dz * dz <= lim * lim;
+    }
+
     /// <summary>
-    /// Sector objects in front of the camera. The grid is still a disk, but a cell is opened
-    /// only when it sits in the view wedge or the near bubble, so the back of the disk is not walked.
-    /// Small meshes stop at SmallObjectReach. A house uses the slider distance.
+    /// Sector objects in front of the camera. The grid is on the ground (X east, Z north).
+    /// Y is up and is not a grid axis. Cells open in the near bubble and along the view wedge,
+    /// not in the whole square out to the slider. A cell of only clutter is skipped past
+    /// SmallObjectReach. A cell with no large mesh is skipped past MediumObjectReach.
     /// </summary>
     private void CollectView(LoadedScene scene, Vector3 eye, Vector3 look, float radius)
     {
-        float reach = radius + GridCell;
-        int x0 = (int)MathF.Floor((eye.X - reach) / GridCell);
-        int x1 = (int)MathF.Floor((eye.X + reach) / GridCell);
-        int y0 = (int)MathF.Floor((eye.Y - reach) / GridCell);
-        int y1 = (int)MathF.Floor((eye.Y + reach) / GridCell);
-        const int spanCap = 512;
-        if (x1 - x0 > spanCap) { int mid = (int)MathF.Floor(eye.X / GridCell); x0 = mid - spanCap / 2; x1 = mid + spanCap / 2; }
-        if (y1 - y0 > spanCap) { int mid = (int)MathF.Floor(eye.Y / GridCell); y0 = mid - spanCap / 2; y1 = mid + spanCap / 2; }
-        float lh = MathF.Sqrt(look.X * look.X + look.Y * look.Y);
-        bool flat = lh >= 0.2f;
-        float inv = flat ? 1f / lh : 0f;
-        float lx = look.X * inv;
-        float ly = look.Y * inv;
-        float coneTan = MathF.Tan(SceneCulling.ViewHalfAngle);
-        float bubble = SceneCulling.NearBubble + GridCell;
-        float bubble2 = bubble * bubble;
-        float pad = SceneCulling.ExtentSlack + GridCell;
-        for (int x = x0; x <= x1; x++)
+        _seenCell.Clear();
+        int gx = (int)MathF.Floor(eye.X / GridCell);
+        int gz = (int)MathF.Floor(eye.Z / GridCell);
+        int bubble = (int)MathF.Ceiling((SceneCulling.NearBubble + GridCell) / GridCell);
+        int bubble2 = bubble * bubble;
+        for (int x = gx - bubble; x <= gx + bubble; x++)
         {
-            float cx = (x + 0.5f) * GridCell;
-            float dx = cx - eye.X;
-            for (int y = y0; y <= y1; y++)
+            int dx = x - gx;
+            for (int z = gz - bubble; z <= gz + bubble; z++)
             {
-                float cy = (y + 0.5f) * GridCell;
-                float dy = cy - eye.Y;
-                float dist2 = dx * dx + dy * dy;
-                if (dist2 > bubble2)
+                int dz = z - gz;
+                if (dx * dx + dz * dz > bubble2) continue;
+                VisitCell(scene, x, z, eye, radius);
+            }
+        }
+
+        float lh = MathF.Sqrt(look.X * look.X + look.Z * look.Z);
+        if (lh >= 0.2f)
+        {
+            float inv = 1f / lh;
+            float lx = look.X * inv;
+            float lz = look.Z * inv;
+            float px = -lz;
+            float pz = lx;
+            float coneTan = MathF.Tan(SceneCulling.ViewHalfAngle);
+            float pad = SceneCulling.ExtentSlack + GridCell;
+            int steps = (int)MathF.Ceiling(radius / GridCell);
+            if (steps > 160) steps = 160;
+            for (int s = 0; s <= steps; s++)
+            {
+                float dist = s * GridCell;
+                int lateral = (int)MathF.Ceiling((dist * coneTan + pad) / GridCell);
+                float ox = eye.X + lx * dist;
+                float oz = eye.Z + lz * dist;
+                for (int side = -lateral; side <= lateral; side++)
                 {
-                    if (!flat) continue;
-                    float forward = dx * lx + dy * ly;
-                    if (forward <= 0f) continue;
-                    float lat2 = dist2 - forward * forward;
-                    if (lat2 < 0f) lat2 = 0f;
-                    float allow = forward * coneTan + pad;
-                    if (lat2 > allow * allow) continue;
+                    float wx = ox + px * (side * GridCell);
+                    float wz = oz + pz * (side * GridCell);
+                    VisitCell(scene, (int)MathF.Floor(wx / GridCell), (int)MathF.Floor(wz / GridCell), eye, radius);
                 }
-                if (!_grid.TryGetValue(GridKey(x, y), out var bucket)) continue;
-                for (int i = 0; i < bucket.Count; i++)
-                    ConsiderView(scene, bucket[i], eye, look, radius);
             }
         }
         for (int i = 0; i < _oversized.Count; i++)
-            ConsiderView(scene, _oversized[i], eye, look, radius);
+            ConsiderView(scene, _oversized[i], eye, radius);
     }
 
-    private void ConsiderView(LoadedScene scene, int idx, Vector3 eye, Vector3 look, float radius)
+    private void VisitCell(LoadedScene scene, int x, int z, Vector3 eye, float radius)
+    {
+        long key = GridKey(x, z);
+        if (!_seenCell.Add(key)) return;
+        if (!_grid.TryGetValue(key, out var cell)) return;
+        float dx = (x + 0.5f) * GridCell - eye.X;
+        float dz = (z + 0.5f) * GridCell - eye.Z;
+        float dist = MathF.Sqrt(dx * dx + dz * dz) - GridCell;
+        if (dist < 0f) dist = 0f;
+        float limit = cell.Band switch
+        {
+            0 => MathF.Min(radius, SceneCulling.SmallObjectReach),
+            1 => MathF.Min(radius, SceneCulling.MediumObjectReach),
+            _ => radius
+        };
+        if (dist > limit + GridCell) return;
+        int live = MeshViewport.LiveKindMask();
+        if ((cell.KindBits & live) == 0) return;
+        bool mixed = (cell.KindBits & ~live) != 0;
+        var items = cell.Items;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (mixed)
+            {
+                int kind = (int)scene.Items[items[i]].Kind;
+                if ((live & (1 << kind)) == 0) continue;
+            }
+            ConsiderView(scene, items[i], eye, radius);
+        }
+    }
+
+    private void ConsiderView(LoadedScene scene, int idx, Vector3 eye, float radius)
     {
         if ((uint)idx >= (uint)scene.Items.Count) return;
         var item = scene.Items[idx];
@@ -826,9 +2051,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (!MeshViewport.CategoryVisible(item)) return;
         Vector3 d = item.WorldCenter - eye;
         float dist2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z;
-        bool small = SceneCulling.IsSmallMesh(item.WorldRadius);
-        if (small && dist2 > SceneCulling.SmallObjectReach * SceneCulling.SmallObjectReach) return;
-        if (!SceneCulling.InView(eye, look, item.WorldCenter, radius, SceneCulling.NearBubble, SceneCulling.ViewHalfAngle)) return;
+        float reach = SceneCulling.ReachFor(item.WorldRadius, radius);
+        bool small = reach <= SceneCulling.SmallObjectReach && SceneCulling.IsSmallMesh(item.WorldRadius);
+        if (!SceneCulling.InView(eye, _streamLook, item.WorldCenter, reach, SceneCulling.NearBubble, SceneCulling.ViewHalfAngle)) return;
+        if (MeshViewport.ShowActorColliders && MeshViewport.DrawsCollider(item))
+        {
+            if (MeshViewport.ColliderCount < MeshViewport.ColliderCap)
+                MeshViewport.ColliderItems[MeshViewport.ColliderCount++] = idx;
+            return;
+        }
         _visibleIdx.Add(idx);
         if (_sceneGpu.ContainsKey(idx)) return;
         if (small)
@@ -879,12 +2110,17 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             int idx = kv.Key;
             bool inRange = (uint)idx < (uint)_currentScene.Items.Count;
             var item = inRange ? _currentScene.Items[idx] : null;
-            if (item == null || item.Hidden)
+            if (item == null || item.Hidden || !MeshViewport.CategoryVisible(item) || (MeshViewport.ShowActorColliders && MeshViewport.DrawsCollider(item)))
             {
                 _evict.Add(idx);
                 continue;
             }
-            if (item.Terrain || item.Water) continue;
+            if (item.Terrain || item.Water)
+            {
+                if (!GroundCovers(item, _streamEye, _streamRadius + 8000f))
+                    _evict.Add(idx);
+                continue;
+            }
             if (SceneCulling.IsSmallMesh(item.WorldRadius))
             {
                 Vector3 sd = item.WorldCenter - _streamEye;
@@ -895,11 +2131,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     continue;
                 }
             }
-            if (SceneCulling.InView(_streamEye, _streamLook, item.WorldCenter, _streamRadius + 8000f, SceneCulling.NearBubble + 5000f, SceneCulling.ViewHalfAngle + 8f * MathF.PI / 180f))
+            float keepReach = SceneCulling.ReachFor(item.WorldRadius, _streamRadius) + 8000f;
+            if (SceneCulling.InView(_streamEye, _streamLook, item.WorldCenter, keepReach, SceneCulling.NearBubble + 5000f, SceneCulling.ViewHalfAngle + 8f * MathF.PI / 180f))
                 continue;
             _evict.Add(idx);
         }
-        for (int i = 0; i < _evict.Count; i++) ReleaseItem(_evict[i]);
+        int n = _evict.Count;
+        if (n > 96) n = 96;
+        for (int i = 0; i < n; i++) ReleaseItem(_evict[i]);
     }
 
     private void BuildGrid(LoadedScene scene)
@@ -966,14 +2205,18 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             }
             if (!inside) _loose.Add(i);
             int ix = (int)MathF.Floor(c.X / GridCell);
-            int iy = (int)MathF.Floor(c.Y / GridCell);
-            long key = GridKey(ix, iy);
+            int iz = (int)MathF.Floor(c.Z / GridCell);
+            long key = GridKey(ix, iz);
             if (!_grid.TryGetValue(key, out var bucket))
             {
-                bucket = new List<int>(8);
+                bucket = new StreamCell();
                 _grid[key] = bucket;
             }
-            bucket.Add(i);
+            float wr = item.WorldRadius;
+            byte band = wr >= SceneCulling.MediumObjectRadius ? (byte)2 : wr >= SceneCulling.SmallObjectRadius ? (byte)1 : (byte)0;
+            if (band > bucket.Band) bucket.Band = band;
+            bucket.KindBits |= 1 << (int)item.Kind;
+            bucket.Items.Add(i);
         }
     }
 
@@ -1102,6 +2345,39 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _sceneGpu.Remove(idx);
     }
 
+    private void ShiftGpuDown(int removed)
+    {
+        ReleaseItem(removed);
+        if (_sceneGpu.Count == 0) return;
+        var keys = new List<int>();
+        foreach (var k in _sceneGpu.Keys)
+            if (k > removed) keys.Add(k);
+        keys.Sort();
+        var moved = new GpuItem[keys.Count];
+        for (int i = 0; i < keys.Count; i++)
+        {
+            moved[i] = _sceneGpu[keys[i]];
+            _sceneGpu.Remove(keys[i]);
+        }
+        for (int i = 0; i < keys.Count; i++)
+            _sceneGpu[keys[i] - 1] = moved[i];
+    }
+
+    private void ShiftGpuUp(int inserted)
+    {
+        var keys = new List<int>();
+        foreach (var k in _sceneGpu.Keys)
+            if (k >= inserted) keys.Add(k);
+        if (keys.Count == 0) return;
+        keys.Sort();
+        for (int i = keys.Count - 1; i >= 0; i--)
+        {
+            var gi = _sceneGpu[keys[i]];
+            _sceneGpu.Remove(keys[i]);
+            _sceneGpu[keys[i] + 1] = gi;
+        }
+    }
+
     private void UpdateItemVertices(ID3D11DeviceContext1 ctx, int item)
     {
         if (_currentScene == null || item < 0 || item >= _currentScene.Items.Count) return;
@@ -1122,7 +2398,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (_sceneGpu.TryGetValue(i, out var existing)) return existing;
         var item = scene.Items[i];
         if (item.Mesh == null) return null;
-        var gi = new GpuItem { Transform = item.Transform };
+        var gi = new GpuItem { Transform = item.Transform, BornFrame = _frameNo };
         if (item.TextureDds != null && item.TextureDds.Length > 0)
             gi.Srv = GetOrCreateSrv(item.TextureDds);
         for (int s = 0; s < item.Mesh.SubMeshes.Length; s++)
@@ -1208,27 +2484,62 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         g.Unlit = false;
         g.Cutoff = 0f;
-        g.Alpha = sm.AlphaBlend || IsAlphaCard(sm.MaterialName) || IsAlphaCard(sm.DiffuseTextureName);
+        g.Web = IsWeb(sm.MaterialName) || IsWeb(sm.DiffuseTextureName);
+        g.Alpha = g.Web || sm.AlphaBlend || IsAlphaCard(sm.MaterialName) || IsAlphaCard(sm.DiffuseTextureName);
+    }
+
+    private static bool IsWeb(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        if (n.Contains("cobweb") || n.Contains("spiderweb") || n.Contains("spider_web") || n.Contains("spinnweb")) return true;
+        return n.Contains("spider") && (n.Contains("web") || n.Contains("netz"));
     }
 
     private static bool IsAlphaCard(string? name)
     {
         if (string.IsNullOrEmpty(name)) return false;
         string n = name.ToLowerInvariant();
-        return n.Contains("spider") || n.Contains("decal") || n.Contains("plant_root")
+        return n.Contains("spider") || n.Contains("decal") || n.Contains("plant")
             || n.Contains("grass") || n.Contains("fern") || n.Contains("reed")
             || n.Contains("wheat") || n.Contains("leaf") || n.Contains("flower")
             || n.Contains("ivy") || n.Contains("vine") || n.Contains("moss")
             || n.Contains("weed") || n.Contains("herb") || n.Contains("bush")
             || n.Contains("shrub") || n.Contains("billboard")
+            || n.Contains("frond") || n.Contains("needle") || n.Contains("foliage")
+            || n.Contains("sprite") || n.Contains("imposter") || n.Contains("lilypad")
+            || n.Contains("lily_pad") || n.Contains("seaweed") || n.Contains("hanging")
+            || n.Contains("underbrush") || n.Contains("vegetation") || n.Contains("cobweb")
+            || n.Contains("spiderweb") || n.Contains("banner") || n.Contains("curtain")
+            || n.Contains("feather") || n.Contains("roots") || n.Contains("_root")
             || n.Contains("hair") || n.Contains("lash") || n.Contains("beard")
-            || n.Contains("brow") || n.Contains("mustache") || n.Contains("moustache");
+            || n.Contains("brow") || n.Contains("mustache") || n.Contains("moustache")
+            || n.Contains("hay") || n.Contains("straw") || n.Contains("thatch")
+            || n.Contains("bed")
+            || n.Contains("stubble") || n.Contains("driedgrass") || n.Contains("dry_grass")
+            || n.Contains("heu") || n.Contains("stroh");
     }
 
-    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool unlit = false)
+    /// <summary>New props fade in, and the far edge of the slider fades out, so a chunk does not pop.</summary>
+    private float PropFade(LoadedScene.Item item, GpuItem gi, Vector3 eye)
     {
+        if (item.Terrain || item.Water) return 1f;
+        float birth = Math.Clamp((_frameNo - gi.BornFrame) / 18f, 0.08f, 1f);
+        float reach = SceneCulling.ReachFor(item.WorldRadius, _streamRadius);
+        Vector3 d = item.WorldCenter - eye;
+        float dist = MathF.Sqrt(d.X * d.X + d.Y * d.Y + d.Z * d.Z);
+        float start = reach * 0.72f;
+        float edge = 1f;
+        if (dist > start && reach > start + 1f)
+            edge = Math.Clamp((reach - dist) / (reach - start), 0f, 1f);
+        return MathF.Min(birth, edge);
+    }
+
+    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool alphaCard = false, bool web = false, float fade = 1f)
+    {
+        float w = fade < 0.98f ? Math.Clamp(fade, 0.05f, 0.98f) : 0f;
         var mapped = context.Map(_materialCb, 0, MapMode.WriteDiscard);
-        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb { Overlay = overlay, Extra = new Vector4(alphaCut, unlit ? 1f : 0f, 0f, 0f) };
+        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb { Overlay = overlay, Extra = new Vector4(alphaCut, alphaCard ? 1f : 0f, web ? 1f : 0f, w) };
         context.Unmap(_materialCb, 0);
         context.PSSetConstantBuffer(1, _materialCb);
     }
@@ -1244,6 +2555,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _srv?.Dispose();
         _tex?.Dispose();
         _rsWire?.Dispose();
+        _rsTint?.Dispose();
+        _depthRead?.Dispose();
         _rsWater?.Dispose();
         _rsSolid?.Dispose();
         _alphaBlend?.Dispose();
@@ -1261,6 +2574,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
         public ID3D11ShaderResourceView? SpecSrv; // cached
         public bool Alpha;
+        public bool Web;
         public bool Unlit;
         public float Cutoff;
         public int Refs;
@@ -1272,6 +2586,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public readonly List<GpuSub> Subs = new List<GpuSub>();
         public ID3D11ShaderResourceView? Srv; // cached, not owned
         public long LastUsedFrame;
+        public long BornFrame;
         public void Dispose() => Subs.Clear();
     }
 }

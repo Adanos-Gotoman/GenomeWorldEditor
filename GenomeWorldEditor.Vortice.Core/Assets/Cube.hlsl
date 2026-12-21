@@ -15,7 +15,7 @@ cbuffer params : register(b0) {
 };
 cbuffer material : register(b1) {
     float4 overlayColor; // rgb=color, a>0.5 => force solid color (wireframe overlay)
-    float4 extra;        // y > 0.5 = alpha card (web, root, grass). Otherwise the pixel is opaque diffuse.
+    float4 extra;        // y > 0.5 = alpha card. z > 0.5 = spider web. w in (0.02, 1) fades the mesh in.
 };
 
 Texture2D<float4> Texture: register(t0); 
@@ -32,6 +32,7 @@ PSInput VSMain(in VSInput input) {
 
 float4 PSMain(in PSInput input) : SV_TARGET{
     if (overlayColor.a > 0.5f) return overlayColor;
+    float fade = extra.w > 0.02f ? saturate(extra.w) : 1.0f;
     float4 tex = Texture.Sample(TextureSampler, input.Texcoord);
     float3 n = normalize(input.Normal);
     float3 lightDir = normalize(float3(0.4f, 1.0f, 0.3f));
@@ -39,8 +40,16 @@ float4 PSMain(in PSInput input) : SV_TARGET{
     float3 color = tex.rgb * (0.35f + ndl * 0.65f);
     if (extra.y > 0.5f)
     {
-        if (tex.a < 0.04f) discard;
-        return float4(color, tex.a);
+        float a = tex.a;
+        if (extra.z > 0.5f)
+        {
+            float lum = dot(tex.rgb, float3(0.299f, 0.587f, 0.114f));
+            if (a > 0.92f) a = lum;
+        }
+        if (a < (extra.z > 0.5f ? 0.08f : 0.04f)) discard;
+        if (overlayColor.a > 0.02f) return float4(overlayColor.rgb, overlayColor.a);
+        return float4(color, a * fade);
     }
-    return float4(color, 1.0f);
+    if (overlayColor.a > 0.02f) return float4(overlayColor.rgb, overlayColor.a);
+    return float4(color, fade);
 }

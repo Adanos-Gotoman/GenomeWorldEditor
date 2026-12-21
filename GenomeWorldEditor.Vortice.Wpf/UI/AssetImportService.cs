@@ -32,11 +32,52 @@ internal sealed class AssetImportService
     private readonly PakStore _paks;
     private readonly Action<string> _log;
 
+    private static readonly byte[] CollisionTintDds = MakeCollisionTint();
+
     public AssetImportService(WpfResourceResolver resolver, PakStore paks, Action<string> log)
     {
         _resolver = resolver;
         _paks = paks;
         _log = log;
+    }
+
+    private static byte[] MakeCollisionTint()
+    {
+        const int w = 4;
+        const int h = 4;
+        var dds = new byte[128 + w * h * 4];
+        dds[0] = (byte)'D'; dds[1] = (byte)'D'; dds[2] = (byte)'S'; dds[3] = (byte)' ';
+        WriteU32(dds, 4, 124);
+        WriteU32(dds, 8, 0x100F);
+        WriteU32(dds, 12, h);
+        WriteU32(dds, 16, w);
+        WriteU32(dds, 20, w * 4);
+        WriteU32(dds, 28, 1);
+        WriteU32(dds, 76, 32);
+        WriteU32(dds, 80, 0x40);
+        WriteU32(dds, 88, 32);
+        WriteU32(dds, 92, 0x00ff0000);
+        WriteU32(dds, 96, 0x0000ff00);
+        WriteU32(dds, 100, 0x000000ff);
+        WriteU32(dds, 104, 0xff000000);
+        WriteU32(dds, 108, 0x1000);
+        for (int i = 0; i < w * h; i++)
+        {
+            int o = 128 + i * 4;
+            dds[o] = 0x22;
+            dds[o + 1] = 0x6A;
+            dds[o + 2] = 0xC5;
+            dds[o + 3] = 0xFF;
+        }
+        return dds;
+    }
+
+    private static void WriteU32(byte[] dst, int offset, long value)
+    {
+        dst[offset] = (byte)value;
+        dst[offset + 1] = (byte)(value >> 8);
+        dst[offset + 2] = (byte)(value >> 16);
+        dst[offset + 3] = (byte)(value >> 24);
     }
 
     public MeshImportResult LoadMeshFile(string path)
@@ -48,6 +89,18 @@ internal sealed class AssetImportService
 
         LoadedMeshData loaded;
         ActorSkinData? actorSkin = null;
+        if (ext == ".xnvmsh")
+        {
+            XmshData cooked = XnvmshParser.Parse(raw);
+            int verts = cooked.SubMeshes.Count > 0 ? cooked.SubMeshes[0].Positions.Count / 3 : 0;
+            int tris = cooked.SubMeshes.Count > 0 ? cooked.SubMeshes[0].Indices.Count / 3 : 0;
+            _log($"  xnvmsh: verts={verts} tris={tris} (cook x100 cm)");
+            loaded = BuildLoadedMesh(cooked);
+            loaded.SourceName = Path.GetFileName(path) ?? path;
+            for (int si = 0; si < loaded.SubMeshes.Length; si++)
+                loaded.SubMeshes[si].TextureDds = CollisionTintDds;
+            return new MeshImportResult { Mesh = loaded, Skin = null, IsActor = false };
+        }
         if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
         {
             try
@@ -217,6 +270,11 @@ internal sealed class AssetImportService
     {
         XmshData? mesh = null;
         bool needsZUp = false;
+        if (ext == ".xnvmsh")
+        {
+            try { mesh = XnvmshParser.Parse(bytes); } catch { mesh = null; }
+            return mesh != null && mesh.SubMeshes.Count > 0 ? mesh : null;
+        }
         if (ext == ".xact" || ext == ".xmac" || ext == "._xmac")
         {
             try { mesh = XactParser.Parse(bytes, name); needsZUp = mesh != null && mesh.SubMeshes.Count > 0; } catch { }
@@ -307,10 +365,17 @@ internal sealed class AssetImportService
             foreach (var sm in mesh.SubMeshes)
             {
                 string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
-                var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                // Image files are looked up by name. Parsing a multi-megabyte composite DDS as an
+                // .xshmat walks the whole file and was stalling world indexing for every tree.
+                byte[]? tex = TryDirectImage(sm.DiffuseTextureName);
+                if (tex == null || tex.Length == 0) tex = TryDirectImage(sm.MaterialName);
+                bool namedImage = IsImageFileName(sm.DiffuseTextureName) || IsImageFileName(sm.MaterialName);
+                if ((tex == null || tex.Length == 0) && !namedImage)
+                {
+                tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
                 if ((tex == null || tex.Length == 0) && matName != (sm.MaterialName ?? "")) tex = _resolver.TryLoadTextureDdsForMaterial(matName);
                 if (tex == null || tex.Length == 0) tex = _resolver.TryLoadTextureByNameDirect(sm.MaterialName);
-                if (tex == null || tex.Length == 0 && !string.IsNullOrWhiteSpace(sm.DiffuseTextureName))
+                if ((tex == null || tex.Length == 0) && !string.IsNullOrWhiteSpace(sm.DiffuseTextureName))
                 {
                     tex = _resolver.TryLoadTextureDdsForMaterial(sm.DiffuseTextureName);
                     if (tex == null || tex.Length == 0) tex = _resolver.TryLoadTextureByNameDirect(sm.DiffuseTextureName);
@@ -361,6 +426,7 @@ internal sealed class AssetImportService
                         ?? _resolver.TryLoadTextureByNameDirect("G3_Special_Waterfall_01_Diffuse_01")
                         ?? _resolver.TryLoadTextureByBaseName("G3_Special_Waterfall_01_Diffuse_01");
                 }
+                }
                 if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; _log($"  texture bound: {sm.MaterialName}"); }
                 else
                 {
@@ -410,6 +476,27 @@ internal sealed class AssetImportService
             return _resolver.TryLoadCompiledColor("G3_Human_FattSlave_Body_Diffuse_S1")
                 ?? _resolver.TryLoadTextureDdsForMaterial("G3_Animation_Body_FatSlave");
         return null;
+    }
+
+    byte[]? TryDirectImage(string? name)
+    {
+        if (!IsImageFileName(name)) return null;
+        return _resolver.TryLoadTextureByNameDirect(name);
+    }
+
+    static bool IsImageFileName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        string leaf = name.Replace('\\', '/');
+        int slash = leaf.LastIndexOf('/');
+        if (slash >= 0) leaf = leaf.Substring(slash + 1);
+        return leaf.EndsWith(".dds", StringComparison.OrdinalIgnoreCase)
+            || leaf.EndsWith(".tga", StringComparison.OrdinalIgnoreCase)
+            || leaf.EndsWith(".ximg", StringComparison.OrdinalIgnoreCase)
+            || leaf.EndsWith("._ximg", StringComparison.OrdinalIgnoreCase)
+            || leaf.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+            || leaf.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+            || leaf.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase);
     }
 
     static bool IsCard(string? name)

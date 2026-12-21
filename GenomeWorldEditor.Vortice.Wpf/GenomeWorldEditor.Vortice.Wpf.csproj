@@ -14,4 +14,9 @@
     <ProjectReference Include="..\GenomeWorldEditor.Vortice.Formats\GenomeWorldEditor.Vortice.Formats.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Native\gwe_spt.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Native\gwe_spt.dll')" />
+    <Content Include="Native\gwe_spt_leaf.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Native\gwe_spt_leaf.dll')" />
+  </ItemGroup>
+
 </Project>

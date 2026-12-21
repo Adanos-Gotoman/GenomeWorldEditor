@@ -26,6 +26,8 @@ public sealed class WorldIndex
         public string EntityName = "";
         public string SecName = "";
         public string Guid = "";
+        /// <summary>Painted vegetation instance. The grass pictogram hides the whole layer, including stones and bushes from the same node.</summary>
+        public bool Vegetation;
         public float Cx, Cy, Cz;
         public bool HasPos;
 

@@ -40,16 +40,27 @@ public sealed class LrentdatExtractor
                 r.EntityName = m.EntityName;
                 r.Guid = m.Guid;
                 r.WorldMatrix = m.WorldMatrix;
+                string mesh = "";
+                string actor = "";
+                string fallback = "";
                 for (int j = 0; j < m.MeshRefs.Count; j++)
                 {
                     string v = m.MeshRefs[j];
                     if (string.IsNullOrEmpty(v)) continue;
                     string lower = v.ToLowerInvariant();
                     if (lower.EndsWith(".xact") || lower.EndsWith("._xact") || lower.EndsWith(".xmac") || lower.EndsWith("._xmac") || lower.EndsWith(".fxa"))
-                        r.ActorFile = v;
-                    else
-                        r.MeshFile = v;
+                    {
+                        if (actor.Length == 0) actor = v;
+                    }
+                    else if (lower.EndsWith(".xcmsh") || lower.EndsWith("._xcmsh") || lower.EndsWith(".xlmsh") || lower.EndsWith("._xlmsh") || lower.EndsWith(".xnvmsh"))
+                    {
+                        if (mesh.Length == 0) mesh = v;
+                    }
+                    else if (fallback.Length == 0)
+                        fallback = v;
                 }
+                r.MeshFile = mesh.Length > 0 ? mesh : fallback;
+                r.ActorFile = actor;
                 refs.Add(r);
             }
             return refs;

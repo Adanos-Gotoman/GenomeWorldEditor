@@ -51,6 +51,75 @@ public sealed class SecDat
         return raw;
     }
 
+    public static void Write(string path, IList<string> lrents, IList<string> nodes)
+    {
+        if (lrents == null) lrents = new List<string>();
+        if (nodes == null) nodes = new List<string>();
+        var names = new List<string>();
+        var lrentIndex = new List<int>();
+        var nodeIndex = new List<int>();
+        foreach (string name in lrents)
+        {
+            lrentIndex.Add(names.Count);
+            names.Add(name ?? "");
+        }
+        foreach (string name in nodes)
+        {
+            nodeIndex.Add(names.Count);
+            names.Add(name ?? "");
+        }
+        int dead = 24 + names.Count * 2;
+        using var ms = new MemoryStream();
+        using var bw = new BinaryWriter(ms);
+        bw.Write(Encoding.ASCII.GetBytes("GENOMFLE"));
+        bw.Write((ushort)1);
+        bw.Write(dead);
+        bw.Write((ushort)0x1B);
+        bw.Write(lrentIndex.Count);
+        bw.Write(nodeIndex.Count);
+        foreach (int idx in lrentIndex) bw.Write((ushort)idx);
+        foreach (int idx in nodeIndex) bw.Write((ushort)idx);
+        bw.Write(unchecked((int)0xDEADBEEF));
+        if (names.Count == 0)
+        {
+            bw.Write((byte)0);
+        }
+        else
+        {
+            bw.Write((byte)1);
+            bw.Write(names.Count);
+            foreach (string name in names)
+            {
+                byte[] text = Encoding.Latin1.GetBytes(name);
+                if (text.Length > 65535) throw new InvalidOperationException("sector name is too long");
+                bw.Write((ushort)text.Length);
+                bw.Write(text);
+            }
+        }
+        File.WriteAllBytes(path, ms.ToArray());
+    }
+
+    public static bool DropStems(string path, HashSet<string> stems)
+    {
+        if (stems == null || stems.Count == 0 || !File.Exists(path)) return false;
+        SecDat dat = Read(File.ReadAllBytes(path));
+        int before = dat.LrentdatFiles.Count + dat.NodeFiles.Count;
+        dat.LrentdatFiles.RemoveAll(name => stems.Contains(Stem(name)));
+        dat.NodeFiles.RemoveAll(name => stems.Contains(Stem(name)));
+        int after = dat.LrentdatFiles.Count + dat.NodeFiles.Count;
+        if (after == before) return false;
+        Write(path, dat.LrentdatFiles, dat.NodeFiles);
+        return true;
+    }
+
+    public static string Stem(string entry)
+    {
+        if (string.IsNullOrEmpty(entry)) return "";
+        string leaf = Path.GetFileName(entry.Replace('/', '\\'));
+        string stem = Path.GetFileNameWithoutExtension(leaf);
+        return string.IsNullOrEmpty(stem) ? leaf : stem;
+    }
+
     private static string[] ReadStringTable(byte[] data, int off)
     {
         if (off < 0 || off + 5 > data.Length) return new string[0];
