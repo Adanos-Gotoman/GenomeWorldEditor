@@ -1721,6 +1721,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
 
     private readonly Dictionary<long, StreamCell> _grid = new();
+    // Number of scene items already represented by the spatial grid.
+    private int _gridItemCount = -1;
     private readonly HashSet<long> _seenCell = new();
     private readonly List<int> _oversized = new();
     private readonly List<int> _terrain = new();
@@ -1841,7 +1843,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 }
                 pendingGrid = true;
             }
-            if (pendingGrid && _currentScene != null) BuildGrid(_currentScene);
+            if (pendingGrid && _currentScene != null)
+            {
+                // Appends do not change existing item indices. Add only the new items;
+                // structural insert/remove operations still require a full rebuild because
+                // their indices shift throughout the grid and GPU item arrays.
+                if (structure != null || !AppendGridItems(_currentScene))
+                    BuildGrid(_currentScene);
+            }
             if (dirtyItem >= 0) UpdateItemVertices(frame.Context, dirtyItem);
         }
         if (pendingDds != null) UploadTexture(pendingDds);
@@ -2319,6 +2328,68 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             bucket.KindBits |= 1 << (int)item.Kind;
             bucket.Items.Add(i);
         }
+        _gridItemCount = scene.Items.Count;
+    }
+
+    private bool AppendGridItems(LoadedScene scene)
+    {
+        if (_gridItemCount < 0 || _gridItemCount > scene.Items.Count)
+            return false;
+        if (_gridItemCount == scene.Items.Count)
+            return true;
+
+        // A newly appended terrain cell changes the terrain coverage classification
+        // of existing objects, so keep the conservative full rebuild for that rare case.
+        for (int i = _gridItemCount; i < scene.Items.Count; i++)
+            if (scene.Items[i].Terrain)
+                return false;
+
+        const float bin = 20000f;
+        for (int i = _gridItemCount; i < scene.Items.Count; i++)
+        {
+            var item = scene.Items[i];
+            if (item.Water)
+            {
+                _water.Add(i);
+                continue;
+            }
+
+            bool inside = false;
+            var center = item.WorldCenter;
+            for (int t = 0; t < _terrain.Count; t++)
+            {
+                var min = _terrainMin[t];
+                var max = _terrainMax[t];
+                if (center.X >= min.X && center.X <= max.X
+                    && center.Y >= min.Y && center.Y <= max.Y
+                    && center.Z >= min.Z - 8000f && center.Z <= max.Z + 8000f)
+                {
+                    inside = true;
+                    break;
+                }
+            }
+            if (!inside) _loose.Add(i);
+
+            int ix = (int)MathF.Floor(center.X / GridCell);
+            int iz = (int)MathF.Floor(center.Z / GridCell);
+            long key = GridKey(ix, iz);
+            if (!_grid.TryGetValue(key, out var bucket))
+            {
+                bucket = new StreamCell();
+                _grid[key] = bucket;
+            }
+
+            float radius = item.WorldRadius;
+            byte band = radius >= SceneCulling.MediumObjectRadius
+                ? (byte)2
+                : radius >= SceneCulling.SmallObjectRadius ? (byte)1 : (byte)0;
+            if (band > bucket.Band) bucket.Band = band;
+            bucket.KindBits |= 1 << (int)item.Kind;
+            bucket.Items.Add(i);
+        }
+
+        _gridItemCount = scene.Items.Count;
+        return true;
     }
 
     private static long GridKey(int x, int y) => ((long)x << 32) ^ (uint)y;
@@ -2665,6 +2736,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         foreach (var g in _sharedGeom.Values) g.Dispose();
         _sharedGeom.Clear();
         _grid.Clear();
+        _gridItemCount = -1;
         _oversized.Clear();
         _terrain.Clear();
         _terrainMin.Clear();
