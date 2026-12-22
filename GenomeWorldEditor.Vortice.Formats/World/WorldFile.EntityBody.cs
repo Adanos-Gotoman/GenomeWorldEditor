@@ -10,6 +10,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         /// <summary>One property on one property set. Text is the value the file stores, or a byte count when the value is a nested mesh.</summary>
         public sealed class Field
         {
+            public int DataOffset, DataSize;
             public string Name = "";
             public string Type = "";
             public string Text = "";
@@ -100,7 +101,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     int sz = ReadI32(raw, p);
                     p += 4;
                     if (sz < 0 || p + sz > end) return;
-                    cls.Fields.Add(new Field { Name = pn ?? "", Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
+                    cls.Fields.Add(new Field { DataOffset = p, DataSize = sz, Name = pn ?? "", Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
                     p += sz;
                 }
                 if (cn == "eCCollisionShape_PS")

@@ -76,12 +76,15 @@ public partial class MainWindow
         {
             if (tab != _activeTab)
             {
-                SaveCurrentTabState();
+                if (_activeTab == "world" && !_doorEdit) _worldGizmoWanted = BtnGizmo.IsChecked == true;
+                if (_activeTab != "entity") SaveCurrentTabState();
                 _activeTab = tab;
                 _camera = ActiveCamera;
                 MeshViewport.ActiveContext = ActiveContext;
                 if (tab == "world" || tab == "anim" || tab == "viewer")
+                {
                     LoadTabState(CurrentTabState);
+                }
             }
             else
             {
@@ -97,13 +100,14 @@ public partial class MainWindow
                 b.BorderBrush = active ? UiTheme.Accent : UiTheme.BorderSoft;
                 b.BorderThickness = new Thickness(0,0,0, active ? 2 : 0);
             }
+            StyleTab(TabEntityBtn, tab=="entity");
+            EntityPanel.Visibility = tab == "entity" ? Visibility.Visible : Visibility.Collapsed;
             StyleTab(TabWorldBtn, tab=="world");
             StyleTab(TabAnimBtn, tab=="anim");
             StyleTab(TabViewerBtn, tab=="viewer");
             StyleTab(TabScriptsBtn, tab=="scripts");
             StyleTab(TabPakBtn, tab=="pak");
 
-            if (_activeTab == "world" && !_doorEdit) _worldGizmoWanted = BtnGizmo.IsChecked == true;
             bool gizmoOn = (tab == "world") && (_worldGizmoWanted || _doorEdit);
             MeshViewport.ShowGizmo = gizmoOn;
             try { BtnGizmo.IsChecked = gizmoOn; } catch { }

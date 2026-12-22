@@ -237,8 +237,9 @@
         <DockPanel Grid.Row="1" Margin="8,6,8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                 <Button x:Name="TabWorldBtn" Content="World Admin" Padding="14,8" Margin="0,0,2,0" Click="WorldTab_Click" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeText}" BorderBrush="{DynamicResource ChromeAccent}" BorderThickness="0,0,0,2" ToolTip="Open a panel in the center, then drag it to any edge to pin it."></Button>
+                <Button x:Name="TabEntityBtn" Content="Entity Admin" Padding="14,8" Margin="0,0,2,0" Click="EntityAdminTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
                 <Button x:Name="TabAnimBtn" Content="Animation admin" Padding="14,8" Margin="0,0,2,0" Click="AnimationAdminTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
-                <Button x:Name="TabViewerBtn" Content="3D Viewer" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
+                <Button x:Name="TabViewerBtn" Content="Mesh Admin" Padding="14,8" Margin="0,0,2,0" Click="Viewer3DTab_Click" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
                 <Button x:Name="TabScriptsBtn" Content="Scripts Admin" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="Scripts Admin is not available yet" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
                 <Button x:Name="TabPakBtn" Content="PAK" Padding="14,8" Margin="0,0,2,0" IsEnabled="False" Opacity="0.4" ToolTip="PAK is not available yet" Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeBorderSoft}" BorderThickness="0,0,0,0"/>
             </StackPanel>
@@ -254,6 +255,7 @@
         </DockPanel>
 
         <Grid Grid.Row="2" Margin="8,6,8,8">
+            <local:EntityAdminView x:Name="EntityPanel" Visibility="Collapsed"/>
             <Grid x:Name="WorldViewPanel" Visibility="Visible">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ColDockLeft" Width="0" />
@@ -381,8 +383,14 @@
                     <TabItem x:Name="TabObjectParams" Header="Object params" Tag="persist">
                         <DockPanel>
                         <Button x:Name="BtnObjectFp" DockPanel.Dock="Top" Content="FP" Margin="6,4,6,2" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeAccent}" Click="ObjectFp_Click" ToolTip="Select an NPC, press FP, and click the yellow column. Work, Relax, and Sleep use that column. Save world writes them into the file."/>
-                        <ListBox x:Name="ObjectParamsList" FontFamily="Consolas" FontSize="11" SelectionMode="Extended"/>
-                        </DockPanel>
+                                <ListBox x:Name="ObjectParamsList"
+         FontFamily="Consolas"
+         FontSize="11"
+         SelectionMode="Extended"
+         VirtualizingPanel.IsVirtualizing="True"
+         VirtualizingPanel.VirtualizationMode="Recycling"
+         ScrollViewer.CanContentScroll="True"/>
+                            </DockPanel>
                     </TabItem>
                     <TabItem x:Name="TabSelectedGroups" Header="Selected groups" Tag="persist">
                         <Grid>
@@ -641,7 +649,7 @@
                     <DockPanel LastChildFill="True">
 
                         <StackPanel DockPanel.Dock="Top">
-                            <TextBlock Text="3D Viewer"
+                            <TextBlock Text="Mesh Admin"
                        Foreground="{DynamicResource ChromeInk}"
                        FontSize="18"
                        Margin="0,0,0,12"/>

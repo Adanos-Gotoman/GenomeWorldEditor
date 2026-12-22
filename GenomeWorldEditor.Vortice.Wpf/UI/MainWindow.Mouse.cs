@@ -26,6 +26,7 @@ public partial class MainWindow
     {
         try
         {
+            if (_activeTab == "entity") return false;
             var host = ActiveViewportHostElement;
             var pos = e.GetPosition(host);
             return pos.X >= 0 && pos.Y >= 0 && pos.X <= host.ActualWidth && pos.Y <= host.ActualHeight;

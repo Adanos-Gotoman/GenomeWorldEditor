@@ -22,6 +22,7 @@ public partial class MainWindow
 {
     private void RenderFrame(object? sender, EventArgs e)
     {
+        if (_activeTab == "entity") return;
         try { if (CullRadiusSlider != null) SceneCulling.Radius = (float)CullRadiusSlider.Value; } catch { }
         PollDataDrag();
         if (_flyMode) TickFlyCamera();

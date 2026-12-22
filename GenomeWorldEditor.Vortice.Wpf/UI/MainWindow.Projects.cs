@@ -101,6 +101,7 @@ public partial class MainWindow
         _rawProjectDir = null;
         _entityBook = null;
         _projectDir = Path.GetDirectoryName(path) ?? "";
+        _entityProjectPath = path;
         _openWorldDir = chain.WorldDirectory ?? "";
         _listsHeld = false;
         _sectorTreeReady = false;
@@ -262,6 +263,7 @@ public partial class MainWindow
                 report: s => report(0, 0, s),
                 progress: (v, m, st) => report(v, m, st)));
         _worldIndex = index;
+        _entityProjectPath = null;
         _openWorldDir = worldDir ?? "";
         UseRawProject(dir);
         MeshViewport.SetScene(scene);

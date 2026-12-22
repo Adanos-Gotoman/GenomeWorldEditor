@@ -1,0 +1,628 @@
+diff --git a/GenomeWorldEditor.Vortice.Formats/World/EntityCatalog.cs b/GenomeWorldEditor.Vortice.Formats/World/EntityCatalog.cs
+index 7ec328b7a947bda55019329aa81125ee94bb6df0..dac147b89062c2dd18e4f85abb6130d743a30671 100644
+--- a/GenomeWorldEditor.Vortice.Formats/World/EntityCatalog.cs
++++ b/GenomeWorldEditor.Vortice.Formats/World/EntityCatalog.cs
+@@ -36,42 +36,6 @@ namespace GenomeWorldEditor.Dx11.Formats.World
+             public string EntPath = "";
+             public int Count { get { return ByGuid.Count; } }
+ 
+-            // Structured access to one record, independent of the legacy card's display limit.
+-            public List<WorldFile.ClassBody> ReadClasses(Head head)
+-            {
+-                using var stream = File.OpenRead(EntPath);
+-                if (head.Offset < 0 || head.Length < 2 || head.Offset > stream.Length - head.Length)
+-                    throw new InvalidDataException("Invalid entity range in entities.idx");
+-                stream.Position = head.Offset;
+-                long end = head.Offset + head.Length;
+-                using var reader = new BinaryReader(stream, Encoding.UTF8);
+-                int Count()
+-                {
+-                    if (end - stream.Position < 2) throw new InvalidDataException("Truncated entity");
+-                    return reader.ReadUInt16();
+-                }
+-                string Text()
+-                {
+-                    int length = Count();
+-                    if (length > end - stream.Position) throw new InvalidDataException("Truncated property");
+-                    byte[] data = reader.ReadBytes(length);
+-                    if (data.Length != length) throw new EndOfStreamException();
+-                    return Encoding.UTF8.GetString(data);
+-                }
+-                var classes = new List<WorldFile.ClassBody>();
+-                int sets = Count();
+-                for (int i = 0; i < sets; i++)
+-                {
+-                    var set = new WorldFile.ClassBody { Name = Text() };
+-                    int fields = Count();
+-                    for (int j = 0; j < fields; j++)
+-                        set.Fields.Add(new WorldFile.Field { Name = Text(), Type = Text(), Text = Text() });
+-                    classes.Add(set);
+-                }
+-                if (stream.Position != end) throw new InvalidDataException("Entity length mismatch");
+-                return classes;
+-            }
+-
+             public string Card(string guid)
+             {
+                 if (string.IsNullOrEmpty(guid) || !ByGuid.TryGetValue(guid, out Head head)) return "";
+diff --git a/GenomeWorldEditor.Vortice.Formats/World/WorldFile.EntityBody.cs b/GenomeWorldEditor.Vortice.Formats/World/WorldFile.EntityBody.cs
+index f16f58597ddfde3db94b6f59bd04173e823afd10..86cdf27e917aefce971b370bdee4a2bc670828fe 100644
+--- a/GenomeWorldEditor.Vortice.Formats/World/WorldFile.EntityBody.cs
++++ b/GenomeWorldEditor.Vortice.Formats/World/WorldFile.EntityBody.cs
+@@ -10,6 +10,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
+         /// <summary>One property on one property set. Text is the value the file stores, or a byte count when the value is a nested mesh.</summary>
+         public sealed class Field
+         {
++            public int DataOffset, DataSize;
+             public string Name = "";
+             public string Type = "";
+             public string Text = "";
+@@ -100,7 +101,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
+                     int sz = ReadI32(raw, p);
+                     p += 4;
+                     if (sz < 0 || p + sz > end) return;
+-                    cls.Fields.Add(new Field { Name = pn ?? "", Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
++                    cls.Fields.Add(new Field { DataOffset = p, DataSize = sz, Name = pn ?? "", Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
+                     p += sz;
+                 }
+                 if (cn == "eCCollisionShape_PS")
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminSource.cs b/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminSource.cs
+index 63aaff0f57e9d1c3d8806d3f41466012bbebab21..7c5f13916a8c40a5335e2eec35b2972884b16cd9 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminSource.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminSource.cs
+@@ -8,9 +8,9 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
+ // because two entities with a missing GUID must still be independently inspectable.
+ internal sealed class EntityAdminSource
+ {
+-    internal sealed record Row(Head Head, int Index)
++    internal sealed record Row(Head Head, WorldFile Owner, int Index, string Label)
+     {
+-        public string Label => string.IsNullOrEmpty(Head.Name) ? Head.Guid : Head.Name;
++        public string Caption => Head.Guid.Length >= 8 ? Head.Guid[..8] + "  ·  " + File : File;
+         public string File => Path.GetFileName(Head.Home);
+         public bool Dynamic => Head.Home.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase);
+     }
+@@ -19,27 +19,77 @@ internal sealed class EntityAdminSource
+     internal sealed record Card(string[] Classes, Property[] Fields, float[]? Matrix);
+     internal readonly List<Row> Rows = new();
+     internal readonly string PathName;
+-    internal readonly EntityCatalog.Book? Book;
+-    private readonly WorldFile? _file;
++    internal readonly List<string> Issues = new();
+ 
+-    internal EntityAdminSource(EntityCatalog.Book book)
++    internal sealed record Sector(ProjectChain.Sector Entry)
+     {
+-        Book = book;
+-        PathName = book.EntPath;
+-        foreach (var head in book.ByGuid.Values) Rows.Add(new Row(head, -1));
++        public string Label => (Entry.Enabled ? "" : "[off] ") + Entry.Name +
++            (Entry.SecDatPath.Length == 0 ? "  (missing)" : $"  ({Entry.NodeCount} + {Entry.LrentCount})");
+     }
+ 
+-    internal EntityAdminSource(string path, byte[] bytes)
++    internal sealed class Project
++    {
++        public readonly string PathName;
++        public readonly Sector[] Sectors;
++        private readonly ILookup<string, string> _files;
++
++        public Project(string path)
++        {
++            var chain = ProjectChain.Open(path);
++            PathName = path;
++            Sectors = chain.Sectors.Select(x => new Sector(x)).ToArray();
++            _files = Directory.EnumerateFiles(chain.WorldDirectory, "*", SearchOption.AllDirectories)
++                .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".node" or ".lrentdat" or ".secdat")
++                .ToLookup(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase);
++        }
++
++        public string? Unique(string leaf)
++        {
++            var matches = _files[leaf].Take(2).ToArray();
++            return matches.Length == 1 ? matches[0] : null;
++        }
++    }
++
++    internal EntityAdminSource(string path, Project? project = null)
+     {
+         PathName = path;
+-        _file = WorldFile.Open(bytes, path);
++        if (!path.EndsWith(".secdat", StringComparison.OrdinalIgnoreCase))
++        {
++            Add(path);
++            return;
++        }
++        var dat = SecDat.Read(File.ReadAllBytes(path));
++        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++        void Include(string entry, string extension)
++        {
++            string leaf = SecDat.Stem(entry) + extension;
++            string local = Path.Combine(Path.GetDirectoryName(path)!, leaf);
++            string? file = File.Exists(local) ? local : project?.Unique(leaf);
++            if (file == null) { Issues.Add("Missing or ambiguous file — " + leaf); return; }
++            if (!seen.Add(file)) return;
++            int start = Rows.Count;
++            try { Add(file); }
++            catch (Exception ex)
++            {
++                Rows.RemoveRange(start, Rows.Count - start);
++                Issues.Add(leaf + " — " + ex.Message);
++            }
++        }
++        foreach (var name in dat.NodeFiles) Include(name, ".node");
++        foreach (var name in dat.LrentdatFiles) Include(name, ".lrentdat");
++    }
++
++    private void Add(string path)
++    {
++        var file = WorldFile.Open(File.ReadAllBytes(path), path);
+         var parents = new Dictionary<int, int>();
+-        foreach (var link in _file.Links)
+-            if (link.Length >= 2 && link[0] != link[1] && (uint)link[0] < (uint)_file.Ents.Count)
++        foreach (var link in file.Links)
++            if (link.Length >= 2 && link[0] != link[1] && (uint)link[0] < (uint)file.Ents.Count)
+                 parents.TryAdd(link[1], link[0]);
+-        for (int i = 0; i < _file.Ents.Count; i++)
++        var counts = parents.Values.GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
++        for (int i = 0; i < file.Ents.Count; i++)
+         {
+-            var entity = _file.Ents[i];
++            var entity = file.Ents[i];
+             var head = new Head
+             {
+                 Guid = EntityCatalog.Hex(entity.Guid), Name = entity.Name ?? "",
+@@ -50,27 +100,66 @@ internal sealed class EntityAdminSource
+             };
+             if (parents.TryGetValue(i, out int index))
+             {
+-                var parent = _file.Ents[index];
++                var parent = file.Ents[index];
+                 head.EntityParent = true;
+                 head.ParentName = parent.Name ?? "";
+                 head.ParentGuid = EntityCatalog.Hex(parent.Guid);
+             }
+-            Rows.Add(new Row(head, i));
++            string label = head.Name;
++            if (string.IsNullOrWhiteSpace(label))
++            {
++                var pic = file.PictureOf(i);
++                label = Path.GetFileName(pic.Mesh.Length > 0 ? pic.Mesh : pic.Actor.Length > 0 ? pic.Actor : pic.Tree);
++                if (string.IsNullOrEmpty(label))
++                    label = counts.TryGetValue(i, out int n) ? $"Group ({n})" : head.Guid;
++            }
++            Rows.Add(new Row(head, file, i, label));
+         }
+     }
+ 
+     internal Card Read(Row row)
+     {
+-        var classes = Book != null ? Book.ReadClasses(row.Head) : _file!.BodyOf(row.Index).Classes;
++        var classes = row.Owner.BodyOf(row.Index).Classes;
+         var fields = new List<Property>();
+         foreach (var set in classes)
+         {
+             if (set.Fields.Count == 0) fields.Add(new Property(set.Name, "—", "", ""));
+             foreach (var field in set.Fields)
+-                fields.Add(new Property(set.Name, field.Name, field.Type, field.Text));
++                fields.Add(new Property(set.Name, field.Name, field.Type, DisplayValue(row, field)));
+         }
+         return new Card(classes.Select(c => c.Name).ToArray(), fields.ToArray(),
+-            _file == null ? null : _file.Ents[row.Index].World);
++            row.Owner.Ents[row.Index].World);
++    }
++
++    // Decode only complete arrays for display. Keep the native field text for other layouts.
++    private static string DisplayValue(Row row, WorldFile.Field field)
++    {
++        int stride = field.Type switch
++        {
++            "bTValArray<class bCPropertyID>" => 20,
++            "bTObjArray<class bCString>" => 2,
++            _ => 0
++        };
++        if (stride == 0 || field.DataSize < 5) return field.Text;
++        var raw = row.Owner.Raw[row.Index];
++        int p = field.DataOffset;
++        if (p < 0 || p > raw.Length - field.DataSize || raw[p] != 1) return field.Text;
++        int n = BitConverter.ToInt32(raw, p + 1);
++        if (n < 0 || n * (long)stride != field.DataSize - 5) return field.Text;
++        var values = new List<string>();
++        p += 5;
++        for (int i = 0; i < Math.Min(n, 128); i++, p += stride)
++        {
++            if (stride == 20) values.Add(Convert.ToHexString(raw, p, stride));
++            else
++            {
++                int index = BitConverter.ToUInt16(raw, p);
++                if (index >= row.Owner.Table.Count) return field.Text;
++                values.Add(row.Owner.Table[index]);
++            }
++        }
++        if (n > values.Count) values.Add("…");
++        return $"[{n}] " + string.Join(", ", values);
+     }
+ 
+     internal static bool Has(string value, string term) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
+@@ -83,7 +172,7 @@ internal sealed class EntityAdminSource
+             token.ThrowIfCancellationRequested();
+             if ((layer == 1 && row.Dynamic) || (layer == 2 && !row.Dynamic)) continue;
+             var h = row.Head;
+-            if (term.Length == 0 || Has(h.Name, term) || Has(h.Guid, term) || Has(h.Home, term)
++            if (term.Length == 0 || Has(row.Label, term) || Has(h.Guid, term) || Has(h.Home, term)
+                 || Has(h.Sector, term) || Has(h.ParentName, term) || Has(h.Classes, term)
+                 || Has(h.Creator, term)) matches.Add(row);
+         }
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml b/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml
+index e56fc09748408930af8dba4af54527e40fcc8afd..ca9c066d5b59a998b82e1134f8d4df682961e03d 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml
+@@ -3,6 +3,30 @@
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Background="{DynamicResource ChromeWindow}" Foreground="{DynamicResource ChromeText}">
+  <UserControl.Resources>
++  <Style TargetType="Button">
++   <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
++   <Setter Property="Template">
++    <Setter.Value>
++     <ControlTemplate TargetType="Button">
++      <Border Name="Box" Background="{DynamicResource ChromeButton}" Padding="{TemplateBinding Padding}">
++       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
++      </Border>
++      <ControlTemplate.Triggers>
++       <Trigger Property="IsMouseOver" Value="True">
++        <Setter TargetName="Box" Property="Background" Value="{DynamicResource ChromeButtonHover}"/>
++       </Trigger>
++       <Trigger Property="IsPressed" Value="True">
++        <Setter TargetName="Box" Property="Background" Value="{DynamicResource ChromeSelected}"/>
++       </Trigger>
++       <Trigger Property="IsEnabled" Value="False">
++        <Setter Property="Foreground" Value="{DynamicResource ChromeMuted}"/>
++        <Setter Property="Opacity" Value="0.65"/>
++       </Trigger>
++      </ControlTemplate.Triggers>
++     </ControlTemplate>
++    </Setter.Value>
++   </Setter>
++  </Style>
+   <Style TargetType="ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}"/>
+@@ -43,8 +67,8 @@
+  </UserControl.Resources>
+  <DockPanel>
+   <DockPanel DockPanel.Dock="Top" Margin="0,4,0,8">
+-   <Button Content="Open…" Padding="12,6" Click="OpenSector" ToolTip="Open .node, .lrentdat or a decompiled entities.idx catalog"/>
+-   <Button Content="Project" ToolTip="Use the current decompiled project" x:Name="ProjectButton" Margin="5,0" Padding="12,6" Click="OpenProjectCatalog"/>
++   <Button Content="Open…" Padding="12,6" Click="OpenSector" ToolTip="Open .prj, .secdat, .node or .lrentdat"/>
++   <Button Content="Project" ToolTip="Open a Gothic 3 project" x:Name="ProjectButton" Margin="5,0" Padding="12,6" Click="OpenProjectCatalog"/>
+    <Button Content="From selection" x:Name="SelectionButton" Padding="12,6" Click="FromSelection"/>
+    <TextBlock x:Name="SourceLabel" VerticalAlignment="Center" Margin="12,0" Foreground="{DynamicResource ChromeMuted}" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+@@ -52,20 +76,25 @@
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="300" MinWidth="190"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*" MinWidth="300"/></Grid.ColumnDefinitions>
+    <DockPanel Background="{DynamicResource ChromePanel}">
++    <StackPanel DockPanel.Dock="Top" x:Name="SectorPanel" Visibility="Collapsed">
++     <TextBlock Text="SECTORS" Margin="10,8" FontWeight="SemiBold"/>
++     <TextBox x:Name="SectorSearch" Style="{StaticResource Entry}" Margin="8,0,8,4" TextChanged="FilterSectors" ToolTip="Filter sectors"/>
++     <ListBox x:Name="SectorList" Height="140" DisplayMemberPath="Label" SelectionChanged="SelectSector"/>
++    </StackPanel>
+     <TextBlock DockPanel.Dock="Top" x:Name="Total" Margin="10,9" FontWeight="SemiBold" Text="ENTITIES"/>
+     <TextBlock DockPanel.Dock="Top" Text="Name, GUID, sector or property set" Margin="9,0,9,4" Foreground="{DynamicResource ChromeMuted}"/>
+     <TextBox DockPanel.Dock="Top" x:Name="Search" Margin="8,0,8,6" Style="{StaticResource Entry}" TextChanged="SearchChanged" ToolTip="Name, GUID, parent, creator, sector or property set"/>
+     <WrapPanel DockPanel.Dock="Top" Margin="9,0,4,8">
+-     <RadioButton x:Name="All" Content="All" GroupName="Layer" IsChecked="True"/>
+-     <RadioButton x:Name="StaticOnly" Content="Static" GroupName="Layer" Margin="12,0"/>
+-     <RadioButton x:Name="DynamicOnly" Content="Dynamic" GroupName="Layer"/>
++     <RadioButton Foreground="{DynamicResource ChromeInk}" x:Name="All" Content="All" GroupName="Layer" IsChecked="True"/>
++     <RadioButton Foreground="{DynamicResource ChromeInk}" x:Name="StaticOnly" Content="Static" GroupName="Layer" Margin="12,0"/>
++     <RadioButton Foreground="{DynamicResource ChromeInk}" x:Name="DynamicOnly" Content="Dynamic" GroupName="Layer"/>
+     </WrapPanel>
+     <ListBox x:Name="Results" SelectionChanged="SelectedEntity">
+      <ListBox.ItemTemplate>
+       <DataTemplate>
+        <StackPanel>
+         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+-        <TextBlock Text="{Binding File}" Foreground="{DynamicResource ChromeMuted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
++        <TextBlock Text="{Binding Caption}" Foreground="{DynamicResource ChromeMuted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DataTemplate>
+      </ListBox.ItemTemplate>
+@@ -75,7 +104,7 @@
+    <DockPanel Grid.Column="2" Margin="10,0,0,0" x:Name="Inspector">
+     <DockPanel DockPanel.Dock="Top" Margin="0,3,0,7">
+      <Button DockPanel.Dock="Right" Content="Show in world" Click="ShowWorld" Padding="10,5"/>
+-     <Button DockPanel.Dock="Right" Content="Copy JSON" Click="CopyEntity" Padding="10,5" Margin="0,0,6,0"/>
++     <Button DockPanel.Dock="Right" Content="Copy GUID" Click="CopyEntity" Padding="10,5" Margin="0,0,6,0"/>
+      <TextBlock x:Name="Heading" FontSize="18" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <TextBox x:Name="Metadata" Style="{StaticResource Entry}" DockPanel.Dock="Top" IsReadOnly="True" FontFamily="Consolas" MaxHeight="154" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml.cs b/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml.cs
+index 5cf5797a3e6e10dc680bc28e03c69800c47c852e..1b69ff6e826b1327d6fcbb02ed5d2161e13c39b5 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/EntityAdminView.xaml.cs
+@@ -1,5 +1,4 @@
+ using System.IO;
+-using System.Text.Json;
+ using System.Windows;
+ using System.Windows.Controls;
+ using GenomeWorldEditor.Dx11.Formats.World;
+@@ -11,7 +10,8 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
+ public partial class EntityAdminView : UserControl
+ {
+     private EntityAdminSource? _source;
+-    private EntityCatalog.Book? _project;
++    private string? _worldProject;
++    private EntityAdminSource.Project? _project;
+     private LoadedScene.Item? _selection;
+     private Func<string, string?>? _focus;
+     private CancellationTokenSource? _search;
+@@ -27,53 +27,65 @@ public partial class EntityAdminView : UserControl
+         All.Checked += SearchChanged;
+         StaticOnly.Checked += SearchChanged;
+         DynamicOnly.Checked += SearchChanged;
+-        Status.Text = "Open .node, .lrentdat or entities.idx to inspect Gothic 3 entities.";
++        Status.Text = "Open .prj, .secdat, .node or .lrentdat to inspect Gothic 3 entities.";
+     }
+ 
+-    internal void Attach(EntityCatalog.Book? project, LoadedScene.Item? selection, Func<string, string?> focus)
++    internal void Attach(string? project, LoadedScene.Item? selection, Func<string, string?> focus)
+     {
+         _focus = focus;
+         _selection = selection;
+-        bool wasProject = _project != null && ReferenceEquals(_source?.Book, _project);
+-        if (!ReferenceEquals(_project, project)) CancelPending();
+-        _project = project;
++        _worldProject = project;
+         SelectionButton.IsEnabled = selection != null;
+-        ProjectButton.IsEnabled = project != null && project.Count > 0;
+-        if (wasProject && !ReferenceEquals(_source?.Book, project))
+-        {
+-            CancelPending();
+-            _source = null;
+-            Results.ItemsSource = null;
+-            SourceLabel.Text = "";
+-            Total.Text = "ENTITIES";
+-            Status.Text = "Project changed. Open a sector or select a project.";
+-        }
+-        if (_source == null && ProjectButton.IsEnabled) OpenProjectCatalog(this, new RoutedEventArgs());
+-        else if (_source == null && selection != null && File.Exists(selection.SourceFile) &&
+-                 IsSector(selection.SourceFile)) FromSelection(this, new RoutedEventArgs());
++        ProjectButton.ToolTip = project ?? "Choose a Gothic 3 project";
+     }
+ 
+     private static bool IsSector(string path) => Path.GetExtension(path).ToLowerInvariant() is ".node" or ".lrentdat";
+-    private void CancelPending()
++
++    private int BeginLoad(string path)
+     {
+         _loadVersion++;
+         _cardVersion++;
+-        _search?.Cancel();
++        ResetFilters();
++        _source = null;
++        Results.ItemsSource = null;
++        Inspector.Visibility = Visibility.Hidden;
++        Total.Text = "ENTITIES";
++        SourceLabel.Text = path;
++        SourceLabel.ToolTip = path;
++        Status.Text = "Reading…";
++        return _loadVersion;
+     }
+ 
+-    private async Task Load(Func<EntityAdminSource> read, string guid = "")
++    private async Task Load(string path, string guid = "", EntityAdminSource.Project? project = null)
+     {
+-        CancelPending();
+-        int version = _loadVersion;
+-        Status.Text = "Reading entities…";
++        int version = BeginLoad(path);
++        if (project == null)
++        {
++            _project = null;
++            SectorList.ItemsSource = null;
++            SectorPanel.Visibility = Visibility.Collapsed;
++        }
+         try
+         {
+-            var source = await Task.Run(read);
++            if (path.EndsWith(".prj", StringComparison.OrdinalIgnoreCase))
++            {
++                var opened = await Task.Run(() => new EntityAdminSource.Project(path));
++                if (version != _loadVersion) return;
++                _project = opened;
++                SectorPanel.Visibility = Visibility.Visible;
++                SectorSearch.Clear();
++                SectorList.ItemsSource = opened.Sectors;
++                Status.Text = $"{opened.Sectors.Length} sectors. Select a sector to inspect its entities.";
++                return;
++            }
++            var source = await Task.Run(() => new EntityAdminSource(path, project));
+             if (version != _loadVersion) return;
+             _source = source;
+-            SourceLabel.Text = source.PathName;
+-            SourceLabel.ToolTip = source.PathName;
+-            ResetFilters();
++            if (source.Issues.Count != 0)
++            {
++                SourceLabel.Text = $"⚠ {source.Issues.Count} file issues   " + path;
++                SourceLabel.ToolTip = string.Join(Environment.NewLine, source.Issues.Take(30));
++            }
+             Present(source.Rows, guid);
+         }
+         catch (Exception ex)
+@@ -82,27 +94,40 @@ public partial class EntityAdminView : UserControl
+         }
+     }
+ 
++    private void FilterSectors(object sender, TextChangedEventArgs e)
++    {
++        if (_project == null) return;
++        var term = SectorSearch.Text.Trim();
++        SectorList.ItemsSource = _project.Sectors.Where(s => Has(s.Entry.Name, term)).ToArray();
++    }
++
++    private async void SelectSector(object sender, SelectionChangedEventArgs e)
++    {
++        if (_project == null || SectorList.SelectedItem is not EntityAdminSource.Sector sector) return;
++        var path = _project.Unique(sector.Entry.Name + ".secdat");
++        if (path == null)
++        {
++            BeginLoad(_project.PathName);
++            Status.Text = "Missing or ambiguous sector — " + sector.Entry.Name;
++            return;
++        }
++        await Load(path, project: _project);
++    }
++
+     private async void OpenSector(object sender, RoutedEventArgs e)
+     {
+         var dialog = new Microsoft.Win32.OpenFileDialog
+         {
+-            Filter = "Gothic 3 sectors and GWE catalogs|*.node;*.lrentdat;entities.idx|Static|*.node|Dynamic|*.lrentdat|GWE catalog|entities.idx"
++            Filter = "Gothic 3|*.prj;*.secdat;*.node;*.lrentdat|Project|*.prj|Sector|*.secdat|Static|*.node|Dynamic|*.lrentdat"
+         };
+-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+-        string path = dialog.FileName;
+-        if (Path.GetFileName(path).Equals(EntityCatalog.IndexName, StringComparison.OrdinalIgnoreCase))
+-        {
+-            await Load(() => new EntityAdminSource(EntityCatalog.Open(Path.GetDirectoryName(path)!)
+-                ?? throw new InvalidDataException("A matching entities.idx and entities.ent pair is required.")));
+-            return;
+-        }
+-        await Load(() => new EntityAdminSource(path, File.ReadAllBytes(path)));
++        if (dialog.ShowDialog(Window.GetWindow(this)) == true) await Load(dialog.FileName);
+     }
+ 
+     private async void OpenProjectCatalog(object sender, RoutedEventArgs e)
+     {
+-        var book = _project;
+-        if (book != null) await Load(() => new EntityAdminSource(book));
++        if (_worldProject != null) { await Load(_worldProject); return; }
++        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Gothic 3 project|*.prj" };
++        if (dialog.ShowDialog(Window.GetWindow(this)) == true) await Load(dialog.FileName);
+     }
+ 
+     private async void FromSelection(object sender, RoutedEventArgs e)
+@@ -110,12 +135,10 @@ public partial class EntityAdminView : UserControl
+         if (_selection == null) return;
+         string id = SceneIds.Norm(_selection.Guid);
+         if (!ValidId(id)) { Status.Text = "The selected visual has no entity GUID."; return; }
+-        var book = _project;
+         string path = _selection.SourceFile;
+         if (_source != null && _source.Rows.Any(r => r.Head.Guid == id)) Jump(id);
+-        else if (book != null && book.ByGuid.ContainsKey(id)) await Load(() => new EntityAdminSource(book), id);
+-        else if (IsSector(path) && File.Exists(path)) await Load(() => new EntityAdminSource(path, File.ReadAllBytes(path)), id);
+-        else Status.Text = "No local sector or project record for " + id;
++        else if (File.Exists(path) && IsSector(path)) await Load(path, id);
++        else Status.Text = "No local sector for " + id;
+     }
+ 
+     private static bool ValidId(string id) => id.Length == 32 && id != "00000000000000000000000000000000";
+@@ -129,14 +152,14 @@ public partial class EntityAdminView : UserControl
+         _resetting = false;
+     }
+ 
+-    private void Present(List<Row> rows, string guid = "")
++    private void Present(List<Row> rows, string guid = "", Row? target = null)
+     {
+         _cardVersion++;
+         Results.ItemsSource = null;
+         Results.ItemsSource = rows;
+         Total.Text = $"ENTITIES    {rows.Count:N0} / {_source?.Rows.Count:N0}";
+         Status.Text = rows.Count == 0 ? "No matching entities." : "Read only";
+-        var row = guid.Length == 0 ? rows.FirstOrDefault() : rows.FirstOrDefault(r => r.Head.Guid == guid);
++        var row = target ?? (guid.Length == 0 ? rows.FirstOrDefault() : rows.FirstOrDefault(r => r.Head.Guid == guid));
+         if (row == null)
+         {
+             Inspector.Visibility = Visibility.Hidden;
+@@ -218,27 +241,28 @@ public partial class EntityAdminView : UserControl
+         if (Fields.SelectedItem is Property p) Detail.Text = $"{p.Set}  /  {p.Name}  [{p.Type}]\n{p.Value}";
+     }
+ 
+-    private void Jump(string id)
++    private void Jump(string id, WorldFile? owner = null)
+     {
+         if (_source == null) return;
+-        if (!_source.Rows.Any(r => r.Head.Guid == id)) { Status.Text = "Parent not found in this source."; return; }
++        var target = _source.Rows.FirstOrDefault(r => r.Head.Guid == id && (owner == null || r.Owner == owner));
++        if (target == null) { Status.Text = "Parent not found in this source."; return; }
+         ResetFilters();
+-        Present(_source.Rows, id);
++        Present(_source.Rows, id, target);
+     }
+ 
+-    private void GoParent(object sender, RoutedEventArgs e) { if (Current != null) Jump(Current.Head.ParentGuid); }
++    private void GoParent(object sender, RoutedEventArgs e) { if (Current != null) Jump(Current.Head.ParentGuid, Current.Owner); }
+     private void ResetSearch(object sender, RoutedEventArgs e)
+     {
+         if (_source == null) return;
+         ResetFilters();
+-        Present(_source.Rows, Current?.Head.Guid ?? "");
++        Present(_source.Rows, target: Current);
+     }
+ 
+     private void Children(object sender, RoutedEventArgs e)
+     {
+         if (_source == null || Current == null) return;
+         string id = Current.Head.Guid;
+-        var children = _source.Rows.Where(r => r.Head.EntityParent && r.Head.ParentGuid == id).ToList();
++        var children = _source.Rows.Where(r => r.Owner == Current.Owner && r.Head.EntityParent && r.Head.ParentGuid == id).ToList();
+         if (children.Count == 0) { Status.Text = "No children in this source."; return; }
+         ResetFilters();
+         Present(children);
+@@ -268,9 +292,8 @@ public partial class EntityAdminView : UserControl
+         var h = Current.Head;
+         try
+         {
+-            var data = new { h.Name, h.Guid, h.Home, h.Sector, h.ParentName, h.ParentGuid, h.Creator, _card.Matrix, _card.Classes, _card.Fields };
+-            Clipboard.SetText(JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+-            Status.Text = "Entity copied as JSON.";
++            Clipboard.SetText(h.Guid);
++            Status.Text = "GUID copied.";
+         }
+         catch (Exception ex) { Status.Text = ex.Message; }
+     }
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.EntityAdmin.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.EntityAdmin.cs
+index 1d51b26e82b15ec3b0a2076c34b1fa24514e3ba5..517905c0c6836681d815513578271d1c26a0d92b 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.EntityAdmin.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.EntityAdmin.cs
+@@ -5,6 +5,8 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
+ 
+ public partial class MainWindow
+ {
++    private string? _entityProjectPath;
++
+     private void EntityAdminTab_Click(object sender, RoutedEventArgs e)
+     {
+         if (_activeTab == "entity") return;
+@@ -14,7 +16,7 @@ public partial class MainWindow
+         var world = _worldTabState.Scene;
+         var selected = world != null && (uint)world.SelectedIndex < (uint)world.Items.Count
+             ? world.Items[world.SelectedIndex] : null;
+-        EntityPanel.Attach(_entityBook, selected, ShowEntityInWorld);
++        EntityPanel.Attach(_entityProjectPath, selected, ShowEntityInWorld);
+     }
+ 
+     private string? ShowEntityInWorld(string guid)
+diff --git a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Projects.cs b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Projects.cs
+index 1fd4bbb598e7a2cb84f2a12fb6637577663731f7..5ed94e924a6e61181fda79a1e1aa47b3f12d06f4 100644
+--- a/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Projects.cs
++++ b/GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Projects.cs
+@@ -101,6 +101,7 @@ public partial class MainWindow
+         _rawProjectDir = null;
+         _entityBook = null;
+         _projectDir = Path.GetDirectoryName(path) ?? "";
++        _entityProjectPath = path;
+         _openWorldDir = chain.WorldDirectory ?? "";
+         _listsHeld = false;
+         _sectorTreeReady = false;
+@@ -262,6 +263,7 @@ public partial class MainWindow
+                 report: s => report(0, 0, s),
+                 progress: (v, m, st) => report(v, m, st)));
+         _worldIndex = index;
++        _entityProjectPath = null;
+         _openWorldDir = worldDir ?? "";
+         UseRawProject(dir);
+         MeshViewport.SetScene(scene);

@@ -22,6 +22,7 @@ public partial class MainWindow
 {
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (_activeTab == "entity") return;
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
         var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
         bool ctrl = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
@@ -125,6 +126,7 @@ public partial class MainWindow
     private void RegisterInputHandlers()
     {
         this.KeyDown += (_, e) => {
+            if (_activeTab == "entity") return;
             if (e.Key == System.Windows.Input.Key.F && !_flyMode) MeshViewport.FocusSelected(_camera);
             float step = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0 ? 10f : 1f;
             var nudge = System.Numerics.Vector3.Zero;
