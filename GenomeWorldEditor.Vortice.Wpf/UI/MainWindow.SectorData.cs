@@ -177,6 +177,7 @@ public partial class MainWindow
                         NoteSectorTouch(previous);
                         it.SourceFile = file;
                         scene.InvalidateSourceIndex();
+                        UpdateSectorStatItem(it);
                         NoteSectorTouch(file);
                     }
                     n++;
@@ -425,8 +426,12 @@ public partial class MainWindow
                     string dir = System.IO.Path.GetDirectoryName(rel) ?? "";
                     it.SourceFile = dir.Length == 0 ? System.IO.Path.Combine(dest, leaf) : System.IO.Path.Combine(dest, dir, leaf);
                     scene.InvalidateSourceIndex();
+                    UpdateSectorStatItem(it);
                 }
             }
+            _sectorStemsReady = false;
+            _sectorStemFolder.Clear();
+            _secNameCache.Clear();
             _sectorTreeReady = false;
             RebuildSectorTree();
         }
@@ -526,6 +531,7 @@ public partial class MainWindow
                         NoteSectorTouch(it.SourceFile);
                         it.SourceFile = ItemIsDynamic(it) ? "unassigned.lrentdat" : "unassigned.node";
                         scene?.InvalidateSourceIndex();
+                        UpdateSectorStatItem(it);
                         NoteSectorTouch(it.SourceFile);
                     }
                 }
@@ -1543,6 +1549,7 @@ public partial class MainWindow
     private void RebuildSectorTree()
     {
         if (_listsHeld) return;
+        InvalidateSectorStatsCache();
         string? keep = (SectorDataList.SelectedItem as EyeRow)?.Key;
         if (!string.IsNullOrEmpty(_rawProjectDir))
         {
@@ -1652,52 +1659,156 @@ public partial class MainWindow
         MarkAssign(row);
     }
 
-    private (System.Collections.Generic.Dictionary<string, (int count, int hidden)> files, System.Collections.Generic.Dictionary<string, (int count, int hidden)> dirs) CollectSectorStats()
+    private sealed class SectorStatEntry
     {
-        var files = new System.Collections.Generic.Dictionary<string, (int count, int hidden)>(StringComparer.OrdinalIgnoreCase);
-        var dirs = new System.Collections.Generic.Dictionary<string, (int count, int hidden)>(StringComparer.OrdinalIgnoreCase);
+        public string FileKey = "";
+        public string CellKey = "";
+        public string[] DirectoryKeys = System.Array.Empty<string>();
+        public bool Hidden;
+    }
+
+    private LoadedScene? _sectorStatsScene;
+    private string _sectorStatsRoot = "";
+    private bool _sectorStatsReady;
+    private readonly System.Collections.Generic.Dictionary<LoadedScene.Item, SectorStatEntry> _sectorStatsByItem = new();
+    private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsFilesCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsDirsCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private void InvalidateSectorStatsCache()
+    {
+        _sectorStatsReady = false;
+        _sectorStatsScene = null;
+        _sectorStatsRoot = "";
+        _sectorStatsByItem.Clear();
+        _sectorStatsFilesCache.Clear();
+        _sectorStatsDirsCache.Clear();
+        _sectorStatFiles = null;
+        _sectorStatDirs = null;
+    }
+
+    private bool SectorStatsCacheMatchesCurrentScene()
+        => _sectorStatsReady
+            && ReferenceEquals(_sectorStatsScene, MeshViewport.CurrentScene)
+            && string.Equals(_sectorStatsRoot, NormPath(_sectorTreeRoot), StringComparison.OrdinalIgnoreCase);
+
+    private void EnsureSectorStatsCache()
+    {
         var scene = MeshViewport.CurrentScene;
-        string root = _sectorTreeRoot ?? "";
-        if (scene == null) return (files, dirs);
+        string root = NormPath(_sectorTreeRoot);
+        if (_sectorStatsReady && ReferenceEquals(_sectorStatsScene, scene)
+            && string.Equals(_sectorStatsRoot, root, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _sectorStatsByItem.Clear();
+        _sectorStatsFilesCache.Clear();
+        _sectorStatsDirsCache.Clear();
+        _sectorStatsScene = scene;
+        _sectorStatsRoot = root;
+        _sectorStatsReady = true;
+        _sectorStatFiles = _sectorStatsFilesCache;
+        _sectorStatDirs = _sectorStatsDirsCache;
+        if (scene == null) return;
+
         EnsureStemMap();
         for (int i = 0; i < scene.Items.Count; i++)
         {
-            var it = scene.Items[i];
-            string fk = NormPath(it.SourceFile);
-            if (fk.Length == 0) continue;
-            bool rooted = System.IO.Path.IsPathRooted(fk);
-            string? walk = null;
-            if (rooted)
-            {
-                files.TryGetValue(fk, out var f);
-                files[fk] = (f.count + 1, f.hidden + (it.Hidden ? 1 : 0));
-                walk = System.IO.Path.GetDirectoryName(fk);
-            }
-            if (walk == null)
-            {
-                string stem = SourceStem(it.SourceFile);
-                if (stem.Length > 0 && _sectorStemFolder.TryGetValue(stem, out var home)) walk = home;
-            }
-            string cell = CellKey(it.SourceFile);
-            if (cell.Length > 0)
-            {
-                string ck = "cell:" + cell;
-                files.TryGetValue(ck, out var cf);
-                files[ck] = (cf.count + 1, cf.hidden + (it.Hidden ? 1 : 0));
-            }
-            if (root.Length == 0 || string.IsNullOrEmpty(walk)) continue;
-            int guard = 0;
-            while (!string.IsNullOrEmpty(walk) && guard++ < 16)
-            {
-                string n = NormPath(walk);
-                if (!PathsEqual(n, root) && !IsUnderPath(n, root)) break;
-                dirs.TryGetValue(n, out var d);
-                dirs[n] = (d.count + 1, d.hidden + (it.Hidden ? 1 : 0));
-                if (PathsEqual(n, root)) break;
-                walk = System.IO.Path.GetDirectoryName(n);
-            }
+            var item = scene.Items[i];
+            if (item != null) AddSectorStatItemCore(item);
         }
-        return (files, dirs);
+    }
+
+    private SectorStatEntry BuildSectorStatEntry(LoadedScene.Item item)
+    {
+        var entry = new SectorStatEntry { Hidden = item.Hidden };
+        string file = NormPath(item.SourceFile);
+        if (file.Length == 0) return entry;
+
+        string? walk = null;
+        if (System.IO.Path.IsPathRooted(file))
+        {
+            entry.FileKey = file;
+            walk = System.IO.Path.GetDirectoryName(file);
+        }
+        if (walk == null)
+        {
+            string stem = SourceStem(item.SourceFile);
+            if (stem.Length > 0 && _sectorStemFolder.TryGetValue(stem, out var home)) walk = home;
+        }
+
+        string cell = CellKey(item.SourceFile);
+        if (cell.Length > 0) entry.CellKey = "cell:" + cell;
+        string root = _sectorStatsRoot;
+        if (root.Length == 0 || string.IsNullOrEmpty(walk)) return entry;
+
+        var dirs = new List<string>(8);
+        int guard = 0;
+        while (!string.IsNullOrEmpty(walk) && guard++ < 16)
+        {
+            string key = NormPath(walk);
+            if (!PathsEqual(key, root) && !IsUnderPath(key, root)) break;
+            dirs.Add(key);
+            if (PathsEqual(key, root)) break;
+            walk = System.IO.Path.GetDirectoryName(key);
+        }
+        entry.DirectoryKeys = dirs.ToArray();
+        return entry;
+    }
+
+    private static void ChangeSectorStatCount(
+        Dictionary<string, (int count, int hidden)> target, string key, bool hidden, int delta)
+    {
+        if (string.IsNullOrEmpty(key)) return;
+        target.TryGetValue(key, out var current);
+        int count = current.count + delta;
+        int hiddenCount = current.hidden + (hidden ? delta : 0);
+        if (count <= 0) { target.Remove(key); return; }
+        target[key] = (count, Math.Clamp(hiddenCount, 0, count));
+    }
+
+    private void ApplySectorStatEntry(SectorStatEntry entry, int delta)
+    {
+        ChangeSectorStatCount(_sectorStatsFilesCache, entry.FileKey, entry.Hidden, delta);
+        ChangeSectorStatCount(_sectorStatsFilesCache, entry.CellKey, entry.Hidden, delta);
+        foreach (string key in entry.DirectoryKeys)
+            ChangeSectorStatCount(_sectorStatsDirsCache, key, entry.Hidden, delta);
+    }
+
+    private void AddSectorStatItemCore(LoadedScene.Item item)
+    {
+        if (_sectorStatsByItem.ContainsKey(item)) RemoveSectorStatItemCore(item);
+        var entry = BuildSectorStatEntry(item);
+        _sectorStatsByItem[item] = entry;
+        ApplySectorStatEntry(entry, 1);
+    }
+
+    private void RemoveSectorStatItemCore(LoadedScene.Item item)
+    {
+        if (!_sectorStatsByItem.TryGetValue(item, out var entry)) return;
+        _sectorStatsByItem.Remove(item);
+        ApplySectorStatEntry(entry, -1);
+    }
+
+    private void AddSectorStatItem(LoadedScene.Item item)
+    {
+        if (SectorStatsCacheMatchesCurrentScene()) AddSectorStatItemCore(item);
+    }
+
+    private void RemoveSectorStatItem(LoadedScene.Item item)
+    {
+        if (SectorStatsCacheMatchesCurrentScene()) RemoveSectorStatItemCore(item);
+    }
+
+    private void UpdateSectorStatItem(LoadedScene.Item item)
+    {
+        if (!SectorStatsCacheMatchesCurrentScene()) return;
+        RemoveSectorStatItemCore(item);
+        AddSectorStatItemCore(item);
+    }
+
+    private (Dictionary<string, (int count, int hidden)> files, Dictionary<string, (int count, int hidden)> dirs) CollectSectorStats()
+    {
+        EnsureSectorStatsCache();
+        return (_sectorStatsFilesCache, _sectorStatsDirsCache);
     }
 
     private void AppendSectorDir(string dir, int depth, System.Collections.Generic.Dictionary<string, (int count, int hidden)> files, System.Collections.Generic.Dictionary<string, (int count, int hidden)> dirs)
@@ -1948,7 +2059,11 @@ public partial class MainWindow
             if (it.Terrain || it.Water) continue;
             prev[it] = it.Hidden;
             if (RowHits(it, row)) kept++;
-            else it.Hidden = true;
+            else
+            {
+                it.Hidden = true;
+                UpdateSectorStatItem(it);
+            }
         }
         _soloPrevHidden = prev;
         _soloSectorKey = key;
@@ -1962,7 +2077,10 @@ public partial class MainWindow
         if (_soloPrevHidden != null)
         {
             foreach (var kv in _soloPrevHidden)
+            {
                 kv.Key.Hidden = kv.Value;
+                UpdateSectorStatItem(kv.Key);
+            }
         }
         _soloPrevHidden = null;
         _soloSectorKey = null;
@@ -2439,6 +2557,7 @@ public partial class MainWindow
             if (it.Hidden)
             {
                 it.Hidden = false;
+                UpdateSectorStatItem(it);
                 try
                 {
                     if (SceneMeshesList.Items.Count == scene.Items.Count && SceneMeshesList.Items[hit] is EyeRow eye)
@@ -2802,6 +2921,11 @@ public partial class MainWindow
     {
         var scene = MeshViewport.CurrentScene;
         if (scene == null) return;
+        for (int i = scene.Items.Count - 1; i >= 0; i--)
+        {
+            var item = scene.Items[i];
+            if (item != null && item.Template == FreeTemplate) RemoveSectorStatItem(item);
+        }
         scene.Items.RemoveAll(it => it != null && it.Template == FreeTemplate);
     }
 
@@ -2831,7 +2955,11 @@ public partial class MainWindow
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var it = scene.Items[i];
-            if (it != null && it.Template == FreeTemplate) it.Hidden = hidden;
+            if (it != null && it.Template == FreeTemplate && it.Hidden != hidden)
+            {
+                it.Hidden = hidden;
+                UpdateSectorStatItem(it);
+            }
         }
         foreach (var obj in SceneMeshesList.Items)
         {
@@ -2887,7 +3015,7 @@ public partial class MainWindow
         var tr = new Matrix4x4(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9], w[10], w[11], w[12], w[13], w[14], w[15]);
         Vector3 c = Vector3.Transform(mesh.Center, tr);
         if (!float.IsFinite(c.X) || !float.IsFinite(c.Y) || !float.IsFinite(c.Z)) return -1;
-        scene.Items.Add(new LoadedScene.Item
+        var added = new LoadedScene.Item
         {
             Mesh = mesh,
             Transform = tr,
@@ -2902,7 +3030,9 @@ public partial class MainWindow
             Guid = g,
             Template = FreeTemplate,
             Kind = LoadedScene.StreamKind.Entity
-        });
+        };
+        scene.Items.Add(added);
+        AddSectorStatItem(added);
         return scene.Items.Count - 1;
     }
 
@@ -3024,6 +3154,7 @@ public partial class MainWindow
         int idx = AddFreePoint(scene, fp);
         if (idx < 0) return -1;
         scene.Items[idx].Hidden = false;
+        UpdateSectorStatItem(scene.Items[idx]);
         if (scene.Items.Count != before) MeshViewport.NoteSceneGrew();
         else if (SceneMeshesList.Items.Count == scene.Items.Count && SceneMeshesList.Items[idx] is EyeRow eye)
             eye.SetHidden(false);
@@ -3764,6 +3895,7 @@ public partial class MainWindow
         owner.WorldCenter = TransOf(home.Render);
         owner.OriginalWorldCenter = owner.WorldCenter;
         scene.Items.Add(owner);
+        AddSectorStatItem(owner);
         MeshViewport.NoteSceneGrew();
         AppendSceneRowIfTail(scene);
         return owner;

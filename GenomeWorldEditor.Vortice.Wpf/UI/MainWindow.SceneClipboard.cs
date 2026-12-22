@@ -80,6 +80,7 @@ public partial class MainWindow
         {
             var item = CloneSnapshot(_sceneClip[n], NewSceneGuid(scene), delta);
             scene.Items.Add(item);
+            AddSectorStatItem(item);
             int index = scene.Items.Count - 1;
             made[n] = item;
             idxs[n] = index;

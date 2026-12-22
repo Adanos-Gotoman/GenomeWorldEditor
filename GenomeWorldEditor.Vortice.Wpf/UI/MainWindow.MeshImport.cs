@@ -61,6 +61,7 @@ public partial class MainWindow
                     SourceFile = path
                 };
                 existing.Items.Add(item);
+                AddSectorStatItem(item);
                 int index = existing.Items.Count - 1;
                 FrameSceneItems(existing);
                 MeshViewport.NoteSceneGrew();
@@ -160,6 +161,7 @@ public partial class MainWindow
             int index = scene.Items.Count - 1;
             if (fresh) MeshViewport.SetScene(scene);
             else MeshViewport.NoteSceneGrew();
+            AddSectorStatItem(item);
             if (appendRow)
                 CurrentTabState.SceneRows.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, false));
             else RefreshScenePanels();

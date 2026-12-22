@@ -183,6 +183,7 @@ public partial class MainWindow
         if (i < 0) return;
         SectorSaveService.NoteRemoved(item);
         bool listSynced = SceneMeshesList.Items.Count == sc.Items.Count;
+        RemoveSectorStatItem(item);
         sc.Items.RemoveAt(i);
         MeshViewport.NoteItemRemoved(i);
         ShiftSelectionAfterRemove(sc, i);
@@ -218,6 +219,7 @@ public partial class MainWindow
         sc.Items.Insert(index, item);
         if (fresh) MeshViewport.SetScene(sc);
         else MeshViewport.NoteItemInserted(index);
+        AddSectorStatItem(item);
         ShiftSelectionAfterInsert(sc, index);
         MeshViewport.Select(index);
         if (!refreshLists && listSynced)
