@@ -143,26 +143,14 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
-    /// <summary>Terrain cells are huge or far from the origin. A local prop (the tower) is neither, and identity would drop it on Myrtana.</summary>
-    private static bool IsWorldTerrainMesh(LoadedMeshData mesh)
-    {
-        if (mesh == null) return false;
-        var lo = mesh.LocalMin;
-        var hi = mesh.LocalMax;
-        if ((hi - lo).LengthSquared() <= 1f) return false;
-        float cx = (lo.X + hi.X) * 0.5f;
-        float cy = (lo.Y + hi.Y) * 0.5f;
-        float ext = MathF.Max(hi.X - lo.X, hi.Y - lo.Y);
-        float horiz = MathF.Sqrt(cx * cx + cy * cy);
-        return ext > 8000f || horiz > 20000f;
-    }
-
     private async void ImportProxyLandscapes(string? region, bool loadIntoScene = false, bool clearScene = false)
     {
+        WorldProgressWindow? win = null;
         try
         {
             var svc = new WorldProxyImportService(_resolver, _paks, Log);
-            var hits = svc.FindLandscapePaths(region);
+            var locals = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var hits = svc.FindLandscapePaths(region, locals);
             _proxyLandscapePaths.Clear();
             ProxyLandscapesList.Items.Clear();
             foreach (var p in hits)
@@ -174,10 +162,9 @@ public partial class MainWindow
             string label = string.IsNullOrEmpty(region) ? "World" : region;
             Log($"Proxy landscapes ({label}): {hits.Count}");
             if (hits.Count == 0) Log($"  No landscape .xcmsh found for {label} under configured roots.");
-            bool wantTower = string.IsNullOrEmpty(region) || region.IndexOf("Nordmar", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (loadIntoScene && (hits.Count > 0 || wantTower))
+            if (loadIntoScene && (hits.Count > 0 || locals.Count > 0))
             {
-                var win = new WorldProgressWindow($"Import landscapes ({label})") { Owner = this };
+                win = new WorldProgressWindow($"Import landscapes ({label})") { Owner = this };
                 win.Show();
                 var paths = hits.ToList();
                 var prog = new Progress<(double v,double m,string status,string line)>(p =>
@@ -187,6 +174,9 @@ public partial class MainWindow
                     if (!string.IsNullOrEmpty(p.line)) win.AddLine(p.line);
                 });
                 var loaded = await System.Threading.Tasks.Task.Run(() => svc.LoadLandscapeMeshes(paths, p => ((IProgress<(double,double,string,string)>)prog).Report(p)));
+                var cached = _worldIndex;
+                if (locals.Count > 0) win.SetStatus("Resolving landscape objects from .node files...");
+                var objects = await System.Threading.Tasks.Task.Run(() => svc.LoadLandscapeObjects(locals, cached));
                 // Landscape vertices are already in render space. Identity keeps them there.
                 // Sector matrices are swapped in WorldImportService; landscape refs are not.
                 var scene = (clearScene ? null : MeshViewport.CurrentScene) ?? new LoadedScene();
@@ -197,20 +187,16 @@ public partial class MainWindow
                     string already = System.IO.Path.GetFileName(it.SourceFile ?? it.Name ?? "");
                     if (!string.IsNullOrEmpty(already)) have.Add(already);
                 }
-                int localSkipped = 0, dupChunks = 0;
+                int dupChunks = 0;
                 foreach (var (p, mesh) in loaded)
                 {
                     string fn = System.IO.Path.GetFileName(p) ?? p;
                     if (!have.Add(fn)) { dupChunks++; continue; }
-                    if (!IsWorldTerrainMesh(mesh)) { localSkipped++; continue; }
                     var c = System.Numerics.Vector3.Transform(mesh.Center, basis);
                     scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = basis, OriginalTransform = basis, WorldCenter = c, OriginalWorldCenter = c, WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax, Name = fn, SourceFile = p, Terrain = true });
                 }
-                win.SetStatus("Looking for Xardas tower...");
-                int towers = await System.Threading.Tasks.Task.Run(() => svc.AppendXardasTower(scene, region));
-                if (towers > 0) Log($"Xardas tower placed into scene: {towers}");
-                if (localSkipped > 0 || dupChunks > 0)
-                    Log($"Proxy landscapes skipped: local={localSkipped} duplicate={dupChunks}");
+                int placed = WorldProxyImportService.MergeLandscapeObjects(scene, objects);
+                Log($"Proxy landscape objects: added={placed} duplicate={objects.Items.Count - placed} duplicateCells={dupChunks}");
                 if (scene.Items.Count > 0)
                 {
                     var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
@@ -225,10 +211,10 @@ public partial class MainWindow
                     FrameScene(scene, keepUserZoom: true);
                 }
                 Log($"Proxy landscapes loaded into scene: {loaded.Count}/{paths.Count}");
-                try { win.Close(); } catch { }
             }
         }
         catch (Exception ex) { Log("ProxyImportLandscapes error: " + ex.Message); }
+        finally { win?.Close(); }
     }
 
     private void ProxyLandscapesList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

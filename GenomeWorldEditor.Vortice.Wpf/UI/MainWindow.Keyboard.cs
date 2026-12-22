@@ -148,6 +148,10 @@ public partial class MainWindow
             host.MouseDown += Viewport_MouseDown;
             host.MouseUp += Viewport_MouseUp;
             host.MouseMove += Viewport_MouseMove;
+            host.LostMouseCapture += (_, _) =>
+            {
+                if (ReferenceEquals(host, _gizmoCapture)) FinishGizmoDrag();
+            };
             if (host is GenomeWorldEditor.Dx11.Wpf.Interop.WpfSwapChainHost swap)
                 swap.WheelDelta += ApplyViewportWheel;
         }
@@ -180,6 +184,6 @@ public partial class MainWindow
         this.PreviewMouseMove += (s, e) => { if (!IsMenuSource(e) && (_lmbDown || IsOverViewport(e))) Viewport_MouseMove(ActiveViewportHostElement, e); };
         this.PreviewKeyDown += Window_PreviewKeyDown;
         try { DataFilterBox.KeyDown += (s,e) => { if (e.Key == System.Windows.Input.Key.Enter) { DataBrowserRefresh_Click(s,e); e.Handled = true; } }; } catch { }
-        Deactivated += (_, _) => { if (_flyMode) SetFlyMode(false); };
+        Deactivated += (_, _) => { FinishGizmoDrag(); if (_flyMode) SetFlyMode(false); };
     }
 }

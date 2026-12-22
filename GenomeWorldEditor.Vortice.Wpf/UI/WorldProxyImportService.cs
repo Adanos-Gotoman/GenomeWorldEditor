@@ -108,7 +108,7 @@ internal sealed class WorldProxyImportService
     }
 
     // ===== Landscape discovery (proxy landscapes list) =====
-    public List<string> FindLandscapePaths(string? region)
+    public List<string> FindLandscapePaths(string? region, Dictionary<string, string>? localMeshes = null)
     {
         var hits = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -118,13 +118,14 @@ internal sealed class WorldProxyImportService
             foreach (var p in Directory.EnumerateFiles(root, "*.xcmsh", SearchOption.AllDirectories))
             {
                 string file = Path.GetFileName(p);
-                // Cells are the world-space terrain. A parent folder named Landscape also
-                // holds local props (Xardas tower, dungeon kits) and the lowpoly world,
-                // which stacked on the cells or landed at the origin in Myrtana.
-                if (file.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (IsProxyLod(file)) continue;
-                string n = p.Replace('\\', '/');
-                if (!string.IsNullOrEmpty(region) && n.IndexOf(region, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (IsProxyLod(file) || IsCollision(file)) continue;
+                if (!string.IsNullOrEmpty(region) && !p.Contains(region, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!file.Contains("Landscape_Cell", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (localMeshes != null && InLandscapeFolder(p, root))
+                        localMeshes.TryAdd(file, p);
+                    continue;
+                }
                 if (!seen.Add(file)) continue;
                 hits.Add(p);
             }
@@ -365,152 +366,105 @@ internal sealed class WorldProxyImportService
         return list;
     }
 
-    /// <summary>World and Nordmar landscape import. The tower is a local mesh; its matrix is in the CStat node, not identity.</summary>
-    public int AppendXardasTower(LoadedScene scene, string? region)
+    private static bool InLandscapeFolder(string path, string root)
     {
-        if (scene == null) return 0;
-        if (!string.IsNullOrEmpty(region) && region.IndexOf("Nordmar", StringComparison.OrdinalIgnoreCase) < 0)
-            return 0;
-        foreach (var it in scene.Items)
+        // Never let an ancestor above the configured root qualify an entire data tree.
+        string relative = Path.GetRelativePath(root, path);
+        var folder = Path.GetDirectoryName(relative) ?? "";
+        var rootName = Path.GetFileName(Path.TrimEndingDirectorySeparator(root));
+        return folder.Contains("Landscape", StringComparison.OrdinalIgnoreCase) ||
+               rootName.Contains("Landscape", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsCollision(string file) =>
+        Regex.IsMatch(Path.GetFileNameWithoutExtension(file), @"(^|_)(col|collision)(_|$)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // Stage only local meshes. The UI owns the active scene and merges after the await.
+    public LoadedScene LoadLandscapeObjects(Dictionary<string, string> files, WorldIndex? cached)
+    {
+        var result = new LoadedScene();
+        if (files.Count == 0) return result;
+        var index = cached != null && cached.Instances.Count != 0
+            ? cached : new WorldImportService(_resolver, _paks, _ => { }).BuildNodeIndex();
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var meshes = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
+        var assets = new AssetImportService(_resolver, _paks, _ => { });
+        var missing = new HashSet<string>(files.Keys, StringComparer.OrdinalIgnoreCase);
+        int invalid = 0, failed = 0;
+        foreach (var inst in index.Instances)
         {
-            string blob = (it.Name ?? "") + " " + (it.Mesh?.SourceName ?? "");
-            if (blob.IndexOf("Xardas_Tower", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                !IsProxyLod(it.Mesh?.SourceName) && !IsProxyLod(it.Name))
-            {
-                _log("Xardas tower already in the scene");
-                return 0;
-            }
-        }
-        _resolver.Paks = _paks;
-        _resolver.IndexRoots();
-        var insts = FindXardasInstances();
-        if (insts.Count == 0)
-        {
-            _log("Xardas tower: no node placement found");
-            return 0;
-        }
-        int added = 0;
-        foreach (var inst in insts)
-        {
-            string fileName = Path.GetFileName(inst.Ref ?? "") ?? "";
-            if (fileName.Length == 0) continue;
-            LoadedMeshData? mesh = null;
-            try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; }
-            if (mesh == null) { _log($"Xardas tower mesh missing: {inst.Ref}"); continue; }
-            // An xlmsh can resolve to the same xcmsh as a direct reference,
-            // or fall back to a numbered LOD when the primary mesh is missing.
-            string resolved = Path.GetFileName(mesh.SourceName ?? "");
-            if (IsProxyLod(resolved))
-            {
-                _log($"Xardas tower LOD skipped: {fileName} -> {resolved} ({inst.FileUri})");
-                continue;
-            }
-            if (SceneHasFile(scene, string.IsNullOrEmpty(resolved) ? fileName : resolved))
-            {
-                _log($"Xardas tower duplicate skipped: {fileName} -> {resolved} ({inst.FileUri})");
-                continue;
-            }
+            if (inst.Actor || inst.SpeedTree || inst.Vegetation ||
+                !inst.FileUri.EndsWith(".node", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(inst.Ref) || IsProxyLod(inst.Ref) || IsProxyLod(inst.EntityName)) continue;
             try
             {
-                var assetImport = new AssetImportService(_resolver, _paks, s => { });
-                assetImport.BindTextures(inst.Ref ?? fileName, mesh, indexRoots: false);
+                if (!names.TryGetValue(inst.Ref, out var file))
+                {
+                    file = Path.GetFileName(_resolver.ResolveRenderMeshName(inst.Ref) ?? "");
+                    names.Add(inst.Ref, file);
+                }
+                // The allow-list contains only full-resolution local render meshes.
+                if (!files.TryGetValue(file, out var path)) continue;
+                var m = inst.WorldMatrix;
+                if (m == null || m.Length < 16 || m.Take(16).Any(v => !float.IsFinite(v)) || m[15] == 0)
+                {
+                    if (++invalid <= 10) _log($"Proxy: invalid matrix for {file} in {inst.FileUri}");
+                    continue;
+                }
+                missing.Remove(file);
+                if (!meshes.TryGetValue(file, out var mesh))
+                {
+                    meshes[file] = null;
+                    mesh = _resolver.LoadMeshFromPath(path);
+                    if (mesh == null) { failed++; _log($"Proxy: mesh unavailable {path}"); continue; }
+                    assets.BindTextures(path, mesh, indexRoots: false);
+                    meshes[file] = mesh;
+                }
+                if (mesh == null) continue;
+                WorldImportService.Place(result, mesh, inst, shiftMatrix: true, water: false, terrain: false);
+                if (string.IsNullOrEmpty(result.Items[^1].Name)) result.Items[^1].Name = file;
             }
-            catch { }
-            var m = inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16 ? (float[])inst.WorldMatrix.Clone() : null;
-            Matrix4x4 tr = Matrix4x4.Identity;
-            if (m != null)
+            catch (Exception ex)
             {
-                GenomeCoords.ShiftMatrix(m);
-                tr = new Matrix4x4(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
+                if (++failed <= 10) _log($"Proxy: skipped {inst.Ref} in {inst.FileUri}: {ex.Message}");
             }
-            var c = Vector3.Transform(mesh.Center, tr);
-            string name = string.IsNullOrEmpty(inst.EntityName) ? fileName : inst.EntityName;
-            scene.Items.Add(new LoadedScene.Item
-            {
-                Mesh = mesh, Transform = tr, OriginalTransform = tr, WorldCenter = c, OriginalWorldCenter = c,
-                WorldRadius = mesh.Radius, LocalMin = mesh.LocalMin, LocalMax = mesh.LocalMax,
-                Name = name, SourceFile = inst.FileUri ?? inst.Ref ?? "", Guid = inst.Guid ?? "",
-                Kind = LoadedScene.StreamKind.Node
-            });
+        }
+        foreach (string file in missing.Take(10)) _log($"Proxy: no usable .node placement for {file}");
+        _log($"Proxy local meshes: files={files.Count} placements={result.Items.Count} unplaced={missing.Count} invalid={invalid} failed={failed}");
+        return result;
+    }
+
+    public static int MergeLandscapeObjects(LoadedScene scene, LoadedScene incoming)
+    {
+        if (incoming.Items.Count == 0) return 0;
+        var guids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var placements = new HashSet<(string, Matrix4x4)>();
+        static string Id(LoadedScene.Item item)
+        {
+            var id = SceneIds.Norm(item.Guid);
+            return id == "00000000000000000000000000000000" ? "" : id;
+        }
+        static (string, Matrix4x4) Key(LoadedScene.Item item) =>
+            (Path.GetFileName(item.Mesh?.SourceName ?? "").ToUpperInvariant(), item.Transform);
+        foreach (var item in scene.Items)
+        {
+            if (item.Terrain) continue;
+            string id = Id(item);
+            if (id.Length > 0) guids.Add(id);
+            placements.Add(Key(item));
+        }
+        int added = 0;
+        foreach (var item in incoming.Items)
+        {
+            string id = Id(item);
+            if (id.Length > 0 && guids.Contains(id)) continue;
+            if (!placements.Add(Key(item))) continue;
+            if (id.Length > 0) guids.Add(id);
+            scene.Items.Add(item);
             added++;
-            _log($"Xardas tower placed: {fileName} -> {resolved} ({inst.FileUri}) at ({tr.M41:0.#}, {tr.M42:0.#}, {tr.M43:0.#})");
         }
         return added;
-    }
-
-    private List<WorldIndex.Inst> FindXardasInstances()
-    {
-        var list = new List<WorldIndex.Inst>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        byte[] needle = Encoding.ASCII.GetBytes("Xardas_Tower");
-        foreach (var root in _resolver.Roots)
-        {
-            if (!Directory.Exists(root)) continue;
-            IEnumerable<string> nodes;
-            try { nodes = Directory.EnumerateFiles(root, "*.node", SearchOption.AllDirectories); }
-            catch { continue; }
-            foreach (var path in nodes)
-            {
-                try
-                {
-                    if (!ContainsBytes(path, needle)) continue;
-                    var nf = NodeFile.Read(File.ReadAllBytes(path));
-                    foreach (var meshRef in nf.MeshRefs)
-                    {
-                        string meshName = meshRef.MeshFileName ?? "";
-                        string leaf = Path.GetFileName(meshName);
-                        if (!leaf.Contains("Xardas_Tower", StringComparison.OrdinalIgnoreCase)) continue;
-                        string ext = Path.GetExtension(leaf).TrimStart('.', '_');
-                        if (!ext.Equals("xcmsh", StringComparison.OrdinalIgnoreCase) &&
-                            !ext.Equals("xlmsh", StringComparison.OrdinalIgnoreCase)) continue;
-                        if (IsProxyLod(leaf) || IsProxyLod(meshRef.EntityName))
-                        {
-                            _log($"Xardas tower LOD skipped: {leaf} entity={meshRef.EntityName} ({path})");
-                            continue;
-                        }
-                        float x = 0, y = 0, z = 0;
-                        if (meshRef.WorldMatrix != null && meshRef.WorldMatrix.Length >= 16)
-                        {
-                            x = meshRef.WorldMatrix[12]; y = meshRef.WorldMatrix[13]; z = meshRef.WorldMatrix[14];
-                        }
-                        string sig = meshName + "|" + MathF.Round(x) + "|" + MathF.Round(y) + "|" + MathF.Round(z);
-                        if (!seen.Add(sig)) continue;
-                        list.Add(new WorldIndex.Inst(path, meshName, meshRef.WorldMatrix, false, false,
-                            meshRef.EntityName ?? "", Path.GetFileName(path) ?? "", meshRef.Guid ?? ""));
-                    }
-                }
-                catch (Exception ex) { _log($"xardas node skip {Path.GetFileName(path)}: {ex.Message}"); }
-            }
-        }
-        return list;
-    }
-
-    private static bool SceneHasFile(LoadedScene scene, string fileName)
-    {
-        bool Same(string? value) => string.Equals(Path.GetFileName(value), fileName, StringComparison.OrdinalIgnoreCase);
-        foreach (var it in scene.Items)
-            if (Same(it.Mesh?.SourceName) || Same(it.Name) || Same(it.SourceFile)) return true;
-        return false;
-    }
-
-    private static bool ContainsBytes(string path, byte[] needle)
-    {
-        var window = new byte[1 << 20];
-        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        int filled = 0;
-        while (true)
-        {
-            int n = fs.Read(window, filled, window.Length - filled);
-            filled += n;
-            if (window.AsSpan(0, filled).IndexOf(needle) >= 0) return true;
-            if (n == 0) return false;
-            int keep = needle.Length - 1;
-            if (filled > keep)
-            {
-                Buffer.BlockCopy(window, filled - keep, window, 0, keep);
-                filled = keep;
-            }
-        }
     }
 
     // ===== secdat resolution for a landscape (best effort) =====

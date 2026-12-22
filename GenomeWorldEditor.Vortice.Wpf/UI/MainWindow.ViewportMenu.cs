@@ -26,14 +26,57 @@ public partial class MainWindow
     private System.Windows.Point _fpClickPos;
     private LoadedScene.Item? _fpClick;
 
+    private static bool IsViewportLandscape(LoadedScene.Item item)
+    {
+        // Direct Data Browser imports may have no Terrain flag. A prop in a
+        // Landscape directory is still a prop, so check only the leaf name.
+        static bool Cell(string? name) =>
+            Path.GetFileName(name ?? "").Contains("Landscape_Cell", StringComparison.OrdinalIgnoreCase);
+        return item.Terrain || Cell(item.Mesh?.SourceName) || Cell(item.SourceFile) || Cell(item.Name);
+    }
+
+    private bool PrepareViewportMenu(FrameworkElement host, bool keyboard)
+    {
+        if (_dragAxis >= 0) return false;
+        var scene = MeshViewport.CurrentScene;
+        if (scene != null)
+        {
+            foreach (int i in MeshViewport.SelectedIndices())
+                if ((uint)i < (uint)scene.Items.Count && IsViewportLandscape(scene.Items[i])) return false;
+        }
+
+        int hit = -1;
+        if (!keyboard && scene != null && host.ActualWidth >= 2 && host.ActualHeight >= 2)
+        {
+            // A context hit must not change the last LMB hit used by sector tools.
+            bool allow = MeshViewport.AllowTerrainPick;
+            bool valid = MeshViewport.PickPointValid;
+            var point = MeshViewport.PickPoint;
+            try
+            {
+                MeshViewport.AllowTerrainPick = true;
+                hit = MeshViewport.Pick((float)_fpClickPos.X, (float)_fpClickPos.Y,
+                    (float)host.ActualWidth, (float)host.ActualHeight, _camera);
+            }
+            finally
+            {
+                MeshViewport.AllowTerrainPick = allow;
+                if (valid) MeshViewport.NotePickPoint(point);
+                else MeshViewport.ClearPickPoint();
+            }
+            if ((uint)hit < (uint)scene.Items.Count && IsViewportLandscape(scene.Items[hit])) return false;
+        }
+        _fpClick = FreePointTarget(hit);
+        if (_showFpItem != null)
+            _showFpItem.Visibility = _fpClick != null ? Visibility.Visible : Visibility.Collapsed;
+        return true;
+    }
+
     private void OpenViewportMenu(FrameworkElement host)
     {
         var menu = ViewportHost.ContextMenu;
-        if (menu == null) return;
+        if (menu == null || !PrepareViewportMenu(host, keyboard: false)) return;
         _fpClickHost = host;
-        _fpClick = FreePointTarget();
-        if (_showFpItem != null)
-            _showFpItem.Visibility = _fpClick != null ? Visibility.Visible : Visibility.Collapsed;
         menu.PlacementTarget = ViewportHost;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         menu.IsOpen = true;
@@ -56,30 +99,18 @@ public partial class MainWindow
         var gm = new MenuItem { Header = "Gizmo: Move" }; gm.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; MarkGizmoMode(); Log("Gizmo mode: Move"); };
         var gr = new MenuItem { Header = "Gizmo: Rotate" }; gr.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; MarkGizmoMode(); Log("Gizmo mode: Rotate"); };
         var gs = new MenuItem { Header = "Gizmo: Scale" }; gs.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; MarkGizmoMode(); Log("Gizmo mode: Scale"); };
-        var importLandscapeSectors = new MenuItem { Header = "Import sector data" };
-        importLandscapeSectors.Click += (_, _) => {
-            var sc = MeshViewport.CurrentScene;
-            if (sc == null || sc.SelectedIndex < 0 || sc.SelectedIndex >= sc.Items.Count) { Log("No landscape selected."); return; }
-            var it = sc.Items[sc.SelectedIndex];
-            string nm = ((it.Name ?? "") + " " + (it.SourceFile ?? "")).ToLowerInvariant();
-            if (nm.Contains("landscape") || nm.Contains("levelmesh") || nm.Contains("terrain"))
-                ImportSectorsForLandscape(it, replaceExisting: true);
-            else
-                Log("Selected object is not recognized as landscape. Use Proxy Level data tab.");
-        };
         var linkGround = new MenuItem { Header = "Link to ground" };
         linkGround.Click += (_, _) => LinkSelectionToGround();
         var assignSector = new MenuItem { Header = "Assign to sector" };
         assignSector.Click += (_, _) => BeginAssignToSector();
         cm.Items.Add(showFp); cm.Items.Add(linkGround); cm.Items.Add(assignSector); cm.Items.Add(focusSel); cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
         cm.Items.Add(new Separator()); cm.Items.Add(gm); cm.Items.Add(gr); cm.Items.Add(gs);
-        cm.Items.Add(new Separator()); cm.Items.Add(importLandscapeSectors);
         ViewportHost.ContextMenu = cm;
-        ViewportHost.ContextMenuOpening += (_, _) =>
+        ViewportHost.ContextMenuOpening += (_, e) =>
         {
-            _fpClick = FreePointTarget();
-            if (_showFpItem != null)
-                _showFpItem.Visibility = _fpClick != null ? Visibility.Visible : Visibility.Collapsed;
+            // Mouse openings are handled explicitly in Viewport_MouseUp.
+            if (e.CursorLeft >= 0 || !PrepareViewportMenu(ViewportHost, keyboard: true))
+                e.Handled = true;
         };
     }
 }

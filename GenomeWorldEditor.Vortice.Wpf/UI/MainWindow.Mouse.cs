@@ -59,8 +59,44 @@ public partial class MainWindow
     private bool _marquee;
     private System.Windows.Point _marqueeStart;
 
+    private FrameworkElement? _gizmoCapture;
+
+    // MouseUp, capture loss and shortcuts can all end the same gesture.
+    // Disarm before releasing capture because LostMouseCapture is synchronous.
+    private bool FinishGizmoDrag()
+    {
+        if (!_lmbDown || _dragAxis < 0) return false;
+        _lmbDown = false;
+        _dragAxis = -1;
+        _dragged = false;
+        MeshViewport.ActiveGizmoAxis = -1;
+        var host = _gizmoCapture;
+        _gizmoCapture = null;
+        try
+        {
+            PushDragUndo(); // Compares actual transforms, including click-without-motion.
+        }
+        finally
+        {
+            _dragGroup = null;
+            _dragBeforeM = null;
+            _dragBeforeC = null;
+            _partFollow = null;
+            _partBeforeM = null;
+            _partBeforeC = null;
+            if (host != null && host.IsMouseCaptured) host.ReleaseMouseCapture();
+        }
+        return true;
+    }
+
     private void Viewport_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Right && FinishGizmoDrag())
+        {
+            _viewportMenuOpened = true;
+            e.Handled = true;
+            return;
+        }
         try { ViewportHost.Focus(); } catch { }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Middle && !_flyMode)
         {
@@ -103,7 +139,13 @@ public partial class MainWindow
                 var p = e.GetPosition(vp);
                 _dragAxis = MeshViewport.ShowGizmo ? MeshViewport.PickGizmoAxis((float)p.X, (float)p.Y, (float)vp.ActualWidth, (float)vp.ActualHeight, _camera) : -1;
                 MeshViewport.ActiveGizmoAxis = _dragAxis;
-                if (_dragAxis >= 0) SnapshotDragGroup();
+                if (_dragAxis >= 0)
+                {
+                    SnapshotDragGroup();
+                    if (vp.CaptureMouse()) _gizmoCapture = vp;
+                    // The window preview and host share this handler.
+                    e.Handled = true;
+                }
             }
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
@@ -124,6 +166,7 @@ public partial class MainWindow
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
         {
+            if (FinishGizmoDrag()) _viewportMenuOpened = true;
             if (!_viewportMenuOpened && sender is FrameworkElement host)
             {
                 _viewportMenuOpened = true;
@@ -133,6 +176,11 @@ public partial class MainWindow
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _lmbDown)
         {
+            if (FinishGizmoDrag())
+            {
+                e.Handled = true;
+                return;
+            }
             _lmbDown = false;
             if (_doorEdit)
             {
@@ -146,7 +194,6 @@ public partial class MainWindow
                 return;
             }
             var p = e.GetPosition((IInputElement)sender);
-            bool wasAxis = _dragAxis >= 0;
             bool wasMarquee = _marquee;
             if (wasMarquee && sender is FrameworkElement vpBox)
             {
@@ -170,12 +217,11 @@ public partial class MainWindow
                 e.Handled = true;
                 return;
             }
-            if (_dragAxis >= 0 && _dragged) PushDragUndo();
             _dragAxis = -1;
             MeshViewport.ActiveGizmoAxis = -1;
             _marquee = false;
             HideMarquee();
-            if (!_dragged && Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3 && !wasAxis)
+            if (!_dragged && Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
             {
                 var mods = System.Windows.Input.Keyboard.Modifiers;
                 bool shift = (mods & System.Windows.Input.ModifierKeys.Shift) != 0;
@@ -252,7 +298,7 @@ public partial class MainWindow
             var scene = MeshViewport.CurrentScene;
             if (scene != null && scene.SelectedIndex >= 0)
             {
-                var p = e.GetPosition(this);
+                var p = e.GetPosition((IInputElement)sender);
                 var dx = (float)(p.X - _mouseDownPos.X);
                 var dy = (float)(p.Y - _mouseDownPos.Y);
                 if (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)

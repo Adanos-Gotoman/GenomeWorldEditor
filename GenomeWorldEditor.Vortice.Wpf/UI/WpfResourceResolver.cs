@@ -494,13 +494,8 @@ internal sealed class WpfResourceResolver
         // Houses are referenced this way. Parsing the xlmsh as a mesh drops the building.
         if (extIn == ".xlmsh" || extIn == "._xlmsh")
         {
-            string? real = FirstLoDRenderMesh(ReadBytesByName(meshName));
-            if (string.IsNullOrEmpty(real))
-            {
-                string leaf = Path.GetFileNameWithoutExtension(Path.GetFileName((meshName ?? string.Empty).Replace('\\', '/')));
-                if (string.IsNullOrEmpty(leaf)) return null;
-                real = leaf + ".xcmsh";
-            }
+            string? real = ResolveRenderMeshName(meshName);
+            if (string.IsNullOrEmpty(real)) return null;
             return LoadMeshByName(real);
         }
         string? path = ResolveByName(meshName);
@@ -538,6 +533,18 @@ internal sealed class WpfResourceResolver
         }
         string ext = Path.GetExtension(meshName ?? string.Empty).ToLowerInvariant();
         return LoadMeshFromBytes(data, ext, meshName ?? string.Empty);
+    }
+
+    // Resolve a container without loading geometry for every object in the world.
+    internal string? ResolveRenderMeshName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string ext = Path.GetExtension(name).ToLowerInvariant();
+        if (ext != ".xlmsh" && ext != "._xlmsh") return name;
+        string? real = FirstLoDRenderMesh(ReadBytesByName(name));
+        if (!string.IsNullOrEmpty(real)) return real;
+        string stem = Path.GetFileNameWithoutExtension(name.Replace('\\', '/'));
+        return string.IsNullOrEmpty(stem) ? null : stem + ".xcmsh";
     }
 
     /// <summary>First .xcmsh named inside an xlmsh. The high mesh comes before the _LOD stage.</summary>

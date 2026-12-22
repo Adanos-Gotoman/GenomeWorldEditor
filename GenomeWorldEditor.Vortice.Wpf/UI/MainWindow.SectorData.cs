@@ -2702,12 +2702,8 @@ public partial class MainWindow
         return scene.Items.Count - 1;
     }
 
-    private LoadedScene.Item? FreePointTarget()
+    private LoadedScene.Item? FreePointTarget(int idx)
     {
-        var host = _fpClickHost ?? ViewportHost;
-        if (host == null || host.ActualWidth < 2 || host.ActualHeight < 2) return null;
-        SyncProxyPick();
-        int idx = MeshViewport.Pick((float)_fpClickPos.X, (float)_fpClickPos.Y, (float)host.ActualWidth, (float)host.ActualHeight, _camera);
         var scene = MeshViewport.CurrentScene;
         if (scene != null && (uint)idx < (uint)scene.Items.Count && IsFreePointTarget(scene.Items[idx]))
             return scene.Items[idx];

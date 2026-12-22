@@ -26,6 +26,12 @@ internal sealed class WorldImportService
     }
 
     public (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots(Action<string>? report = null, Action<double,double,string>? progress = null)
+        => BuildIndexFromPaksAndRoots(report, progress, false);
+
+    internal WorldIndex BuildNodeIndex() => BuildIndexFromPaksAndRoots(null, null, true).index;
+
+    private (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots(
+        Action<string>? report, Action<double,double,string>? progress, bool nodesOnly)
     {
         _resolver.Paks = _paks;
         _resolver.IndexRoots();
@@ -45,6 +51,7 @@ internal sealed class WorldImportService
                 {
                     string name = (entry.Name ?? "").Replace('\\','/');
                     string ext = Path.GetExtension(name).ToLowerInvariant();
+                    if (nodesOnly && ext != ".node") continue;
                     if (ext == ".secdat" || ext == ".node" || ext == ".lrentdat")
                         entries.Add((pak, entry, name, ext));
                 }
@@ -74,6 +81,7 @@ internal sealed class WorldImportService
             foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
             {
                 string ext = Path.GetExtension(path).ToLowerInvariant();
+                if (nodesOnly && ext != ".node") continue;
                 if (ext != ".secdat" && ext != ".node" && ext != ".lrentdat") continue;
                 string key = Path.GetFileName(path) ?? path;
                 if (!groups.TryGetValue(key, out var list))
@@ -329,7 +337,7 @@ internal sealed class WorldImportService
         var placedSig = new HashSet<string>(StringComparer.Ordinal);
         var waterCells = new HashSet<long>();
         int max = index.Instances.Count; // load all (was capped at 5000)
-        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0, lodSkipped = 0, xardas = 0, terrainPlaced = 0;
+        int skipped = 0, sptSkipped = 0, waterProxy = 0, depthSkipped = 0, dupSkipped = 0, lodSkipped = 0, terrainPlaced = 0;
         byte[]? waterFallback = null;
         for (int i = 0; i < max; i++)
         {
@@ -374,7 +382,6 @@ internal sealed class WorldImportService
                 Place(scene, meshCopy, inst, shiftMatrix, water, terrain);
                 if (water) waterProxy++;
                 if (terrain) terrainPlaced++;
-                if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
                 continue;
             }
 
@@ -393,7 +400,6 @@ internal sealed class WorldImportService
             Place(scene, meshCopy, inst, shiftMatrix, water, terrain);
             if (water) waterProxy++;
             if (terrain) terrainPlaced++;
-            if (IsXardas(key) || IsXardas(inst.EntityName)) xardas++;
         }
         int seated = SeatFacialAttachments(scene);
         if (scene.Items.Count > 0)
@@ -419,7 +425,7 @@ internal sealed class WorldImportService
             scene.Radius = (maxv - min).Length() * 0.5f;
             if (scene.Radius < 1f) scene.Radius = 1f;
         }
-        _log($"World scene build: placed={scene.Items.Count} terrain={terrainPlaced} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} xardas={xardas} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} facial={seated} (max={max}/{index.Instances.Count})");
+        _log($"World scene build: placed={scene.Items.Count} terrain={terrainPlaced} water={waterProxy} depthSkipped={depthSkipped} lodSkipped={lodSkipped} dupSkipped={dupSkipped} skipped={skipped} sptSkipped={sptSkipped} facial={seated} (max={max}/{index.Instances.Count})");
         return scene;
 
         void EnsureWaterColor(LoadedMeshData mesh)
@@ -560,9 +566,6 @@ internal sealed class WorldImportService
         }
         return false;
     }
-
-    static bool IsXardas(string? name) =>
-        !string.IsNullOrEmpty(name) && name.Contains("Xardas", StringComparison.OrdinalIgnoreCase);
 
     static bool IsIdentityPlacement(float[]? m)
     {
@@ -720,7 +723,7 @@ internal sealed class WorldImportService
         catch { return (Matrix4x4.Identity, Matrix4x4.Identity, false); }
     }
 
-    static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool water, bool terrain)
+    internal static void Place(LoadedScene scene, LoadedMeshData mesh, WorldIndex.Inst inst, bool shiftMatrix, bool water, bool terrain)
     {
         Matrix4x4 tr = Matrix4x4.Identity;
         if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)

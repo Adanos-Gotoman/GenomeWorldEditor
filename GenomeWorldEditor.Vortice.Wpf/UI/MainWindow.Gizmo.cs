@@ -181,10 +181,7 @@ public partial class MainWindow
             AfterC = afterAllC
         });
         _redo.Clear();
-        _dragGroup = null;
-        _partFollow = null;
-        _partBeforeM = null;
-        _partBeforeC = null;
+        RefreshTransformState();
     }
 
     private void GizmoMove_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; MarkGizmoMode(); Log("Gizmo mode: Move"); }

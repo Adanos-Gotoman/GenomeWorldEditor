@@ -42,6 +42,7 @@ public partial class MainWindow
 
     private void UndoScene()
     {
+        FinishGizmoDrag();
         if (_undo.Count == 0) return;
         var op = _undo.Pop();
         ApplySceneOp(op, forward: false);
@@ -51,11 +52,20 @@ public partial class MainWindow
 
     private void RedoScene()
     {
+        FinishGizmoDrag();
         if (_redo.Count == 0) return;
         var op = _redo.Pop();
         ApplySceneOp(op, forward: true);
         _undo.Push(op);
         Log("Redo");
+    }
+
+    private void RefreshTransformState()
+    {
+        MeshViewport.NotePickDirty();
+        MeshViewport.ClearPickPoint();
+        RefreshObjectParams();
+        RefreshSelectedGroups();
     }
 
     private void ApplySceneOp(SceneOp op, bool forward)
@@ -69,10 +79,13 @@ public partial class MainWindow
                     op.Group[i].Transform = forward ? op.AfterM[i] : op.BeforeM[i];
                     op.Group[i].WorldCenter = forward ? op.AfterC[i] : op.BeforeC[i];
                 }
-                return;
             }
-            op.Item.Transform = forward ? op.After : op.Before;
-            op.Item.WorldCenter = forward ? op.CAfter : op.CBefore;
+            else
+            {
+                op.Item.Transform = forward ? op.After : op.Before;
+                op.Item.WorldCenter = forward ? op.CAfter : op.CBefore;
+            }
+            RefreshTransformState();
             return;
         }
         bool insert = op.Kind == SceneOpKind.Insert ? forward : !forward;
