@@ -1429,6 +1429,7 @@ public partial class MainWindow
 
     private int LooseSceneCount()
     {
+        if (SectorStatsCacheMatchesCurrentScene()) return _sectorLooseCountCache;
         var scene = MeshViewport.CurrentScene;
         if (scene == null) return 0;
         int n = 0;
@@ -1704,11 +1705,13 @@ public partial class MainWindow
         public string PayloadSourceKey = "";
         public string[] DirectoryKeys = System.Array.Empty<string>();
         public bool Hidden;
+        public bool IsLoose;
     }
 
     private LoadedScene? _sectorStatsScene;
     private string _sectorStatsRoot = "";
     private bool _sectorStatsReady;
+    private int _sectorLooseCountCache;
     private readonly System.Collections.Generic.Dictionary<LoadedScene.Item, SectorStatEntry> _sectorStatsByItem = new();
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsFilesCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsDirsCache = new(StringComparer.OrdinalIgnoreCase);
@@ -1717,6 +1720,7 @@ public partial class MainWindow
     private void InvalidateSectorStatsCache()
     {
         _sectorStatsReady = false;
+        _sectorLooseCountCache = 0;
         _sectorStatsScene = null;
         _sectorStatsRoot = "";
         _sectorStatsByItem.Clear();
@@ -1744,6 +1748,7 @@ public partial class MainWindow
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
         _sectorInsertedBySource.Clear();
+        _sectorLooseCountCache = 0;
         _sectorStatsScene = scene;
         _sectorStatsRoot = root;
         _sectorStatsReady = true;
@@ -1763,6 +1768,10 @@ public partial class MainWindow
     {
         var entry = new SectorStatEntry { Hidden = item.Hidden };
         string file = NormPath(item.SourceFile);
+        string sourceLeaf = System.IO.Path.GetFileName(item.SourceFile ?? "");
+        entry.IsLoose = sourceLeaf.Length == 0
+            || sourceLeaf.Equals("unassigned.node", StringComparison.OrdinalIgnoreCase)
+            || sourceLeaf.Equals("unassigned.lrentdat", StringComparison.OrdinalIgnoreCase);
         if (item.Inserted) entry.PayloadSourceKey = file;
         if (file.Length == 0) return entry;
 
@@ -1810,6 +1819,7 @@ public partial class MainWindow
 
     private void ApplySectorStatEntry(LoadedScene.Item item, SectorStatEntry entry, int delta)
     {
+        if (entry.IsLoose) _sectorLooseCountCache = System.Math.Max(0, _sectorLooseCountCache + delta);
         ChangeSectorStatCount(_sectorStatsFilesCache, entry.FileKey, entry.Hidden, delta);
         ChangeSectorStatCount(_sectorStatsFilesCache, entry.CellKey, entry.Hidden, delta);
         foreach (string key in entry.DirectoryKeys)
