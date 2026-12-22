@@ -365,6 +365,8 @@ public partial class MainWindow
 
     private void RefreshObjectParams()
     {
+        ++_nativeInspectorVersion;
+
         try
         {
             ObjectParamsList.Items.Clear();
@@ -378,7 +380,7 @@ public partial class MainWindow
             ObjectParamsList.Items.Add($"GUID: {it.Guid}");
             ObjectParamsList.Items.Add($"Template: {it.Template}");
             AppendEntityCard(it.Guid);
-            AppendNpcPoints(it);
+            AppendNativeEntityCard(it.Guid, it.SourceFile);
             ObjectParamsList.Items.Add($"WorldCenter: {it.WorldCenter.X:0.###}, {it.WorldCenter.Y:0.###}, {it.WorldCenter.Z:0.###}");
             ObjectParamsList.Items.Add($"Radius: {it.WorldRadius:0.###}");
             ObjectParamsList.Items.Add($"LocalMin: {it.LocalMin.X:0.###}, {it.LocalMin.Y:0.###}, {it.LocalMin.Z:0.###}");

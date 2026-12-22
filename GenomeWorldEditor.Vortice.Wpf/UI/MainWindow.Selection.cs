@@ -53,8 +53,19 @@ public partial class MainWindow
             HighlightSectorUnderLand();
         else
             ClearSectorCellSelection();
-        MeshViewport.Select(idx);
-        SyncSelectionPanels(idx);
+        bool componentMode =
+    (System.Windows.Input.Keyboard.Modifiers &
+     System.Windows.Input.ModifierKeys.Alt) != 0;
+
+        if (componentMode ||
+            scene == null ||
+            !TrySelectLogicalEntity(scene, idx))
+        {
+            MeshViewport.Select(idx);
+        }
+
+        SyncSelectionPanels(scene?.SelectedIndex ?? idx);
+
         if (scene != null && idx >= 0 && idx < scene.Items.Count)
         {
             var it = scene.Items[idx];
@@ -156,5 +167,52 @@ public partial class MainWindow
             e.Handled = true;
         }
         catch (Exception ex) { Log("Selected groups: " + ex.Message); }
+    }
+
+    private bool TrySelectLogicalEntity(
+    LoadedScene scene, int index)
+    {
+        if (_activeTab != "world")
+            return false;
+
+        if ((uint)index >= (uint)scene.Items.Count)
+            return false;
+
+        var picked = scene.Items[index];
+
+        if (!IsActorFamily(picked))
+            return false;
+
+        if (!TryNpcHome(picked, out var home) ||
+            home == null)
+            return false;
+
+        var parts = GatherActorParts(
+            scene,
+            new[] { picked },
+            true);
+
+        var indices = new List<int>();
+
+        foreach (var part in parts)
+        {
+            if (!MeshViewport.CanGroupSelect(part))
+                continue;
+
+            int i = scene.Items.IndexOf(part);
+
+            if (i >= 0 && i != index)
+                indices.Add(i);
+        }
+
+        // Последний индекс становится основным.
+        indices.Add(index);
+
+        MeshViewport.SelectSet(indices);
+
+        Log($"Entity selected: {home.Name} " +
+            $"[{home.Guid}], components: {indices.Count}");
+
+        return true;
     }
 }
