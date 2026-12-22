@@ -22,11 +22,17 @@ public partial class MainWindow
 {
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (_activeTab == "entity") return;
-        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
         var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
         bool ctrl = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
         bool plain = System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None;
+        if (ctrl && key == System.Windows.Input.Key.S && !e.IsRepeat)
+        {
+            SaveSector_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (_activeTab == "entity") return;
+        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
         var focus = System.Windows.Input.Keyboard.FocusedElement as System.Windows.DependencyObject;
         if (ctrl && key == System.Windows.Input.Key.C && !e.IsRepeat)
         {

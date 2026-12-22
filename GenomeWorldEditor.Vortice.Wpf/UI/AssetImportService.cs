@@ -91,6 +91,16 @@ internal sealed class AssetImportService
 
         LoadedMeshData loaded;
         ActorSkinData? actorSkin = null;
+        if (ext == ".spt")
+        {
+            LoadedMeshData? tree = _resolver.LoadMeshFromPath(path);
+            if (tree == null || tree.SubMeshes == null || tree.SubMeshes.Length == 0)
+                throw new InvalidOperationException("SpeedTree mesh was not built.\nFile: " + path);
+            tree.SourceName = Path.GetFileName(path) ?? path;
+            BindTextures(path, tree);
+            _log($"  spt: subs={tree.SubMeshes.Length}");
+            return new MeshImportResult { Mesh = tree, Skin = null, IsActor = false };
+        }
         if (ext == ".xnvmsh")
         {
             XmshData cooked = XnvmshParser.Parse(raw);
@@ -272,6 +282,14 @@ internal sealed class AssetImportService
     {
         XmshData? mesh = null;
         bool needsZUp = false;
+        if (ext == ".spt")
+        {
+            try { mesh = SptFile.BuildPreview(bytes); } catch { mesh = null; }
+            if (mesh == null || mesh.SubMeshes.Count == 0) return null;
+            FitSptPreview(mesh);
+            FlipSptPreviewV(mesh);
+            return mesh;
+        }
         if (ext == ".xnvmsh")
         {
             try { mesh = XnvmshParser.Parse(bytes); } catch { mesh = null; }
@@ -292,6 +310,47 @@ internal sealed class AssetImportService
         if (mesh == null || mesh.SubMeshes.Count == 0) return null;
         if (needsZUp) { try { XmshParser.ApplyZUpTransform(mesh); } catch { } }
         return mesh;
+    }
+
+    static void FlipSptPreviewV(XmshData mesh)
+    {
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            string n = (sm.MaterialName ?? "").ToLowerInvariant();
+            if (!n.Contains("leaf")) continue;
+            for (int i = 1; i < sm.Uvws.Count; i += 3)
+                sm.Uvws[i] = 1f - sm.Uvws[i];
+        }
+    }
+
+    static void FitSptPreview(XmshData mesh)
+    {
+        float extent = 0f;
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            for (int i = 0; i < sm.Positions.Count; i++)
+            {
+                float a = sm.Positions[i];
+                if (a < 0f) a = -a;
+                if (a > extent) extent = a;
+            }
+        }
+        float s = extent < 400f ? 100f : 1f;
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            for (int i = 0; i + 2 < sm.Positions.Count; i += 3)
+            {
+                float x = sm.Positions[i] * s;
+                float y = sm.Positions[i + 1] * s;
+                float z = sm.Positions[i + 2] * s;
+                sm.Positions[i] = x;
+                sm.Positions[i + 1] = z;
+                sm.Positions[i + 2] = y;
+            }
+        }
     }
 
     public static LoadedMeshData BuildLoadedMesh(XmshData mesh)

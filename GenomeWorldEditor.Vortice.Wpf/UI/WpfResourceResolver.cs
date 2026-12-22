@@ -700,6 +700,8 @@ internal sealed class WpfResourceResolver
             try
             {
                 var m = ObjMeshLoader.Parse(objPath);
+                SplitSptMaterials(m);
+                FlipSptLeafV(m);
                 FixSptMeshCoords(m);
                 var built = BuildMesh(m, sptName);
                 _sptCache[baseName] = built;
@@ -731,6 +733,8 @@ internal sealed class WpfResourceResolver
                 if (TryExportSptToObj(sptTmp, objTmp))
                 {
                     var m = ObjMeshLoader.Parse(objTmp);
+                    SplitSptMaterials(m);
+                    FlipSptLeafV(m);
                     FixSptMeshCoords(m);
                     var built = BuildMesh(m, sptName);
                     _sptCache[baseName] = built;
@@ -763,6 +767,7 @@ internal sealed class WpfResourceResolver
             if (!TryNativeSptExport(src, obj)) return null;
             var mesh = ObjMeshLoader.Parse(obj);
             SplitSptMaterials(mesh);
+            FlipSptLeafV(mesh);
             float extent = 0f;
             for (int si = 0; si < mesh.SubMeshes.Count; si++)
             {
@@ -789,6 +794,20 @@ internal sealed class WpfResourceResolver
             if (bar <= 0 || bar >= n.Length - 1) continue;
             mesh.SubMeshes[i].MaterialName = n.Substring(0, bar);
             mesh.SubMeshes[i].DiffuseTexture = n.Substring(bar + 1);
+        }
+    }
+
+    // SpeedTree leaf V uses OpenGL origin. DirectX V=0 is the top DDS row. Frond V already matches.
+    private static void FlipSptLeafV(XmshData mesh)
+    {
+        if (mesh == null) return;
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            string n = (sm.MaterialName ?? "").ToLowerInvariant();
+            if (!n.Contains("leaf")) continue;
+            for (int i = 1; i < sm.Uvws.Count; i += 3)
+                sm.Uvws[i] = 1f - sm.Uvws[i];
         }
     }
 
@@ -868,6 +887,8 @@ internal sealed class WpfResourceResolver
             if (TryExportSptToObj(sptTmp, objTmp))
             {
                 var m = ObjMeshLoader.Parse(objTmp);
+                SplitSptMaterials(m);
+                FlipSptLeafV(m);
                 FixSptMeshCoords(m);
                 return BuildMesh(m, name);
             }
@@ -944,6 +965,7 @@ internal sealed class WpfResourceResolver
     {
         var mesh = SptFile.BuildPreview(sptBytes);
         if (mesh == null || mesh.SubMeshes.Count == 0) return null;
+        FlipSptLeafV(mesh);
         float extent = 0f;
         for (int si = 0; si < mesh.SubMeshes.Count; si++)
         {

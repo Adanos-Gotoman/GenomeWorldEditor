@@ -34,7 +34,7 @@ internal sealed class BrowserThumbnails
         || ext == ".xshmat" || ext == "._xmat" || ext == ".xmat";
 
     internal static bool IsBrowserMesh(string ext) =>
-        ext == ".xcmsh" || ext == ".xnvmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac";
+        ext == ".xcmsh" || ext == ".xnvmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".spt";
 
     internal static ImageSource MakeBackThumb()
     {
@@ -103,6 +103,7 @@ internal sealed class BrowserThumbnails
             }
             // Mesh previews are queued separately.
             if (ext == ".xcmsh" || ext == ".xnvmsh") return MakeTypeThumb("MSH");
+            if (ext == ".spt") return MakeTypeThumb("SPT");
             if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return MakeTypeThumb("ACT");
             if (ext == ".xmot" || ext == "._xmot") return MakePlayThumb();
             if (ext == ".pak") return MakeTypeThumb("PAK");
@@ -136,7 +137,21 @@ internal sealed class BrowserThumbnails
             if (bytes == null) bytes = _resolver.ReadBytesByName(name);
             if (bytes == null) return null;
             string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
-            XmshData? mesh = AssetImportService.TryParseMeshForPreview(bytes, ext, name);
+            XmshData? mesh = null;
+            if (ext == ".spt")
+            {
+                LoadedMeshData? tree = null;
+                try
+                {
+                    if (!string.IsNullOrEmpty(fullPath) && System.IO.File.Exists(fullPath))
+                        tree = _resolver.LoadMeshFromPath(fullPath);
+                    if (tree == null) tree = _resolver.LoadMeshByName(name);
+                }
+                catch { tree = null; }
+                if (tree != null) mesh = MeshFromLoaded(tree);
+            }
+            if (mesh == null || mesh.SubMeshes.Count == 0)
+                mesh = AssetImportService.TryParseMeshForPreview(bytes, ext, name);
             if (mesh == null || mesh.SubMeshes.Count == 0) return null;
 
 
@@ -155,7 +170,15 @@ internal sealed class BrowserThumbnails
                 try
                 {
                     string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
-                    var texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                    byte[]? texDds = null;
+                    if (!string.IsNullOrWhiteSpace(sm.DiffuseTexture))
+                    {
+                        texDds = _resolver.TryLoadTextureByNameDirect(sm.DiffuseTexture);
+                        if (texDds == null || texDds.Length == 0)
+                            texDds = _resolver.TryLoadTextureDdsForMaterial(sm.DiffuseTexture);
+                    }
+                    if (texDds == null || texDds.Length == 0)
+                        texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
                     if ((texDds == null || texDds.Length == 0) && matName != (sm.MaterialName ?? ""))
                         texDds = _resolver.TryLoadTextureDdsForMaterial(matName);
                     if (texDds == null || texDds.Length == 0)
@@ -273,6 +296,7 @@ internal sealed class BrowserThumbnails
                 var pos = sm.Positions;
                 var uvs = sm.Uvws;
                 var idx = sm.Indices;
+                bool cutout = ThumbCutout(sm.MaterialName, sm.DiffuseTexture);
                 for (int i=0; i+2 < idx.Count; i+=3)
                 {
                     if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
@@ -309,7 +333,6 @@ internal sealed class BrowserThumbnails
                         float z = 1f/(w0/Math.Max(0.01f,z0)+w1/Math.Max(0.01f,z1)+w2/Math.Max(0.01f,z2));
                         int idxx=py*W+px;
                         if (z >= zbuf[idxx]) continue;
-                        zbuf[idxx]=z;
                         byte rr=(byte)(140*shade), gg=(byte)(155*shade), bb=(byte)(170*shade);
                         if (collision)
                         {
@@ -326,8 +349,12 @@ internal sealed class BrowserThumbnails
                             int ty = ((int)(vv*th) % th + th) % th;
                             int to = (ty*tw + tx)*4;
                             if (to+3 < texPixels.Length)
-                            { bb = (byte)(texPixels[to+0]*shade); gg = (byte)(texPixels[to+1]*shade); rr = (byte)(texPixels[to+2]*shade); }
+                            {
+                                if (cutout && texPixels[to+3] < 11) continue;
+                                bb = (byte)(texPixels[to+0]*shade); gg = (byte)(texPixels[to+1]*shade); rr = (byte)(texPixels[to+2]*shade);
+                            }
                         }
+                        zbuf[idxx]=z;
                         int o=idxx*4; buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
                     }
                 }
@@ -337,6 +364,42 @@ internal sealed class BrowserThumbnails
             return bmp;
         }
         catch { return null; }
+    }
+
+    static bool ThumbCutout(string? material, string? diffuse)
+    {
+        string n = ((material ?? "") + " " + (diffuse ?? "")).ToLowerInvariant();
+        return n.Contains("leaf") || n.Contains("frond") || n.Contains("needle") || n.Contains("foliage");
+    }
+
+    static XmshData MeshFromLoaded(LoadedMeshData loaded)
+    {
+        var mesh = new XmshData();
+        if (loaded.SubMeshes == null) return mesh;
+        for (int si = 0; si < loaded.SubMeshes.Length; si++)
+        {
+            var src = loaded.SubMeshes[si];
+            if (src == null || src.Vertices == null || src.Indices == null) continue;
+            var sm = new XmshData.SubMesh();
+            sm.MaterialName = src.MaterialName ?? "";
+            sm.DiffuseTexture = src.DiffuseTextureName ?? "";
+            for (int i = 0; i < src.Vertices.Length; i++)
+            {
+                var v = src.Vertices[i];
+                sm.Positions.Add(v.Position.X);
+                sm.Positions.Add(v.Position.Y);
+                sm.Positions.Add(v.Position.Z);
+                sm.Normals.Add(v.Normal.X);
+                sm.Normals.Add(v.Normal.Y);
+                sm.Normals.Add(v.Normal.Z);
+                sm.Uvws.Add(v.TextureCoordinate.X);
+                sm.Uvws.Add(v.TextureCoordinate.Y);
+                sm.Uvws.Add(0f);
+            }
+            for (int i = 0; i < src.Indices.Length; i++) sm.Indices.Add(src.Indices[i]);
+            if (sm.Positions.Count > 0 && sm.Indices.Count > 0) mesh.SubMeshes.Add(sm);
+        }
+        return mesh;
     }
 
     private static ImageSource MakePlayThumb()

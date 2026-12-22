@@ -33,6 +33,12 @@ public partial class MainWindow
                 else RevealPayloadName(row);
                 return;
             }
+            string geoExt = System.IO.Path.GetExtension(row.Key).ToLowerInvariant();
+            if (row.Mode == EyeRow.Kind.SourceFile && (geoExt == ".lrgeodat" || geoExt == ".lrgeo"))
+            {
+                ShowGeometryFile(row.Key);
+                return;
+            }
             if (row.Twist && !_sectorExpanded.Contains(NormPath(row.Key)))
                 ToggleSectorPayload(row.Key);
             FocusSectorScope(row);
@@ -74,6 +80,14 @@ public partial class MainWindow
                 var del = new MenuItem { Header = "Delete sector" };
                 del.Click += (_, _) => DeleteSector(folder);
                 menu.Items.Add(del);
+            }
+            if (row != null && row.Mode == EyeRow.Kind.SourceFile
+                && row.Key.EndsWith(".lrgeodat", StringComparison.OrdinalIgnoreCase))
+            {
+                var bounds = new MenuItem { Header = "Edit sector bounds" };
+                string dat = row.Key;
+                bounds.Click += (_, _) => EditSectorBounds(dat);
+                menu.Items.Add(bounds);
             }
             if (menu.Items.Count == 0) return;
             menu.PlacementTarget = SectorDataList;
@@ -273,6 +287,7 @@ public partial class MainWindow
     private int _doorFace = -1;
     private string _doorParent = "";
     private string _doorWorld = "";
+    private string _doorPath = "";
     private float _doorMinE, _doorMaxE, _doorMinN, _doorMaxN, _doorMinU, _doorMaxU;
     private Window? _doorWindow;
     private TextBox? _doorName;
@@ -637,6 +652,83 @@ public partial class MainWindow
         return choice;
     }
 
+    private void EditSectorBounds(string path)
+    {
+        try
+        {
+            path = NormPath(path);
+            if (_doorEdit && _doorWindow != null)
+            {
+                try { _doorWindow.Activate(); } catch { }
+                return;
+            }
+            string project = _sectorTreeRoot ?? "";
+            if (project.Length == 0)
+            {
+                Log("Edit sector bounds: no open project");
+                return;
+            }
+            if (SectorStamp.IsLibrary(path) || SectorStamp.IsLibrary(project))
+            {
+                Log("Edit sector bounds: the game Data is not a working project");
+                MessageBox.Show(this, "Game Data is not a working project. Edit the sector bounds in the open project.", "Edit sector bounds");
+                return;
+            }
+            if (!IsUnderPath(path, project))
+            {
+                Log("Edit sector bounds: the file is outside the open project");
+                MessageBox.Show(this, "Sector bounds are edited in the open project.", "Edit sector bounds");
+                return;
+            }
+            if (!SectorSaveService.TryReadDoor(path, out float minE, out float minU, out float minN, out float maxE, out float maxU, out float maxN))
+            {
+                Log("Edit sector bounds: " + System.IO.Path.GetFileName(path) + " has no finite ContextBox");
+                MessageBox.Show(this, "This lrgeodat has no finite ContextBox.", "Edit sector bounds");
+                return;
+            }
+            _doorMinE = minE; _doorMaxE = maxE;
+            _doorMinN = minN; _doorMaxN = maxN;
+            _doorMinU = minU; _doorMaxU = maxU;
+            _doorParent = "";
+            _doorWorld = "";
+            _doorPath = path;
+            _doorCommit = false;
+            _doorFace = -1;
+            _doorEdit = true;
+            MeshViewport.ActiveDoorFace = -1;
+            MeshViewport.DoorEdit = true;
+            ShowDoorCube();
+            if (_activeTab != "world") SetMainTab("world");
+            float cx = (minE + maxE) * 0.5f;
+            float cz = (minN + maxN) * 0.5f;
+            float cy = (minU + maxU) * 0.5f;
+            float span = MathF.Max(maxE - minE, maxN - minN);
+            float dist = MathF.Max(8000f, span * 1.6f);
+            if (dist > 120000f) dist = 120000f;
+            if (_flyMode) SetFlyMode(false);
+            _camera.Target = new Vector3(cx, cz, cy);
+            _camera.Distance = dist;
+            _camera.Yaw = MathF.PI * 0.5f + 0.55f;
+            _camera.Pitch = 0.38f;
+            HoldSectorGizmo();
+            try { ShowDoorWindow(); }
+            catch
+            {
+                EndDoorEdit();
+                throw;
+            }
+            Log("Edit sector bounds: " + System.IO.Path.GetFileName(path)
+                + "  east " + minE.ToString("0.#") + ".." + maxE.ToString("0.#")
+                + " cm, height " + minU.ToString("0.#") + ".." + maxU.ToString("0.#")
+                + " cm, north " + minN.ToString("0.#") + ".." + maxN.ToString("0.#") + " cm");
+        }
+        catch (Exception ex)
+        {
+            Log("Edit sector bounds error: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Edit sector bounds");
+        }
+    }
+
     private void BeginDoorEdit(string parent, string world)
     {
         if (_doorEdit && _doorWindow != null)
@@ -656,6 +748,7 @@ public partial class MainWindow
         _doorMaxU = up + half;
         _doorParent = parent;
         _doorWorld = world;
+        _doorPath = "";
         _doorCommit = false;
         _doorFace = -1;
         _doorEdit = true;
@@ -721,9 +814,12 @@ public partial class MainWindow
         _doorSouth = Input(1, 3);
         Label("North, cm", 2, 3);
         _doorNorth = Input(3, 3);
+        bool editing = _doorPath.Length > 0;
         var hint = new TextBlock
         {
-            Text = "The cube sits where the camera looks. An arrow pulls one face.",
+            Text = editing
+                ? "An arrow pulls one face. Save world writes this ContextBox."
+                : "The cube sits where the camera looks. An arrow pulls one face.",
             Foreground = UiTheme.Dim,
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
@@ -732,7 +828,7 @@ public partial class MainWindow
         Grid.SetRow(hint, 4);
         Grid.SetColumnSpan(hint, 4);
         grid.Children.Add(hint);
-        var create = new Button { Content = "Create", Width = 90, Margin = new Thickness(0, 0, 8, 0) };
+        var create = new Button { Content = editing ? "Save" : "Create", Width = 90, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = "Cancel", Width = 90 };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         buttons.Children.Add(create);
@@ -748,7 +844,7 @@ public partial class MainWindow
         _doorTop.LostFocus += (_, _) => ApplyDoorNumber(5);
         var w = new Window
         {
-            Title = "Create sector",
+            Title = _doorPath.Length > 0 ? "Edit sector bounds" : "Create sector",
             Content = grid,
             Width = 460,
             SizeToContent = SizeToContent.Height,
@@ -762,15 +858,28 @@ public partial class MainWindow
         cancel.Click += (_, _) => { try { w.Close(); } catch { } };
         w.PreviewKeyDown += (_, e) =>
         {
+            var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+            bool ctrl = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
+            if (ctrl && key == System.Windows.Input.Key.S && !e.IsRepeat)
+            {
+                SaveSector_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
             if (e.Key != System.Windows.Input.Key.Escape) return;
             e.Handled = true;
             try { w.Close(); } catch { }
         };
         w.Closed += (_, _) => EndDoorEdit();
         _doorWindow = w;
+        if (_doorPath.Length > 0)
+        {
+            nameBox.Text = System.IO.Path.GetFileNameWithoutExtension(_doorPath);
+            nameBox.IsReadOnly = true;
+        }
         SyncDoorNumbers();
         w.Show();
-        try { nameBox.Focus(); } catch { }
+        try { if (_doorPath.Length > 0) _doorWest?.Focus(); else nameBox.Focus(); } catch { }
     }
 
     private void CommitDoorEdit()
@@ -782,7 +891,20 @@ public partial class MainWindow
             if (!TakeDoorNumbers(out string bad))
             {
                 SyncDoorNumbers();
-                MessageBox.Show(owner, bad, "Create sector");
+                MessageBox.Show(owner, bad, _doorPath.Length > 0 ? "Edit sector bounds" : "Create sector");
+                return;
+            }
+            if (_doorPath.Length > 0)
+            {
+                string saved = _doorPath;
+                SectorSaveService.WriteDoor(saved, _doorMinE, _doorMinU, _doorMinN, _doorMaxE, _doorMaxU, _doorMaxN);
+                _doorCommit = true;
+                try { _doorWindow?.Close(); } catch { }
+                ShowGeometryFile(saved, false);
+                Log("Saved sector bounds: " + saved
+                    + "  east " + _doorMinE.ToString("0.#") + ".." + _doorMaxE.ToString("0.#")
+                    + " cm, height " + _doorMinU.ToString("0.#") + ".." + _doorMaxU.ToString("0.#")
+                    + " cm, north " + _doorMinN.ToString("0.#") + ".." + _doorMaxN.ToString("0.#") + " cm");
                 return;
             }
             string name = (_doorName?.Text ?? "").Trim();
@@ -811,8 +933,9 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _doorCommit = false;
-            Log("Create sector error: " + ex.Message);
-            MessageBox.Show(owner, ex.Message, "Create sector");
+            string title = _doorPath.Length > 0 ? "Edit sector bounds" : "Create sector";
+            Log(title + " error: " + ex.Message);
+            MessageBox.Show(owner, ex.Message, title);
         }
     }
 
@@ -821,6 +944,7 @@ public partial class MainWindow
         _doorWindow = null;
         _doorName = null;
         _doorWest = _doorEast = _doorSouth = _doorNorth = _doorBottom = _doorTop = null;
+        _doorPath = "";
         _doorEdit = false;
         _doorFace = -1;
         _doorSync = false;
@@ -1637,7 +1761,7 @@ public partial class MainWindow
     {
         if (!IsSectorTreeFile(path)) return false;
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext != ".lrgeo" && ext != ".lrgeodat";
+        return ext != ".lrgeo";
     }
 
     private static bool CanExpandSectorFile(string path)
@@ -1916,6 +2040,7 @@ public partial class MainWindow
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".node"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".secdat"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrentdat"))) n++;
+        if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrgeodat"))) n++;
         return n > 1 ? name : stem;
     }
 

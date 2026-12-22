@@ -14,6 +14,7 @@ public static class SectorStamp
 {
     const string SecTemplate = @"D:\Data\Data\Projects_compiled\G3_World_01\CPT_Content\CPT_Dynamic_Objects_01\CPT_Dynamic_Objects_01.sec";
     const string LrentTemplate = @"D:\Data\Data\Projects_compiled\G3_World_01\CPT_Content\CPT_Quest_NPC_01\CPT_Quest_NPC_01.lrent";
+    const string LrentdatTemplate = @"D:\Data\Data\Projects_compiled\G3_World_01\CPT_Content\CPT_Quest_NPC_01\CPT_Quest_NPC_01.lrentdat";
     const string GeoTemplate = @"D:\Data\Data\Projects_compiled\G3_World_01\CPT_Content\CPT_Dynamic_Objects_01\CPT_Dynamic_Objects_01_SHyb.lrgeo";
     const string DoorTemplate = @"D:\Data\Data\Projects_compiled\G3_World_01\CPT_Content\CPT_Dynamic_Objects_01\CPT_Dynamic_Objects_01_SHyb.lrgeodat";
 
@@ -31,6 +32,7 @@ public static class SectorStamp
             throw new InvalidOperationException("Sector door needs two corners and a size.");
         Require(SecTemplate);
         Require(LrentTemplate);
+        Require(LrentdatTemplate);
         Require(GeoTemplate);
         Require(DoorTemplate);
 
@@ -293,17 +295,14 @@ public static class SectorStamp
 
     static byte[] EmptyLrentdat()
     {
-        var d = new byte[96];
-        byte[] magic = Encoding.ASCII.GetBytes("GENOMFLE");
-        Buffer.BlockCopy(magic, 0, d, 0, 8);
-        d[8] = 1;
-        byte[] layer = Encoding.ASCII.GetBytes("GENOMEDL");
-        Buffer.BlockCopy(layer, 0, d, 14, 8);
-        d[22] = 0x53;
-        d[84] = 0;
-        d[88] = d[89] = d[90] = d[91] = 0xFF;
-        d[92] = d[93] = d[94] = d[95] = 0xFF;
-        return d;
+        // The game opens .lrentdat through eCArchiveFile. A zero stub fails the
+        // archive director token. Keep a retail layer header and drop its entities.
+        Require(LrentdatTemplate);
+        byte[] raw = File.ReadAllBytes(LrentdatTemplate);
+        WorldFile wf = WorldFile.Open(raw, LrentdatTemplate);
+        for (int i = 0; i < wf.Deleted.Count; i++) wf.Deleted[i] = true;
+        wf.Dirty = true;
+        return wf.Bytes();
     }
 
     static bool DoorOk(float minEast, float minUp, float minNorth, float maxEast, float maxUp, float maxNorth)
@@ -315,6 +314,41 @@ public static class SectorStamp
         }
         if (maxEast <= minEast || maxUp <= minUp || maxNorth <= minNorth) return false;
         if (maxEast - minEast <= 1f || maxUp - minUp <= 1f || maxNorth - minNorth <= 1f) return false;
+        return true;
+    }
+
+    /// <summary>Writes both ContextBox copies. A retail .lrgeodat stores the same six floats twice.</summary>
+    public static byte[] PatchDoor(byte[] src, float minEast, float minUp, float minNorth, float maxEast, float maxUp, float maxNorth)
+    {
+        if (src == null || src.Length < 40)
+            throw new InvalidOperationException("Sector door file is missing.");
+        if (!DoorOk(minEast, minUp, minNorth, maxEast, maxUp, maxNorth))
+            throw new InvalidOperationException("The door is too thin, too large, or outside the world.");
+        return WriteDoor(src, minEast, minUp, minNorth, maxEast, maxUp, maxNorth);
+    }
+
+    /// <summary>The two ContextBox copies, each minEast, minUp, minNorth, maxEast, maxUp, maxNorth.</summary>
+    public static bool TryDoorCopies(byte[] data, out float[] first, out float[] second)
+    {
+        first = null;
+        second = null;
+        if (data == null || data.Length < 28) return false;
+        var found = new System.Collections.Generic.List<float[]>();
+        for (int i = 0; i + 28 <= data.Length; i++)
+        {
+            bool size = data[i] == 0x18 && data[i + 1] == 0 && data[i + 2] == 0 && data[i + 3] == 0;
+            bool copy = data[i] == 0x53 && data[i + 1] == 0x00 && data[i + 2] == 0x01 && data[i + 3] == 0x01;
+            if (!size && !copy) continue;
+            var box = new float[6];
+            for (int k = 0; k < 6; k++)
+                box[k] = BitConverter.ToSingle(data, i + 4 + k * 4);
+            found.Add(box);
+            if (found.Count == 2) break;
+            i += 27;
+        }
+        if (found.Count < 2) return false;
+        first = found[0];
+        second = found[1];
         return true;
     }
 

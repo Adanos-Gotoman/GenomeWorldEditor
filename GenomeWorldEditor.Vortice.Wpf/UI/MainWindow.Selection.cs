@@ -86,7 +86,9 @@ public partial class MainWindow
             Log("Pick: skipped");
             return;
         }
-        MeshViewport.ToggleSelect(idx);
+        bool componentMode = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) != 0;
+        if (componentMode || !TrySelectLogicalEntity(scene, idx, toggle: true))
+            MeshViewport.ToggleSelect(idx);
         SyncSelectionPanels(scene.SelectedIndex);
         Log($"Toggle [{idx}] {scene.Items[idx].Name}  group={scene.Selected.Count}");
     }
@@ -193,7 +195,7 @@ public partial class MainWindow
         return groups.TryGetValue(owner, out var indices) ? indices : Array.Empty<int>();
     }
 
-    private bool TrySelectLogicalEntity(LoadedScene scene, int index)
+    private bool TrySelectLogicalEntity(LoadedScene scene, int index, bool toggle = false)
     {
         if (_activeTab != "world" || (uint)index >= (uint)scene.Items.Count)
             return false;
@@ -242,10 +244,20 @@ public partial class MainWindow
         double scanMs = perf.Elapsed.TotalMilliseconds;
         perf.Restart();
         indices.Add(index);
-        MeshViewport.SelectSet(indices);
+        if (toggle)
+        {
+            var selected = MeshViewport.SelectedIndices();
+            var family = new HashSet<int>(indices);
+            var existing = new HashSet<int>(selected);
+            bool remove = indices.All(existing.Contains);
+            var combined = selected.Where(i => !family.Contains(i)).ToList();
+            if (!remove) combined.AddRange(indices);
+            MeshViewport.SelectSet(combined);
+        }
+        else MeshViewport.SelectSet(indices);
         double selectMs = perf.Elapsed.TotalMilliseconds;
         Log($"[NPC-PERF] {ownerName} | Layer={layerMs:0.###} ms | Owner={ownerMs:0.###} ms | Index={indexMs:0.###} ms | Scan={scanMs:0.###} ms | SelectSet={selectMs:0.###} ms | Candidates={ownerIndices.Count} | SourceItems={sourceIndices.Count}");
-        Log($"Entity selected: {ownerName} [{ownerGuid}], components: {indices.Count}");
+        Log($"Entity {(toggle ? "toggled" : "selected")}: {ownerName} [{ownerGuid}], components: {indices.Count}");
         return true;
     }
 }

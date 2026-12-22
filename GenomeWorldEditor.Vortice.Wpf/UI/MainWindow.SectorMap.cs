@@ -355,7 +355,7 @@ public partial class MainWindow
     }
 
     /// <summary>.lrgeo has no mesh. The sibling .lrgeodat ContextBox is the dashed footprint.</summary>
-    private void ShowGeometryFile(string path)
+    private void ShowGeometryFile(string path, bool frame = true)
     {
         try
         {
@@ -393,16 +393,19 @@ public partial class MainWindow
             {
                 new MeshViewport.SectorVolume(box.MinX, box.MaxX, box.MinZ, box.MaxZ, floor, ceil, box.HasUp)
             });
-            float cx = (foot.Value.MinX + foot.Value.MaxX) * 0.5f;
-            float cz = (foot.Value.MinZ + foot.Value.MaxZ) * 0.5f;
-            float span = MathF.Max(foot.Value.MaxX - foot.Value.MinX, foot.Value.MaxZ - foot.Value.MinZ);
-            float dist = MathF.Max(8000f, span * 1.6f);
-            if (dist > 120000f) dist = 120000f;
-            if (_flyMode) SetFlyMode(false);
-            _camera.Target = new System.Numerics.Vector3(cx, cz, y);
-            _camera.Distance = dist;
-            _camera.Yaw = MathF.PI * 0.5f + 0.55f;
-            _camera.Pitch = 0.38f;
+            if (frame)
+            {
+                float cx = (foot.Value.MinX + foot.Value.MaxX) * 0.5f;
+                float cz = (foot.Value.MinZ + foot.Value.MaxZ) * 0.5f;
+                float span = MathF.Max(foot.Value.MaxX - foot.Value.MinX, foot.Value.MaxZ - foot.Value.MinZ);
+                float dist = MathF.Max(8000f, span * 1.6f);
+                if (dist > 120000f) dist = 120000f;
+                if (_flyMode) SetFlyMode(false);
+                _camera.Target = new System.Numerics.Vector3(cx, cz, y);
+                _camera.Distance = dist;
+                _camera.Yaw = MathF.PI * 0.5f + 0.55f;
+                _camera.Pitch = 0.38f;
+            }
             float east = (box.MaxX - box.MinX) / 100f;
             float north = (box.MaxZ - box.MinZ) / 100f;
             string up = box.HasUp ? ", " + ((box.MaxUp - box.MinUp) / 100f).ToString("0.#") + " m up" : ", flat";

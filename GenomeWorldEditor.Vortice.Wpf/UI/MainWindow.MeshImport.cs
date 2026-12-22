@@ -163,6 +163,7 @@ public partial class MainWindow
             if (appendRow)
                 CurrentTabState.SceneRows.Add(new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, false));
             else RefreshScenePanels();
+            RevealPlaced(item);
             MeshViewport.Select(index);
             _syncingListSelection = true;
             try
@@ -183,6 +184,25 @@ public partial class MainWindow
             Log($"Placed in front of camera: {item.Name} guid={guid}. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.");
         }
         catch (Exception ex) { Log("Place mesh error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh import error"); }
+    }
+
+    private void RevealPlaced(LoadedScene.Item item)
+    {
+        int bit = FilterKindBit(item.Kind);
+        if (bit != 0) _filterHave |= bit;
+        bool hidden = !MeshViewport.CategoryVisible(item);
+        if (hidden)
+        {
+            switch (item.Kind)
+            {
+                case LoadedScene.StreamKind.Actor: MeshViewport.ShowActors = true; Log("Actors: ON"); break;
+                case LoadedScene.StreamKind.Node: MeshViewport.ShowNodes = true; Log("Nodes: ON"); break;
+                case LoadedScene.StreamKind.Entity: MeshViewport.ShowEntities = true; Log("Entities: ON"); break;
+                case LoadedScene.StreamKind.Tree: MeshViewport.ShowTrees = true; Log("Trees: ON"); break;
+                case LoadedScene.StreamKind.Grass: MeshViewport.ShowGrass = true; Log("Grass: ON"); break;
+            }
+        }
+        SyncFilterChecks();
     }
 
     private void FocusPlaced(LoadedScene.Item item)

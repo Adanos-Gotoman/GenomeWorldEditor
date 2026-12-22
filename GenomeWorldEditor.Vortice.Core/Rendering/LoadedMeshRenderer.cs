@@ -1451,12 +1451,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             {
                 // The box is only a broad phase. Empty space above a tree still
                 // lies inside the box and used to steal the click from the object behind it.
-                if (RayHitsSurface(n, dir, it, limit, out float tSurf))
+                bool insideBox = tHit <= 1e-4f;
+                if (RayHitsSurface(n, dir, it, limit, out float tSurf, insideBox))
                 {
                     if (free) { bestFreeT = tSurf; bestFree = i; }
                     else { bestT = tSurf; best = i; }
                 }
-                else if (!HasSurfaceTriangles(it))
+                else if (!insideBox && !HasSurfaceTriangles(it))
                 {
                     if (free) { bestFreeT = tHit; bestFree = i; }
                     else { bestT = tHit; best = i; }
@@ -1530,17 +1531,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (!PickSlab(o.X, d.X, bmin.X, bmax.X, ref tmin, ref tmax)) return false;
         if (!PickSlab(o.Y, d.Y, bmin.Y, bmax.Y, ref tmin, ref tmax)) return false;
         if (!PickSlab(o.Z, d.Z, bmin.Z, bmax.Z, ref tmin, ref tmax)) return false;
-        // tmin stays 0 when the camera is inside the box. That hit beat every real surface
-        // and Focus framed the whole world.
-        if (tmin <= 1e-4f) return false;
-        float t = tmin;
-        if (t > tmax) return false;
-        Vector3 hitW = Vector3.Transform(o + d * t, world);
-        worldT = Vector3.Dot(hitW - origin, dir);
-        return worldT >= 1f;
+        // The inverse-transformed direction is not normalized, so slab t is
+        // already in world-ray units. Zero is a valid broad-phase entry when
+        // the ray starts inside the box; only a real surface may win that pick.
+        worldT = tmin;
+        return float.IsFinite(tmin) && tmax >= tmin;
     }
 
-    static bool HasSurfaceTriangles(LoadedScene.Item it)
+    static bool HasSurfaceTriangles(LoadedScene.Item it, bool ignoreTriangleLimit = false)
     {
         var subs = it.Mesh?.SubMeshes;
         if (subs == null) return false;
@@ -1550,13 +1548,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             var idx = subs[s]?.Indices;
             if (idx != null) tris += idx.Length / 3;
         }
-        return tris > 0 && tris <= 80000;
+        return tris > 0 && (ignoreTriangleLimit || tris <= 80000);
     }
 
-    static bool RayHitsSurface(Vector3 origin, Vector3 dir, LoadedScene.Item it, float maxWorldT, out float worldT)
+    static bool RayHitsSurface(Vector3 origin, Vector3 dir, LoadedScene.Item it, float maxWorldT, out float worldT, bool insideBox = false)
     {
         worldT = 0f;
-        if (!HasSurfaceTriangles(it)) return false;
+        if (!HasSurfaceTriangles(it, insideBox)) return false;
         if (!Matrix4x4.Invert(it.Transform, out var inv)) return false;
         Vector3 o = Vector3.Transform(origin, inv);
         Vector3 d = Vector3.TransformNormal(dir, inv);
@@ -1579,7 +1577,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 if (!RayTri(o, d, verts[i0].Position, verts[i1].Position, verts[i2].Position, 1e-4f, 1e8f, out float tl)) continue;
                 Vector3 hitW = Vector3.Transform(o + d * tl, it.Transform);
                 float wt = Vector3.Dot(hitW - origin, dir);
-                if (wt >= 1f && wt < best) { best = wt; hit = true; }
+                if (wt >= 1e-4f && wt < best) { best = wt; hit = true; }
             }
         }
         if (!hit) return false;

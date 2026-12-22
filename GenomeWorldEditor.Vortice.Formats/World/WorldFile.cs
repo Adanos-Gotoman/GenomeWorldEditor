@@ -364,6 +364,76 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return true;
         }
 
+        /// <summary>
+        /// Copy one node entity from another file and remap its string indexes into this file.
+        /// The new entity stays a root. A tree can enter a node that already holds a building.
+        /// </summary>
+        public bool AdoptForeign(WorldFile donorFile, int donor, byte[] guid16, float[] fileMatrix, float[] boxMin = null, float[] boxMax = null)
+        {
+            if (IsLrent || donorFile == null || donorFile.IsLrent) return false;
+            if (donor < 0 || donor >= donorFile.Ents.Count || donor >= donorFile.Raw.Count) return false;
+            if (donorFile.Deleted[donor] || guid16 == null || guid16.Length < 16 || fileMatrix == null || fileMatrix.Length < 16) return false;
+            Entity src = donorFile.Ents[donor];
+            if (!src.Span.Valid) return false;
+            int gOff = src.Span.Guid - src.Span.Start;
+            int mOff = src.Span.Matrix - src.Span.Start;
+            byte[] raw = donorFile.Raw[donor];
+            if (gOff < 0 || mOff < 0 || gOff + 16 > raw.Length || mOff + 232 > raw.Length) return false;
+            int[] strMap = new int[donorFile.Table.Count];
+            for (int si = 0; si < strMap.Length; si++)
+            {
+                int mapped = Intern(donorFile.Table[si] ?? "");
+                if (mapped < 0) return false;
+                strMap[si] = mapped;
+            }
+            byte[] copy = new byte[raw.Length];
+            Buffer.BlockCopy(raw, 0, copy, 0, raw.Length);
+            if (!PatchNodeStrings(copy, donorFile.Table, idx =>
+            {
+                if (idx >= 0 && idx < strMap.Length) return strMap[idx];
+                return Intern("");
+            })) return false;
+            Buffer.BlockCopy(guid16, 0, copy, gOff, 16);
+            for (int i = 0; i < 16; i++)
+                Buffer.BlockCopy(BitConverter.GetBytes(fileMatrix[i]), 0, copy, mOff + i * 4, 4);
+            float ox = src.World[12], oy = src.World[13], oz = src.World[14];
+            float dx = fileMatrix[12] - ox, dy = fileMatrix[13] - oy, dz = fileMatrix[14] - oz;
+            bool haveBox = boxMin != null && boxMax != null && boxMin.Length >= 3 && boxMax.Length >= 3
+                && Finite3(boxMin) && Finite3(boxMax);
+            if (haveBox)
+                WriteCloneBox(copy, mOff, dx, dy, dz, ox, oy, oz, src, boxMin, boxMax);
+            else
+            {
+                ShiftBox(copy, mOff + 128, dx, dy, dz, ox, oy, oz);
+                ShiftBox(copy, mOff + 140, dx, dy, dz, ox, oy, oz);
+                ShiftBox(copy, mOff + 176, dx, dy, dz, ox, oy, oz);
+                ShiftBox(copy, mOff + 188, dx, dy, dz, ox, oy, oz);
+                bool turned = false;
+                for (int i = 0; i < 12; i++)
+                    if (Math.Abs(fileMatrix[i] - src.World[i]) > 0.0001f) { turned = true; break; }
+                MoveCloneSpheres(copy, mOff, dx, dy, dz, turned);
+            }
+            WriteCloneLocal(copy, mOff, fileMatrix, null);
+            Entity e = new Entity();
+            e.Name = src.Name;
+            e.Source = src.Source;
+            e.Index = Ents.Count;
+            e.Mesh = src.Mesh;
+            if (src.Classes != null) e.Classes.AddRange(src.Classes);
+            Buffer.BlockCopy(guid16, 0, e.Guid, 0, 16);
+            for (int i = 0; i < 16; i++) e.World[i] = fileMatrix[i];
+            e.Span.Start = 0;
+            e.Span.End = copy.Length;
+            e.Span.Guid = gOff;
+            e.Span.Matrix = mOff;
+            e.Span.Valid = true;
+            Ents.Add(e);
+            Raw.Add(copy);
+            Deleted.Add(false);
+            Dirty = true;
+            return true;
+        }
+
         bool CopyTable(WorldFile donor)
         {
             if (donor == null || donor.Table.Count == 0) return false;

@@ -28,6 +28,7 @@ public partial class MainWindow
     {
         try
         {
+            if (SaveOpenProject()) return;
             string? rowKey = SectorDataList.SelectedItem is EyeRow row ? row.Key : null;
             var sources = SectorSaveService.Sources(MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), rowKey, Log);
             if (sources.Count == 0)
@@ -152,6 +153,108 @@ public partial class MainWindow
             }
         }
         catch (Exception ex) { Log("Save sector error: " + ex.Message); }
+    }
+
+    /// <summary>Rewrites the open project's world files, including sector doors, even when the scene did not move.</summary>
+    private bool SaveOpenProject()
+    {
+        string projectDir = _projectDir ?? "";
+        string worldDir = _openWorldDir ?? "";
+        if (projectDir.Length == 0 || worldDir.Length == 0) return false;
+        if (SectorStamp.IsLibrary(projectDir) || SectorStamp.IsLibrary(worldDir))
+        {
+            Log("Save world: the game folder is not written.");
+            MessageBox.Show(this, "The game folder is not written. Save the open project.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return true;
+        }
+        var files = SectorSaveService.WorldSaveFiles(worldDir, projectDir);
+        if (files.Count == 0) return false;
+
+        if (_doorEdit && _doorPath.Length > 0)
+        {
+            if (!TakeDoorNumbers(out string bad))
+            {
+                Log("Save world: " + bad);
+                MessageBox.Show(this, bad, "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return true;
+            }
+            try
+            {
+                SectorSaveService.WriteDoor(_doorPath, _doorMinE, _doorMinU, _doorMinN, _doorMaxE, _doorMaxU, _doorMaxN);
+                Log("Save world: door " + _doorPath
+                    + "  east " + _doorMinE.ToString("0.#") + ".." + _doorMaxE.ToString("0.#")
+                    + " cm, height " + _doorMinU.ToString("0.#") + ".." + _doorMaxU.ToString("0.#")
+                    + " cm, north " + _doorMinN.ToString("0.#") + ".." + _doorMaxN.ToString("0.#") + " cm");
+            }
+            catch (Exception ex)
+            {
+                Log("Save world: door was not written. " + ex.Message);
+                MessageBox.Show(this, ex.Message, "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return true;
+            }
+        }
+
+        if (SectorSaveService.HasLooseInsert(MeshViewport.CurrentScene))
+            Log("Save sector: the new mesh is not in a sector yet. Right-click it, Assign to sector, then the green plus.");
+
+        var sceneNow = MeshViewport.CurrentScene;
+        var selectedNow = MeshViewport.SelectedIndices();
+        var roots = _resolver.Roots;
+        int ok = 0, fail = 0, miss = 0;
+        Log("Save world: rewriting " + files.Count + " file(s) in " + worldDir);
+        for (int i = 0; i < files.Count; i++)
+        {
+            string path = files[i];
+            string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".lrgeodat") continue;
+            if (ext != ".node" && ext != ".lrentdat")
+            {
+                if (SectorSaveService.RewriteBytes(path, projectDir, Log)) ok++;
+                else fail++;
+                continue;
+            }
+            int report;
+            try
+            {
+                bool handled = SectorSaveService.TrySaveInProject(
+                    path, projectDir, sceneNow, selectedNow, false, roots, Log, out report);
+                if (!handled)
+                {
+                    Log("Save world: " + path + " is outside the open project.");
+                    fail++;
+                    continue;
+                }
+            }
+            finally
+            {
+                sceneNow?.InvalidateSourceIndex();
+            }
+            if (report < 0) fail++;
+            else { InvalidateLayer(path); ok++; miss += report; }
+        }
+        for (int i = 0; i < files.Count; i++)
+        {
+            string path = files[i];
+            if (!path.EndsWith(".lrgeodat", StringComparison.OrdinalIgnoreCase)) continue;
+            if (SectorSaveService.SyncDoor(path, Log)) ok++;
+            else fail++;
+        }
+        string worldName = System.IO.Path.GetFileName(worldDir.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
+        string[] worldFiles = { worldName + ".wrl", worldName + ".wrldat", worldName + ".wrldatasc" };
+        for (int i = 0; i < worldFiles.Length; i++)
+        {
+            string path = System.IO.Path.Combine(worldDir, worldFiles[i]);
+            if (!System.IO.File.Exists(path)) continue;
+            if (SectorSaveService.RewriteBytes(path, projectDir, Log)) ok++;
+            else fail++;
+        }
+        if (fail == 0 && miss == 0 && ok > 0)
+            MessageBox.Show(this, "All files saved successfully.", "Save world", MessageBoxButton.OK, MessageBoxImage.Information);
+        else if (fail == 0 && ok > 0)
+            MessageBox.Show(this, "Files were written, but not every object landed in a sector. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+        else
+            MessageBox.Show(this, "Not every file was saved. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return true;
     }
 
     private async void BeginSaveChosenFolder(System.Collections.Generic.List<string> sources, bool includeLoose)

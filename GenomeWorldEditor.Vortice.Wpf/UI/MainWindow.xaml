@@ -206,7 +206,7 @@
                 <MenuItem Header="Open World..." Click="OpenWorld_Click" ToolTip="Open a prj. A decompiled project shows the raw world. The original project shows its sectors." />
                 <MenuItem Header="Decompile world..." Click="DecompileWorld_Click" ToolTip="Keeps each entity's parent and its property sets. A root's parent is the sector folder. A child points at the entity it hangs on. The game Data is not changed. Creating an entity is a later step." />
                 <MenuItem Header="Find entity..." Click="FindEntity_Click" ToolTip="Look up a decompiled entity by name, guid, parent, or property set. Shows the parent and the properties the file stores." />
-                <MenuItem Header="Save world" Click="SaveSector_Click" />
+                <MenuItem Header="Save world" Click="SaveSector_Click" InputGestureText="Ctrl+S" />
                 <Separator />
                 <MenuItem Header="Exit" Click="Exit_Click" />
             </MenuItem>

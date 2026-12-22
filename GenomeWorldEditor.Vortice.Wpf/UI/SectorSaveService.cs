@@ -123,7 +123,7 @@ internal static class SectorSaveService
             }
             var offsets = LoadMatrixOffsets(source, data);
             var chains = ParentMatrices(data, source);
-            int patched = 0, skipped = 0, missing = 0, clash = 0, boxes = 0, boxLeft = 0, locals = 0;
+            int patched = 0, skipped = 0, missing = 0, clash = 0, boxes = 0, boxLeft = 0, locals = 0, localBoxes = 0;
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var used = new HashSet<int>();
             var planned = new Dictionary<int, float[]>();
@@ -159,6 +159,8 @@ internal static class SectorSaveService
                 {
                     var job = work[w];
                     bool found = chains.TryGetValue(job.g, out var chain);
+                    bool fitted = FitMeshLocal(data, job.off, job.it);
+                    if (fitted) localBoxes++;
                     if (WriteFileMatrix(data, job.off, job.it.Transform, out Vector3 bmin, out Vector3 bmax))
                     {
                         boxes++;
@@ -169,6 +171,14 @@ internal static class SectorSaveService
                         }
                     }
                     else boxLeft++;
+                    if (fitted && RebuildFromLocal(data, job.off, job.neu, out bmin, out bmax))
+                    {
+                        if (found && chain.Self == job.off && chain.Parents != null)
+                        {
+                            for (int p = 0; p < chain.Parents.Length; p++)
+                                ExpandTree(data, chain.Parents[p], bmin, bmax);
+                        }
+                    }
                     patched++;
                     bool hasParent = found && chain.Parents != null && chain.Parents.Length > 0 && chain.Parents[0] != job.off;
                     float[]? parent = null;
@@ -193,6 +203,8 @@ internal static class SectorSaveService
             log("Sector " + Describe(source) + ": patched " + patched + " by GUID, inserted " + inserted + ", no donor " + noDonor + ", skipped " + skipped + ", not in file " + missing + ", clashes " + clash + ". Wrote " + dest);
             if (patched > 0)
                 log("Save sector: bounding boxes moved with " + boxes + " matrices, left " + boxLeft + ".");
+            if (localBoxes > 0)
+                log("Save sector: local box rewritten " + localBoxes + ".");
             if (locals > 0)
                 log("Save sector: local matrix rewritten " + locals + ". The game rebuilds the world matrix from it.");
             if (points > 0)
@@ -520,31 +532,67 @@ internal static class SectorSaveService
             bool locked = donorPath.Length > 0;
             if (!locked)
                 log("Insert: looking for an existing " + (game.Length == 0 ? leaf : game) + " to clone into the empty " + Path.GetFileName(source) + ".");
-            if (!FindDonor(node, leaf, game, dataRoots, source, ref donorPath, ref donorFile, out int donor))
+            bool tree = Path.GetExtension(leaf).Equals(".spt", StringComparison.OrdinalIgnoreCase);
+            bool adopted = false;
+            if (FindDonor(node, leaf, game, dataRoots, source, ref donorPath, ref donorFile, out int donor))
             {
-                noDonor++;
-                if (locked)
-                    log("Insert: " + game + " is not in " + Path.GetFileName(donorPath) + ". This new node keeps that file's string table, so another file's class cannot be mixed in.");
-                else
-                    log("Insert: " + (game.Length == 0 ? leaf : game) + " has no existing copy to clone into " + Path.GetFileName(source) + ". The class block cannot be invented.");
-                continue;
+                float[] fm = FileMatrix(it.Transform);
+                float[]? bmin = null, bmax = null;
+                if (FileBox(it, out float[] lo, out float[] hi)) { bmin = lo; bmax = hi; }
+                adopted = donorFile != null && wf.AdoptRoot(donorFile, donor, GuidToBytes(SceneIds.Norm(it.Guid)), fm, bmin, bmax);
             }
-            float[] fm = FileMatrix(it.Transform);
-            float[]? bmin = null, bmax = null;
-            if (FileBox(it, out float[] lo, out float[] hi)) { bmin = lo; bmax = hi; }
-            if (donorFile == null || !wf.AdoptRoot(donorFile, donor, GuidToBytes(SceneIds.Norm(it.Guid)), fm, bmin, bmax))
+            if (!adopted && tree && node && InsertForeignTree(wf, leaf, game, dataRoots, source, it, log))
+                adopted = true;
+            if (!adopted)
             {
                 noDonor++;
-                log("Insert: " + game + " was found in " + Path.GetFileName(donorPath) + ", but this empty file already took its string table from another file.");
+                if (locked && !tree)
+                    log("Insert: " + game + " is not in " + Path.GetFileName(donorPath) + ". This new node keeps that file's string table, so another file's class cannot be mixed in.");
+                else if (!tree)
+                    log("Insert: " + (game.Length == 0 ? leaf : game) + " has no existing copy to clone into " + Path.GetFileName(source) + ". The class block cannot be invented.");
                 continue;
             }
             it.SourceFile = source;
             inserted++;
-            string who = donorFile.Ents[donor].Name ?? "";
-            if (who.Length == 0) who = "the existing entity";
-            log("Insert: " + game + " is the one mesh in " + Path.GetFileName(source) + ", cloned from " + who + " in " + Path.GetFileName(donorPath) + ".");
+            if (donorFile != null && donor >= 0 && donor < donorFile.Ents.Count)
+            {
+                string who = donorFile.Ents[donor].Name ?? "";
+                if (who.Length == 0) who = "the existing entity";
+                log("Insert: " + game + " is the one mesh in " + Path.GetFileName(source) + ", cloned from " + who + " in " + Path.GetFileName(donorPath) + ".");
+            }
         }
         return inserted == 0 ? data : wf.Bytes();
+    }
+
+    static bool InsertForeignTree(WorldFile wf, string leaf, string game, IEnumerable<string> dataRoots, string skip, LoadedScene.Item it, Action<string> log)
+    {
+        string donorPath = "";
+        WorldFile? donorFile = null;
+        if (!FindDonor(true, leaf, game, dataRoots, skip, ref donorPath, ref donorFile, out int donor) || donorFile == null)
+        {
+            log("Insert: " + (game.Length == 0 ? leaf : game) + " has no existing SpeedTree copy to clone.");
+            return false;
+        }
+        float[] fm = FileMatrix(it.Transform);
+        float[]? bmin = null, bmax = null;
+        if (FileBox(it, out float[] lo, out float[] hi)) { bmin = lo; bmax = hi; }
+        if (!wf.AdoptForeign(donorFile, donor, GuidToBytes(SceneIds.Norm(it.Guid)), fm, bmin, bmax))
+        {
+            log("Insert: " + game + " was found in " + Path.GetFileName(donorPath) + ", but its SpeedTree strings could not be remapped.");
+            return false;
+        }
+        int born = wf.Ents.Count - 1;
+        string have = Path.GetFileName(wf.PictureOf(born).Tree ?? "");
+        if (game.Length > 0 && !string.Equals(have, game, StringComparison.OrdinalIgnoreCase) && !wf.RetargetVisual(born, game))
+        {
+            wf.Deleted[born] = true;
+            log("Insert: " + leaf + " was copied from " + Path.GetFileName(donorPath) + ", but its tree name could not be rewritten.");
+            return false;
+        }
+        string who = donorFile.Ents[donor].Name ?? "";
+        if (who.Length == 0) who = "the existing tree";
+        log("Insert: " + game + " is written as eCSpeedTree_PS, cloned from " + who + " in " + Path.GetFileName(donorPath) + ".");
+        return true;
     }
 
     static bool FindDonor(bool node, string leaf, string game, IEnumerable<string> roots, string skip, ref string donorPath, ref WorldFile? donorFile, out int donor)
@@ -673,6 +721,17 @@ internal static class SectorSaveService
                     continue;
                 }
                 donor = wf.FindVisualDonor(Path.GetExtension(leaf));
+                if (donor < 0 && node && Path.GetExtension(leaf).Equals(".spt", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!InsertForeignTree(wf, leaf, game, dataRoots, source, it, log))
+                    {
+                        noDonor++;
+                        continue;
+                    }
+                    it.SourceFile = source;
+                    inserted++;
+                    continue;
+                }
                 if (donor < 0)
                 {
                     noDonor++;
@@ -1148,6 +1207,7 @@ internal static class SectorSaveService
     static string GameLeaf(string leaf, IEnumerable<string> roots)
     {
         string file = Path.GetFileName(leaf ?? "");
+        if (file.EndsWith(".spt", StringComparison.OrdinalIgnoreCase)) return file;
         if (file.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) >= 0) return file;
         string stem = MeshStem(file);
         if (stem.EndsWith("_LOWPOLY", StringComparison.OrdinalIgnoreCase) && stem.Length > 8)
@@ -1634,6 +1694,55 @@ internal static class SectorSaveService
         m.M41, m.M42, m.M43, m.M44
     };
 
+    // A mesh cloned from another building keeps the donor LocalNodeBoundary.
+    // The game builds the cull box from that local frame and the matrix, so the
+    // placed mesh vanishes even when WorldNodeBoundary already matches the mesh.
+    static bool FitMeshLocal(byte[] data, int offset, LoadedScene.Item it)
+    {
+        if (it == null || !MeshLocalBox(it, out float[] box)) return false;
+        if (offset < 0 || offset + LocalAt + 24 > data.Length) return false;
+        if (!Read3(data, offset + LocalAt, out float x0, out float y0, out float z0)) return false;
+        if (!Read3(data, offset + LocalAt + 12, out float x1, out float y1, out float z1)) return false;
+        if (MathF.Abs(x0 - box[0]) <= 1f && MathF.Abs(y0 - box[1]) <= 1f && MathF.Abs(z0 - box[2]) <= 1f
+            && MathF.Abs(x1 - box[3]) <= 1f && MathF.Abs(y1 - box[4]) <= 1f && MathF.Abs(z1 - box[5]) <= 1f)
+            return false;
+        Write3(data, offset + LocalAt, box[0], box[1], box[2]);
+        Write3(data, offset + LocalAt + 12, box[3], box[4], box[5]);
+        return true;
+    }
+
+    static bool RebuildFromLocal(byte[] data, int offset, float[] neu, out Vector3 bmin, out Vector3 bmax)
+    {
+        bmin = default;
+        bmax = default;
+        if (neu == null || neu.Length < 16) return false;
+        if (!TransformLocal(data, offset, neu, out bmin, out bmax)) return false;
+        bool leaf = Read3(data, offset + TreeAt, out float tx, out float ty, out float tz)
+            && Read3(data, offset + TreeAt + 12, out float tX, out float tY, out float tZ)
+            && Read3(data, offset + NodeAt, out float nx, out float ny, out float nz)
+            && Read3(data, offset + NodeAt + 12, out float nX, out float nY, out float nZ)
+            && MathF.Abs(tx - nx) <= 1f && MathF.Abs(ty - ny) <= 1f && MathF.Abs(tz - nz) <= 1f
+            && MathF.Abs(tX - nX) <= 1f && MathF.Abs(tY - nY) <= 1f && MathF.Abs(tZ - nZ) <= 1f;
+        Write3(data, offset + NodeAt, bmin.X, bmin.Y, bmin.Z);
+        Write3(data, offset + NodeAt + 12, bmax.X, bmax.Y, bmax.Z);
+        Vector3 treeMin = bmin, treeMax = bmax;
+        if (leaf || !Read3(data, offset + TreeAt, out tx, out ty, out tz) || !Read3(data, offset + TreeAt + 12, out tX, out tY, out tZ))
+        {
+            Write3(data, offset + TreeAt, bmin.X, bmin.Y, bmin.Z);
+            Write3(data, offset + TreeAt + 12, bmax.X, bmax.Y, bmax.Z);
+        }
+        else
+        {
+            treeMin = new Vector3(MathF.Min(tx, bmin.X), MathF.Min(ty, bmin.Y), MathF.Min(tz, bmin.Z));
+            treeMax = new Vector3(MathF.Max(tX, bmax.X), MathF.Max(tY, bmax.Y), MathF.Max(tZ, bmax.Z));
+            Write3(data, offset + TreeAt, treeMin.X, treeMin.Y, treeMin.Z);
+            Write3(data, offset + TreeAt + 12, treeMax.X, treeMax.Y, treeMax.Z);
+        }
+        FitSphere(data, offset + SphereAt, 0f, 0f, 0f, true, bmin, bmax);
+        FitSphere(data, offset + SphereAt + 16, 0f, 0f, 0f, true, treeMin, treeMax);
+        return true;
+    }
+
     static bool TransformLocal(byte[] data, int offset, float[] neu, out Vector3 min, out Vector3 max)
     {
         min = default;
@@ -1724,11 +1833,24 @@ internal static class SectorSaveService
         }
         var nmin = new Vector3(MathF.Min(cmin.X, bmin.X), MathF.Min(cmin.Y, bmin.Y), MathF.Min(cmin.Z, bmin.Z));
         var nmax = new Vector3(MathF.Max(cmax.X, bmax.X), MathF.Max(cmax.Y, bmax.Y), MathF.Max(cmax.Z, bmax.Z));
-        if (MathF.Abs(nmin.X - cmin.X) < 1f && MathF.Abs(nmin.Y - cmin.Y) < 1f && MathF.Abs(nmin.Z - cmin.Z) < 1f
-            && MathF.Abs(nmax.X - cmax.X) < 1f && MathF.Abs(nmax.Y - cmax.Y) < 1f && MathF.Abs(nmax.Z - cmax.Z) < 1f)
+        bool firstSame = MathF.Abs(nmin.X - cmin.X) < 1f && MathF.Abs(nmin.Y - cmin.Y) < 1f && MathF.Abs(nmin.Z - cmin.Z) < 1f
+            && MathF.Abs(nmax.X - cmax.X) < 1f && MathF.Abs(nmax.Y - cmax.Y) < 1f && MathF.Abs(nmax.Z - cmax.Z) < 1f;
+        bool secondSame = true;
+        if (SectorStamp.TryDoorCopies(geo, out _, out float[] second))
+        {
+            secondSame = MathF.Abs(second[0] - nmin.X) < 1f && MathF.Abs(second[1] - nmin.Y) < 1f && MathF.Abs(second[2] - nmin.Z) < 1f
+                && MathF.Abs(second[3] - nmax.X) < 1f && MathF.Abs(second[4] - nmax.Y) < 1f && MathF.Abs(second[5] - nmax.Z) < 1f;
+        }
+        if (firstSame && secondSame) return;
+        try
+        {
+            geo = SectorStamp.PatchDoor(geo, nmin.X, nmin.Y, nmin.Z, nmax.X, nmax.Y, nmax.Z);
+        }
+        catch (Exception ex)
+        {
+            log("Save sector: ContextBox was not rewritten. " + ex.Message);
             return;
-        Write3(geo, at, nmin.X, nmin.Y, nmin.Z);
-        Write3(geo, at + 12, nmax.X, nmax.Y, nmax.Z);
+        }
         File.WriteAllBytes(geoDest, geo);
         log("Save sector: ContextBox expanded to " + nmin.X.ToString("0") + "," + nmin.Y.ToString("0") + "," + nmin.Z.ToString("0")
             + " .. " + nmax.X.ToString("0") + "," + nmax.Y.ToString("0") + "," + nmax.Z.ToString("0") + ". Wrote " + geoDest);
@@ -1788,7 +1910,118 @@ internal static class SectorSaveService
         return true;
     }
 
+    /// <summary>Six ContextBox floats of one .lrgeodat. East, altitude, north, centimeters.</summary>
+    public static bool TryReadDoor(string path, out float minEast, out float minUp, out float minNorth, out float maxEast, out float maxUp, out float maxNorth)
+    {
+        minEast = minUp = minNorth = maxEast = maxUp = maxNorth = 0f;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
+            byte[] data = File.ReadAllBytes(path);
+            if (!FindContextBox(data, out _, out Vector3 min, out Vector3 max)) return false;
+            if (max.X < min.X) (min.X, max.X) = (max.X, min.X);
+            if (max.Y < min.Y) (min.Y, max.Y) = (max.Y, min.Y);
+            if (max.Z < min.Z) (min.Z, max.Z) = (max.Z, min.Z);
+            if (!float.IsFinite(min.X) || !float.IsFinite(min.Y) || !float.IsFinite(min.Z)) return false;
+            if (!float.IsFinite(max.X) || !float.IsFinite(max.Y) || !float.IsFinite(max.Z)) return false;
+            if (max.X <= min.X || max.Y <= min.Y || max.Z <= min.Z) return false;
+            minEast = min.X; minUp = min.Y; minNorth = min.Z;
+            maxEast = max.X; maxUp = max.Y; maxNorth = max.Z;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Sector files of the open world that Save world rewrites. The game folder is left out.</summary>
+    public static List<string> WorldSaveFiles(string worldDir, string projectDir)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrWhiteSpace(worldDir) || string.IsNullOrWhiteSpace(projectDir)) return list;
+        if (SectorStamp.IsLibrary(worldDir) || SectorStamp.IsLibrary(projectDir)) return list;
+        if (!Directory.Exists(worldDir) || !Inside(worldDir, projectDir)) return list;
+        foreach (string path in Directory.EnumerateFiles(worldDir, "*.*", SearchOption.AllDirectories))
+        {
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext != ".node" && ext != ".lrent" && ext != ".lrentdat" && ext != ".lrgeodat"
+                && ext != ".lrgeo" && ext != ".sec" && ext != ".secdat") continue;
+            if (!Inside(path, projectDir) || SectorStamp.IsLibrary(path)) continue;
+            list.Add(Path.GetFullPath(path));
+        }
+        list.Sort(StringComparer.OrdinalIgnoreCase);
+        return list;
+    }
+
+    /// <summary>Rewrites a sector stub in place. .lrent is not a node archive.</summary>
+    public static bool RewriteBytes(string path, string projectDir, Action<string> log)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
+            if (SectorStamp.IsLibrary(path) || SectorStamp.IsLibrary(projectDir) || !Inside(path, projectDir))
+            {
+                log("Save world: " + Path.GetFileName(path) + " is outside the open project.");
+                return false;
+            }
+            byte[] data = File.ReadAllBytes(path);
+            File.WriteAllBytes(path, data);
+            log("Save world: wrote " + path);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log("Save world: " + Path.GetFileName(path) + " was not written. " + ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Rewrites both ContextBox copies from the first finite box already in the file.</summary>
+    public static bool SyncDoor(string path, Action<string> log)
+    {
+        try
+        {
+            if (!TryReadDoor(path, out float minE, out float minU, out float minN, out float maxE, out float maxU, out float maxN))
+            {
+                log("Save world: " + Path.GetFileName(path) + " has no finite ContextBox.");
+                return true;
+            }
+            WriteDoor(path, minE, minU, minN, maxE, maxU, maxN);
+            log("Save world: door " + path);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log("Save world: door " + Path.GetFileName(path) + " was not written. " + ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Writes the six ContextBox floats back into an existing .lrgeodat. The game folder is refused.</summary>
+    public static void WriteDoor(string path, float minEast, float minUp, float minNorth, float maxEast, float maxUp, float maxNorth)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            throw new InvalidOperationException("The sector bounds file is missing.");
+        if (SectorStamp.IsLibrary(path))
+            throw new InvalidOperationException("The game folder is not written.");
+        float[] v = { minEast, minUp, minNorth, maxEast, maxUp, maxNorth };
+        for (int i = 0; i < v.Length; i++)
+        {
+            if (!float.IsFinite(v[i]) || MathF.Abs(v[i]) >= 2000000f)
+                throw new InvalidOperationException("The door is too thin, too large, or outside the world.");
+        }
+        if (maxEast - minEast <= 1f || maxUp - minUp <= 1f || maxNorth - minNorth <= 1f)
+            throw new InvalidOperationException("The door is too thin, too large, or outside the world.");
+        byte[] data = File.ReadAllBytes(path);
+        data = SectorStamp.PatchDoor(data, minEast, minUp, minNorth, maxEast, maxUp, maxNorth);
+        File.WriteAllBytes(path, data);
+    }
+
     static bool TryContextBox(byte[] data, out int at, out Vector3 min, out Vector3 max)
+    {
+        if (!FindContextBox(data, out at, out min, out max)) return false;
+        return FiniteBox(new[] { min.X, min.Y, min.Z }, new[] { max.X, max.Y, max.Z });
+    }
+
+    static bool FindContextBox(byte[] data, out int at, out Vector3 min, out Vector3 max)
     {
         at = -1;
         min = default;
@@ -1824,7 +2057,7 @@ internal static class SectorSaveService
                     at = pos;
                     min = new Vector3(BitConverter.ToSingle(data, pos), BitConverter.ToSingle(data, pos + 4), BitConverter.ToSingle(data, pos + 8));
                     max = new Vector3(BitConverter.ToSingle(data, pos + 12), BitConverter.ToSingle(data, pos + 16), BitConverter.ToSingle(data, pos + 20));
-                    return FiniteBox(new[] { min.X, min.Y, min.Z }, new[] { max.X, max.Y, max.Z });
+                    return true;
                 }
                 pos += psz;
             }
