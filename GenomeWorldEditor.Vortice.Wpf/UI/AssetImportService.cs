@@ -322,7 +322,9 @@ internal sealed class AssetImportService
                 normals[ia] += n; normals[ib] += n; normals[ic] += n;
             }
             for (int i = 0; i < vcount; i++) { var n = normals[i]; float len = n.Length(); n = len > 1e-8f ? n / len : Vector3.UnitY; verts[i] = new VertexPositionNormalTexture(verts[i].Position, n, verts[i].TextureCoordinate); }
-            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName, DiffuseTextureName = sm.DiffuseTexture ?? "" });
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName,
+                DiffuseTextureName = sm.DiffuseTexture ?? "", BlendWeights = sm.BlendWeights,
+                BlendNormals = sm.BlendNormals, BlendUvs = sm.BlendUvs });
         }
         data.SubMeshes = subs.ToArray();
         if (hasPos) { data.LocalMin = min; data.LocalMax = max; data.Center = (min + max) * 0.5f; var extv = max - min; data.Radius = Math.Max(extv.X, Math.Max(extv.Y, extv.Z)) * 0.5f; if (data.Radius < 0.0001f) data.Radius = 1f; }
@@ -364,6 +366,7 @@ internal sealed class AssetImportService
             string meshBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(Path.GetFileName(meshPath) ?? ""));
             foreach (var sm in mesh.SubMeshes)
             {
+                sm.TerrainBlend = null;
                 string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
                 // Image files are looked up by name. Parsing a multi-megabyte composite DDS as an
                 // .xshmat walks the whole file and was stalling world indexing for every tree.
@@ -372,7 +375,22 @@ internal sealed class AssetImportService
                 bool namedImage = IsImageFileName(sm.DiffuseTextureName) || IsImageFileName(sm.MaterialName);
                 if ((tex == null || tex.Length == 0) && !namedImage)
                 {
-                tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                var material = _resolver.TryLoadMaterialTextures(sm.MaterialName);
+                tex = material?.DiffuseDds;
+                if (material?.Blend is { } graph && sm.BlendWeights != null)
+                {
+                    try
+                    {
+                        sm.TerrainBlend = TerrainBinding.Create(sm, graph, _resolver.TryLoadTextureByNameDirect);
+                        if (sm.TerrainBlend != null)
+                        {
+                            tex = sm.TerrainBlend.First;
+                            _log($"  Terrain blend: {matName} | {graph.First.Color.Image} -> {graph.Second.Color.Image}");
+                        }
+                        else _log($"  Terrain fallback: {matName} (check images and UV channels)");
+                    }
+                    catch (Exception ex) { _log($"  Terrain fallback: {matName}: {ex.Message}"); }
+                }
                 if ((tex == null || tex.Length == 0) && matName != (sm.MaterialName ?? "")) tex = _resolver.TryLoadTextureDdsForMaterial(matName);
                 if (tex == null || tex.Length == 0) tex = _resolver.TryLoadTextureByNameDirect(sm.MaterialName);
                 if ((tex == null || tex.Length == 0) && !string.IsNullOrWhiteSpace(sm.DiffuseTextureName))

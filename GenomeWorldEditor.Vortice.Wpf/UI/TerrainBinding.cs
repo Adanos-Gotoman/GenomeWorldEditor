@@ -1,0 +1,59 @@
+using System.Numerics;
+using GenomeWorldEditor.Dx11.Formats.Mesh;
+using GenomeWorldEditor.Dx11.Rendering;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+internal static class TerrainBinding
+{
+    internal static TerrainBlendData? Create(LoadedMeshData.Sub mesh, VertexBlend graph,
+        Func<string?, byte[]?> load)
+    {
+        int count = mesh.Vertices.Length;
+        var weights = mesh.BlendWeights;
+        var channels = mesh.BlendUvs;
+        if (weights == null || weights.Length != count || channels == null) return null;
+        var a = graph.First;
+        var b = graph.Second;
+        bool Available(BlendMap map) => map.Uv == 0 || ((uint)map.Uv < (uint)channels.Length &&
+            channels[map.Uv]?.Length == count * 2);
+        if (!Available(a.Color) || !Available(b.Color)) return null;
+
+        var first = load(a.Color.Image);
+        var second = load(b.Color.Image);
+        if (first is not { Length: > 0 } || second is not { Length: > 0 }) return null;
+        byte[]? LoadOptional(BlendMap? map) => map != null && Available(map) ? load(map.Image) : null;
+        var d1 = LoadOptional(a.Detail);
+        var d2 = LoadOptional(b.Detail);
+        var n1 = LoadOptional(a.Normal);
+        var n2 = LoadOptional(b.Normal);
+        Vector2 Uv(BlendMap? map, int i)
+        {
+            if (map == null) return Vector2.Zero;
+            if (map.Uv == 0) return mesh.Vertices[i].TextureCoordinate * map.Scale + map.Offset;
+            var channel = channels[map.Uv];
+            return new Vector2(channel[2 * i], channel[2 * i + 1]) * map.Scale + map.Offset;
+        }
+        static Vector4 Pair(Vector2 x, Vector2 y) => new Vector4(x.X, x.Y, y.X, y.Y);
+
+        var samples = new TerrainSample[count];
+        for (int i = 0; i < count; ++i)
+        {
+            samples[i].ColorsUv = Pair(Uv(a.Color, i), Uv(b.Color, i));
+            samples[i].DetailsUv = Pair(Uv(d1 != null ? a.Detail : null, i), Uv(d2 != null ? b.Detail : null, i));
+            samples[i].NormalsUv = Pair(Uv(n1 != null ? a.Normal : null, i), Uv(n2 != null ? b.Normal : null, i));
+            samples[i].Weight = weights[i] / 255f;
+            var normal = mesh.Vertices[i].Normal;
+            if (mesh.BlendNormals is { } source && source.Length == count * 3)
+            {
+                var authored = new Vector3(source[3 * i], source[3 * i + 1], source[3 * i + 2]);
+                float length = authored.LengthSquared();
+                if (float.IsFinite(length) && length > 1e-8f) normal = Vector3.Normalize(authored);
+            }
+            samples[i].Normal = normal;
+        }
+        return new TerrainBlendData(samples, first, second, d1, d2, n1, n2,
+            Pair(a.Color.Velocity, b.Color.Velocity),
+            Pair(a.Normal?.Velocity ?? Vector2.Zero, b.Normal?.Velocity ?? Vector2.Zero));
+    }
+}

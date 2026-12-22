@@ -132,6 +132,7 @@ internal sealed class WpfResourceResolver
         public byte[]? DiffuseDds;
         public byte[]? NormalDds;
         public byte[]? SpecularDds;
+        public VertexBlend? Blend;
         public bool HasAlpha;
     }
 
@@ -151,8 +152,8 @@ internal sealed class WpfResourceResolver
                 if (matPath != null) mat = XshmatParser.Parse(matPath);
                 else { byte[]? matBytes = ReadBytesByName(mn); if (matBytes != null) mat = XshmatParser.Parse(matBytes); }
                 if (mat == null) continue;
-                var info = new MaterialTexInfo { HasAlpha = mat.HasAlphaHint };
-                string? diff = mat.DiffuseTexture;
+                var info = new MaterialTexInfo { HasAlpha = mat.HasAlphaHint, Blend = mat.Blend };
+                string? diff = mat.Blend?.First.Color.Image ?? mat.DiffuseTexture;
                 if (!TextureRoles.IsColor(diff))
                 {
                     var better = mat.TextureHints.FirstOrDefault(TextureRoles.IsColor);
@@ -1012,7 +1013,9 @@ internal sealed class WpfResourceResolver
                 min = Vector3.Min(min, p); max = Vector3.Max(max, p); hasPos = true;
             }
             if (sm.Normals.Count < sm.Positions.Count) ComputeNormals(verts, sm.Indices);
-            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName, DiffuseTextureName = sm.DiffuseTexture ?? "" });
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName,
+                DiffuseTextureName = sm.DiffuseTexture ?? "", BlendWeights = sm.BlendWeights,
+                BlendNormals = sm.BlendNormals, BlendUvs = sm.BlendUvs });
         }
         data.SubMeshes = subs.ToArray();
         if (subs.Count == 0) return null;

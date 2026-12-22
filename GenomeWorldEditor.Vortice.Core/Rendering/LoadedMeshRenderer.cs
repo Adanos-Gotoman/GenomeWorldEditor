@@ -227,6 +227,10 @@ public sealed class LoadedMeshData
         public string MaterialName = string.Empty;
         public string DiffuseTextureName = string.Empty;
         public byte[]? TextureDds;
+        public float[]? BlendNormals;
+        public byte[]? BlendWeights;
+        public float[][]? BlendUvs;
+        public TerrainBlendData? TerrainBlend;
         public byte[]? SpecularDds;
         public byte[]? NormalDds;
         public bool Alpha;
@@ -1599,9 +1603,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     private readonly ID3D11Device1 _device;
     private readonly ShaderPipeline _pipeline = null!;
+    private ShaderPipeline? _terrainPipeline;
+    private bool _terrainUnavailable;
+    private static readonly uint TerrainStride = (uint)System.Runtime.InteropServices.Marshal.SizeOf<TerrainSample>();
     private readonly MatrixBuffer _transform = null!;
     private readonly ID3D11Buffer _materialCb = null!;
     private readonly ID3D11SamplerState _sampler = null!;
+    private readonly ID3D11SamplerState _terrainSampler = null!;
     private readonly ID3D11BlendState _alphaBlend = null!;
     private readonly ID3D11RasterizerState _rsSolid = null!;
     private readonly ID3D11RasterizerState _rsWater = null!;
@@ -1671,6 +1679,17 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 MinLOD = 0,
                 // Lower mips blur the picture and turn alpha cards into white blobs.
                 MaxLOD = 0f
+            });
+            _terrainSampler = device.CreateSamplerState(new SamplerDescription
+            {
+                Filter = Filter.Anisotropic,
+                AddressU = TextureAddressMode.Wrap,
+                AddressV = TextureAddressMode.Wrap,
+                AddressW = TextureAddressMode.Wrap,
+                MaxAnisotropy = 16,
+                ComparisonFunc = ComparisonFunction.Never,
+                MinLOD = 0,
+                MaxLOD = float.MaxValue
             });
             var bd = new BlendDescription();
             bd.RenderTarget[0] = new RenderTargetBlendDescription
@@ -1748,6 +1767,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         var ctx = frame.Context;
         var cam = frame.Camera;
+        float surfaceTime = frame.Time;
         float aspect = frame.Aspect;
         _frameNo++;
 
@@ -1777,13 +1797,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 bool soft = fade < 0.98f;
                 ctx.OMSetBlendState(g.Alpha || soft ? _alphaBlend : null);
                 if (!wireOverlay)
-                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web, fade);
+                    WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web, fade, g, surfaceTime);
                 var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                 ctx.PSSetShaderResource(0, srv);
                 ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                 ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                 ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
-                ctx.DrawIndexed(g.IndexCount, 0, 0);
+                DrawSurface(ctx, g, wireOverlay);
             }
         }
 
@@ -1852,12 +1872,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     var g = _gpu[i];
                     ctx.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                     if (!wireOverlay)
-                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web);
+                        WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web, 1f, g, surfaceTime);
                     ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
                     ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                     ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
-                    ctx.DrawIndexed(g.IndexCount, 0, 0);
+                    DrawSurface(ctx, g, wireOverlay);
                 }
             }
             ctx.OMSetBlendState(null);
@@ -2252,6 +2272,71 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
     }
 
+    private void UploadBlend(GpuSub g, LoadedMeshData.Sub sm)
+    {
+        if (sm.TerrainBlend is not { } blend || blend.Samples.Length != sm.Vertices.Length ||
+            g.Srv == null || _terrainUnavailable) return;
+
+        if (_terrainPipeline == null)
+        {
+            try
+            {
+                _terrainPipeline = ShaderPipeline.Create(_device, "TerrainBlend.hlsl",
+                [
+                    new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
+                    new("NORMAL", 0, Format.R32G32B32_Float, 52, 1),
+                    new("TEXCOORD", 0, Format.R32G32B32A32_Float, 0, 1),
+                    new("TEXCOORD", 1, Format.R32G32B32A32_Float, 16, 1),
+                    new("TEXCOORD", 2, Format.R32G32B32A32_Float, 32, 1),
+                    new("TEXCOORD", 3, Format.R32_Float, 48, 1)
+                ]);
+            }
+            catch (Exception ex)
+            {
+                _terrainUnavailable = true;
+                System.Diagnostics.Trace.TraceError($"Terrain shader unavailable: {ex}");
+                return;
+            }
+        }
+        g.ColorVelocity = blend.ColorVelocity;
+        g.NormalVelocity = blend.NormalVelocity;
+        g.Second = GetOrCreateSrv(blend.Second);
+        if (g.Second == null) return;
+        if (blend.FirstDetail != null) g.DetailA = GetOrCreateSrv(blend.FirstDetail);
+        if (blend.SecondDetail != null) g.DetailB = GetOrCreateSrv(blend.SecondDetail);
+        if (blend.FirstNormal != null) g.NormalA = GetOrCreateSrv(blend.FirstNormal);
+        if (blend.SecondNormal != null) g.NormalB = GetOrCreateSrv(blend.SecondNormal);
+        g.Samples = _device.CreateBuffer(blend.Samples, BindFlags.VertexBuffer);
+    }
+
+    private void DrawSurface(ID3D11DeviceContext1 ctx, GpuSub g, bool wire)
+    {
+        bool terrain = !wire && MeshViewport.ShowTextures && g.Samples != null && _terrainPipeline != null;
+        if (terrain)
+        {
+            _terrainPipeline!.Bind(ctx);
+            ctx.IASetVertexBuffer(1, g.Samples!, TerrainStride);
+            ctx.PSSetShaderResource(2, g.Second!);
+            ctx.PSSetShaderResource(3, g.DetailA ?? _whiteSrv);
+            ctx.PSSetShaderResource(4, g.DetailB ?? _whiteSrv);
+            ctx.PSSetShaderResource(5, g.NormalA!);
+            ctx.PSSetShaderResource(6, g.NormalB!);
+            ctx.PSSetSampler(0, _terrainSampler);
+        }
+        ctx.DrawIndexed(g.IndexCount, 0, 0);
+        if (terrain)
+        {
+            _pipeline.Bind(ctx);
+            ctx.IASetVertexBuffer(1, null!, 0);
+            ctx.PSSetShaderResource(2, null!);
+            ctx.PSSetShaderResource(3, null!);
+            ctx.PSSetShaderResource(4, null!);
+            ctx.PSSetShaderResource(5, null!);
+            ctx.PSSetShaderResource(6, null!);
+            ctx.PSSetSampler(0, _sampler);
+        }
+    }
+
     private void Upload(LoadedMeshData data)
     {
         ClearScene();
@@ -2270,6 +2355,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (sm.TextureDds != null && sm.TextureDds.Length > 0)
                 g.Srv = GetOrCreateSrv(sm.TextureDds);
             if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
+            UploadBlend(g, sm);
             _gpu.Add(g);
             v += sm.Vertices.Length;
             t += sm.Indices.Length / 3;
@@ -2321,6 +2407,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (sm.TextureDds != null && sm.TextureDds.Length > 0)
             g.Srv = GetOrCreateSrv(sm.TextureDds);
         if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
+        UploadBlend(g, sm);
         _sharedGeom[id] = g;
         return g;
     }
@@ -2477,6 +2564,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         public Vector4 Overlay;
         public Vector4 Extra;
+        public Vector4 ColorShift;
+        public Vector4 NormalShift;
     }
 
     // Alpha cards blend. Everything else stays opaque diffuse, even if the DDS has an alpha channel.
@@ -2484,6 +2573,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         g.Unlit = false;
         g.Cutoff = 0f;
+        // Ground with grass in its name is a solid surface, not a cutout plant card.
+        if (sm.TerrainBlend != null || (sm.BlendWeights != null &&
+            (sm.MaterialName.StartsWith("G3_Nature_Ground_", StringComparison.OrdinalIgnoreCase) ||
+             sm.MaterialName.StartsWith("G3_Nature_Trans_", StringComparison.OrdinalIgnoreCase))))
+        {
+            g.Alpha = g.Web = false;
+            return;
+        }
         g.Web = IsWeb(sm.MaterialName) || IsWeb(sm.DiffuseTextureName);
         g.Alpha = g.Web || sm.AlphaBlend || IsAlphaCard(sm.MaterialName) || IsAlphaCard(sm.DiffuseTextureName);
     }
@@ -2535,11 +2632,17 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return MathF.Min(birth, edge);
     }
 
-    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool alphaCard = false, bool web = false, float fade = 1f)
+    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 overlay, float alphaCut, bool alphaCard = false, bool web = false, float fade = 1f, GpuSub? surface = null, float time = 0f)
     {
         float w = fade < 0.98f ? Math.Clamp(fade, 0.05f, 0.98f) : 0f;
         var mapped = context.Map(_materialCb, 0, MapMode.WriteDiscard);
-        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb { Overlay = overlay, Extra = new Vector4(alphaCut, alphaCard ? 1f : 0f, web ? 1f : 0f, w) };
+        *(MaterialCb*)mapped.DataPointer.ToPointer() = new MaterialCb
+        {
+            Overlay = overlay,
+            Extra = new Vector4(alphaCut, alphaCard ? 1f : 0f, web ? 1f : 0f, w),
+            ColorShift = surface?.ColorVelocity * time ?? Vector4.Zero,
+            NormalShift = surface?.NormalVelocity * time ?? Vector4.Zero
+        };
         context.Unmap(_materialCb, 0);
         context.PSSetConstantBuffer(1, _materialCb);
     }
@@ -2560,9 +2663,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _rsWater?.Dispose();
         _rsSolid?.Dispose();
         _alphaBlend?.Dispose();
+        _terrainSampler?.Dispose();
         _sampler?.Dispose();
         _materialCb?.Dispose();
         _transform?.Dispose();
+        _terrainPipeline?.Dispose();
         _pipeline?.Dispose();
     }
 
@@ -2573,12 +2678,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public uint IndexCount;
         public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
         public ID3D11ShaderResourceView? SpecSrv; // cached
+        public ID3D11ShaderResourceView? Second, DetailA, DetailB, NormalA, NormalB; // owned by _srvCache
+        public Vector4 ColorVelocity, NormalVelocity;
+        public ID3D11Buffer? Samples;
         public bool Alpha;
         public bool Web;
         public bool Unlit;
         public float Cutoff;
         public int Refs;
-        public void Dispose() { IB?.Dispose(); IB = null!; VB?.Dispose(); VB = null!; }
+        public void Dispose() { Samples?.Dispose(); Samples = null; IB?.Dispose(); IB = null!; VB?.Dispose(); VB = null!; }
     }
     private sealed class GpuItem : IDisposable
     {

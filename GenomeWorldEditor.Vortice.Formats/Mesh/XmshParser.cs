@@ -13,6 +13,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             public string MaterialName = string.Empty;
             public string DiffuseTexture = string.Empty;
             public int MaterialId = -1;
+            public float[]? BlendNormals;
+            public byte[]? BlendWeights;
+            public float[][]? BlendUvs;
             public readonly List<float> Positions = new List<float>(); // xyz xyz ...
             public readonly List<float> Normals = new List<float>();   // xyz xyz ...
             public readonly List<float> Uvws = new List<float>();      // uvw uvw ...
@@ -252,6 +255,18 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 // uvs -> uvw (use channel 0, w=0)
                 float[] uv = e.Uv(0);
                 int vcount = e.VertexCount();
+                if (vcount > 0 && e.Diffuse.Length == vcount && uv.Length == vcount * 2)
+                {
+                    // G3 stores the Rimy3D grayscale mask in the high byte of stream 4.
+                    // Stream 5 carries separate lighting information.
+                    // Preserve authored normals across material boundaries after the Y/Z swap.
+                    if (e.Normals.Length == vcount * 3) sm.BlendNormals = e.Normals;
+                    sm.BlendWeights = new byte[vcount];
+                    for (int i = 0; i < vcount; ++i) sm.BlendWeights[i] = (byte)((uint)e.Diffuse[i] >> 24);
+                    // UV0 is already on the regular vertex. Retain only extra sets here.
+                    e.Uvs[0] = Array.Empty<float>();
+                    sm.BlendUvs = e.Uvs;
+                }
                 if (uv.Length == vcount * 2)
                 {
                     for (int i = 0; i < vcount; i++)

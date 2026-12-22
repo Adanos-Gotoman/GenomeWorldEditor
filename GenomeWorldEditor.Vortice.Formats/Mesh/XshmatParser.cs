@@ -22,6 +22,7 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public string NormalTexture = string.Empty;
         public string SpecularTexture = string.Empty;
         public bool HasAlphaHint;
+        public VertexBlend? Blend;
     }
 
     public static class XshmatParser
@@ -44,6 +45,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     res.Magic = matObj.ClassName;
                     // Scan all string properties for image paths / texture hints
                     CollectFromObject(matObj, res);
+                    try { res.Blend = VertexBlendGraph.Read(g, matObj); }
+                    catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or OverflowException)
+                    { /* Unknown or incomplete graph. Keep the existing single-texture fallback. */ }
                     // Also scan remaining payload for eCImageResource2 strings
                     ScanStringsInBytes(data, res);
                     FinalizeHints(res);

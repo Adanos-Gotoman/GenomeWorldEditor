@@ -383,7 +383,8 @@ internal sealed class WorldImportService
             for (int si = 0; si < mesh.SubMeshes.Length; si++)
             {
                 var src = mesh.SubMeshes[si];
-                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, DiffuseTextureName = src.DiffuseTextureName };
+                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, DiffuseTextureName = src.DiffuseTextureName,
+                    BlendWeights = src.BlendWeights, BlendNormals = src.BlendNormals, BlendUvs = src.BlendUvs };
             }
             meshCopy.SubMeshes = subs;
             try { assetImport.BindTextures(inst.Ref ?? key, meshCopy, indexRoots: false); } catch { }
