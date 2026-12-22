@@ -2354,7 +2354,7 @@ public partial class MainWindow
         _payloadCache.Remove(key);
         _sectorExpanded.Add(key);
         AnnotateSectorRowsForSources(new[] { key });
-        if (!_sectorRowByKey.TryGetValue(key, out int at || at < 0 || at >= SectorDataList.Items.Count) return;
+        if (!_sectorRowByKey.TryGetValue(key, out int at) || at < 0 || at >= SectorDataList.Items.Count) return;
         if (SectorDataList.Items[at] is EyeRow row) row.SetOpen(true);
         CollapseSectorChildren(at);
         BeginPayload(key);
