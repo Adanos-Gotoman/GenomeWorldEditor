@@ -1549,7 +1549,6 @@ public partial class MainWindow
     private void RebuildSectorTree()
     {
         if (_listsHeld) return;
-        InvalidateSectorStatsCache();
         string? keep = (SectorDataList.SelectedItem as EyeRow)?.Key;
         if (!string.IsNullOrEmpty(_rawProjectDir))
         {
@@ -1622,6 +1621,45 @@ public partial class MainWindow
         _sectorStatDirs = stats.dirs;
         foreach (var obj in SectorDataList.Items)
             if (obj is EyeRow row) StampSectorRow(row);
+    }
+
+    private void AnnotateSectorRowsForSources(System.Collections.Generic.IEnumerable<string?> sources)
+    {
+        if (_listsHeld) return;
+        if (!_sectorTreeReady)
+        {
+            RebuildSectorTree();
+            return;
+        }
+
+        EnsureSectorStatsCache();
+        var rows = new System.Collections.Generic.HashSet<int>();
+        foreach (string? source in sources)
+        {
+            string key = NormPath(source);
+            if (key.Length == 0) continue;
+
+            if (_sectorRowByKey.TryGetValue(key, out int fileRow))
+                rows.Add(fileRow);
+
+            string? parent = System.IO.Path.GetDirectoryName(key);
+            int guard = 0;
+            while (!string.IsNullOrEmpty(parent) && guard++ < 16)
+            {
+                string dir = NormPath(parent);
+                if (_sectorRowByKey.TryGetValue(dir, out int dirRow))
+                    rows.Add(dirRow);
+                if (PathsEqual(dir, _sectorTreeRoot)) break;
+                parent = System.IO.Path.GetDirectoryName(dir);
+            }
+        }
+
+        if (_sectorRowByKey.TryGetValue("loose:" + (_sectorTreeRoot ?? ""), out int looseRow))
+            rows.Add(looseRow);
+
+        foreach (int index in rows)
+            if ((uint)index < (uint)SectorDataList.Items.Count && SectorDataList.Items[index] is EyeRow row)
+                StampSectorRow(row);
     }
 
     private void StampSectorRow(EyeRow row)
@@ -2278,8 +2316,8 @@ public partial class MainWindow
         if (key.Length == 0) return;
         _payloadCache.Remove(key);
         _sectorExpanded.Add(key);
-        AnnotateSectorRows();
-        if (!_sectorRowByKey.TryGetValue(key, out int at) || at < 0 || at >= SectorDataList.Items.Count) return;
+        AnnotateSectorRowsForSources(new[] { key });
+        if (!_sectorRowByKey.TryGetValue(key, out int at || at < 0 || at >= SectorDataList.Items.Count) return;
         if (SectorDataList.Items[at] is EyeRow row) row.SetOpen(true);
         CollapseSectorChildren(at);
         BeginPayload(key);
@@ -2338,7 +2376,7 @@ public partial class MainWindow
         _sectorTouched.CopyTo(keys);
         _sectorTouched.Clear();
         if (_listsHeld) return;
-        AnnotateSectorRows();
+        AnnotateSectorRowsForSources(keys);
         for (int i = 0; i < keys.Length; i++) RefreshOpenPayload(keys[i]);
     }
 
