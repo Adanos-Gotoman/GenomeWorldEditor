@@ -1701,6 +1701,7 @@ public partial class MainWindow
     {
         public string FileKey = "";
         public string CellKey = "";
+        public string PayloadSourceKey = "";
         public string[] DirectoryKeys = System.Array.Empty<string>();
         public bool Hidden;
     }
@@ -1711,6 +1712,7 @@ public partial class MainWindow
     private readonly System.Collections.Generic.Dictionary<LoadedScene.Item, SectorStatEntry> _sectorStatsByItem = new();
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsFilesCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsDirsCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<LoadedScene.Item>> _sectorInsertedBySource = new(StringComparer.OrdinalIgnoreCase);
 
     private void InvalidateSectorStatsCache()
     {
@@ -1720,6 +1722,7 @@ public partial class MainWindow
         _sectorStatsByItem.Clear();
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
+        _sectorInsertedBySource.Clear();
         _sectorStatFiles = null;
         _sectorStatDirs = null;
     }
@@ -1740,6 +1743,7 @@ public partial class MainWindow
         _sectorStatsByItem.Clear();
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
+        _sectorInsertedBySource.Clear();
         _sectorStatsScene = scene;
         _sectorStatsRoot = root;
         _sectorStatsReady = true;
@@ -1759,6 +1763,7 @@ public partial class MainWindow
     {
         var entry = new SectorStatEntry { Hidden = item.Hidden };
         string file = NormPath(item.SourceFile);
+        if (item.Inserted) entry.PayloadSourceKey = file;
         if (file.Length == 0) return entry;
 
         string? walk = null;
@@ -1803,12 +1808,34 @@ public partial class MainWindow
         target[key] = (count, Math.Clamp(hiddenCount, 0, count));
     }
 
-    private void ApplySectorStatEntry(SectorStatEntry entry, int delta)
+    private void ApplySectorStatEntry(LoadedScene.Item item, SectorStatEntry entry, int delta)
     {
         ChangeSectorStatCount(_sectorStatsFilesCache, entry.FileKey, entry.Hidden, delta);
         ChangeSectorStatCount(_sectorStatsFilesCache, entry.CellKey, entry.Hidden, delta);
         foreach (string key in entry.DirectoryKeys)
             ChangeSectorStatCount(_sectorStatsDirsCache, key, entry.Hidden, delta);
+
+        if (entry.PayloadSourceKey.Length == 0) return;
+        if (delta > 0)
+        {
+            if (!_sectorInsertedBySource.TryGetValue(entry.PayloadSourceKey, out var items))
+                _sectorInsertedBySource[entry.PayloadSourceKey] = items = new System.Collections.Generic.List<LoadedScene.Item>();
+            if (!items.Contains(item)) items.Add(item);
+        }
+        else if (_sectorInsertedBySource.TryGetValue(entry.PayloadSourceKey, out var items))
+        {
+            items.Remove(item);
+            if (items.Count == 0) _sectorInsertedBySource.Remove(entry.PayloadSourceKey);
+        }
+    }
+
+    private System.Collections.Generic.IReadOnlyList<LoadedScene.Item> InsertedItemsForSource(string source)
+    {
+        EnsureSectorStatsCache();
+        string key = NormPath(source);
+        return key.Length > 0 && _sectorInsertedBySource.TryGetValue(key, out var items)
+            ? items
+            : System.Array.Empty<LoadedScene.Item>();
     }
 
     private void AddSectorStatItemCore(LoadedScene.Item item)
@@ -1816,14 +1843,14 @@ public partial class MainWindow
         if (_sectorStatsByItem.ContainsKey(item)) RemoveSectorStatItemCore(item);
         var entry = BuildSectorStatEntry(item);
         _sectorStatsByItem[item] = entry;
-        ApplySectorStatEntry(entry, 1);
+        ApplySectorStatEntry(item, entry, 1);
     }
 
     private void RemoveSectorStatItemCore(LoadedScene.Item item)
     {
         if (!_sectorStatsByItem.TryGetValue(item, out var entry)) return;
         _sectorStatsByItem.Remove(item);
-        ApplySectorStatEntry(entry, -1);
+        ApplySectorStatEntry(item, entry, -1);
     }
 
     private void AddSectorStatItem(LoadedScene.Item item)
