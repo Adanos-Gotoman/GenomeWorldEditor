@@ -114,7 +114,7 @@ public partial class MainWindow
         for (int n = 0; n < made.Length; n++) have |= FilterKindBit(made[n].Kind);
         if (have != _filterHave) { _filterHave = have; SyncFilterChecks(); }
         _listsHeld = false;
-        AnnotateSectorRows();
+        AnnotateSectorRowsForSources(made.Select(x => x.SourceFile));
         RefreshOpenPayload(made[0].SourceFile);
         RefreshObjectParams();
         RefreshSelectedGroups();
