@@ -685,6 +685,93 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return null;
         }
 
+        /// <summary>How many collision shapes name a mesh. 0 when this entity has no mesh collision.</summary>
+        public int CollisionShapeCount(int index)
+        {
+            if (!CollisionSlots(index, out byte[] raw, out List<int> slots)) return 0;
+            _ = raw;
+            return slots.Count;
+        }
+
+        /// <summary>Leaf of the first collision mesh on this entity. Empty when there is none.</summary>
+        public string CollisionMeshLeaf(int index)
+        {
+            if (!CollisionSlots(index, out byte[] raw, out List<int> slots) || slots.Count == 0) return "";
+            string have = StrAtValue(raw, slots[0]);
+            return System.IO.Path.GetFileName(have ?? "");
+        }
+
+        /// <summary>First live entity whose collision mesh is this leaf and whose shape count is wantShapes.</summary>
+        public int FindCollisionEntity(string leaf, int wantShapes)
+        {
+            if (string.IsNullOrEmpty(leaf) || wantShapes <= 0) return -1;
+            for (int i = 0; i < Ents.Count; i++)
+            {
+                if (Deleted[i]) continue;
+                if (CollisionShapeCount(i) != wantShapes) continue;
+                if (string.Equals(CollisionMeshLeaf(i), leaf, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Replace this entity's collision class with the donor class.
+        /// A chapel cloned from a castle keeps the castle's twelve shapes, while the chapel cook has three meshes.
+        /// </summary>
+        public bool ReplaceCollisionFrom(int index, WorldFile donor, int donorIndex)
+        {
+            if (donor == null || index < 0 || index >= Raw.Count || Deleted[index]) return false;
+            if (donorIndex < 0 || donorIndex >= donor.Raw.Count || donor.Deleted[donorIndex]) return false;
+            Entity e = Ents[index];
+            Entity src = donor.Ents[donorIndex];
+            if (!e.Span.Valid || !src.Span.Valid) return false;
+            int[] strMap = new int[donor.Table.Count];
+            for (int si = 0; si < strMap.Length; si++)
+            {
+                int mapped = Intern(donor.Table[si] ?? "");
+                if (mapped < 0) return false;
+                strMap[si] = mapped;
+            }
+            byte[] copy = new byte[donor.Raw[donorIndex].Length];
+            Buffer.BlockCopy(donor.Raw[donorIndex], 0, copy, 0, copy.Length);
+            if (!PatchNodeStrings(copy, donor.Table, idx =>
+            {
+                if (idx >= 0 && idx < strMap.Length) return strMap[idx];
+                return Intern("");
+            })) return false;
+            int srcOff = src.Span.Matrix - src.Span.Start;
+            if (!ClassBounds(copy, srcOff, out int a, out int b)) return false;
+            byte[] cur = Raw[index];
+            int curOff = e.Span.Matrix - e.Span.Start;
+            if (!ClassBounds(cur, curOff, out int ca, out int cb)) return false;
+            byte[] chunk = new byte[b - a];
+            Buffer.BlockCopy(copy, a, chunk, 0, chunk.Length);
+            byte[] neu = new byte[cur.Length - (cb - ca) + chunk.Length];
+            Buffer.BlockCopy(cur, 0, neu, 0, ca);
+            Buffer.BlockCopy(chunk, 0, neu, ca, chunk.Length);
+            Buffer.BlockCopy(cur, cb, neu, ca + chunk.Length, cur.Length - cb);
+            Raw[index] = neu;
+            Dirty = true;
+            return true;
+        }
+
+        bool CollisionSlots(int index, out byte[] raw, out List<int> slots)
+        {
+            raw = null;
+            slots = new List<int>();
+            if (index < 0 || index >= Raw.Count || index >= Ents.Count || Deleted[index]) return false;
+            Entity e = Ents[index];
+            if (!e.Span.Valid) return false;
+            raw = Raw[index];
+            int mOff = e.Span.Matrix - e.Span.Start;
+            if (!ClassBounds(raw, mOff, out int a, out int b)) return false;
+            var types = new List<int>();
+            if (!CollectSlots(raw, a, b, slots, types, out int ignored)) return false;
+            _ = types;
+            _ = ignored;
+            return slots.Count > 0;
+        }
+
         bool AimOne(int index, bool fresh, float[] box, float[][] shapes, out string col)
         {
             col = "";
@@ -1542,6 +1629,164 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             Dirty = true;
             TableChanged = true;
             return added;
+        }
+
+        // Retail CStat: entity 0 is Root, entity 1 is the empty helper, links are 0->1 and 1->each object.
+        // A node whose meshes are all roots draws only the first mesh. The castle stayed visible that way.
+        public bool HasRetailNodeTree()
+        {
+            if (IsLrent || Ents.Count < 2 || Raw.Count != Ents.Count || Deleted.Count != Ents.Count) return false;
+            if (Deleted[0] || Deleted[1]) return false;
+            if (!string.Equals(Ents[0].Name, "Root", StringComparison.Ordinal)) return false;
+            if (Ents[0].Classes.Count != 0 || Ents[1].Classes.Count != 0) return false;
+            if (!HasLink(0, 1)) return false;
+            bool[] parented = ParentFlags(Ents.Count);
+            for (int i = 2; i < Ents.Count; i++)
+            {
+                if (Deleted[i]) continue;
+                if (!parented[i]) return false;
+            }
+            return true;
+        }
+
+        public bool EnsureRetailNodeTree(WorldFile donor)
+        {
+            if (IsLrent || Ents.Count == 0 || Raw.Count != Ents.Count || Deleted.Count != Ents.Count) return false;
+            if (HasRetailNodeTree()) return false;
+            if (!HasRetailShell())
+            {
+                if (FindNamed("Root") >= 0) return false;
+                if (!PrependRetailShell(donor)) return false;
+            }
+            int helper = RetailHelper();
+            if (helper < 0) return false;
+            bool[] parented = ParentFlags(Ents.Count);
+            bool linked = false;
+            for (int i = 0; i < Ents.Count; i++)
+            {
+                if (i == 0 || i == helper || Deleted[i] || parented[i]) continue;
+                Links.Add(new int[] { helper, i });
+                WriteChildLocal(i, helper);
+                linked = true;
+            }
+            if (linked) Dirty = true;
+            return HasRetailNodeTree();
+        }
+
+        bool HasRetailShell()
+        {
+            if (Ents.Count < 2 || Deleted[0] || Deleted[1]) return false;
+            if (!string.Equals(Ents[0].Name, "Root", StringComparison.Ordinal)) return false;
+            if (Ents[0].Classes.Count != 0 || Ents[1].Classes.Count != 0) return false;
+            return HasLink(0, 1);
+        }
+
+        int RetailHelper()
+        {
+            if (!HasRetailShell()) return -1;
+            return 1;
+        }
+
+        int FindNamed(string name)
+        {
+            for (int i = 0; i < Ents.Count; i++)
+            {
+                if (Deleted[i]) continue;
+                if (string.Equals(Ents[i].Name, name, StringComparison.Ordinal)) return i;
+            }
+            return -1;
+        }
+
+        bool HasLink(int parent, int child)
+        {
+            for (int i = 0; i < Links.Count; i++)
+            {
+                int[] l = Links[i];
+                if (l != null && l.Length >= 2 && l[0] == parent && l[1] == child) return true;
+            }
+            return false;
+        }
+
+        bool PrependRetailShell(WorldFile donor)
+        {
+            if (donor == null || donor.IsLrent || donor.Ents.Count < 2 || donor.Raw.Count < 2) return false;
+            if (!string.Equals(donor.Ents[0].Name, "Root", StringComparison.Ordinal)) return false;
+            if (donor.Ents[0].Classes.Count != 0 || donor.Ents[1].Classes.Count != 0) return false;
+            if (!donor.HasLink(0, 1)) return false;
+            if (!CopyShellEntity(donor, 1, out Entity helper, out byte[] helperRaw)) return false;
+            if (!CopyShellEntity(donor, 0, out Entity root, out byte[] rootRaw)) return false;
+            Ents.Insert(0, helper);
+            Raw.Insert(0, helperRaw);
+            Deleted.Insert(0, false);
+            Ents.Insert(0, root);
+            Raw.Insert(0, rootRaw);
+            Deleted.Insert(0, false);
+            for (int i = 0; i < Ents.Count; i++) Ents[i].Index = i;
+            for (int i = 0; i < Links.Count; i++)
+            {
+                int[] l = Links[i];
+                if (l == null || l.Length < 2) continue;
+                Links[i] = new int[] { l[0] + 2, l[1] + 2 };
+            }
+            Links.Insert(0, new int[] { 0, 1 });
+            Dirty = true;
+            return true;
+        }
+
+        bool CopyShellEntity(WorldFile donor, int donorIndex, out Entity entity, out byte[] raw)
+        {
+            entity = null;
+            raw = null;
+            if (donorIndex < 0 || donorIndex >= donor.Ents.Count || donorIndex >= donor.Raw.Count) return false;
+            Entity src = donor.Ents[donorIndex];
+            if (!src.Span.Valid || donor.Deleted[donorIndex]) return false;
+            int gOff = src.Span.Guid - src.Span.Start;
+            int mOff = src.Span.Matrix - src.Span.Start;
+            byte[] srcRaw = donor.Raw[donorIndex];
+            if (gOff < 0 || mOff < 2 || gOff + 16 > srcRaw.Length || mOff + 232 > srcRaw.Length) return false;
+            int[] strMap = new int[donor.Table.Count];
+            for (int si = 0; si < strMap.Length; si++)
+            {
+                int mapped = Intern(donor.Table[si] ?? "");
+                if (mapped < 0) return false;
+                strMap[si] = mapped;
+            }
+            byte[] copy = new byte[srcRaw.Length];
+            Buffer.BlockCopy(srcRaw, 0, copy, 0, srcRaw.Length);
+            if (!PatchNodeStrings(copy, donor.Table, idx =>
+            {
+                if (idx >= 0 && idx < strMap.Length) return strMap[idx];
+                return Intern("");
+            })) return false;
+            byte[] guid16 = Guid.NewGuid().ToByteArray();
+            Buffer.BlockCopy(guid16, 0, copy, gOff, 16);
+            Entity e = new Entity();
+            e.Name = src.Name ?? "";
+            e.Source = src.Source;
+            e.Mesh = src.Mesh;
+            if (src.Classes != null) e.Classes.AddRange(src.Classes);
+            Buffer.BlockCopy(guid16, 0, e.Guid, 0, 16);
+            for (int i = 0; i < 16; i++) e.World[i] = src.World[i];
+            e.Span.Start = 0;
+            e.Span.End = copy.Length;
+            e.Span.Guid = gOff;
+            e.Span.Matrix = mOff;
+            e.Span.Vis = src.Span.Vis >= src.Span.Start ? src.Span.Vis - src.Span.Start : -1;
+            e.Span.Valid = true;
+            entity = e;
+            raw = copy;
+            return true;
+        }
+
+        void WriteChildLocal(int child, int parent)
+        {
+            if (child < 0 || parent < 0 || child >= Ents.Count || parent >= Ents.Count) return;
+            if (child >= Raw.Count || Ents[child].World == null || Ents[parent].World == null) return;
+            byte[] raw = Raw[child];
+            int mOff = Ents[child].Span.Matrix - Ents[child].Span.Start;
+            if (Ents[child].Span.Start == 0) mOff = Ents[child].Span.Matrix;
+            if (mOff < 0 || mOff + 128 > raw.Length) return;
+            WriteCloneLocal(raw, mOff, Ents[child].World, Ents[parent].World);
         }
 
         // Retail has one entity named Root, and it is entity 0.

@@ -193,6 +193,10 @@ internal static class SectorSaveService
             }
             int points = scene == null ? 0 : PatchBinds(data, source, scene);
             data = DropRemoved(source, data, scene, log);
+            if (ext == ".node")
+                data = LinkNodeTree(source, data, dataRoots, log);
+            if (ext == ".node")
+                data = MatchNodeCollision(source, data, dataRoots, dest, log);
             if (string.Equals(Path.GetFullPath(source), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                 log("Save sector replaces the original file.");
             File.WriteAllBytes(dest, data);
@@ -807,6 +811,7 @@ internal static class SectorSaveService
         }
         var cols = new List<string>();
         if (node) wf.AimStaticCollision(cols, fresh, localBoxes, shapeBoxes);
+        if (node) MatchWorldCollision(wf, dataRoots, dest, log);
         var seenCol = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < cols.Count; i++)
         {
@@ -929,6 +934,169 @@ internal static class SectorSaveService
         if (n == 0) return data;
         log("Save sector: removed " + n + " deleted object(s) from " + Path.GetFileName(source) + ".");
         return wf.Bytes();
+    }
+
+    // Retail static nodes keep Root, an empty helper, and a parent link on every mesh.
+    // Save used to leave a new sector as unparented roots, and the game drew only entity 0.
+    static byte[] LinkNodeTree(string source, byte[] data, IEnumerable<string> dataRoots, Action<string> log)
+    {
+        WorldFile wf;
+        try { wf = WorldFile.Open(data, source); }
+        catch (Exception ex)
+        {
+            log("Save sector: node tree was not read. " + ex.Message);
+            return data;
+        }
+        if (wf.IsLrent || wf.Ents.Count == 0 || wf.HasRetailNodeTree()) return data;
+        WorldFile? donor = FindRootDonor(dataRoots, source);
+        if (donor == null)
+        {
+            log("Save sector: no retail Root donor, so " + Path.GetFileName(source) + " stays without parent links.");
+            return data;
+        }
+        if (!wf.EnsureRetailNodeTree(donor))
+        {
+            log("Save sector: Root and parent links were not written into " + Path.GetFileName(source) + ".");
+            return data;
+        }
+        log("Save sector: " + Path.GetFileName(source) + " now has Root, the empty helper, and parent links.");
+        return wf.Bytes();
+    }
+
+    static WorldFile? FindRootDonor(IEnumerable<string> dataRoots, string skip)
+    {
+        const string leaf = "G3_World_01_x-225000y0z-265000_CStat.node";
+        if (dataRoots == null) return null;
+        foreach (var root in dataRoots)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            IEnumerable<string> files;
+            try { files = Directory.EnumerateFiles(root, leaf, SearchOption.AllDirectories); }
+            catch { continue; }
+            foreach (var file in files)
+            {
+                if (SameFile(file, skip)) continue;
+                try
+                {
+                    WorldFile donor = WorldFile.Open(File.ReadAllBytes(file), file);
+                    if (!donor.IsLrent && donor.Ents.Count >= 2
+                        && string.Equals(donor.Ents[0].Name, "Root", StringComparison.Ordinal)
+                        && donor.Ents[0].Classes.Count == 0 && donor.Ents[1].Classes.Count == 0)
+                        return donor;
+                }
+                catch { }
+            }
+        }
+        return null;
+    }
+
+    // A mesh cloned from a building keeps that building's shape count.
+    // The game then asks the cook for mesh slots the file does not have, and the placed mesh has no solid.
+    static byte[] MatchNodeCollision(string source, byte[] data, IEnumerable<string> dataRoots, string dest, Action<string> log)
+    {
+        WorldFile wf;
+        try { wf = WorldFile.Open(data, source); }
+        catch (Exception ex)
+        {
+            log("Collision: " + Path.GetFileName(source) + " shapes were not read. " + ex.Message);
+            return data;
+        }
+        if (wf.IsLrent) return data;
+        int changed = MatchWorldCollision(wf, dataRoots, dest, log);
+        return changed == 0 ? data : wf.Bytes();
+    }
+
+    static int MatchWorldCollision(WorldFile wf, IEnumerable<string> dataRoots, string dest, Action<string> log)
+    {
+        if (wf == null || wf.IsLrent) return 0;
+        var roots = CollisionRoots(dataRoots, dest);
+        var donors = new Dictionary<string, KeyValuePair<WorldFile, int>>(StringComparer.OrdinalIgnoreCase);
+        int changed = 0;
+        for (int i = 0; i < wf.Ents.Count; i++)
+        {
+            if (wf.Deleted[i]) continue;
+            string leaf = wf.CollisionMeshLeaf(i);
+            int shapes = wf.CollisionShapeCount(i);
+            if (leaf.Length == 0 || shapes <= 0) continue;
+            string colPath = CollisionBake.FindLeaf(leaf, roots);
+            int meshes = CountCookMeshes(colPath);
+            if (meshes <= 0 || shapes == meshes) continue;
+            if (!donors.TryGetValue(leaf, out var donor))
+            {
+                donor = FindCollisionDonor(leaf, meshes, roots, wf.Path);
+                donors[leaf] = donor;
+            }
+            if (donor.Key == null || donor.Value < 0)
+            {
+                log("Collision: " + leaf + " has " + shapes + " shapes and " + meshes + " meshes, and no retail donor with that shape count.");
+                continue;
+            }
+            if (!wf.ReplaceCollisionFrom(i, donor.Key, donor.Value))
+            {
+                log("Collision: " + (wf.Ents[i].Name ?? leaf) + " kept " + shapes + " shapes. The retail collision class was not copied.");
+                continue;
+            }
+            changed++;
+            log("Collision: " + (wf.Ents[i].Name ?? leaf) + " now has " + meshes + " shapes, matching " + leaf + ".");
+        }
+        return changed;
+    }
+
+    static List<string> CollisionRoots(IEnumerable<string> dataRoots, string dest)
+    {
+        var roots = new List<string>();
+        if (dataRoots != null)
+            foreach (string root in dataRoots)
+                if (!string.IsNullOrWhiteSpace(root)) roots.Add(root);
+        string project = ProjectHome(dest ?? "");
+        if (project.Length > 0) roots.Add(project);
+        return roots;
+    }
+
+    static KeyValuePair<WorldFile, int> FindCollisionDonor(string leaf, int meshes, List<string> roots, string skip)
+    {
+        byte[] pat = System.Text.Encoding.ASCII.GetBytes(leaf);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            IEnumerable<string> files;
+            try { files = Directory.EnumerateFiles(root, "*.node", SearchOption.AllDirectories); }
+            catch { continue; }
+            foreach (var file in files)
+            {
+                if (!seen.Add(file)) continue;
+                if (skip != null && skip.Length > 0 && SameFile(file, skip)) continue;
+                try
+                {
+                    var info = new FileInfo(file);
+                    if (info.Length < 1000 || info.Length > 32L * 1024 * 1024) continue;
+                    byte[] data = File.ReadAllBytes(file);
+                    if (IndexOfAscii(data, pat) < 0) continue;
+                    var donor = WorldFile.Open(data, file);
+                    int at = donor.FindCollisionEntity(leaf, meshes);
+                    if (at >= 0) return new KeyValuePair<WorldFile, int>(donor, at);
+                }
+                catch { }
+            }
+        }
+        return new KeyValuePair<WorldFile, int>(null, -1);
+    }
+
+    static int CountCookMeshes(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return 0;
+        byte[] data;
+        try { data = File.ReadAllBytes(path); }
+        catch { return 0; }
+        int meshes = 0;
+        for (int i = 0; i <= data.Length - 8; i++)
+        {
+            if (data[i] == (byte)'N' && data[i + 1] == (byte)'X' && data[i + 2] == (byte)'S' && data[i + 3] == 1
+                && data[i + 4] == (byte)'M' && data[i + 5] == (byte)'E' && data[i + 6] == (byte)'S' && data[i + 7] == (byte)'H')
+                meshes++;
+        }
+        return meshes;
     }
 
     static void BakeNodeCollision(string dest, byte[] data, IEnumerable<string> dataRoots, LoadedScene? scene, Action<string> log)

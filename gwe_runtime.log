@@ -1,47 +1,47 @@
-[01:13:37] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[01:13:37] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=43 docks=9
-[01:13:39] Device(world): NVIDIA GeForce RTX 4060 Laptop GPU  |  Feature level: Level_12_1
-[01:13:39] Renderer(anim): OK
-[01:13:39] Renderer(viewer): OK
-[01:13:39] Data browser: 63 items in D:\Data\Data (filter='', sort=name)
-[01:13:47] Project: D:\Data\testLevel\Projects_compiled\Projects.prj world=G3_World_01 sectors=2 on=2
-[01:13:47] Project files: 4 shelves, 9 pictures
-[01:13:47] World scene build: placed=8 terrain=1 water=0 depthSkipped=0 lodSkipped=0 dupSkipped=0 skipped=1 sptSkipped=0 facial=0 (max=9/9)
-[01:13:47] Project scene built: items=8 center=<23,053955  0  0> radius=7115,52
-[01:13:54] Save world: rewriting 14 file(s) in D:\Data\testLevel\Projects_compiled\G3_World_01
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrent
-[01:13:54] Save sector replaces the original file.
-[01:13:54] Sector SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrentdat [lrent]: patched 2 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrentdat
-[01:13:54] Save sector: bounding boxes moved with 2 matrices, left 0.
-[01:13:54] Sector on: SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
-[01:13:54] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrgeo
-[01:13:54] Save sector replaces the original file.
-[01:13:54] Landscape mesh: D:\Data\testLevel\_compiledMesh\G3_New_Landscape_01\lod\New_Landscape_Cell_00.xcmsh
-[01:13:54] Sector SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.node [node]: patched 1 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.node
-[01:13:54] Save sector: bounding boxes moved with 1 matrices, left 0.
-[01:13:54] Sector on: SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
-[01:13:54] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.sec
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.secdat
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrent
-[01:13:54] Save sector replaces the original file.
-[01:13:54] Sector testLevel01.lrentdat [lrent]: patched 0 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrentdat
-[01:13:54] Sector on: testLevel01=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
-[01:13:54] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrgeo
-[01:13:54] Save sector replaces the original file.
-[01:13:54] Collision: G3_Nordmar_Innos_Monastery_Chappel_01_COL.xnvmsh stays with the existing cook.
-[01:13:54] Sector testLevel01.node [node]: patched 5 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.node
-[01:13:54] Save sector: bounding boxes moved with 5 matrices, left 0.
-[01:13:54] Save sector: local box rewritten 4.
-[01:13:54] Sector on: testLevel01=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
-[01:13:54] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.sec
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.secdat
-[01:13:54] Save world: door D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrgeodat
-[01:13:54] Save world: door D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrgeodat
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrl
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldat
-[01:13:54] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
-[01:14:13] World cleared.
+[02:11:38] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[02:11:38] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=45 docks=9
+[02:11:39] Device(world): NVIDIA GeForce RTX 4060 Laptop GPU  |  Feature level: Level_12_1
+[02:11:39] Renderer(anim): OK
+[02:11:39] Renderer(viewer): OK
+[02:11:40] Data browser: 63 items in D:\Data\Data (filter='', sort=name)
+[02:11:45] Project: D:\Data\testLevel\Projects_compiled\Projects.prj world=G3_World_01 sectors=2 on=2
+[02:11:45] Project files: 4 shelves, 9 pictures
+[02:11:46] World scene build: placed=8 terrain=1 water=0 depthSkipped=0 lodSkipped=0 dupSkipped=0 skipped=1 sptSkipped=0 facial=0 (max=9/9)
+[02:11:46] Project scene built: items=8 center=<23,053955  0  0> radius=7115,52
+[02:11:48] Save world: rewriting 14 file(s) in D:\Data\testLevel\Projects_compiled\G3_World_01
+[02:11:48] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrent
+[02:11:48] Save sector replaces the original file.
+[02:11:48] Sector SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrentdat [lrent]: patched 2 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrentdat
+[02:11:48] Save sector: bounding boxes moved with 2 matrices, left 0.
+[02:11:48] Sector on: SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
+[02:11:48] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}
+[02:11:48] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrgeo
+[02:11:48] Save sector replaces the original file.
+[02:11:48] Landscape mesh: D:\Data\testLevel\_compiledMesh\G3_New_Landscape_01\lod\New_Landscape_Cell_00.xcmsh
+[02:11:48] Sector SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.node [node]: patched 1 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.node
+[02:11:48] Save sector: bounding boxes moved with 1 matrices, left 0.
+[02:11:48] Sector on: SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
+[02:11:48] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}
+[02:11:48] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.sec
+[02:11:48] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.secdat
+[02:11:48] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrent
+[02:11:48] Save sector replaces the original file.
+[02:11:48] Sector testLevel01.lrentdat [lrent]: patched 0 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrentdat
+[02:11:48] Sector on: testLevel01=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
+[02:11:48] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01
+[02:11:48] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrgeo
+[02:11:49] Collision: G3_Nordmar_Innos_Monastery_Chappel_01 now has 3 shapes, matching G3_Nordmar_Innos_Monastery_Chappel_01_COL.xnvmsh.
+[02:11:50] Collision: G3_Nordmar_Innos_Monastery_Chappel_01 now has 3 shapes, matching G3_Nordmar_Innos_Monastery_Chappel_01_COL.xnvmsh.
+[02:11:50] Save sector replaces the original file.
+[02:11:50] Collision: G3_Nordmar_Innos_Monastery_Chappel_01_COL.xnvmsh stays with the existing cook.
+[02:11:50] Sector testLevel01.node [node]: patched 5 by GUID, inserted 0, no donor 0, skipped 0, not in file 0, clashes 0. Wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.node
+[02:11:50] Save sector: bounding boxes moved with 5 matrices, left 0.
+[02:11:50] Sector on: testLevel01=true in D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
+[02:11:50] Sector files stay in D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01
+[02:11:50] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.sec
+[02:11:50] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.secdat
+[02:11:50] Save world: door D:\Data\testLevel\Projects_compiled\G3_World_01\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}\SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.lrgeodat
+[02:11:50] Save world: door D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrgeodat
+[02:11:50] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrl
+[02:11:50] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldat
+[02:11:50] Save world: wrote D:\Data\testLevel\Projects_compiled\G3_World_01\G3_World_01.wrldatasc
