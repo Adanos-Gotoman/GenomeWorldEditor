@@ -528,7 +528,7 @@ internal sealed class WorldImportService
     }
 
     /// <summary>Lowpoly world and explicit LOD1/LOD2 meshes. Landscape_Cell is the real ground, even though the files sit in a folder named lod.</summary>
-    static bool IsLandscapeLod(string? name)
+    internal static bool IsLandscapeLod(string? name)
     {
         if (string.IsNullOrEmpty(name)) return false;
         string n = name.Replace('\\', '/');

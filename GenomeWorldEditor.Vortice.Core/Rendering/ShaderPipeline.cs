@@ -31,10 +31,11 @@ public sealed class ShaderPipeline : IDisposable
     public static ShaderPipeline Create(
         ID3D11Device1 device,
         string hlslFile,
-        InputElementDescription[] inputElements)
+        InputElementDescription[] inputElements,
+        string vertexEntry = "VSMain", string pixelEntry = "PSMain")
     {
-        Span<byte> vsBytes = CompileBytecode(hlslFile, "VSMain", "vs_4_0");
-        Span<byte> psBytes = CompileBytecode(hlslFile, "PSMain", "ps_4_0");
+        Span<byte> vsBytes = CompileBytecode(hlslFile, vertexEntry, "vs_4_0");
+        Span<byte> psBytes = CompileBytecode(hlslFile, pixelEntry, "ps_4_0");
 
         var vertexShader = device.CreateVertexShader(vsBytes);
         try

@@ -1604,6 +1604,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly ID3D11Device1 _device;
     private readonly ShaderPipeline _pipeline = null!;
     private ShaderPipeline? _terrainPipeline;
+    private ShaderPipeline? _contactPipeline;
+    private bool _contactUnavailable;
+    private static readonly uint ContactStride = (uint)System.Runtime.InteropServices.Marshal.SizeOf<TerrainContactSample>();
     private bool _terrainUnavailable;
     private static readonly uint TerrainStride = (uint)System.Runtime.InteropServices.Marshal.SizeOf<TerrainSample>();
     private readonly MatrixBuffer _transform = null!;
@@ -2272,6 +2275,45 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
     }
 
+    private static InputElementDescription[] TerrainLayout() =>
+    [
+        new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
+        new("NORMAL", 0, Format.R32G32B32_Float, 52, 1),
+        new("TEXCOORD", 0, Format.R32G32B32A32_Float, 0, 1),
+        new("TEXCOORD", 1, Format.R32G32B32A32_Float, 16, 1),
+        new("TEXCOORD", 2, Format.R32G32B32A32_Float, 32, 1),
+        new("TEXCOORD", 3, Format.R32_Float, 48, 1)
+    ];
+
+    private void UploadContact(GpuSub g, TerrainContact contact)
+    {
+        if (_contactUnavailable) return;
+        try
+        {
+            _contactPipeline ??= ShaderPipeline.Create(_device, "TerrainBlend.hlsl",
+            [
+                .. TerrainLayout(),
+                new("TEXCOORD", 5, Format.R32G32B32A32_Float, 0, 2),
+                new("TEXCOORD", 6, Format.R32G32B32A32_Float, 16, 2),
+                new("TEXCOORD", 7, Format.R32G32B32A32_Float, 32, 2),
+                new("TEXCOORD", 8, Format.R32G32_Float, 48, 2)
+            ], "VSContact", "PSContact");
+        }
+        catch (Exception ex)
+        {
+            _contactUnavailable = true;
+            System.Diagnostics.Trace.TraceError($"Terrain contact shader unavailable: {ex}");
+            return;
+        }
+        var a = GetOrCreateSrv(contact.First);
+        var b = GetOrCreateSrv(contact.Second);
+        if (a == null || b == null) return;
+        ID3D11ShaderResourceView? Optional(byte[]? bytes) => bytes == null ? null : GetOrCreateSrv(bytes);
+        g.ContactMaps = [a, b, Optional(contact.FirstDetail) ?? _whiteSrv,
+            Optional(contact.SecondDetail) ?? _whiteSrv, Optional(contact.FirstNormal), Optional(contact.SecondNormal)];
+        g.ContactBuffer = _device.CreateBuffer(contact.Samples, BindFlags.VertexBuffer);
+    }
+
     private void UploadBlend(GpuSub g, LoadedMeshData.Sub sm)
     {
         if (sm.TerrainBlend is not { } blend || blend.Samples.Length != sm.Vertices.Length ||
@@ -2281,15 +2323,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             try
             {
-                _terrainPipeline = ShaderPipeline.Create(_device, "TerrainBlend.hlsl",
-                [
-                    new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-                    new("NORMAL", 0, Format.R32G32B32_Float, 52, 1),
-                    new("TEXCOORD", 0, Format.R32G32B32A32_Float, 0, 1),
-                    new("TEXCOORD", 1, Format.R32G32B32A32_Float, 16, 1),
-                    new("TEXCOORD", 2, Format.R32G32B32A32_Float, 32, 1),
-                    new("TEXCOORD", 3, Format.R32_Float, 48, 1)
-                ]);
+                _terrainPipeline = ShaderPipeline.Create(_device, "TerrainBlend.hlsl", TerrainLayout());
             }
             catch (Exception ex)
             {
@@ -2307,6 +2341,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (blend.FirstNormal != null) g.NormalA = GetOrCreateSrv(blend.FirstNormal);
         if (blend.SecondNormal != null) g.NormalB = GetOrCreateSrv(blend.SecondNormal);
         g.Samples = _device.CreateBuffer(blend.Samples, BindFlags.VertexBuffer);
+        if (blend.Contact is { } contact && contact.Samples.Length == blend.Samples.Length)
+            UploadContact(g, contact);
     }
 
     private void DrawSurface(ID3D11DeviceContext1 ctx, GpuSub g, bool wire)
@@ -2314,7 +2350,18 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         bool terrain = !wire && MeshViewport.ShowTextures && g.Samples != null && _terrainPipeline != null;
         if (terrain)
         {
-            _terrainPipeline!.Bind(ctx);
+            if (g.ContactBuffer != null && g.ContactMaps is { } maps)
+            {
+                _contactPipeline!.Bind(ctx);
+                ctx.IASetVertexBuffer(2, g.ContactBuffer, ContactStride);
+                ctx.PSSetShaderResource(7, maps[0]!);
+                ctx.PSSetShaderResource(8, maps[1]!);
+                ctx.PSSetShaderResource(9, maps[2]!);
+                ctx.PSSetShaderResource(10, maps[3]!);
+                ctx.PSSetShaderResource(11, maps[4]!);
+                ctx.PSSetShaderResource(12, maps[5]!);
+            }
+            else _terrainPipeline!.Bind(ctx);
             ctx.IASetVertexBuffer(1, g.Samples!, TerrainStride);
             ctx.PSSetShaderResource(2, g.Second!);
             ctx.PSSetShaderResource(3, g.DetailA ?? _whiteSrv);
@@ -2327,6 +2374,16 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (terrain)
         {
             _pipeline.Bind(ctx);
+            if (g.ContactBuffer != null)
+            {
+                ctx.IASetVertexBuffer(2, null!, 0);
+                ctx.PSSetShaderResource(7, null!);
+                ctx.PSSetShaderResource(8, null!);
+                ctx.PSSetShaderResource(9, null!);
+                ctx.PSSetShaderResource(10, null!);
+                ctx.PSSetShaderResource(11, null!);
+                ctx.PSSetShaderResource(12, null!);
+            }
             ctx.IASetVertexBuffer(1, null!, 0);
             ctx.PSSetShaderResource(2, null!);
             ctx.PSSetShaderResource(3, null!);
@@ -2667,6 +2724,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _sampler?.Dispose();
         _materialCb?.Dispose();
         _transform?.Dispose();
+        _contactPipeline?.Dispose();
         _terrainPipeline?.Dispose();
         _pipeline?.Dispose();
     }
@@ -2680,13 +2738,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11ShaderResourceView? SpecSrv; // cached
         public ID3D11ShaderResourceView? Second, DetailA, DetailB, NormalA, NormalB; // owned by _srvCache
         public Vector4 ColorVelocity, NormalVelocity;
-        public ID3D11Buffer? Samples;
+        public ID3D11Buffer? Samples, ContactBuffer;
+        public ID3D11ShaderResourceView?[]? ContactMaps; // owned by _srvCache
         public bool Alpha;
         public bool Web;
         public bool Unlit;
         public float Cutoff;
         public int Refs;
-        public void Dispose() { Samples?.Dispose(); Samples = null; IB?.Dispose(); IB = null!; VB?.Dispose(); VB = null!; }
+        public void Dispose() { ContactBuffer?.Dispose(); ContactBuffer = null; Samples?.Dispose(); Samples = null; IB?.Dispose(); IB = null!; VB?.Dispose(); VB = null!; }
     }
     private sealed class GpuItem : IDisposable
     {

@@ -13,6 +13,12 @@ Texture2D<float4> DetailA : register(t3);
 Texture2D<float4> DetailB : register(t4);
 Texture2D<float4> NormalA : register(t5);
 Texture2D<float4> NormalB : register(t6);
+Texture2D<float4> ColorC : register(t7);
+Texture2D<float4> ColorD : register(t8);
+Texture2D<float4> DetailC : register(t9);
+Texture2D<float4> DetailD : register(t10);
+Texture2D<float4> NormalC : register(t11);
+Texture2D<float4> NormalD : register(t12);
 SamplerState SurfaceSampler : register(s0);
 
 struct Pixel
@@ -39,6 +45,31 @@ Pixel VSMain(float3 position : POSITION, float3 normal : NORMAL,
     result.localPos = position;
     result.weight = weight;
     return result;
+}
+
+struct Contact
+{
+    float4 colorsUv : TEXCOORD5;
+    float4 detailsUv : TEXCOORD6;
+    float4 normalsUv : TEXCOORD7;
+    float2 weights : TEXCOORD8;
+};
+
+struct ContactPixel
+{
+    Pixel surface;
+    Contact layers;
+};
+
+ContactPixel VSContact(float3 position : POSITION, float3 normal : NORMAL,
+                float4 colorsUv : TEXCOORD0, float4 detailsUv : TEXCOORD1,
+                float4 normalsUv : TEXCOORD2, float weight : TEXCOORD3,
+                Contact source)
+{
+    ContactPixel output;
+    output.layers = source;
+    output.surface = VSMain(position, normal, colorsUv, detailsUv, normalsUv, weight);
+    return output;
 }
 
 // Reconstruct each layer's tangent frame from its own UV derivatives.
@@ -71,7 +102,7 @@ float3 detailGain(float3 value, float3 reference)
     return clamp(1.0f + 0.70f * (value - reference), 0.80f, 1.20f);
 }
 
-float4 PSMain(Pixel input) : SV_TARGET
+float4 Shade(Pixel input, Contact edge, bool contacts)
 {
     float4 baseUv = input.colorsUv + frac(colorShift);
     float4 normalUv = input.normalsUv + frac(normalShift);
@@ -95,7 +126,26 @@ float4 PSMain(Pixel input) : SV_TARGET
                             NormalA.Sample(SurfaceSampler, normalUv.xy).rgb);
     float3 nb = layerNormal(baseNormal, input.localPos, normalUv.zw,
                             NormalB.Sample(SurfaceSampler, normalUv.zw).rgb);
-    float3 n = normalize(lerp(baseNormal, lerp(na, nb, w), 0.45f));
+    float3 mapped = lerp(na, nb, w);
+    // Compile-time variant. Evaluate derivatives uniformly across the entire triangle.
+    if (contacts)
+    {
+        float3 c = ColorC.Sample(SurfaceSampler, edge.colorsUv.xy).rgb;
+        float3 d = ColorD.Sample(SurfaceSampler, edge.colorsUv.zw).rgb;
+        c *= detailGain(DetailC.Sample(SurfaceSampler, edge.detailsUv.xy).rgb,
+                        DetailC.SampleLevel(SurfaceSampler, center, 16.0f).rgb);
+        d *= detailGain(DetailD.Sample(SurfaceSampler, edge.detailsUv.zw).rgb,
+                        DetailD.SampleLevel(SurfaceSampler, center, 16.0f).rgb);
+        float3 nc = layerNormal(baseNormal, input.localPos, edge.normalsUv.xy,
+                                NormalC.Sample(SurfaceSampler, edge.normalsUv.xy).rgb);
+        float3 nd = layerNormal(baseNormal, input.localPos, edge.normalsUv.zw,
+                                NormalD.Sample(SurfaceSampler, edge.normalsUv.zw).rgb);
+        float2 t = saturate(edge.weights);
+        float keep = saturate(1.0f - t.x - t.y);
+        diffuse = diffuse * keep + c * t.x + d * t.y;
+        mapped = mapped * keep + nc * t.x + nd * t.y;
+    }
+    float3 n = normalize(lerp(baseNormal, mapped, 0.45f));
 #if TERRAIN_DEBUG == 3
     return float4(n * 0.5f + 0.5f, fade);
 #else
@@ -105,4 +155,14 @@ float4 PSMain(Pixel input) : SV_TARGET
     return float4(saturate(lit * TERRAIN_EXPOSURE), fade);
 #endif
 #endif
+}
+
+float4 PSMain(Pixel input) : SV_TARGET
+{
+    return Shade(input, (Contact)0, false);
+}
+
+float4 PSContact(ContactPixel input) : SV_TARGET
+{
+    return Shade(input.surface, input.layers, true);
 }

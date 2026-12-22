@@ -366,6 +366,8 @@ internal sealed class AssetImportService
             }
             int bound = 0;
             string meshBase = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(Path.GetFileName(meshPath) ?? ""));
+            var terrain = meshBase.Contains("Landscape", StringComparison.OrdinalIgnoreCase)
+                ? new Dictionary<LoadedMeshData.Sub, VertexBlend>() : null;
             foreach (var sm in mesh.SubMeshes)
             {
                 sm.TerrainBlend = null;
@@ -387,6 +389,7 @@ internal sealed class AssetImportService
                         if (sm.TerrainBlend != null)
                         {
                             tex = sm.TerrainBlend.First;
+                            terrain?.Add(sm, graph);
                             _log($"  Terrain blend: {matName} | {graph.First.Color.Image} -> {graph.Second.Color.Image}");
                         }
                         else _log($"  Terrain fallback: {matName} (check images and UV channels)");
@@ -466,6 +469,8 @@ internal sealed class AssetImportService
                     _log($"  texture not found for material: {sm.MaterialName} (matResolved={(matPath ?? "null")}){hints}");
                 }
             }
+            if (terrain is { Count: > 1 })
+                TerrainBoundaries.Apply(mesh, terrain, _resolver.TryLoadTextureByNameDirect, _log);
             _log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
         }
         catch (Exception ex) { _log("BindTextures error: " + ex.Message); }
