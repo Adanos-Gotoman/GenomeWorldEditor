@@ -8,52 +8,7 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class MainWindow
 {
-    private EntityAdminSource? _nativeInspectorSource;
-    private string? _nativeInspectorPath;
-    private Task<EntityAdminSource>? _nativeInspectorLoad;
     private int _nativeInspectorVersion;
-
-    private static EntityAdminSource.Row ResolveLogicalEntity(
-    EntityAdminSource source,
-    EntityAdminSource.Row picked)
-    {
-        var current = picked;
-
-        var visited = new System.Collections.Generic.HashSet<int>();
-
-        while (visited.Add(current.Index))
-        {
-            bool isNpc = current.Head.Classes
-                .Split(';')
-                .Any(c => string.Equals(
-                    c.Trim(),
-                    "gCNPC_PS",
-                    StringComparison.OrdinalIgnoreCase));
-
-            if (isNpc)
-                return current;
-
-            if (!current.Head.EntityParent)
-                break;
-
-            var parents = source.Rows
-                .Where(r =>
-                    ReferenceEquals(r.Owner, current.Owner) &&
-                    string.Equals(
-                        r.Head.Guid,
-                        current.Head.ParentGuid,
-                        StringComparison.OrdinalIgnoreCase))
-                .Take(2)
-                .ToArray();
-
-            if (parents.Length != 1)
-                break;
-
-            current = parents[0];
-        }
-
-        return picked;
-    }
 
     private async void AppendNativeEntityCard(string guid, string path)
     {
@@ -76,9 +31,6 @@ public partial class MainWindow
                 StringComparison.OrdinalIgnoreCase))
             return;
 
-        if (!File.Exists(path))
-            return;
-
         string id = SceneIds.Norm(guid);
 
         if (id.Length != 32 ||
@@ -94,50 +46,16 @@ public partial class MainWindow
 
         try
         {
-            if (!string.Equals(
-                _nativeInspectorPath, path,
-                StringComparison.OrdinalIgnoreCase))
+            var context = _projectContext;
+            var result = await Task.Run<(EntityAdminSource.Row, EntityAdminSource.Card)?>(() =>
             {
-                _nativeInspectorPath = path;
-                _nativeInspectorSource = null;
-
-                _nativeInspectorLoad = Task.Run(
-                    () => new EntityAdminSource(path));
-            }
-
-            var source = _nativeInspectorSource;
-
-            if (source == null)
-            {
-                if (_nativeInspectorLoad == null)
-                    return;
-
-                source = await _nativeInspectorLoad;
-
-                if (version != _nativeInspectorVersion)
-                    return;
-
-                _nativeInspectorSource = source;
-            }
-
-            var matches = source.Rows
-                .Where(r => r.Head.Guid == id)
-                .Take(2)
-                .ToArray();
-
-            if (matches.Length != 1)
-                return;
-
-            var row = matches[0];          
-
-            if (!componentMode)
-            {
-                row = await Task.Run(
-                    () => ResolveLogicalEntity(source, row));
-            }
-
-            var card = await Task.Run(
-                () => source.Read(row));
+                var layer = context.Get(path);
+                if (!layer.Index.TryGetValue(id, out int at) || at < 0) return null;
+                var item = EntityAdminSource.CreateRow(layer, componentMode ? at : layer.LogicalIndex(at));
+                return (item, EntityAdminSource.Read(item));
+            });
+            if (result == null) return;
+            var (row, card) = result.Value;
 
             if (version != _nativeInspectorVersion ||
                 _activeTab != "world" ||
@@ -192,10 +110,6 @@ public partial class MainWindow
         {
             if (version != _nativeInspectorVersion)
                 return;
-
-            _nativeInspectorPath = null;
-            _nativeInspectorSource = null;
-            _nativeInspectorLoad = null;
 
             Log("Native Entity Inspector: " + ex.Message);
         }

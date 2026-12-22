@@ -9,6 +9,28 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class EntityAdminView : UserControl
 {
+    private ProjectContext _context = new();
+
+    internal void BindContext(ProjectContext context)
+    {
+        _context = context;
+        _project = null;
+        _worldProject = context.Chain?.ProjectPath;
+        _selection = null;
+        SectorList.ItemsSource = null;
+        SectorPanel.Visibility = Visibility.Collapsed;
+        BeginLoad(_worldProject ?? "");
+        Status.Text = "Open a project or select an entity.";
+    }
+
+    internal void InvalidateSource(string path)
+    {
+        if (_source == null || !_source.Rows.Any(r =>
+            string.Equals(r.Head.Home, path, StringComparison.OrdinalIgnoreCase))) return;
+        BeginLoad(_source.PathName);
+        Status.Text = "Layer saved. Reopen to refresh.";
+    }
+
     private EntityAdminSource? _source;
     private string? _worldProject;
     private EntityAdminSource.Project? _project;
@@ -47,6 +69,8 @@ public partial class EntityAdminView : UserControl
         _cardVersion++;
         ResetFilters();
         _source = null;
+        _card = null;
+        Fields.ItemsSource = null;
         Results.ItemsSource = null;
         Inspector.Visibility = Visibility.Hidden;
         Total.Text = "ENTITIES";
@@ -58,6 +82,7 @@ public partial class EntityAdminView : UserControl
 
     private async Task Load(string path, string guid = "", EntityAdminSource.Project? project = null)
     {
+        var context = _context;
         int version = BeginLoad(path);
         if (project == null)
         {
@@ -69,7 +94,7 @@ public partial class EntityAdminView : UserControl
         {
             if (path.EndsWith(".prj", StringComparison.OrdinalIgnoreCase))
             {
-                var opened = await Task.Run(() => new EntityAdminSource.Project(path));
+                var opened = await Task.Run(() => new EntityAdminSource.Project(path, context));
                 if (version != _loadVersion) return;
                 _project = opened;
                 SectorPanel.Visibility = Visibility.Visible;
@@ -78,7 +103,7 @@ public partial class EntityAdminView : UserControl
                 Status.Text = $"{opened.Sectors.Length} sectors. Select a sector to inspect its entities.";
                 return;
             }
-            var source = await Task.Run(() => new EntityAdminSource(path, project));
+            var source = await Task.Run(() => new EntityAdminSource(path, context, project));
             if (version != _loadVersion) return;
             _source = source;
             if (source.Issues.Count != 0)
@@ -201,7 +226,7 @@ public partial class EntityAdminView : UserControl
         if (row == null || source == null) return;
         try
         {
-            var card = await Task.Run(() => source.Read(row));
+            var card = await Task.Run(() => EntityAdminSource.Read(row));
             if (version != _cardVersion) return;
             var h = row.Head;
             _card = card;

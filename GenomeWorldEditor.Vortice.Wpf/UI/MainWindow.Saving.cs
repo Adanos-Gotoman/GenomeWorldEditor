@@ -56,7 +56,7 @@ public partial class MainWindow
                     continue;
                 }
                 if (report < 0) pubFail++;
-                else { pubOk++; pubMiss += report; }
+                else { InvalidateLayer(sources[p]); pubOk++; pubMiss += report; }
             }
             if (rest.Count == 0)
             {
@@ -119,7 +119,8 @@ public partial class MainWindow
                 }
                 string? dir = System.IO.Path.GetDirectoryName(choice.FullDest);
                 if (!string.IsNullOrEmpty(dir)) batchDir = dir;
-                SectorSaveService.Write(source, choice.FullDest, roots, MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), only, Log);
+                if (SectorSaveService.Write(source, choice.FullDest, roots, MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), only, Log) >= 0)
+                    InvalidateLayer(choice.FullDest);
             }
         }
         catch (Exception ex) { Log("Save sector error: " + ex.Message); }
@@ -178,6 +179,7 @@ public partial class MainWindow
                 }
                 int report = SectorSaveService.Write(source, dest, roots, scene, selected, includeLoose, Log, replaceChosen: true);
                 if (report < 0) continue;
+                InvalidateLayer(dest);
                 ok++;
                 missed += report;
             }

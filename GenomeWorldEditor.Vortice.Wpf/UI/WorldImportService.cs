@@ -136,16 +136,19 @@ internal sealed class WorldImportService
     }
 
     /// <summary>Pictures from the .node and .lrentdat files of one project world. The file path stays on the instance, so Sector Data can match it.</summary>
-    public int IndexFolder(WorldIndex index, string root, Action<string>? report = null, Action<int, int, string>? progress = null)
+    public int IndexFolder(WorldIndex index, string root, Action<string>? report = null, Action<int, int, string>? progress = null, ProjectContext? context = null)
     {
         if (index == null) throw new ArgumentNullException(nameof(index));
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return 0;
         var paths = new List<string>();
+        var sectors = new List<string>();
         foreach (string path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
         {
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".node" || ext == ".lrentdat") paths.Add(path);
+            else if (context != null && ext == ".secdat") sectors.Add(path);
         }
+        context?.RegisterFiles(paths.Concat(sectors));
         var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int added = 0;
         for (int i = 0; i < paths.Count; i++)

@@ -97,18 +97,22 @@ public partial class MainWindow
             MessageBox.Show(this, ex.Message, "Open project");
             return;
         }
-        ClearSectorViewer();
-        _rawProjectDir = null;
-        _entityBook = null;
-        _projectDir = Path.GetDirectoryName(path) ?? "";
-        _entityProjectPath = path;
-        _openWorldDir = chain.WorldDirectory ?? "";
-        _listsHeld = false;
-        _sectorTreeReady = false;
-        _sectorRootOpened = false;
-        _sectorStemsReady = false;
-        _sectorStemFolder.Clear();
-        _sectorExpanded.Clear();
+        var context = new ProjectContext(chain);
+        void ActivateProject()
+        {
+            ClearSectorViewer();
+            _rawProjectDir = null;
+            _entityBook = null;
+            _projectDir = Path.GetDirectoryName(path) ?? "";
+            UseProjectContext(context);
+            _openWorldDir = chain.WorldDirectory ?? "";
+            _listsHeld = false;
+            _sectorTreeReady = false;
+            _sectorRootOpened = false;
+            _sectorStemsReady = false;
+            _sectorStemFolder.Clear();
+            _sectorExpanded.Clear();
+        }
         int on = 0;
         for (int i = 0; i < chain.Sectors.Count; i++) if (chain.Sectors[i].Enabled) on++;
         Log("Project: " + path + " world=" + chain.ActiveWorld + " sectors=" + chain.Sectors.Count + " on=" + on);
@@ -141,9 +145,12 @@ public partial class MainWindow
             await System.Threading.Tasks.Task.Run(() =>
                 WorldImport.IndexFolder(index, worldDir,
                     line => Note(0, 0, line),
-                    (done, total, name) => Note(done, total, "Reading sectors " + done + " / " + total + "  " + name)));
+                    (done, total, name) => Note(done, total, "Reading sectors " + done + " / " + total + "  " + name), context));
             if (index.Instances.Count == 0)
             {
+                ActivateProject();
+                _worldIndex = index;
+                _sceneBuiltFromIndex = false;
                 MeshViewport.ClearScene();
                 MeshViewport.ClearVolumes();
                 _sectorTreeReady = false;
@@ -157,6 +164,7 @@ public partial class MainWindow
                 WorldImport.BuildSceneFromIndex(index,
                     report: s => Note(0, 0, s),
                     progress: (v, m, st) => Note(v, m, st)));
+            ActivateProject();
             _worldIndex = index;
             _sceneBuiltFromIndex = true;
             MeshViewport.SetScene(scene);
@@ -263,7 +271,7 @@ public partial class MainWindow
                 report: s => report(0, 0, s),
                 progress: (v, m, st) => report(v, m, st)));
         _worldIndex = index;
-        _entityProjectPath = null;
+        UseProjectContext(new());
         _openWorldDir = worldDir ?? "";
         UseRawProject(dir);
         MeshViewport.SetScene(scene);
@@ -351,6 +359,7 @@ public partial class MainWindow
                     WorldImport.BuildSceneFromIndex(result.index,
                         report: s => ((IProgress<(double,double,string,string)>)progress).Report((0,0,"",s)),
                         progress: (v,m,st) => ((IProgress<(double,double,string,string)>)progress).Report((v,m,st,""))));
+                UseProjectContext(new());
                 MeshViewport.SetScene(scene); RefreshScenePanels();
                 FrameScene(scene, keepUserZoom: true);
                 Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");

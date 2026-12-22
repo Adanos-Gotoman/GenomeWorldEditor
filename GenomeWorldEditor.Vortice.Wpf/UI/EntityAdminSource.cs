@@ -33,12 +33,15 @@ internal sealed class EntityAdminSource
         public readonly Sector[] Sectors;
         private readonly ILookup<string, string> _files;
 
-        public Project(string path)
+        public Project(string path, ProjectContext context)
         {
-            var chain = ProjectChain.Open(path);
+            var chain = context.Chain is { } current &&
+                string.Equals(current.ProjectPath, path, StringComparison.OrdinalIgnoreCase)
+                ? current : ProjectChain.Open(path);
             PathName = path;
             Sectors = chain.Sectors.Select(x => new Sector(x)).ToArray();
-            _files = Directory.EnumerateFiles(chain.WorldDirectory, "*", SearchOption.AllDirectories)
+            _files = (ReferenceEquals(chain, context.Chain) ? context.Files : null)
+                ?? Directory.EnumerateFiles(chain.WorldDirectory, "*", SearchOption.AllDirectories)
                 .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".node" or ".lrentdat" or ".secdat")
                 .ToLookup(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase);
         }
@@ -50,8 +53,11 @@ internal sealed class EntityAdminSource
         }
     }
 
-    internal EntityAdminSource(string path, Project? project = null)
+    private readonly ProjectContext _context;
+
+    internal EntityAdminSource(string path, ProjectContext context, Project? project = null)
     {
+        _context = context;
         PathName = path;
         if (!path.EndsWith(".secdat", StringComparison.OrdinalIgnoreCase))
         {
@@ -81,43 +87,44 @@ internal sealed class EntityAdminSource
 
     private void Add(string path)
     {
-        var file = WorldFile.Open(File.ReadAllBytes(path), path);
-        var parents = new Dictionary<int, int>();
-        foreach (var link in file.Links)
-            if (link.Length >= 2 && link[0] != link[1] && (uint)link[0] < (uint)file.Ents.Count)
-                parents.TryAdd(link[1], link[0]);
-        var counts = parents.Values.GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
-        for (int i = 0; i < file.Ents.Count; i++)
-        {
-            var entity = file.Ents[i];
-            var head = new Head
-            {
-                Guid = EntityCatalog.Hex(entity.Guid), Name = entity.Name ?? "",
-                Home = path, Sector = Path.GetFileNameWithoutExtension(path),
-                Classes = string.Join("; ", entity.Classes),
-                HasCreator = entity.HasCreatorGuid,
-                Creator = entity.HasCreatorGuid ? EntityCatalog.Hex(entity.CreatorGuid) : ""
-            };
-            if (parents.TryGetValue(i, out int index))
-            {
-                var parent = file.Ents[index];
-                head.EntityParent = true;
-                head.ParentName = parent.Name ?? "";
-                head.ParentGuid = EntityCatalog.Hex(parent.Guid);
-            }
-            string label = head.Name;
-            if (string.IsNullOrWhiteSpace(label))
-            {
-                var pic = file.PictureOf(i);
-                label = Path.GetFileName(pic.Mesh.Length > 0 ? pic.Mesh : pic.Actor.Length > 0 ? pic.Actor : pic.Tree);
-                if (string.IsNullOrEmpty(label))
-                    label = counts.TryGetValue(i, out int n) ? $"Group ({n})" : head.Guid;
-            }
-            Rows.Add(new Row(head, file, i, label));
-        }
+        var layer = _context.Get(path);
+        for (int i = 0; i < layer.File.Ents.Count; i++)
+            Rows.Add(CreateRow(layer, i));
     }
 
-    internal Card Read(Row row)
+    internal static Row CreateRow(ProjectContext.Layer layer, int i)
+    {
+        var file = layer.File;
+        string path = layer.SourcePath;
+        var entity = file.Ents[i];
+        var head = new Head
+        {
+            Guid = EntityCatalog.Hex(entity.Guid), Name = entity.Name ?? "",
+            Home = path, Sector = Path.GetFileNameWithoutExtension(path),
+            Classes = string.Join("; ", entity.Classes),
+            HasCreator = entity.HasCreatorGuid,
+            Creator = entity.HasCreatorGuid ? EntityCatalog.Hex(entity.CreatorGuid) : ""
+        };
+        int index = layer.Parent[i];
+        if (index >= 0)
+        {
+            var parent = file.Ents[index];
+            head.EntityParent = true;
+            head.ParentName = parent.Name ?? "";
+            head.ParentGuid = EntityCatalog.Hex(parent.Guid);
+        }
+        string label = head.Name;
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            var pic = file.PictureOf(i);
+            label = Path.GetFileName(pic.Mesh.Length > 0 ? pic.Mesh : pic.Actor.Length > 0 ? pic.Actor : pic.Tree);
+            if (string.IsNullOrEmpty(label))
+                label = layer.ChildCount[i] > 0 ? $"Group ({layer.ChildCount[i]})" : head.Guid;
+        }
+        return new Row(head, file, i, label);
+    }
+
+    internal static Card Read(Row row)
     {
         var classes = row.Owner.BodyOf(row.Index).Classes;
         var fields = new List<Property>();

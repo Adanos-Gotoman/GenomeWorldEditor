@@ -5,7 +5,23 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class MainWindow
 {
-    private string? _entityProjectPath;
+    private ProjectContext _projectContext = new();
+
+    private void UseProjectContext(ProjectContext context)
+    {
+        _projectContext = context;
+        _nativeInspectorVersion++;
+        _routinePath = "";
+        EntityPanel.BindContext(context);
+    }
+
+    private void InvalidateLayer(string path)
+    {
+        _projectContext.Invalidate(path);
+        _nativeInspectorVersion++;
+        _routinePath = "";
+        EntityPanel.InvalidateSource(path);
+    }
 
     private void EntityAdminTab_Click(object sender, RoutedEventArgs e)
     {
@@ -16,7 +32,7 @@ public partial class MainWindow
         var world = _worldTabState.Scene;
         var selected = world != null && (uint)world.SelectedIndex < (uint)world.Items.Count
             ? world.Items[world.SelectedIndex] : null;
-        EntityPanel.Attach(_entityProjectPath, selected, ShowEntityInWorld);
+        EntityPanel.Attach(_projectContext.Chain?.ProjectPath, selected, ShowEntityInWorld);
     }
 
     private string? ShowEntityInWorld(string guid)

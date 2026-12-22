@@ -2342,7 +2342,7 @@ public partial class MainWindow
     private System.Collections.Generic.Dictionary<string, GenomeWorldEditor.Dx11.Formats.World.NavExtract.RoutineLink> RoutinesOf(string path)
     {
         long stamp = 0;
-        try { stamp = System.IO.File.GetLastWriteTimeUtc(path).Ticks; } catch { return _routines; }
+        try { stamp = System.IO.File.GetLastWriteTimeUtc(path).Ticks; } catch { return new(System.StringComparer.OrdinalIgnoreCase); }
         if (!string.Equals(path, _routinePath, System.StringComparison.OrdinalIgnoreCase) || stamp != _routineStamp)
         {
             long len = 0;
@@ -2935,13 +2935,6 @@ public partial class MainWindow
     private bool _armFp;
     private LoadedScene.Item? _armOwner;
     private readonly System.Collections.Generic.HashSet<string> _carrySaid = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
-    private string _npcFile = "";
-    private long _npcStamp;
-    private GenomeWorldEditor.Dx11.Formats.World.WorldFile? _npcWf;
-    private System.Collections.Generic.Dictionary<string, int>? _npcIndex;
-    private int[]? _npcParent;
-    private System.Collections.Generic.Dictionary<string, string>? _npcNames;
-
     private sealed class NpcHome
     {
         public string Name = "";
@@ -3638,40 +3631,28 @@ public partial class MainWindow
             };
             return true;
         }
-        if (!OpenNpcFile(path) || _npcWf == null || _npcIndex == null || _npcParent == null) return false;
-        if (!_npcIndex.TryGetValue(guid, out int at)) return false;
-        int npcAt = IsNpcRecord(at) ? at : -1;
+        var layer = OpenNpcFile(path);
+        if (layer == null || !layer.Index.TryGetValue(guid, out int at) || at < 0) return false;
+        int npcAt = layer.LogicalIndex(at);
         for (int guard = 0; guard < 64; guard++)
         {
-            at = _npcParent[at];
+            at = layer.Parent[at];
             if (at < 0) break;
-            string g = Hex16(_npcWf.Ents[at].Guid);
+            string g = Hex16(layer.File.Ents[at].Guid);
             if (g.Length == 32 && map.TryGetValue(g, out var found) && found != null)
-                return FinishHome(at, hit.Name ?? "", path, map, found, out home);
-            if (npcAt < 0 && IsNpcRecord(at)) npcAt = at;
+                return FinishHome(layer, at, hit.Name ?? "", path, map, found, out home);
         }
-        if (npcAt < 0) return false;
-        return FinishHome(npcAt, hit.Name ?? "", path, map, null, out home);
+        if (!layer.IsNpc(npcAt)) return false;
+        return FinishHome(layer, npcAt, hit.Name ?? "", path, map, null, out home);
     }
 
-    private bool IsNpcRecord(int at)
-    {
-        if (_npcWf == null || (uint)at >= (uint)_npcWf.Ents.Count) return false;
-        var cs = _npcWf.Ents[at].Classes;
-        if (cs == null) return false;
-        for (int i = 0; i < cs.Count; i++)
-            if (cs[i] == "gCNPC_PS") return true;
-        return false;
-    }
-
-    private bool FinishHome(int at, string hitName, string path, System.Collections.Generic.Dictionary<string, GenomeWorldEditor.Dx11.Formats.World.NavExtract.RoutineLink> map, GenomeWorldEditor.Dx11.Formats.World.NavExtract.RoutineLink? link, out NpcHome? home)
+    private static bool FinishHome(ProjectContext.Layer layer, int at, string hitName, string path, System.Collections.Generic.Dictionary<string, GenomeWorldEditor.Dx11.Formats.World.NavExtract.RoutineLink> map, GenomeWorldEditor.Dx11.Formats.World.NavExtract.RoutineLink? link, out NpcHome? home)
     {
         home = null;
-        if (_npcWf == null || (uint)at >= (uint)_npcWf.Ents.Count) return false;
-        if (!TryFileRender(_npcWf.Ents[at].World, out var render)) return false;
-        string g = Hex16(_npcWf.Ents[at].Guid);
+        if (!TryFileRender(layer.File.Ents[at].World, out var render)) return false;
+        string g = Hex16(layer.File.Ents[at].Guid);
         if (g.Length != 32) return false;
-        string nm = _npcWf.Ents[at].Name ?? "";
+        string nm = layer.File.Ents[at].Name ?? "";
         home = new NpcHome
         {
             Name = nm.Length > 0 ? nm : hitName,
@@ -3680,65 +3661,24 @@ public partial class MainWindow
             Render = render,
             Link = link ?? new GenomeWorldEditor.Dx11.Formats.World.NavExtract.RoutineLink(),
             Routines = map,
-            Names = _npcNames ?? new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+            Names = layer.Names
         };
         return true;
     }
 
     private System.Collections.Generic.Dictionary<string, string>? NamesOf(string path)
     {
-        if (!OpenNpcFile(path)) return null;
-        return _npcNames;
+        return OpenNpcFile(path)?.Names;
     }
 
-    private bool OpenNpcFile(string path)
+    private ProjectContext.Layer? OpenNpcFile(string path)
     {
-        long stamp = 0;
-        try { stamp = System.IO.File.GetLastWriteTimeUtc(path).Ticks; }
-        catch { return false; }
-        if (_npcWf != null && _npcIndex != null && _npcParent != null && _npcNames != null
-            && string.Equals(path, _npcFile, System.StringComparison.OrdinalIgnoreCase) && stamp == _npcStamp)
-            return true;
-        System.IO.FileInfo info;
-        try { info = new System.IO.FileInfo(path); }
-        catch { return false; }
-        if (!info.Exists || info.Length < 64) return false;
-        if (info.Length > 16L * 1024 * 1024)
-            Log("NPC: reading records " + System.IO.Path.GetFileName(path) + " (" + (info.Length / (1024 * 1024)) + " MB). The first time takes a while.");
-        GenomeWorldEditor.Dx11.Formats.World.WorldFile wf;
-        try { wf = GenomeWorldEditor.Dx11.Formats.World.WorldFile.Open(System.IO.File.ReadAllBytes(path), path); }
-        catch (Exception ex)
+        try { return _projectContext.Get(path); }
+        catch (System.Exception ex)
         {
-            if (info.Length > 16L * 1024 * 1024)
-                Log("NPC: " + System.IO.Path.GetFileName(path) + " did not parse: " + ex.Message);
-            return false;
+            Log("NPC: " + System.IO.Path.GetFileName(path) + " — " + ex.Message);
+            return null;
         }
-        var index = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
-        var names = new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < wf.Ents.Count; i++)
-        {
-            string g = Hex16(wf.Ents[i].Guid);
-            if (g.Length != 32) continue;
-            if (!index.ContainsKey(g)) index[g] = i;
-            if (!names.ContainsKey(g)) names[g] = wf.Ents[i].Name ?? "";
-        }
-        int[] parent = new int[wf.Ents.Count];
-        for (int i = 0; i < parent.Length; i++) parent[i] = -1;
-        for (int i = 0; i < wf.Links.Count; i++)
-        {
-            int[] l = wf.Links[i];
-            if (l == null || l.Length < 2) continue;
-            int p = l[0], c = l[1];
-            if ((uint)c >= (uint)parent.Length || (uint)p >= (uint)parent.Length || p == c) continue;
-            parent[c] = p;
-        }
-        _npcFile = path;
-        _npcStamp = stamp;
-        _npcWf = wf;
-        _npcIndex = index;
-        _npcParent = parent;
-        _npcNames = names;
-        return true;
     }
 
     private static bool TryFileRender(float[]? world, out Matrix4x4 tr)
