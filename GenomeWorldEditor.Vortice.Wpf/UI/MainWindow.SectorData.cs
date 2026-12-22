@@ -67,8 +67,11 @@ public partial class MainWindow
             }
             if (row != null && IsDeletableSector(row.Key))
             {
-                var del = new MenuItem { Header = "Delete sector" };
+                var rename = new MenuItem { Header = "Rename sector" };
                 string folder = NormPath(row.Key);
+                rename.Click += (_, _) => RenameSector(folder);
+                menu.Items.Add(rename);
+                var del = new MenuItem { Header = "Delete sector" };
                 del.Click += (_, _) => DeleteSector(folder);
                 menu.Items.Add(del);
             }
@@ -93,7 +96,7 @@ public partial class MainWindow
             {
                 if ((uint)i >= (uint)scene.Items.Count) continue;
                 var it = scene.Items[i];
-                if (it == null || !it.Inserted || it.ViewportOnly || it.Terrain || it.Water) continue;
+                if (it == null || !it.Inserted || it.ViewportOnly || it.Water) continue;
                 _assignItems.Add(it);
             }
         }
@@ -159,6 +162,7 @@ public partial class MainWindow
                     {
                         NoteSectorTouch(previous);
                         it.SourceFile = file;
+                        scene.InvalidateSourceIndex();
                         NoteSectorTouch(file);
                     }
                     n++;
@@ -290,7 +294,7 @@ public partial class MainWindow
                 MessageBox.Show(this, "Game Data is not a working project. Create the sector in the open project.", "Create sector");
                 return;
             }
-            string world = SectorStamp.WorldDirectory(project);
+            string world = SectorWorldDirectory();
             if (string.IsNullOrEmpty(world) || !System.IO.Directory.Exists(world))
             {
                 Log("Create sector: this project has no world folder");
@@ -340,9 +344,16 @@ public partial class MainWindow
         return name.Length > 0 && System.IO.File.Exists(System.IO.Path.Combine(folder, name + ".secdat"));
     }
 
+    private string SectorWorldDirectory()
+    {
+        string open = OpenWorldDirectory();
+        if (open.Length > 0) return open;
+        return SectorStamp.WorldDirectory(_sectorTreeRoot ?? "");
+    }
+
     private bool SectorOwns(string folder)
     {
-        string world = SectorStamp.WorldDirectory(_sectorTreeRoot ?? "");
+        string world = SectorWorldDirectory();
         if (string.IsNullOrEmpty(world)) world = _sectorTreeRoot ?? "";
         world = NormPath(world);
         string cur = NormPath(folder);
@@ -366,6 +377,79 @@ public partial class MainWindow
         if (!IsUnderPath(folder, root)) return false;
         string name = System.IO.Path.GetFileName(folder);
         return name.Length > 0 && System.IO.File.Exists(System.IO.Path.Combine(folder, name + ".secdat"));
+    }
+
+    private void RenameSector(string folder)
+    {
+        try
+        {
+            folder = NormPath(folder);
+            if (!IsDeletableSector(folder))
+            {
+                Log("Rename sector: this folder is not a sector in the open project");
+                return;
+            }
+            string oldName = System.IO.Path.GetFileName(folder);
+            string? typed = AskSectorName(oldName);
+            if (typed == null) return;
+            string dest = SectorStamp.Rename(folder, typed);
+            Log("Rename sector: " + oldName + " -> " + System.IO.Path.GetFileName(dest));
+            var scene = MeshViewport.CurrentScene;
+            if (scene != null)
+            {
+                for (int i = 0; i < scene.Items.Count; i++)
+                {
+                    var it = scene.Items[i];
+                    if (it == null || string.IsNullOrEmpty(it.SourceFile)) continue;
+                    string src = NormPath(it.SourceFile);
+                    if (!PathsEqual(src, folder) && !IsUnderPath(src, folder)) continue;
+                    string rel = src.Substring(folder.Length).TrimStart(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
+                    string leaf = System.IO.Path.GetFileName(rel);
+                    if (leaf.StartsWith(oldName, StringComparison.OrdinalIgnoreCase))
+                        leaf = System.IO.Path.GetFileName(dest) + leaf.Substring(oldName.Length);
+                    string dir = System.IO.Path.GetDirectoryName(rel) ?? "";
+                    it.SourceFile = dir.Length == 0 ? System.IO.Path.Combine(dest, leaf) : System.IO.Path.Combine(dest, dir, leaf);
+                    scene.InvalidateSourceIndex();
+                }
+            }
+            _sectorTreeReady = false;
+            RebuildSectorTree();
+        }
+        catch (Exception ex)
+        {
+            Log("Rename sector error: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Rename sector");
+        }
+    }
+
+    private string? AskSectorName(string current)
+    {
+        var win = new Window
+        {
+            Title = "Rename sector",
+            Owner = this,
+            Width = 420,
+            Height = 160,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Background = Background
+        };
+        var box = new TextBox { Text = current, Margin = new Thickness(12, 12, 12, 8) };
+        var ok = new Button { Content = "Rename", Width = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancel = new Button { Content = "Cancel", Width = 88, IsCancel = true };
+        string? result = null;
+        ok.Click += (_, _) => { result = box.Text; win.DialogResult = true; };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12, 0, 12, 12) };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        var root = new DockPanel();
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        root.Children.Add(buttons);
+        root.Children.Add(box);
+        win.Content = root;
+        box.SelectAll();
+        box.Focus();
+        return win.ShowDialog() == true ? result : null;
     }
 
     private void DeleteSector(string folder)
@@ -426,6 +510,7 @@ public partial class MainWindow
                         var it = owned[i];
                         NoteSectorTouch(it.SourceFile);
                         it.SourceFile = ItemIsDynamic(it) ? "unassigned.lrentdat" : "unassigned.node";
+                        scene?.InvalidateSourceIndex();
                         NoteSectorTouch(it.SourceFile);
                     }
                 }
@@ -905,7 +990,6 @@ public partial class MainWindow
     private static void ClampDoorAxis(ref float min, ref float max, bool movingMin)
     {
         const float gap = 1.01f;
-        const float cap = 500000f;
         const float lim = 1999990f;
         if (min < -lim) min = -lim;
         if (max > lim) max = lim;
@@ -913,11 +997,6 @@ public partial class MainWindow
         {
             if (movingMin) min = max - gap;
             else max = min + gap;
-        }
-        if (max - min > cap)
-        {
-            if (movingMin) min = max - cap;
-            else max = min + cap;
         }
         if (min < -lim) min = -lim;
         if (max > lim) max = lim;
@@ -928,7 +1007,7 @@ public partial class MainWindow
         if (!float.IsFinite(min) || !float.IsFinite(max)) return false;
         if (MathF.Abs(min) >= 2000000f || MathF.Abs(max) >= 2000000f) return false;
         float span = max - min;
-        return span > 1f && span <= 500000f;
+        return span > 1f;
     }
 
     private static bool ReadMeasure(string text, out float value)
@@ -3142,11 +3221,7 @@ public partial class MainWindow
         return it.Kind == LoadedScene.StreamKind.Actor;
     }
 
-    private System.Collections.Generic.List<LoadedScene.Item>
-    GatherActorParts(
-        LoadedScene scene,
-        LoadedScene.Item[] seeds,
-        bool skipSeeds)
+    private System.Collections.Generic.List<LoadedScene.Item> GatherActorParts(LoadedScene scene, LoadedScene.Item[] seeds, bool skipSeeds)
     {
         var parts = new List<LoadedScene.Item>();
 
@@ -3194,41 +3269,42 @@ public partial class MainWindow
         if (wanted.Count == 0)
             return parts;
 
-        for (int i = 0; i < scene.Items.Count; i++)
+        foreach (var entry in wanted)
         {
-            var it = scene.Items[i];
+            string sourceFile = entry.Key;
+            var guids = entry.Value;
 
-            if (it == null)
-                continue;
+            var indices = scene.GetSourceIndices(sourceFile);
 
-            // Сначала дешёвая проверка исходного слоя.
-            string file = it.SourceFile ?? "";
+            foreach (int i in indices)
+            {
+                var it = scene.Items[i];
 
-            if (!wanted.TryGetValue(file, out var guids))
-                continue;
+                if (it == null)
+                    continue;
 
-            // Остальные проверки только внутри нужного слоя.
-            if (!IsActorFamily(it))
-                continue;
+                if (!IsActorFamily(it))
+                    continue;
 
-            if (!seen.Add(it))
-                continue;
+                if (!seen.Add(it))
+                    continue;
 
-            if (!TryNpcHome(it, out var home) ||
-                home == null ||
-                home.Guid.Length != 32)
-                continue;
+                if (!TryNpcHome(it, out var home) ||
+                    home == null ||
+                    home.Guid.Length != 32)
+                    continue;
 
-            if (!guids.Contains(home.Guid))
-                continue;
+                if (!guids.Contains(home.Guid))
+                    continue;
 
-            if (string.Equals(
-                SceneIds.Norm(it.Guid),
-                home.Guid,
-                StringComparison.OrdinalIgnoreCase))
-                continue;
+                if (string.Equals(
+                    SceneIds.Norm(it.Guid),
+                    home.Guid,
+                    StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-            parts.Add(it);
+                parts.Add(it);
+            }
         }
 
         return parts;

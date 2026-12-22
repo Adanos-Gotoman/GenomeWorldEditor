@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
@@ -314,7 +315,6 @@ public static class SectorStamp
         }
         if (maxEast <= minEast || maxUp <= minUp || maxNorth <= minNorth) return false;
         if (maxEast - minEast <= 1f || maxUp - minUp <= 1f || maxNorth - minNorth <= 1f) return false;
-        if (maxEast - minEast > 500000f || maxUp - minUp > 500000f || maxNorth - minNorth > 500000f) return false;
         return true;
     }
 
@@ -356,6 +356,95 @@ public static class SectorStamp
         root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (string.Equals(path, root, StringComparison.OrdinalIgnoreCase)) return true;
         return path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Renames a sector folder, its shelf files, the world list line, and the secdat stems.
+    /// A boot sector whose name contains SysDyn must keep that text.
+    /// </summary>
+    public static string Rename(string folder, string newName)
+    {
+        folder = Path.GetFullPath(folder ?? "");
+        newName = (newName ?? "").Trim();
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException("Sector folder is missing.");
+        if (IsLibrary(folder)) throw new InvalidOperationException("The game folder is not written.");
+        string oldName = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (oldName.Length == 0 || !File.Exists(Path.Combine(folder, oldName + ".secdat")))
+            throw new InvalidOperationException("That folder is not a sector.");
+        if (newName.Length == 0) throw new InvalidOperationException("Sector name is empty.");
+        if (newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || newName == "." || newName == "..")
+            throw new InvalidOperationException("Sector name has a character a file name cannot use.");
+        if (oldName.IndexOf("SysDyn", StringComparison.OrdinalIgnoreCase) >= 0
+            && newName.IndexOf("SysDyn", StringComparison.OrdinalIgnoreCase) < 0)
+            throw new InvalidOperationException("The boot sector name must still contain SysDyn.");
+        if (string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase)) return folder;
+        string parent = Path.GetDirectoryName(folder) ?? "";
+        string dest = Path.Combine(parent, newName);
+        if (Directory.Exists(dest)) throw new InvalidOperationException("That sector already exists.");
+
+        foreach (string file in Directory.GetFiles(folder))
+        {
+            string leaf = Path.GetFileName(file);
+            if (!leaf.StartsWith(oldName, StringComparison.OrdinalIgnoreCase)) continue;
+            string renamed = newName + leaf.Substring(oldName.Length);
+            File.Move(file, Path.Combine(folder, renamed));
+        }
+
+        string secdat = Path.Combine(folder, newName + ".secdat");
+        if (File.Exists(secdat))
+        {
+            SecDat dat = SecDat.Read(File.ReadAllBytes(secdat));
+            RewriteStems(dat.LrentdatFiles, oldName, newName);
+            RewriteStems(dat.NodeFiles, oldName, newName);
+            SecDat.Write(secdat, dat.LrentdatFiles, dat.NodeFiles);
+        }
+
+        Directory.Move(folder, dest);
+
+        string world = WorldAbove(dest);
+        if (world.Length > 0)
+        {
+            string list = WorldList(world);
+            if (File.Exists(list))
+            {
+                string text = File.ReadAllText(list);
+                string nl = text.Contains("\r\n") ? "\r\n" : "\n";
+                string[] lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    if (!line.Substring(0, eq).Trim().Equals(oldName, StringComparison.OrdinalIgnoreCase)) continue;
+                    lines[i] = newName + line.Substring(eq);
+                }
+                var sb = new StringBuilder();
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (i == lines.Length - 1 && lines[i].Length == 0) continue;
+                    if (sb.Length > 0) sb.Append(nl);
+                    sb.Append(lines[i]);
+                }
+                if (sb.Length > 0 && !sb.ToString().EndsWith("\n")) sb.Append(nl);
+                File.WriteAllText(list, sb.ToString(), new UTF8Encoding(false));
+            }
+        }
+        return dest;
+    }
+
+    static void RewriteStems(List<string> names, string oldName, string newName)
+    {
+        if (names == null) return;
+        for (int i = 0; i < names.Count; i++)
+        {
+            string stem = SecDat.Stem(names[i]);
+            if (!stem.Equals(oldName, StringComparison.OrdinalIgnoreCase)
+                && !stem.StartsWith(oldName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            string leaf = Path.GetFileName((names[i] ?? "").Replace('/', '\\'));
+            string ext = Path.GetExtension(leaf);
+            names[i] = newName + stem.Substring(oldName.Length) + ext;
+        }
     }
 }
 }

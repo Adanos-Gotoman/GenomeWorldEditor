@@ -181,6 +181,7 @@ public partial class MainWindow
         if (sc == null) return;
         int i = sc.Items.IndexOf(item);
         if (i < 0) return;
+        SectorSaveService.NoteRemoved(item);
         bool listSynced = SceneMeshesList.Items.Count == sc.Items.Count;
         sc.Items.RemoveAt(i);
         MeshViewport.NoteItemRemoved(i);
@@ -213,6 +214,7 @@ public partial class MainWindow
         if (index < 0) index = 0;
         if (index > sc.Items.Count) index = sc.Items.Count;
         bool listSynced = !fresh && SceneMeshesList.Items.Count == sc.Items.Count;
+        SectorSaveService.ForgetRemoved(item);
         sc.Items.Insert(index, item);
         if (fresh) MeshViewport.SetScene(sc);
         else MeshViewport.NoteItemInserted(index);

@@ -39,7 +39,8 @@ public partial class MainWindow
     {
         if (_dragAxis >= 0) return false;
         var scene = MeshViewport.CurrentScene;
-        if (scene != null)
+        bool worldProject = _activeTab == "world" && !string.IsNullOrEmpty(_projectDir) && !SectorStamp.IsLibrary(_projectDir);
+        if (scene != null && !worldProject)
         {
             foreach (int i in MeshViewport.SelectedIndices())
                 if ((uint)i < (uint)scene.Items.Count && IsViewportLandscape(scene.Items[i])) return false;
@@ -64,7 +65,7 @@ public partial class MainWindow
                 if (valid) MeshViewport.NotePickPoint(point);
                 else MeshViewport.ClearPickPoint();
             }
-            if ((uint)hit < (uint)scene.Items.Count && IsViewportLandscape(scene.Items[hit])) return false;
+            if (!worldProject && (uint)hit < (uint)scene.Items.Count && IsViewportLandscape(scene.Items[hit])) return false;
         }
         _fpClick = FreePointTarget(hit);
         if (_showFpItem != null)

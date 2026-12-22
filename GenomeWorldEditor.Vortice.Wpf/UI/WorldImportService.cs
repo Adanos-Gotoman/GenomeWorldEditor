@@ -30,8 +30,7 @@ internal sealed class WorldImportService
 
     internal WorldIndex BuildNodeIndex() => BuildIndexFromPaksAndRoots(null, null, true).index;
 
-    private (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots(
-        Action<string>? report, Action<double,double,string>? progress, bool nodesOnly)
+    private (WorldIndex index, int files, int added) BuildIndexFromPaksAndRoots(Action<string>? report, Action<double,double,string>? progress, bool nodesOnly)
     {
         _resolver.Paks = _paks;
         _resolver.IndexRoots();
@@ -978,7 +977,13 @@ internal sealed class WorldImportService
                 live.OriginalTransform = it.Transform;
                 live.WorldCenter = it.WorldCenter;
                 live.OriginalWorldCenter = it.WorldCenter;
-                live.SourceFile = string.IsNullOrEmpty(it.SourceFile) ? path : it.SourceFile;
+                string newSource = string.IsNullOrEmpty(it.SourceFile) ? path : it.SourceFile;
+
+                if (!string.Equals(live.SourceFile, newSource, StringComparison.OrdinalIgnoreCase))
+                {
+                    live.SourceFile = newSource;
+                    current.InvalidateSourceIndex();
+                }
                 updated++;
                 touched.Add(live);
                 continue;

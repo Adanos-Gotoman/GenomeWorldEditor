@@ -50,7 +50,21 @@ public partial class MainWindow
             int pubOk = 0, pubMiss = 0, pubFail = 0;
             for (int p = 0; p < sources.Count; p++)
             {
-                if (!SectorSaveService.TrySaveInProject(sources[p], projectDir, sceneNow, selectedNow, only, roots, Log, out int report))
+                int report;
+                bool handled;
+
+                try
+                {
+                    handled = SectorSaveService.TrySaveInProject(
+                        sources[p], projectDir, sceneNow,
+                        selectedNow, only, roots, Log, out report);
+                }
+                finally
+                {
+                    sceneNow?.InvalidateSourceIndex();
+                }
+
+                if (!handled)
                 {
                     rest.Add(sources[p]);
                     continue;
@@ -119,8 +133,22 @@ public partial class MainWindow
                 }
                 string? dir = System.IO.Path.GetDirectoryName(choice.FullDest);
                 if (!string.IsNullOrEmpty(dir)) batchDir = dir;
-                if (SectorSaveService.Write(source, choice.FullDest, roots, MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), only, Log) >= 0)
-                    InvalidateLayer(choice.FullDest);
+                var saveScene = MeshViewport.CurrentScene;
+
+                try
+                {
+                    if (SectorSaveService.Write(
+                        source, choice.FullDest, roots,
+                        saveScene, MeshViewport.SelectedIndices(),
+                        only, Log) >= 0)
+                    {
+                        InvalidateLayer(choice.FullDest);
+                    }
+                }
+                finally
+                {
+                    saveScene?.InvalidateSourceIndex();
+                }
             }
         }
         catch (Exception ex) { Log("Save sector error: " + ex.Message); }
@@ -177,8 +205,21 @@ public partial class MainWindow
                     Log("Save sector: cannot create " + dest + ". " + ex.Message);
                     continue;
                 }
-                int report = SectorSaveService.Write(source, dest, roots, scene, selected, includeLoose, Log, replaceChosen: true);
+                int report;
+
+                try
+                {
+                    report = SectorSaveService.Write(
+                        source, dest, roots, scene, selected,
+                        includeLoose, Log, replaceChosen: true);
+                }
+                finally
+                {
+                    scene?.InvalidateSourceIndex();
+                }
+
                 if (report < 0) continue;
+
                 InvalidateLayer(dest);
                 ok++;
                 missed += report;

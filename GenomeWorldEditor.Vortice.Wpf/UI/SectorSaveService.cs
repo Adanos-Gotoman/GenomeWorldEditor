@@ -35,12 +35,14 @@ internal static class SectorSaveService
             for (int i = 0; i < scene.Items.Count; i++)
             {
                 var it = scene.Items[i];
-                if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
+                if (it == null || it.ViewportOnly || it.Water) continue;
                 if (!TransformMoved(it) && !HasBind(it) && !it.Inserted) continue;
                 if (it.Inserted && !IsSectorFile(it.SourceFile)) continue;
                 Add(list, it.SourceFile);
             }
         }
+        foreach (string removed in RemovedSources())
+            Add(list, removed);
         if (list.Count > 0)
         {
             log("Save sector: " + list.Count + " file(s) with edits.");
@@ -132,7 +134,7 @@ internal static class SectorSaveService
                 {
                     var it = scene.Items[i];
                     if (!SameFile(it.SourceFile, source)) continue;
-                    if (it.ViewportOnly || it.Terrain || it.Water) { skipped++; continue; }
+                    if (it.ViewportOnly || it.Water) { skipped++; continue; }
                     string g = SceneIds.Norm(it.Guid);
                     if (g.Length == 0) { skipped++; continue; }
                     if (!seen.Add(g)) clash++;
@@ -180,10 +182,14 @@ internal static class SectorSaveService
                 }
             }
             int points = scene == null ? 0 : PatchBinds(data, source, scene);
+            data = DropRemoved(source, data, scene, log);
             if (string.Equals(Path.GetFullPath(source), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                 log("Save sector replaces the original file.");
             File.WriteAllBytes(dest, data);
+            ForgetRemovedSource(source);
+            if (!SameFile(source, dest)) ForgetRemovedSource(dest);
             if (ext == ".node" || ext == ".lrentdat") CoverContext(source, dest, data, log);
+            if (ext == ".node") BakeNodeCollision(dest, data, dataRoots, scene, log);
             log("Sector " + Describe(source) + ": patched " + patched + " by GUID, inserted " + inserted + ", no donor " + noDonor + ", skipped " + skipped + ", not in file " + missing + ", clashes " + clash + ". Wrote " + dest);
             if (patched > 0)
                 log("Save sector: bounding boxes moved with " + boxes + " matrices, left " + boxLeft + ".");
@@ -489,7 +495,7 @@ internal static class SectorSaveService
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var it = scene.Items[i];
-            if (it.ViewportOnly || it.Terrain || it.Water || !it.Inserted) continue;
+            if (it.ViewportOnly || it.Water || !it.Inserted) continue;
             bool mine = SameFile(it.SourceFile, source);
             bool loose = includeLoose && !IsSectorFile(it.SourceFile);
             if (mine || loose) pending.Add(it);
@@ -605,7 +611,7 @@ internal static class SectorSaveService
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var it = scene.Items[i];
-            if (it.ViewportOnly || it.Terrain || it.Water) continue;
+            if (it.ViewportOnly || it.Water) continue;
             string g = SceneIds.Norm(it.Guid);
             if (g.Length == 0 || offsets.ContainsKey(g)) continue;
             bool mine = SameFile(it.SourceFile, source);
@@ -698,6 +704,8 @@ internal static class SectorSaveService
                 log("Insert: " + leaf + " was copied from " + wf.Ents[donor].Name + ", but its mesh name could not be rewritten. Nothing was added.");
                 continue;
             }
+            if (retarget && leaf.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) >= 0)
+                ClearVisualPath(wf, born);
             it.SourceFile = source;
             inserted++;
             if (retarget) fresh.Add(born);
@@ -796,54 +804,143 @@ internal static class SectorSaveService
         return -1;
     }
 
-    static void PlaceCook(string col, IEnumerable<string> roots, string dest, Action<string> log, LoadedScene.Item sourceMesh)
+    static readonly List<(string Guid, string Source)> Removed = new();
+
+    public static void NoteRemoved(LoadedScene.Item? item)
     {
-        string game = GameDataOf(dest);
-        if (game.Length == 0 || col.Length == 0) return;
-        string to = Path.Combine(game, "_compiledPhysic", col);
-        if (File.Exists(to)) return;
-        string from = "";
-        if (roots != null)
-        {
-            foreach (var root in roots)
-            {
-                if (string.IsNullOrWhiteSpace(root)) continue;
-                string cand = Path.Combine(root, "_compiledPhysic", col);
-                if (File.Exists(cand)) { from = cand; break; }
-                try
-                {
-                    if (!Directory.Exists(Path.Combine(root, "_compiledPhysic"))) continue;
-                    foreach (var hit in Directory.EnumerateFiles(Path.Combine(root, "_compiledPhysic"), col, SearchOption.AllDirectories))
-                    {
-                        from = hit;
-                        break;
-                    }
-                }
-                catch { }
-                if (from.Length > 0) break;
-            }
-        }
-        if (from.Length > 0)
-        {
-            if (File.Exists(Path.Combine(game, "_compiledPhysic.pak")))
-            {
-                log("Collision: " + col + " stays in the game pak. A loose file in _compiledPhysic would replace it.");
-                return;
-            }
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(to) ?? game);
-                File.Copy(from, to, false);
-                log("Collision cook: " + to);
-            }
-            catch (Exception ex) { log("Collision cook was not copied: " + ex.Message); }
-            return;
-        }
-        BakeMeshCook(sourceMesh, to, log);
+        if (item == null || item.ViewportOnly || item.Water) return;
+        string guid = SceneIds.Norm(item.Guid);
+        string source = item.SourceFile ?? "";
+        if (guid.Length != 32 || !IsSectorFile(source)) return;
+        for (int i = 0; i < Removed.Count; i++)
+            if (Removed[i].Guid == guid && SameFile(Removed[i].Source, source)) return;
+        Removed.Add((guid, source));
     }
 
-    /// <summary>Mimicry's cook: the visual triangles, file centimetres, then the 32-bit Gothic cooker divides by 100.</summary>
-    static void BakeMeshCook(LoadedScene.Item item, string to, Action<string> log)
+    public static void ForgetRemoved(LoadedScene.Item? item)
+    {
+        if (item == null) return;
+        string guid = SceneIds.Norm(item.Guid);
+        if (guid.Length != 32) return;
+        for (int i = Removed.Count - 1; i >= 0; i--)
+            if (Removed[i].Guid == guid) Removed.RemoveAt(i);
+    }
+
+    public static void ClearRemoved() => Removed.Clear();
+
+    static IEnumerable<string> RemovedSources()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < Removed.Count; i++)
+        {
+            string source = Removed[i].Source;
+            if (!IsSectorFile(source) || !seen.Add(source)) continue;
+            yield return source;
+        }
+    }
+
+    static void ForgetRemovedSource(string source)
+    {
+        for (int i = Removed.Count - 1; i >= 0; i--)
+            if (SameFile(Removed[i].Source, source)) Removed.RemoveAt(i);
+    }
+
+    static byte[] DropRemoved(string source, byte[] data, LoadedScene? scene, Action<string> log)
+    {
+        _ = scene;
+        var drop = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < Removed.Count; i++)
+            if (SameFile(Removed[i].Source, source)) drop.Add(Removed[i].Guid);
+        if (drop.Count == 0) return data;
+        WorldFile wf;
+        try { wf = WorldFile.Open(data, source); }
+        catch (Exception ex)
+        {
+            log("Save sector: deleted objects were not removed. " + ex.Message);
+            return data;
+        }
+        int n = 0;
+        for (int i = 0; i < wf.Ents.Count; i++)
+        {
+            string guid = HexGuid(wf.Ents[i].Guid);
+            if (!drop.Contains(guid)) continue;
+            wf.Deleted[i] = true;
+            n++;
+        }
+        if (n == 0) return data;
+        log("Save sector: removed " + n + " deleted object(s) from " + Path.GetFileName(source) + ".");
+        return wf.Bytes();
+    }
+
+    static void BakeNodeCollision(string dest, byte[] data, IEnumerable<string> dataRoots, LoadedScene? scene, Action<string> log)
+    {
+        if (SectorStamp.IsLibrary(dest))
+        {
+            log("Collision: the game folder is not written.");
+            return;
+        }
+        string home = CollisionBake.PhysicDir(ProjectHome(dest));
+        if (SectorStamp.IsLibrary(home))
+        {
+            log("Collision: the game folder is not written.");
+            return;
+        }
+        NodeFile nf;
+        try { nf = NodeFile.Read(data); }
+        catch (Exception ex)
+        {
+            log("Collision: " + Path.GetFileName(dest) + " did not parse. " + ex.Message);
+            return;
+        }
+        var roots = new List<string>();
+        if (dataRoots != null)
+            foreach (string root in dataRoots)
+                if (!string.IsNullOrWhiteSpace(root)) roots.Add(root);
+        string project = ProjectHome(dest);
+        if (project.Length > 0) roots.Add(project);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < nf.MeshRefs.Count; i++)
+        {
+            string leaf = Path.GetFileName(nf.MeshRefs[i].MeshFileName ?? "");
+            if (leaf.Length == 0) continue;
+            string ext = Path.GetExtension(leaf).ToLowerInvariant();
+            if (ext != ".xcmsh" && ext != ".xlmsh") continue;
+            if (!seen.Add(leaf)) continue;
+            LoadedScene.Item? item = FindSceneMesh(scene, dest, leaf);
+            string meshPath = MeshPathOf(item, leaf, roots);
+            if (leaf.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) >= 0)
+                PlaceLandscapeMesh(meshPath, leaf, project, log);
+            string col = MeshStem(leaf) + "_COL.xnvmsh";
+            PlaceCook(col, roots, dest, log, item, meshPath);
+        }
+    }
+
+    static void PlaceCook(string col, IEnumerable<string> roots, string dest, Action<string> log, LoadedScene.Item sourceMesh)
+    {
+        PlaceCook(col, roots, dest, log, sourceMesh, "");
+    }
+
+    static void PlaceCook(string col, IEnumerable<string> roots, string dest, Action<string> log, LoadedScene.Item? sourceMesh, string meshPath)
+    {
+        if (col.Length == 0 || SectorStamp.IsLibrary(dest)) return;
+        string project = ProjectHome(dest);
+        string physic = CollisionBake.PhysicDir(project.Length > 0 ? project : Path.GetDirectoryName(dest) ?? "");
+        if (physic.Length == 0 || SectorStamp.IsLibrary(physic)) return;
+        string to = Path.Combine(physic, col);
+        if (meshPath.Length == 0) meshPath = MeshPathOf(sourceMesh, Path.GetFileNameWithoutExtension(col).Replace("_COL", "") + ".xcmsh", roots);
+        if (CollisionBake.Fresh(meshPath, to)) return;
+        string existing = CollisionBake.FindLeaf(col, roots);
+        bool projectMesh = meshPath.Length > 0 && project.Length > 0 && Inside(meshPath, project);
+        if (existing.Length > 0 && CollisionBake.Fresh(meshPath, existing) && !projectMesh)
+        {
+            log("Collision: " + col + " stays with the existing cook.");
+            return;
+        }
+        if (meshPath.Length > 0 && File.Exists(meshPath) && CollisionBake.CookMeshFile(meshPath, to, log)) return;
+        BakeSceneCook(sourceMesh, to, log);
+    }
+
+    static void BakeSceneCook(LoadedScene.Item? item, string to, Action<string> log)
     {
         if (item == null || item.Mesh == null || item.Mesh.SubMeshes == null)
         {
@@ -867,52 +964,134 @@ internal static class SectorSaveService
             }
             for (int k = 0; k < sub.Indices.Length; k++) inds.Add(sub.Indices[k] + b);
         }
-        if (verts.Count < 9 || inds.Count < 3)
+        CollisionBake.CookTriangles(verts, inds, to, log);
+    }
+
+    static string ProjectHome(string dest)
+    {
+        string game = GameDataOf(dest);
+        if (game.Length > 0) return game;
+        try { return Path.GetDirectoryName(Path.GetFullPath(dest)) ?? ""; }
+        catch { return ""; }
+    }
+
+    static LoadedScene.Item? FindSceneMesh(LoadedScene? scene, string source, string leaf)
+    {
+        if (scene == null) return null;
+        for (int i = 0; i < scene.Items.Count; i++)
         {
-            log("Collision: " + Path.GetFileName(to) + " has no triangles to cook.");
-            return;
+            var it = scene.Items[i];
+            if (it == null || it.Water) continue;
+            string named = Path.GetFileName(it.Mesh?.SourceName ?? "");
+            if (named.Length == 0) named = Path.GetFileName(it.Name ?? "");
+            if (!named.Equals(leaf, StringComparison.OrdinalIgnoreCase)) continue;
+            if (SameFile(it.SourceFile, source) || it.Inserted) return it;
         }
-        string dir = Path.Combine(Path.GetTempPath(), "gwe-cook");
-        string exe = Path.Combine(dir, "cook.exe");
-        if (!File.Exists(exe))
+        return null;
+    }
+
+    static string MeshPathOf(LoadedScene.Item? item, string leaf, IEnumerable<string> roots)
+    {
+        if (item != null)
         {
-            log("Collision cook tool is missing: " + exe);
-            return;
+            string src = item.SourceFile ?? "";
+            if (File.Exists(src) && Path.GetFileName(src).Equals(leaf, StringComparison.OrdinalIgnoreCase)) return src;
+            string named = item.Mesh?.SourceName ?? "";
+            if (File.Exists(named)) return named;
         }
-        string input = Path.Combine(dir, "mesh.bin");
-        string output = Path.Combine(dir, "mesh-cook.bin");
+        return CollisionBake.FindLeaf(leaf, roots);
+    }
+
+    static void PlaceLandscapeMesh(string meshPath, string leaf, string project, Action<string> log)
+    {
+        if (string.IsNullOrWhiteSpace(meshPath) || !File.Exists(meshPath) || string.IsNullOrWhiteSpace(project)) return;
+        if (SectorStamp.IsLibrary(project)) return;
+        string folder = LandscapeFolder(leaf);
+        string dest = Path.Combine(project, "_compiledMesh", folder, "lod", leaf);
         try
         {
-            using (var ms = new MemoryStream())
-            using (var bw = new BinaryWriter(ms))
-            {
-                bw.Write(verts.Count / 3);
-                bw.Write(inds.Count / 3);
-                for (int i = 0; i < verts.Count; i++) bw.Write(verts[i]);
-                for (int i = 0; i < inds.Count; i++) bw.Write(inds[i]);
-                File.WriteAllBytes(input, ms.ToArray());
-            }
-            var psi = new ProcessStartInfo
-            {
-                FileName = exe,
-                Arguments = "mesh \"" + input + "\" \"" + output + "\"",
-                WorkingDirectory = dir,
-                CreateNoWindow = true,
-                UseShellExecute = false
-            };
-            using (Process proc = Process.Start(psi))
-            {
-                if (proc == null || !proc.WaitForExit(30000) || proc.ExitCode != 0)
-                {
-                    log("Collision cook failed for " + Path.GetFileName(to) + ".");
-                    return;
-                }
-            }
-            byte[] nxs = File.ReadAllBytes(output);
-            MeshCollisionCook.Wrap(to, nxs);
-            log("Collision cooked from the mesh triangles: " + to);
+            if (string.Equals(Path.GetFullPath(meshPath), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(dest) ?? project);
+            File.Copy(meshPath, dest, true);
+            log("Landscape mesh: " + dest);
         }
-        catch (Exception ex) { log("Collision cook failed: " + ex.Message); }
+        catch (Exception ex) { log("Landscape mesh was not copied: " + ex.Message); }
+    }
+
+    static string LandscapeFolder(string leaf)
+    {
+        string stem = Path.GetFileNameWithoutExtension(leaf ?? "");
+        int at = stem.LastIndexOf("_Cell_", StringComparison.OrdinalIgnoreCase);
+        string folder = at > 0 ? stem.Substring(0, at) + "_01" : stem;
+        if (!folder.StartsWith("G3_", StringComparison.OrdinalIgnoreCase)) folder = "G3_" + folder;
+        return folder;
+    }
+
+    static bool ClearVisualPath(WorldFile wf, int index)
+    {
+        if (index < 0 || index >= wf.Raw.Count || wf.Deleted[index]) return false;
+        WorldFile.Entity e = wf.Ents[index];
+        if (!e.Span.Valid) return false;
+        byte[] raw = wf.Raw[index];
+        int mOff = e.Span.Matrix - e.Span.Start;
+        int p = mOff + 251;
+        if (mOff < 2 || p < 0 || p + 4 > raw.Length) return false;
+        int n = BitConverter.ToInt32(raw, p);
+        p += 4;
+        if (n < 0 || n > 2000) return false;
+        int empty = wf.Intern("");
+        if (empty < 0) return false;
+        bool wrote = false;
+        for (int ci = 0; ci < n; ci++)
+        {
+            if (p + 10 > raw.Length) return wrote;
+            p += 8;
+            string cn = TableName(wf, raw, ref p);
+            if (p + 11 > raw.Length) return wrote;
+            p += 7;
+            if (p + 4 > raw.Length) return wrote;
+            int size = BitConverter.ToInt32(raw, p);
+            p += 4;
+            int end = p + size;
+            if (size < 0 || end < p || end > raw.Length) return wrote;
+            if (p + 6 > raw.Length) return wrote;
+            p += 2;
+            int np = BitConverter.ToInt32(raw, p);
+            p += 4;
+            if (np < 0 || np > 4000) return wrote;
+            bool visual = cn.IndexOf("Visual", StringComparison.OrdinalIgnoreCase) >= 0;
+            for (int pi = 0; pi < np; pi++)
+            {
+                if (p + 10 > raw.Length || p > end) return wrote;
+                string pn = TableName(wf, raw, ref p);
+                TableName(wf, raw, ref p);
+                if (p + 6 > raw.Length) return wrote;
+                p += 2;
+                int sz = BitConverter.ToInt32(raw, p);
+                p += 4;
+                if (sz < 0 || p + sz > raw.Length) return wrote;
+                if (visual && sz == 2 && (pn == "ResourceFilePath" || pn == "MeshFilePath"))
+                {
+                    raw[p] = (byte)empty;
+                    raw[p + 1] = (byte)(empty >> 8);
+                    wrote = true;
+                }
+                p += sz;
+            }
+            p = end;
+            if (p + 4 > raw.Length || BitConverter.ToUInt32(raw, p) != 0xDEADC0DEu) return wrote;
+            p += 4;
+        }
+        return wrote;
+    }
+
+    static string TableName(WorldFile wf, byte[] raw, ref int p)
+    {
+        if (p + 2 > raw.Length) return "";
+        int id = raw[p] | (raw[p + 1] << 8);
+        p += 2;
+        if ((uint)id < (uint)wf.Table.Count) return wf.Table[id] ?? "";
+        return "";
     }
 
     static string GameDataOf(string dest)
@@ -969,6 +1148,7 @@ internal static class SectorSaveService
     static string GameLeaf(string leaf, IEnumerable<string> roots)
     {
         string file = Path.GetFileName(leaf ?? "");
+        if (file.IndexOf("Landscape_Cell", StringComparison.OrdinalIgnoreCase) >= 0) return file;
         string stem = MeshStem(file);
         if (stem.EndsWith("_LOWPOLY", StringComparison.OrdinalIgnoreCase) && stem.Length > 8)
             stem = stem.Substring(0, stem.Length - 8);
@@ -1085,7 +1265,7 @@ internal static class SectorSaveService
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var it = scene.Items[i];
-            if (it == null || !it.Inserted || it.ViewportOnly || it.Terrain || it.Water) continue;
+            if (it == null || !it.Inserted || it.ViewportOnly || it.Water) continue;
             if (!IsSectorFile(it.SourceFile)) return true;
         }
         return false;
@@ -1144,7 +1324,7 @@ internal static class SectorSaveService
         float y0 = Math.Min(lo.Z, hi.Z), y1 = Math.Max(lo.Z, hi.Z);
         float z0 = Math.Min(lo.Y, hi.Y), z1 = Math.Max(lo.Y, hi.Y);
         if (!float.IsFinite(x0) || !float.IsFinite(y0) || !float.IsFinite(z0)) return false;
-        if (x1 - x0 > 500000f || y1 - y0 > 500000f || z1 - z0 > 500000f) return false;
+        if (x1 - x0 > 4000000f || y1 - y0 > 4000000f || z1 - z0 > 4000000f) return false;
         box = new float[] { x0, y0, z0, x1, y1, z1 };
         return true;
     }
@@ -1177,7 +1357,7 @@ internal static class SectorSaveService
             if (fz > hz) hz = fz;
         }
         if (!(hx > lx && hy > ly && hz > lz)) return false;
-        if (hx - lx > 500000f || hy - ly > 500000f || hz - lz > 500000f) return false;
+        if (hx - lx > 4000000f || hy - ly > 4000000f || hz - lz > 4000000f) return false;
         min = new float[] { lx, ly, lz };
         max = new float[] { hx, hy, hz };
         return true;
@@ -1372,7 +1552,7 @@ internal static class SectorSaveService
         float x = BitConverter.ToSingle(data, at + 4);
         float y = BitConverter.ToSingle(data, at + 8);
         float z = BitConverter.ToSingle(data, at + 12);
-        if (!float.IsFinite(r) || r <= 1f || r > 500000f) return;
+        if (!float.IsFinite(r) || r <= 1f || r > 4000000f) return;
         if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(z)) return;
         if (MathF.Abs(x) > 2000000f || MathF.Abs(y) > 2000000f || MathF.Abs(z) > 2000000f) return;
         float nx, ny, nz, nr;
@@ -1386,7 +1566,7 @@ internal static class SectorSaveService
         else
         {
             float ex = max.X - min.X, ey = max.Y - min.Y, ez = max.Z - min.Z;
-            if (!(ex > 0f && ey > 0f && ez > 0f) || ex > 500000f || ey > 500000f || ez > 500000f) return;
+            if (!(ex > 0f && ey > 0f && ez > 0f) || ex > 4000000f || ey > 4000000f || ez > 4000000f) return;
             nx = (min.X + max.X) * 0.5f;
             ny = (min.Y + max.Y) * 0.5f;
             nz = (min.Z + max.Z) * 0.5f;
@@ -1603,7 +1783,7 @@ internal static class SectorSaveService
         {
             if (!float.IsFinite(a[i]) || !float.IsFinite(b[i])) return false;
             if (MathF.Abs(a[i]) >= lim || MathF.Abs(b[i]) >= lim) return false;
-            if (b[i] < a[i] || b[i] - a[i] > 500000f) return false;
+            if (b[i] < a[i] || b[i] - a[i] > 4000000f) return false;
         }
         return true;
     }

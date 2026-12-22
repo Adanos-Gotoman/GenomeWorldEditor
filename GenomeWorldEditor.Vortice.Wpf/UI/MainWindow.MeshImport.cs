@@ -152,6 +152,7 @@ public partial class MainWindow
                 SourceFile = path,
                 Guid = guid,
                 Kind = KindForPlaced(path),
+                Terrain = (System.IO.Path.GetFileName(path) ?? "").Contains("Landscape_Cell", StringComparison.OrdinalIgnoreCase),
                 Inserted = true
             };
             bool appendRow = SceneMeshesList.Items.Count == scene.Items.Count;

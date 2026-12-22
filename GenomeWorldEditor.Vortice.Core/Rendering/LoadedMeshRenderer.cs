@@ -291,6 +291,59 @@ public sealed class LoadedScene
         Grass = 5
     }
     public readonly List<Item> Items = new List<Item>();
+
+    private Dictionary<string, List<int>>? _sourceIndex;
+    private int _sourceIndexCount = -1;
+
+    public void InvalidateSourceIndex()
+    {
+        _sourceIndex = null;
+        _sourceIndexCount = -1;
+    }
+
+    public void BuildSourceIndex()
+    {
+        var index = new Dictionary<string, List<int>>(
+            StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+
+            if (item == null ||
+                string.IsNullOrEmpty(item.SourceFile))
+                continue;
+
+            if (!index.TryGetValue(item.SourceFile, out var indices))
+            {
+                indices = new List<int>();
+                index.Add(item.SourceFile, indices);
+            }
+
+            indices.Add(i);
+        }
+
+        _sourceIndex = index;
+        _sourceIndexCount = Items.Count;
+    }
+
+    public IReadOnlyList<int> GetSourceIndices(string sourceFile)
+    {
+        if (string.IsNullOrEmpty(sourceFile))
+            return Array.Empty<int>();
+
+        if (_sourceIndex == null ||
+            _sourceIndexCount != Items.Count)
+        {
+            BuildSourceIndex();
+        }
+
+        if (_sourceIndex!.TryGetValue(sourceFile, out var indices))
+            return indices;
+
+        return Array.Empty<int>();
+    }
+
     public Vector3 Center;
     public float Radius = 1f;
     public int SelectedIndex = -1;
@@ -314,13 +367,30 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static void SetScene(LoadedScene? scene)
     {
-        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingScene = scene; vctx.PendingMesh = null; vctx.Scene = scene; vctx.PendingClear = scene == null; vctx.PendingVertexItem = -1; }
+        var vctx = Ctx;
+
+        lock (vctx.Sync)
+        {
+            scene?.InvalidateSourceIndex();
+
+            vctx.PendingScene = scene;
+            vctx.PendingMesh = null;
+            vctx.Scene = scene;
+            vctx.PendingClear = scene == null;
+            vctx.PendingVertexItem = -1;
+        }
     }
 
     /// <summary>The scene list grew by append. Rebuild the spatial grid without dropping GPU buffers.</summary>
     public static void NoteSceneGrew()
     {
-        var vctx = Ctx; lock (vctx.Sync) { vctx.PendingGrid = true; }
+        var vctx = Ctx;
+
+        lock (vctx.Sync)
+        {
+            vctx.Scene?.InvalidateSourceIndex();
+            vctx.PendingGrid = true;
+        }
     }
 
     public static void NotePickDirty() => _pickEpoch++;
@@ -328,11 +398,21 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     public static void NoteStructure(int index, bool insert)
     {
         var vctx = Ctx;
+
         lock (vctx.Sync)
         {
-            vctx.PendingStructure.Add(new ViewportContext.StructureEdit { Index = index, Insert = insert });
+            vctx.Scene?.InvalidateSourceIndex();
+
+            vctx.PendingStructure.Add(
+                new ViewportContext.StructureEdit
+                {
+                    Index = index,
+                    Insert = insert
+                });
+
             vctx.PendingGrid = true;
         }
+
         _pickEpoch++;
     }
 

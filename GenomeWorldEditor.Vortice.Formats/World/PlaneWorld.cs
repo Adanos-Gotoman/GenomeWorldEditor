@@ -22,7 +22,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
     {
         public const string WorldName = "G3_World_01";
         public const string SectorName = "SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}";
-        public const string MeshLeaf = "G3_Ground_Stone_Plane_01.xcmsh";
+        public const string MeshLeaf = "New_Landscape_Cell_00.xcmsh";
+        public const string CollisionLeaf = CollisionPlane.Leaf;
         // The stone floor and the plane are at altitude 0. The hero origin is the feet.
         const float StartAltitude = 0f;
         const string Retail = @"D:\Data\Data\Projects_compiled";
@@ -63,31 +64,37 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             var utf8 = new UTF8Encoding(false);
             File.WriteAllText(Path.Combine(worldDir, WorldName + ".wrldatasc"),
                 "[Common]\r\nSaveGameName\r\n[Sector.List]\r\n", utf8);
-            SectorStamp.Create(worldDir, SectorName, worldDir, -15000f, -2000f, -15000f, 15000f, 8000f, 15000f);
+            // The starter door is wide enough for a test level. Save stretches it to the content.
+            SectorStamp.Create(worldDir, SectorName, worldDir, -500000f, -20000f, -500000f, 500000f, 80000f, 500000f);
 
-            string landscapeDir = Path.Combine(worldDir, "Landscape");
-            if (Directory.Exists(landscapeDir)) Directory.Delete(landscapeDir, true);
-            Directory.CreateDirectory(landscapeDir);
-            WriteStoneMesh(Path.Combine(landscapeDir, MeshLeaf));
-            string varantOverride = Path.Combine(destRoot, "_compiledMesh", "G3_Varant_Landscape_01");
-            if (Directory.Exists(varantOverride)) Directory.Delete(varantOverride, true);
+            string meshLod = Path.Combine(destRoot, "_compiledMesh", "G3_New_Landscape_01", "lod");
+            Directory.CreateDirectory(meshLod);
+            LandscapePlane.Write(Path.Combine(meshLod, MeshLeaf));
+            string staleRootMesh = Path.Combine(destRoot, "Landscape", MeshLeaf);
+            if (File.Exists(staleRootMesh)) File.Delete(staleRootMesh);
+            string staleRootDir = Path.Combine(destRoot, "Landscape");
+            if (Directory.Exists(staleRootDir) && Directory.GetFileSystemEntries(staleRootDir).Length == 0)
+                Directory.Delete(staleRootDir);
+            string staleLandscape = Path.Combine(worldDir, "Landscape");
+            if (Directory.Exists(staleLandscape)) Directory.Delete(staleLandscape, true);
 
             File.WriteAllBytes(Path.Combine(sectorDir, SectorName + ".node"), GroundNode());
             File.WriteAllBytes(Path.Combine(sectorDir, SectorName + ".lrentdat"), HeroLayer());
             string physDir = Path.Combine(destRoot, "_compiledPhysic");
             Directory.CreateDirectory(physDir);
-            CollisionPlane.Write(Path.Combine(physDir, "G3_Ground_Stone_Plane_01_COL.xnvmsh"));
+            CollisionPlane.Write(Path.Combine(physDir, CollisionLeaf));
+            string staleStoneCol = Path.Combine(physDir, "G3_Ground_Stone_Plane_01_COL.xnvmsh");
+            if (File.Exists(staleStoneCol)) File.Delete(staleStoneCol);
 
             long nodeBytes = new FileInfo(Path.Combine(sectorDir, SectorName + ".node")).Length;
             File.WriteAllText(Path.Combine(destRoot, "HOW_TO_COPY.txt"),
                 "Delete the game Data\\Projects_compiled folder, then copy this Projects_compiled in its place.\r\n"
                 + "Do not merge it onto the previous world. New Game only starts a world named G3_World_01.\r\n"
                 + "This folder already contains G3_StartUp.\r\n"
-                + "The stone floor mesh is already inside this Projects_compiled, under Landscape.\r\n"
-                + "Delete Data\\_compiledMesh\\G3_Varant_Landscape_01 if that loose override is still there.\r\n"
+                + "Copy _compiledMesh\\G3_New_Landscape_01\\lod\\" + MeshLeaf + " into the game Data\\_compiledMesh\\G3_New_Landscape_01\\lod.\r\n"
                 + "The node is " + nodeBytes.ToString(CultureInfo.InvariantCulture) + " bytes.\r\n"
-                + "Copy _compiledPhysic\\G3_Ground_Stone_Plane_01_COL.xnvmsh into the game Data\\_compiledPhysic.\r\n"
-                + "Do not replace _compiledPhysic.pak.\r\n"
+                + "Copy _compiledPhysic\\" + CollisionLeaf + " into the game Data\\_compiledPhysic.\r\n"
+                + "Do not replace _compiledMesh.pak or _compiledPhysic.pak.\r\n"
                 + "Active world is " + WorldName + ". The player start is PC_Hero.\r\n"
                 + "PC_Camera is in the same layer. The startup tutorial is already marked done.\r\n"
                 + "World_MCP is in the same layer and stays at the origin. It is the sun and the sky.\r\n", utf8);
@@ -103,13 +110,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             {
                 float[] boxMin = null;
                 float[] boxMax = null;
+                float[] place = donor.Ents[i].World;
                 if (i == 2)
                 {
                     float h = LandscapePlane.DefaultHalfCm;
-                    boxMin = new float[] { -h, -210f, -h };
-                    boxMax = new float[] { h, 400f, h };
+                    boxMin = new float[] { -h, -1f, -h };
+                    boxMax = new float[] { h, 1f, h };
+                    place = Identity();
                 }
-                if (!shell.AdoptRoot(donor, i, Guid.NewGuid().ToByteArray(), donor.Ents[i].World, boxMin, boxMax))
+                if (!shell.AdoptRoot(donor, i, Guid.NewGuid().ToByteArray(), place, boxMin, boxMax))
                     throw new InvalidDataException("Ground entity " + i + " was not copied.");
             }
             shell.Links.Add(new int[] { 0, 1 });
@@ -119,9 +128,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             float half = LandscapePlane.DefaultHalfCm;
             CoverFloor(shell, 0, half);
             CoverFloor(shell, 1, half);
-            // The mesh file's own box is the small hide. The entity scale is what makes
-            // that box cover the floor. Stored 200 m corners are culled with that box.
-            StretchPelt(shell, 2);
+            CoverFloor(shell, 2, half);
+            // Vertices are already in file centimetres, so the ground stays at identity.
+            WriteIdentity(shell, 2);
             // The renderer culls from the 84 bytes in front of the entity, and from the box
             // between the tree and the node bounds. Both were still the Varant cell.
             StampFloorVisual(shell, 2, half);
@@ -133,14 +142,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 throw new InvalidDataException("ResourceFilePath was not cleared.");
             var cols = new List<string>();
             var boxes = new Dictionary<int, float[]>();
-            // Mesh-local box of the pelt quad. The cook stores those corners / 100,
-            // and the entity scale is what stretches both the visual and this solid.
-            const float peltX = 40.7177734375f;
-            const float peltZ = 71.138427734375f;
-            boxes[2] = new float[] { -peltX, -1f, -peltZ, peltX, 1f, peltZ };
-            // The donor cell is already this leaf, so the rename can be a no-op.
-            // The plane below replaces that triangle tail either way.
+            boxes[2] = new float[] { -half, -1f, -half, half, 1f, half };
             shell.AimStaticCollision(cols, null, boxes, null);
+            if (cols.Count == 0 || !string.Equals(cols[0], CollisionLeaf, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The ground collision name was not written.");
             // The landing ray filters eEShapeGroup Static. A plane holds the body and
             // never ends the jump. Dynamic on this grid threw the body upward.
             // Type 2 makes eCEntity::Read03 miss the end of eCCollisionShape_PS.
@@ -157,8 +162,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             byte[] raw = wf.Raw[index];
             WorldFile.Entity e = wf.Ents[index];
             int m = e.Span.Matrix - e.Span.Start;
-            float y0 = -210f;
-            float y1 = 400f;
+            float y0 = -1f;
+            float y1 = 1f;
             WriteBox(raw, m + 128, -half, y0, -half, half, y1, half);
             WriteBox(raw, m + 176, -half, y0, -half, half, y1, half);
             float cx = 0f;
@@ -176,8 +181,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             byte[] raw = wf.Raw[index];
             int m = wf.Ents[index].Span.Matrix - wf.Ents[index].Span.Start;
-            float y0 = -210f;
-            float y1 = 400f;
+            float y0 = -1f;
+            float y1 = 1f;
             WriteBox(raw, m + 152, -half, y0, -half, half, y1, half);
             int vis = VisualOffset(raw);
             if (vis < 0) throw new InvalidDataException("The visual bound is missing.");
@@ -201,23 +206,22 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return vis;
         }
 
-        static void StretchPelt(WorldFile wf, int index)
+        static float[] Identity()
         {
-            // G3_Object_Pelt_01 positions, measured: X ±40.717773, Z ±71.138428, Y = 0.
-            const float peltHalfX = 40.7177734375f;
-            const float peltHalfZ = 71.138427734375f;
-            float half = LandscapePlane.DefaultHalfCm;
-            float sx = half / peltHalfX;
-            float sz = half / peltHalfZ;
-            byte[] raw = wf.Raw[index];
-            int m = wf.Ents[index].Span.Matrix - wf.Ents[index].Span.Start;
-            float[] basis =
+            return new float[]
             {
-                sx, 0f, 0f, 0f,
+                1f, 0f, 0f, 0f,
                 0f, 1f, 0f, 0f,
-                0f, 0f, sz, 0f,
+                0f, 0f, 1f, 0f,
                 0f, 0f, 0f, 1f
             };
+        }
+
+        static void WriteIdentity(WorldFile wf, int index)
+        {
+            byte[] raw = wf.Raw[index];
+            int m = wf.Ents[index].Span.Matrix - wf.Ents[index].Span.Start;
+            float[] basis = Identity();
             WriteBasis(raw, m, basis);
             WriteBasis(raw, m + 64, basis);
             for (int i = 0; i < 16; i++) wf.Ents[index].World[i] = basis[i];

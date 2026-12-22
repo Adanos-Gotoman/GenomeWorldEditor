@@ -1,0 +1,73 @@
+# Пустой мир, имя ландшафта и автозапекание физики
+
+## Что сейчас мешает
+
+Кнопка New empty world пишет фиксированный `D:\Data\NewWorld` с обязательной плоскостью 80 м и дверью ±15000. В меню File пункта New world нет. Сохранение и Assign to sector пропускают объекты с флагом Terrain, поэтому плоскость нельзя убрать из сектора и нельзя поставить свой ландшафт вместо неё. `SectorStamp.DoorOk` режет дверь шире 5 км. `cook.exe` отсутствует, `PlaceCook` не перепекает уже лежащий `_COL`, а Build World коллизию не печёт.
+
+Игра не требует имён Varant или Myrtana. Редактор уже узнаёт ландшафт по подстроке `Landscape_Cell`. Уникальное имя `New_Landscape_Cell_00` после правки сфер ещё не проверялось в игре; прошлые невидимые пакеты одновременно имели плохой формат меша и нулевые сферы.
+
+## 1. File → New world
+
+В [MainWindow.xaml](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.xaml) добавить `New world...` в меню File. Команда спрашивает папку через `OpenFolderDialog`, как Set game Data folder. Запись в `D:\Gothic 3` запрещена через `SectorStamp.IsLibrary`.
+
+[PlaneWorld.Write](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\World\PlaneWorld.cs) пишет в выбранную папку загружаемый минимум:
+
+- мир `G3_World_01`, потому что New Game ищет это имя;
+- сектор, в имени которого есть `SysDyn`, иначе игра падает в `DoAfterWorldActivate`;
+- `PC_Hero`, `PC_Camera`, `World_MCP`.
+
+Стартовая плоскость остаётся обычным ландшафтом сектора: своё имя `New_Landscape_Cell_00`, меш и уже подтверждённый `_COL`. После записи редактор открывает созданный `.prj`, чтобы сцена собралась сразу.
+
+Кнопка New empty world вызывает ту же команду, а не пишет в `D:\Data\NewWorld`.
+
+Дверь нового мира не держать в коробке ±15000. В [SectorStamp.cs](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\World\SectorStamp.cs) снять потолок стороны 5 км в `DoorOk`. Конечные координаты оставить. `CoverContext` при сохранении уже растягивает дверь под содержимое сектора.
+
+## 2. Удалить плоскость и поставить своё
+
+Сейчас ландшафт нельзя нормально выбрать на вкладке мира, Assign to sector и Save world его пропускают:
+
+- [MainWindow.Selection.cs](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.Selection.cs): `AllowTerrainPick` включён только на Proxy Level data;
+- [MainWindow.SectorData.cs](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.SectorData.cs) и [SectorSaveService.cs](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\SectorSaveService.cs) отбрасывают `Terrain`.
+
+Для открытого проекта мира разрешить выбор ландшафта, удаление Delete, Assign to sector и запись в `.node`. Если плоскости в сцене больше нет, сохранение помечает её сущность удалённой в `WorldFile` и переписывает узел. Свой ландшафт или пропсы после Assign to sector попадают в тот же сектор. Вода по-прежнему не участвует в этой записи.
+
+Переименование сектора: пункт Rename sector в контекстном меню Sector Data. Переименовываются папка, файлы полки, строка в `wrldatasc` и `.secdat`. У стартового сектора в имени должно остаться `SysDyn`.
+
+## 3. Имя ландшафта
+
+Новый ландшафт сохраняет имя автора. Переименовывать его в Varant или Myrtana не нужно.
+
+- Файл остаётся тем, что дал автор, например `New_Landscape_Cell_00.xcmsh` или своё имя с `Landscape_Cell`.
+- Узел сектора пишет этот лист в `ResourceFileName`, `ResourceFilePath` остаётся пустым.
+- Меш кладётся в `_compiledMesh` под папку этого ландшафта, не под чужой лист `G3_Varant_Landscape_Cell_4`.
+- Проверки редактора уже смотрят на `Landscape_Cell`, не на регион.
+
+После реализации уникальное имя нужно один раз открыть в игре. Если меш с своим именем не рисуется при верных сферах и формате, это отдельная проверка загрузчика, а не повод возвращать имя Varant.
+
+## 4. Физика печётся сама
+
+Пользователь не выбирает cook и не копирует `_COL` вручную.
+
+Вынести запекание из `SectorSaveService` в отдельный класс рядом с [MeshCollisionCook.cs](D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\MeshCollisionCook.cs). Восстановить 32-битный `cook.exe`: исходников в репозитории и в `Temp\gwe-cook` больше нет. Хелпер грузит `D:\Gothic 3\NxCooking.dll`, делит сантиметры на 100, ставит ось `0xFF` и пишет `MESH` dword 0. 64-битный редактор DLL не вызывает. Искать `cook.exe` рядом с редактором, затем в прежнем Temp.
+
+Правило записи:
+
+- Save world и Build World для каждого меша сектора, у которого нет свежего `_COL`, пекут коллизию из его треугольников.
+- Готовый `_COL` перепекается, если визуальный меш новее.
+- Розничный лист из пака не перепекается, пока это тот же розничный меш.
+- Файл пишется в `_compiledPhysic` открытого проекта или папки компиляции. Паки не заменяются. В игровой `Data` эта команда не пишет.
+- Новый cook оборачивается как розничный `.xnvmsh`: образец `G3_World_Seamesh_986_COL.xnvmsh` начинается с `GENOMFLE`. Подтверждённый стартовый пол пока остаётся сырым 408-байтным файлом, который игра уже держала.
+
+`PlaceCook` больше не выходит сразу, если `_COL` уже есть, и не отказывается печь новый лист только потому, что рядом лежит `_compiledPhysic.pak`.
+
+Build World после `WorldCompile.Run` проходит записанные меши и дописывает недостающую коллизию в папку компиляции.
+
+## Проверка
+
+Сборка `dotnet build GenomeWorldEditor.Vortice.sln -c Release`. Если первая сборка падает на CS2001/BG1002, повторить ту же команду. Новые `.cs` проверить на UTF-8 без BOM.
+
+Запись только на копию, например выбранную папку вне `D:\Gothic 3`. Игровые паки и подтверждённые живые файлы не трогать. Gothic3.exe, редактор и devenv не завершать.
+
+В [gwe_landscape_changelog.txt](D:\GWE\RisenEditor\gwe_landscape_changelog.txt) закрыть LND-04 после рабочего cook и добавить пункты New world, своё имя ландшафта и автозапекание.
+
+Коммит и пуш в этом шаге не делать.

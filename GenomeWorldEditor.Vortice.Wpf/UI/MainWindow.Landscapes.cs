@@ -115,15 +115,35 @@ public partial class MainWindow
         throw new System.IO.IOException("Too many landscape planes in " + dir);
     }
 
-    private async void ProxyNewEmptyWorld_Click(object sender, RoutedEventArgs e)
+    private async void NewWorld_Click(object sender, RoutedEventArgs e)
     {
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "New world folder" };
+        if (dlg.ShowDialog(this) != true) return;
+        string folder = dlg.FolderName ?? "";
+        if (!System.IO.Directory.Exists(folder)) return;
+        if (SectorStamp.IsLibrary(folder))
+        {
+            Log("New world: the game folder is not written.");
+            MessageBox.Show(this, "Choose a folder outside the game. The game Data folder is not written.", "New world");
+            return;
+        }
         try
         {
-            Log("Empty world: writing D:\\Data\\NewWorld");
-            string prj = await System.Threading.Tasks.Task.Run(() => PlaneWorld.Write(@"D:\Data\NewWorld"));
-            Log("Empty world: " + prj);
+            Log("New world: writing " + folder);
+            string prj = await System.Threading.Tasks.Task.Run(() => PlaneWorld.Write(folder));
+            Log("New world: " + prj);
+            Log("New world sector: " + PlaneWorld.SectorName);
+            Log("New world landscape: " + System.IO.Path.Combine(folder, "_compiledMesh", "G3_New_Landscape_01", "lod", PlaneWorld.MeshLeaf));
+            Log("New world collision: " + System.IO.Path.Combine(folder, "_compiledPhysic", PlaneWorld.CollisionLeaf));
+            _resolver.AddRoot(folder);
+            _resolver.IndexRoots();
+            LoadWorldFile(prj);
         }
-        catch (Exception ex) { Log("Empty world error: " + ex.Message); }
+        catch (Exception ex)
+        {
+            Log("New world error: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "New world");
+        }
     }
     private void ProxyImportMyrtana_Click(object sender, RoutedEventArgs e) { WipeActiveScene(); ImportProxyLandscapes("Myrtana", loadIntoScene: true, clearScene: false); }
     private void ProxyImportNordmar_Click(object sender, RoutedEventArgs e) { WipeActiveScene(); ImportProxyLandscapes("Nordmar", loadIntoScene: true, clearScene: false); }

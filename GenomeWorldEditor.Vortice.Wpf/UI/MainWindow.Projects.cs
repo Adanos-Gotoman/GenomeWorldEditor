@@ -65,6 +65,7 @@ public partial class MainWindow
 
     private void OpenProject(string path)
     {
+        SectorSaveService.ClearRemoved();
         if (IsDecompiledPack(path))
         {
             OpenRawProject(path);

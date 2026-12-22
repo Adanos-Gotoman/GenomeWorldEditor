@@ -1,0 +1,174 @@
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-23-    private string _saveDataFolder = "";
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-24-    private bool _saveOverwrite;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-25-    private bool _saveBusy;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-26-
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-27-    private void SaveSector_Click(object sender, RoutedEventArgs e)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-28-    {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-29-        try
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-30-        {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-31-            string? rowKey = SectorDataList.SelectedItem is EyeRow row ? row.Key : null;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-32-            var sources = SectorSaveService.Sources(MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), rowKey, Log);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-33-            if (sources.Count == 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-34-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-35-                if (SectorSaveService.HasLooseInsert(MeshViewport.CurrentScene))
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-36-                    Log("Save sector: the new mesh is not in a sector yet. Right-click it, Assign to sector, then the green plus.");
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-37-                else
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-38-                    Log("Save sector: nothing moved, and no .node or .lrentdat is selected.");
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-39-                return;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-40-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-41-            if (sources.Count != 1 && SectorSaveService.HasLooseInsert(MeshViewport.CurrentScene))
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-42-                Log("Save sector: a new mesh stays in the editor until a single .node or .lrentdat is saved. Select that sector in Sector Data.");
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-43-            sources.Sort((a, b) => SectorSaveService.Rank(a).CompareTo(SectorSaveService.Rank(b)));
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-44-            var roots = _resolver.Roots;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-45-            bool only = sources.Count == 1;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-46-            var sceneNow = MeshViewport.CurrentScene;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-47-            var selectedNow = MeshViewport.SelectedIndices();
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-48-            string projectDir = _projectDir ?? "";
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-49-            var rest = new System.Collections.Generic.List<string>();
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-50-            int pubOk = 0, pubMiss = 0, pubFail = 0;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-51-            for (int p = 0; p < sources.Count; p++)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-52-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs:53:                if (!SectorSaveService.TrySaveInProject(sources[p], projectDir, sceneNow, selectedNow, only, roots, Log, out int report))
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-54-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-55-                    rest.Add(sources[p]);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-56-                    continue;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-57-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-58-                if (report < 0) pubFail++;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-59-                else { InvalidateLayer(sources[p]); pubOk++; pubMiss += report; }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-60-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-61-            if (rest.Count == 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-62-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-63-                if (pubFail == 0 && pubMiss == 0 && pubOk > 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-64-                    MessageBox.Show(this, "All files saved successfully.", "Save world", MessageBoxButton.OK, MessageBoxImage.Information);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-65-                else if (pubFail == 0 && pubOk > 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-66-                    MessageBox.Show(this, "Files were written, but not every object landed in a sector. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-67-                else if (pubOk + pubFail > 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-68-                    MessageBox.Show(this, "Not every file was saved. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-69-                return;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-70-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-71-            sources = rest;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-72-            if (_saveOverwrite)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-73-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-74-                BeginSaveChosenFolder(sources, only);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-75-                return;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-76-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-77-            string? batchDir = null;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-78-            for (int i = 0; i < sources.Count; i++)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-79-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-80-                string source = sources[i];
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-81-                string ext = System.IO.Path.GetExtension(source).ToLowerInvariant();
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-82-                string kind = ext == ".node" ? "static .node" : ext == ".lrent" ? "dynamic .lrent" : "dynamic .lrentdat";
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-83-                string startDir = !string.IsNullOrEmpty(batchDir) ? batchDir! : (System.IO.Path.GetDirectoryName(source) ?? "");
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-84-                if (string.IsNullOrEmpty(batchDir) && _saveDataFolder.Length > 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-85-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-86-                    string? hinted = SectorSaveService.DestInFolder(source, _saveDataFolder, roots);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-87-                    string? hintedDir = string.IsNullOrEmpty(hinted) ? null : System.IO.Path.GetDirectoryName(hinted);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-88-                    if (!string.IsNullOrEmpty(hintedDir)) startDir = hintedDir;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-89-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-90-                var dlg = new SaveFileDialog
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-91-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-92-                    Title = sources.Count == 1 ? "Save " + kind : "Save " + kind + " (" + (i + 1) + " of " + sources.Count + ")",
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-93-                    FileName = System.IO.Path.GetFileName(source),
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-94-                    InitialDirectory = startDir,
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-95-                    DefaultExt = ext.TrimStart('.'),
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-96-                    AddExtension = true,
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-97-                    OverwritePrompt = true,
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-98-                    Filter = ext == ".node"
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-99-                        ? "Static sector (*.node)|*.node|All files (*.*)|*.*"
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-100-                        : ext == ".lrent"
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-101-                            ? "Dynamic sector (*.lrent)|*.lrent|All files (*.*)|*.*"
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-102-                            : "Dynamic sector (*.lrentdat)|*.lrentdat|All files (*.*)|*.*"
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-103-                };
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-104-                if (dlg.ShowDialog(this) != true)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-105-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-106-                    Log("Save sector skipped: " + System.IO.Path.GetFileName(source));
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-107-                    continue;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-108-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-109-                string dest = dlg.FileName ?? "";
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-110-                if (!System.IO.Path.IsPathRooted(dest) && startDir.Length > 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-111-                    dest = System.IO.Path.Combine(startDir, dest);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-112-                var choice = SectorSaveService.Accept(source, dest, roots);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-113-                if (!choice.Ok)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-114-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-115-                    if (choice.Log.Length > 0) Log(choice.Log);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-116-                    if (choice.Dialog != null)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-117-                        MessageBox.Show(this, choice.Dialog, "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-118-                    continue;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-119-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-120-                string? dir = System.IO.Path.GetDirectoryName(choice.FullDest);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-121-                if (!string.IsNullOrEmpty(dir)) batchDir = dir;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs:122:                if (SectorSaveService.Write(source, choice.FullDest, roots, MeshViewport.CurrentScene, MeshViewport.SelectedIndices(), only, Log) >= 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-123-                    InvalidateLayer(choice.FullDest);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-124-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-125-        }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-126-        catch (Exception ex) { Log("Save sector error: " + ex.Message); }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-127-    }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-128-
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-129-    private async void BeginSaveChosenFolder(System.Collections.Generic.List<string> sources, bool includeLoose)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-130-    {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-131-        if (_saveBusy) return;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-132-        _saveBusy = true;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-133-        try
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-134-        {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-135-            if (string.IsNullOrWhiteSpace(_saveDataFolder) || !System.IO.Directory.Exists(_saveDataFolder))
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-136-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-137-                MessageBox.Show(this, "Choose a folder in Settings → Set game Data folder first.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-138-                return;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-139-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-140-            Log("Save sector: looking up exact names in " + _saveDataFolder);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-141-            var cursor = System.Windows.Input.Mouse.OverrideCursor;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-142-            System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-143-            System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> index;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-144-            try
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-145-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-146-                string root = _saveDataFolder;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-147-                index = await System.Threading.Tasks.Task.Run(() => SectorSaveService.IndexLeaves(root));
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-148-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-149-            finally { System.Windows.Input.Mouse.OverrideCursor = cursor; }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-150-            var win = new SavePlaceWindow(_saveDataFolder, sources, index) { Owner = this };
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-151-            if (win.ShowDialog() != true || win.Chosen == null)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-152-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-153-                Log("Save sector skipped.");
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-154-                return;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-155-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-156-            int ok = 0, missed = 0;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-157-            var scene = MeshViewport.CurrentScene;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-158-            var selected = MeshViewport.SelectedIndices();
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-159-            var roots = _resolver.Roots;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-160-            for (int i = 0; i < sources.Count; i++)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-161-            {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-162-                string source = sources[i];
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-163-                string dest = win.Chosen[i] ?? "";
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-164-                if (dest.Length == 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-165-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-166-                    Log("Save sector: " + System.IO.Path.GetFileName(source) + " has no folder.");
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-167-                    continue;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-168-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-169-                Log("Save sector: " + System.IO.Path.GetFileName(source) + " → " + dest);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-170-                try
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-171-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-172-                    string? dir = System.IO.Path.GetDirectoryName(dest);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-173-                    if (!string.IsNullOrEmpty(dir)) System.IO.Directory.CreateDirectory(dir);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-174-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-175-                catch (Exception ex)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-176-                {
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-177-                    Log("Save sector: cannot create " + dest + ". " + ex.Message);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-178-                    continue;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-179-                }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs:180:                int report = SectorSaveService.Write(source, dest, roots, scene, selected, includeLoose, Log, replaceChosen: true);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-181-                if (report < 0) continue;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-182-                InvalidateLayer(dest);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-183-                ok++;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-184-                missed += report;
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-185-            }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-186-            if (ok == sources.Count && missed == 0)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-187-                MessageBox.Show(this, "All files saved successfully.", "Save world", MessageBoxButton.OK, MessageBoxImage.Information);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-188-            else if (ok == sources.Count)
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-189-                MessageBox.Show(this, "Files were written, but not every object landed in a sector. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-190-            else
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-191-                MessageBox.Show(this, "Not every file was saved. See the log.", "Save world", MessageBoxButton.OK, MessageBoxImage.Warning);
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-192-        }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-193-        catch (Exception ex) { Log("Save sector error: " + ex.Message); }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-194-        finally { _saveBusy = false; }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-195-    }
+GenomeWorldEditor.Vortice.Wpf/UI/MainWindow.Saving.cs-196-}

@@ -11,13 +11,14 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
     /// The envelope matches the Varant cell the game already draws: property system 83,
     /// class version 35, resource version 30, element version 5, FVF 0x4d2, ten streams.
     /// Stream 12 is the tiling UV. Streams 15, 18 and 21 are the extra UV sets that cell carries.
+    /// The default square is the 80 m cell the game drew: X/Z -4000..4000 cm, file -Y winding.
     /// </summary>
     public static class LandscapePlane
     {
-        /// <summary>Half of the square, in centimeters. 10000 is a 200 m floor, large enough to be terrain.</summary>
-        public const float DefaultHalfCm = 10000f;
+        /// <summary>Half of the square, in centimeters. 4000 is the 80 m floor confirmed in the game.</summary>
+        public const float DefaultHalfCm = 4000f;
 
-        public const string GroundMaterial = "G3_Desert_Plainsand_To_Wetsand_01_A.xshmat";
+        public const string GroundMaterial = "G3_Architecture_GroundPlates_02_Diffuse_01_Z.xshmat";
 
         public static void Write(string path, float halfCm = DefaultHalfCm, float altitudeCm = 0f)
         {
@@ -99,17 +100,16 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         static byte[] Box(float halfCm, float altitudeCm)
         {
             var b = new Buf();
-            b.F(-halfCm); b.F(altitudeCm - 50f); b.F(-halfCm);
-            b.F(halfCm); b.F(altitudeCm); b.F(halfCm);
+            b.F(-halfCm); b.F(altitudeCm - 1f); b.F(-halfCm);
+            b.F(halfCm); b.F(altitudeCm + 1f); b.F(halfCm);
             return b.ToArray();
         }
 
         static byte[] BuildElement(float halfCm, float altitudeCm)
         {
             float y = altitudeCm;
-            // A 200 m square made of two triangles never reaches the screen: every
-            // corner sits outside the view, and the old chart asked for a fifth
-            // triangle the mesh does not have. Ten-metre tiles keep a vertex in frame.
+            // Ten-metre tiles keep a vertex in frame. Two triangles across the square
+            // leave every corner outside the view.
             const float tileCm = 1000f;
             int cells = (int)Math.Round((halfCm * 2f) / tileCm);
             if (cells < 1) cells = 1;
@@ -137,9 +137,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     int b = a + 1;
                     int c = a + side;
                     int d = c + 1;
-                    // a,c,b and c,d,b both face +Y. The camera is above the floor.
-                    idx[t++] = a; idx[t++] = c; idx[t++] = b;
-                    idx[t++] = c; idx[t++] = d; idx[t++] = b;
+                    // File -Y, the winding of the floor the game already drew.
+                    idx[t++] = a; idx[t++] = b; idx[t++] = c;
+                    idx[t++] = b; idx[t++] = d; idx[t++] = c;
                 }
             }
 
@@ -164,10 +164,14 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             EmptyArray(e);
             EmptyArray(e);
             EmptyArray(e);
-            // One chart. Radius covers the corners. Count is the triangle count.
+            // Charts of the confirmed cell. Radius covers the corners. Count is the triangle count.
             float radius = (float)(Math.Sqrt(halfCm * halfCm * 2.0) + 50.0);
-            e.I32(1);
+            e.I32(5);
             WriteChart(e, radius, 0f, y, 0f, 0, idx.Length / 3);
+            WriteChart(e, 0f, 0f, 0f, 0f, 0, 2);
+            WriteChart(e, 0f, 0f, 0f, 0f, 0, 1);
+            WriteChart(e, radius * 0.5f, 0f, 0f, 0f, 0, 1);
+            WriteChart(e, radius * 0.5f, 0f, 0f, 0f, 1, 1);
             e.U8(1);
             e.I32(idx.Length / 3);
             for (int tri = 0; tri < idx.Length / 3; tri++) e.U32((uint)tri);

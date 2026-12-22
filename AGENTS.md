@@ -27,7 +27,7 @@
 - `README.md` — краткое описание (сейчас минимальное).
 
 ## 4. Команды
-- Сборка: `dotnet build GenomeWorldEditor.Vortice.sln -c Release`
+- Сборка: `dotnet build GenomeWorldEditor.Vortice.sln -c Debug`
 - Запуск: `dotnet run --project GenomeWorldEditor.Vortice.Wpf`
 - Тесты: `dotnet test` (если/когда появится тестовый проект)
 - Форматирование: `dotnet format`

@@ -202,6 +202,7 @@
 
         <Menu Grid.Row="0" Background="{DynamicResource ChromeMenu}" Foreground="{DynamicResource ChromeInk}">
             <MenuItem Header="_File">
+                <MenuItem Header="New world..." Click="NewWorld_Click" ToolTip="Write a bootable empty world into a folder you choose. The game Data folder is not written." />
                 <MenuItem Header="Open World..." Click="OpenWorld_Click" ToolTip="Open a prj. A decompiled project shows the raw world. The original project shows its sectors." />
                 <MenuItem Header="Decompile world..." Click="DecompileWorld_Click" ToolTip="Keeps each entity's parent and its property sets. A root's parent is the sector folder. A child points at the entity it hangs on. The game Data is not changed. Creating an entity is a later step." />
                 <MenuItem Header="Find entity..." Click="FindEntity_Click" ToolTip="Look up a decompiled entity by name, guid, parent, or property set. Shows the parent and the properties the file stores." />
@@ -411,7 +412,7 @@
                             </Grid.RowDefinitions>
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                                 <Button Content="Import world landscape" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportWorldLandscape_Click"/>
-                                <Button Content="New landscape plane" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewLandscapePlane_Click" ToolTip="Write a flat 200 m Landscape_Cell into the open world and load it as terrain. The mesh is an xcmsh the game can read."/>
+                                <Button Content="New landscape plane" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewLandscapePlane_Click" ToolTip="Write a flat 80 m Landscape_Cell into the open world and load it as terrain. The mesh is an xcmsh the game can read."/>
                                 <Button x:Name="BtnProxyMyrtana" Padding="8,4" Margin="0,0,6,0" Click="ProxyImportMyrtana_Click" MouseRightButtonUp="ProxyImportMyrtana_RightClick">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Import" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -449,7 +450,6 @@
                             </StackPanel>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
                                 <Button Content="Clear" Padding="8,4" Margin="0,0,6,0" Click="ProxyLandscapesList_Clear"/>
-                                <Button Content="New empty world" Padding="8,4" Margin="0,0,6,0" Click="ProxyNewEmptyWorld_Click" ToolTip="Write an empty project the game can boot: this world, the plane, and the player start. Nothing is written into the game folder."/>
                                 <Button Content="Test bbox" Padding="8,4" Margin="0,0,6,0" Click="ProxyBBoxAudit_Click" ToolTip="Import sector objects by every landscape box, then list duplicates, gaps and misses. Reuses the world index."/>
                             </StackPanel>
                             <ListBox VirtualizingPanel.VirtualizationMode="Recycling" x:Name="ProxyLandscapesList" Grid.Row="2" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="ProxyLandscapesList_MouseDoubleClick" PreviewMouseRightButtonUp="ProxyLandscapesList_RightClick" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>

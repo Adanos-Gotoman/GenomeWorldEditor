@@ -68,6 +68,11 @@ public partial class MainWindow
                         if (!string.IsNullOrEmpty(name)) win.SetStatus(name);
                     })),
                     System.Threading.CancellationToken.None));
+            var bakeRoots = new System.Collections.Generic.List<string>(_resolver.Roots);
+            bakeRoots.Add(report.Dest);
+            string bakeParent = System.IO.Path.GetDirectoryName(report.Dest) ?? "";
+            if (bakeParent.Length > 0) bakeRoots.Add(bakeParent);
+            CollisionBake.BakeCompiled(report.Dest, bakeRoots, Log);
             string dyn = report.DynamicsCopiedWhole
                 ? "Dynamics stay in the shared SysDyn file."
                 : "Dynamics placed in sectors: " + report.PlacedDynamics
