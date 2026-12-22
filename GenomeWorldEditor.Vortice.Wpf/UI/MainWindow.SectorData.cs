@@ -1702,6 +1702,7 @@ public partial class MainWindow
     {
         public string FileKey = "";
         public string CellKey = "";
+        public string SourceKey = "";
         public string PayloadSourceKey = "";
         public string[] DirectoryKeys = System.Array.Empty<string>();
         public bool Hidden;
@@ -1715,6 +1716,7 @@ public partial class MainWindow
     private readonly System.Collections.Generic.Dictionary<LoadedScene.Item, SectorStatEntry> _sectorStatsByItem = new();
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsFilesCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsDirsCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<LoadedScene.Item>> _sectorItemsBySource = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<LoadedScene.Item>> _sectorInsertedBySource = new(StringComparer.OrdinalIgnoreCase);
 
     private void InvalidateSectorStatsCache()
@@ -1726,6 +1728,7 @@ public partial class MainWindow
         _sectorStatsByItem.Clear();
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
+        _sectorItemsBySource.Clear();
         _sectorInsertedBySource.Clear();
         _sectorStatFiles = null;
         _sectorStatDirs = null;
@@ -1747,6 +1750,7 @@ public partial class MainWindow
         _sectorStatsByItem.Clear();
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
+        _sectorItemsBySource.Clear();
         _sectorInsertedBySource.Clear();
         _sectorLooseCountCache = 0;
         _sectorStatsScene = scene;
@@ -1768,6 +1772,7 @@ public partial class MainWindow
     {
         var entry = new SectorStatEntry { Hidden = item.Hidden };
         string file = NormPath(item.SourceFile);
+        entry.SourceKey = file;
         string sourceLeaf = System.IO.Path.GetFileName(item.SourceFile ?? "");
         entry.IsLoose = sourceLeaf.Length == 0
             || sourceLeaf.Equals("unassigned.node", StringComparison.OrdinalIgnoreCase)
@@ -1825,6 +1830,21 @@ public partial class MainWindow
         foreach (string key in entry.DirectoryKeys)
             ChangeSectorStatCount(_sectorStatsDirsCache, key, entry.Hidden, delta);
 
+        if (entry.SourceKey.Length > 0)
+        {
+            if (delta > 0)
+            {
+                if (!_sectorItemsBySource.TryGetValue(entry.SourceKey, out var allItems))
+                    _sectorItemsBySource[entry.SourceKey] = allItems = new System.Collections.Generic.List<LoadedScene.Item>();
+                if (!allItems.Contains(item)) allItems.Add(item);
+            }
+            else if (_sectorItemsBySource.TryGetValue(entry.SourceKey, out var allItems))
+            {
+                allItems.Remove(item);
+                if (allItems.Count == 0) _sectorItemsBySource.Remove(entry.SourceKey);
+            }
+        }
+
         if (entry.PayloadSourceKey.Length == 0) return;
         if (delta > 0)
         {
@@ -1837,6 +1857,15 @@ public partial class MainWindow
             items.Remove(item);
             if (items.Count == 0) _sectorInsertedBySource.Remove(entry.PayloadSourceKey);
         }
+    }
+
+    private System.Collections.Generic.IReadOnlyList<LoadedScene.Item> SceneItemsForSource(string source)
+    {
+        EnsureSectorStatsCache();
+        string key = NormPath(source);
+        return key.Length > 0 && _sectorItemsBySource.TryGetValue(key, out var items)
+            ? items
+            : System.Array.Empty<LoadedScene.Item>();
     }
 
     private System.Collections.Generic.IReadOnlyList<LoadedScene.Item> InsertedItemsForSource(string source)
@@ -2434,14 +2463,13 @@ public partial class MainWindow
 
     private PayloadRow[] ScenePayload(string key)
     {
-        var scene = MeshViewport.CurrentScene;
-        if (scene == null) return System.Array.Empty<PayloadRow>();
-        var list = new System.Collections.Generic.List<PayloadRow>();
-        for (int i = 0; i < scene.Items.Count; i++)
+        var items = SceneItemsForSource(key);
+        if (items.Count == 0) return System.Array.Empty<PayloadRow>();
+        var list = new System.Collections.Generic.List<PayloadRow>(items.Count);
+        for (int i = 0; i < items.Count; i++)
         {
-            var it = scene.Items[i];
+            var it = items[i];
             if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
-            if (!PathsEqual(it.SourceFile, key)) continue;
             string leaf = System.IO.Path.GetFileName(it.Mesh?.SourceName ?? "");
             if (leaf.Length == 0) leaf = it.Name ?? "";
             if (leaf.Length == 0) leaf = "(object)";
