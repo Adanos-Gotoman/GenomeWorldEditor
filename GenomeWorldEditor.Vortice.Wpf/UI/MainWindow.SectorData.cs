@@ -2354,20 +2354,25 @@ public partial class MainWindow
 
     private PayloadRow[] MergeAssigned(string key, PayloadRow[] fileRows)
     {
-        var scene = MeshViewport.CurrentScene;
-        if (scene == null || fileRows == null) return fileRows ?? System.Array.Empty<PayloadRow>();
+        if (fileRows == null) return System.Array.Empty<PayloadRow>();
         var have = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < fileRows.Length; i++)
         {
             string g = fileRows[i].Guid ?? "";
             if (g.Length == 32) have.Add(g);
         }
-        var extra = new System.Collections.Generic.List<PayloadRow>();
-        for (int i = 0; i < scene.Items.Count; i++)
+
+        // Disk rows already contain the original entities. Only session-inserted objects
+        // need to be merged into the live payload tree; use the incremental source index
+        // rather than walking every item in the million-object scene.
+        var inserted = InsertedItemsForSource(key);
+        if (inserted.Count == 0) return fileRows;
+
+        var extra = new System.Collections.Generic.List<PayloadRow>(inserted.Count);
+        for (int i = 0; i < inserted.Count; i++)
         {
-            var it = scene.Items[i];
+            var it = inserted[i];
             if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
-            if (!PathsEqual(it.SourceFile, key)) continue;
             string guid = SceneIds.Norm(it.Guid);
             if (guid.Length == 32 && !have.Add(guid)) continue;
             string leaf = System.IO.Path.GetFileName(it.Mesh?.SourceName ?? "");
