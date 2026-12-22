@@ -179,7 +179,7 @@ public partial class MainWindow
             finally { _syncingListSelection = false; }
             RefreshObjectParams();
             _listsHeld = false;
-            AnnotateSectorRows();
+            AnnotateSectorRowsForSources(new[] { item.SourceFile });
             _undo.Push(new SceneOp { Kind = SceneOpKind.Insert, Item = item, Index = index });
             _redo.Clear();
             FocusPlaced(item);
