@@ -3445,7 +3445,37 @@ public partial class MainWindow
         y = sy / 8f;
         foot = minZ;
         top = maxZ;
+        if (OriginIsGroundPivot(it))
+        {
+            float originZ = Vector3.Transform(Vector3.Zero, tr).Z;
+            if (float.IsFinite(originZ) && originZ > foot)
+                foot = originZ;
+        }
         return float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(foot) && float.IsFinite(top);
+    }
+
+    // Gothic buildings keep the placement pivot at the ground line. Foundation vertices sit below that pivot.
+    // A centred prop has about half its vertices below the origin, so its foot stays the box bottom.
+    private static bool OriginIsGroundPivot(LoadedScene.Item it)
+    {
+        var subs = it.Mesh?.SubMeshes;
+        if (subs == null) return false;
+        int total = 0, below = 0;
+        float minZ = float.MaxValue;
+        for (int s = 0; s < subs.Length; s++)
+        {
+            var verts = subs[s]?.Vertices;
+            if (verts == null) continue;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float z = verts[i].Position.Z;
+                if (z < minZ) minZ = z;
+                total++;
+                if (z < -1f) below++;
+            }
+        }
+        if (total == 0 || minZ >= -5f) return false;
+        return below * 10 < total * 3;
     }
 
     private void CarrySelection()
@@ -3743,7 +3773,7 @@ public partial class MainWindow
     {
         home = null;
         string path = hit.SourceFile ?? "";
-        if (path.Length == 0 || !System.IO.File.Exists(path)) return false;
+        if (!IsWorldLayerPath(path) || !System.IO.File.Exists(path)) return false;
         string guid = SceneIds.Norm(hit.Guid);
         if (guid.Length != 32) return false;
         var map = RoutinesOf(path);
@@ -3802,8 +3832,18 @@ public partial class MainWindow
         return OpenNpcFile(path)?.Names;
     }
 
+    private static bool IsWorldLayerPath(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        string ext = System.IO.Path.GetExtension(path);
+        return ext.Equals(".node", System.StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".lrentdat", System.StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".lrent", System.StringComparison.OrdinalIgnoreCase);
+    }
+
     private ProjectContext.Layer? OpenNpcFile(string path)
     {
+        if (!IsWorldLayerPath(path)) return null;
         try { return _projectContext.Get(path); }
         catch (System.Exception ex)
         {
