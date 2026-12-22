@@ -60,23 +60,49 @@ float3 layerNormal(float3 n, float3 p, float2 uv, float3 encoded)
     return normalize(t * xy.x + bitangent * xy.y + n * max(z, 0.001f));
 }
 
+// 0 = shaded, 1 = diffuse only, 2 = vertex mask, 3 = mapped normals.
+#define TERRAIN_DEBUG 0
+#define TERRAIN_EXPOSURE 0.95f
+
+// Detail should modulate contrast around the local base color. Use the
+// coarsest mip as the reference so white fallback textures are neutral.
+float3 detailGain(float3 value, float3 reference)
+{
+    return clamp(1.0f + 0.70f * (value - reference), 0.80f, 1.20f);
+}
+
 float4 PSMain(Pixel input) : SV_TARGET
 {
     float4 baseUv = input.colorsUv + frac(colorShift);
     float4 normalUv = input.normalsUv + frac(normalShift);
     float3 a = ColorA.Sample(SurfaceSampler, baseUv.xy).rgb;
     float3 b = ColorB.Sample(SurfaceSampler, baseUv.zw).rgb;
-    a *= DetailA.Sample(SurfaceSampler, input.detailsUv.xy).rgb;
-    b *= DetailB.Sample(SurfaceSampler, input.detailsUv.zw).rgb;
-    float3 diffuse = lerp(a, b, saturate(input.weight));
+    float w = saturate(input.weight);
+    float fade = extra.w > 0.02f ? saturate(extra.w) : 1.0f;
+#if TERRAIN_DEBUG == 1
+    return float4(lerp(a, b, w), fade);
+#elif TERRAIN_DEBUG == 2
+    return float4(w, w, w, fade);
+#else
+    float2 center = float2(0.5f, 0.5f);
+    a *= detailGain(DetailA.Sample(SurfaceSampler, input.detailsUv.xy).rgb,
+                    DetailA.SampleLevel(SurfaceSampler, center, 16.0f).rgb);
+    b *= detailGain(DetailB.Sample(SurfaceSampler, input.detailsUv.zw).rgb,
+                    DetailB.SampleLevel(SurfaceSampler, center, 16.0f).rgb);
+    float3 diffuse = lerp(a, b, w);
     float3 baseNormal = normalize(input.normal);
     float3 na = layerNormal(baseNormal, input.localPos, normalUv.xy,
                             NormalA.Sample(SurfaceSampler, normalUv.xy).rgb);
     float3 nb = layerNormal(baseNormal, input.localPos, normalUv.zw,
                             NormalB.Sample(SurfaceSampler, normalUv.zw).rgb);
-    float3 n = normalize(lerp(na, nb, saturate(input.weight)));
-    // File Y becomes local Z in XmshParser.
+    float3 n = normalize(lerp(baseNormal, lerp(na, nb, w), 0.45f));
+#if TERRAIN_DEBUG == 3
+    return float4(n * 0.5f + 0.5f, fade);
+#else
     float ndl = saturate(dot(n, normalize(float3(0.4f, 0.3f, 1.0f))));
-    float fade = extra.w > 0.02f ? saturate(extra.w) : 1.0f;
-    return float4(diffuse * (0.35f + ndl * 0.65f), fade);
+    // Adjust terrain only. Preserve the shadow floor and avoid boosting midtones.
+    float3 lit = diffuse * (0.72f + 0.28f * ndl);
+    return float4(saturate(lit * TERRAIN_EXPOSURE), fade);
+#endif
+#endif
 }

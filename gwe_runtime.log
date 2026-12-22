@@ -1,37 +1,159 @@
-[01:24:05] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[01:24:05] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=40 docks=9
-[01:24:07] Device(world): NVIDIA GeForce RTX 4060 Laptop GPU  |  Feature level: Level_12_1
-[01:24:07] Renderer(anim): OK
-[01:24:07] Renderer(viewer): OK
-[01:24:07] Data browser: 62 items in D:\Data\Data (filter='', sort=name)
-[01:24:08] Data browser: 75 items in D:\Data\Data\_compiledMesh (filter='', sort=name)
-[01:24:19] Data browser: 2 items in D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01 (filter='', sort=name)
-[01:24:20] Data browser: 607 items in D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD (filter='', sort=name)
-[01:24:23] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_102.xcmsh
-[01:24:23] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_102.xcmsh
-[01:24:23]   size=724008 header=47-45-4E-4F-4D-46-4C-45-01-00-A4-09-0B-00-01-00
-[01:24:23]   parsed: subs=13
-[01:24:24]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Ground_Gravel_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
-[01:24:24]   texture bound: G3_Nature_Ground_Gravel_01_A.xshmat
-[01:24:24]   texture bound: G3_Nature_Ground_Riverstone_02_A.xshmat
-[01:24:24]   texture bound: G3_Nature_Dunes_PlainSand_02_D.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Ground_Riverstone_03_A.xshmat | Data/Materials/Images/OW_SURFACE_ROCK_02.tga -> Data/Materials/Images/G3_Nature_Ground_Riverstone_02_Diffuse_01.tga
-[01:24:24]   texture bound: G3_Nature_Ground_Riverstone_03_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Trans_SpainGrass_2_Wetsand_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
-[01:24:24]   texture bound: G3_Nature_Trans_SpainGrass_2_Wetsand_A.xshmat
-[01:24:24]   texture bound: G3_Nature_Trans_SpainGrass_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_07_Diffuse_04.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
-[01:24:24]   texture bound: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
-[01:24:24]   texture bound: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat
-[01:24:24]   texture bound: G3_Nature_Trans_SpainRock_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
-[01:24:24]   texture bound: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Trans_SpainGrass_2_MyrtanaGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
-[01:24:24]   texture bound: G3_Nature_Trans_SpainGrass_2_MyrtanaGrass_A.xshmat
-[01:24:24]   Terrain blend: G3_Nature_Trans_SpainRock_2_MyrtanaGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
-[01:24:24]   texture bound: G3_Nature_Trans_SpainRock_2_MyrtanaGrass_A.xshmat
-[01:24:24] Textures bound: 13/13 (roots=40 paks=0)
-[01:24:24] Placed in front of camera: G3_Myrtana_Landscape_Cell_102.xcmsh guid=148F46CD5A8140DFA1621CD23D64BA70. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
-[01:24:27] Pick: no selection
+[12:55:39] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[12:55:39] Settings loaded: D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\bin\Debug\net8.0-windows\gwe_settings.txt roots=40 docks=9
+[12:55:40] Device(world): NVIDIA GeForce RTX 4060 Laptop GPU  |  Feature level: Level_12_1
+[12:55:40] Renderer(anim): OK
+[12:55:40] Renderer(viewer): OK
+[12:55:40] Data browser: 63 items in D:\Data\Data (filter='', sort=name)
+[12:55:42] Data browser: 75 items in D:\Data\Data\_compiledMesh (filter='', sort=name)
+[12:55:51] Data browser: 2 items in D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01 (filter='', sort=name)
+[12:55:52] Data browser: 607 items in D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD (filter='', sort=name)
+[12:55:54] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_102.xcmsh
+[12:55:54] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_102.xcmsh
+[12:55:54]   size=724008 header=47-45-4E-4F-4D-46-4C-45-01-00-A4-09-0B-00-01-00
+[12:55:54]   parsed: subs=13
+[12:55:55]   Terrain blend: G3_Nature_Ground_Grass_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Ground_Gravel_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Ground_Gravel_01_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Ground_Riverstone_02_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Riverstone_02_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Ground_Riverstone_02_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Dunes_PlainSand_02_D.xshmat | Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:55:55]   texture bound: G3_Nature_Dunes_PlainSand_02_D.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Ground_Riverstone_03_A.xshmat | Data/Materials/Images/OW_SURFACE_ROCK_02.tga -> Data/Materials/Images/G3_Nature_Ground_Riverstone_02_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Ground_Riverstone_03_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainGrass_2_Wetsand_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainGrass_2_Wetsand_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainGrass_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_07_Diffuse_04.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainRock_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:55:55]   texture bound: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainGrass_2_MyrtanaGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainGrass_2_MyrtanaGrass_A.xshmat
+[12:55:55]   Terrain blend: G3_Nature_Trans_SpainRock_2_MyrtanaGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:55:55]   texture bound: G3_Nature_Trans_SpainRock_2_MyrtanaGrass_A.xshmat
+[12:55:55] Textures bound: 13/13 (roots=40 paks=0)
+[12:55:55] Placed in front of camera: G3_Myrtana_Landscape_Cell_102.xcmsh guid=866FD709DDD24A3EAC8953F426D34854. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:55:58] Pick: no selection
+[12:56:18] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_103.xcmsh
+[12:56:18] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_103.xcmsh
+[12:56:18]   size=117758 header=47-45-4E-4F-4D-46-4C-45-01-00-5B-CA-01-00-01-00
+[12:56:18]   parsed: subs=8
+[12:56:18]   Terrain blend: G3_Nature_Ground_Riverstone_02_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Riverstone_02_Diffuse_01.tga
+[12:56:18]   texture bound: G3_Nature_Ground_Riverstone_02_A.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Dunes_PlainSand_02_D.xshmat | Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:56:18]   texture bound: G3_Nature_Dunes_PlainSand_02_D.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Ground_Riverstone_03_A.xshmat | Data/Materials/Images/OW_SURFACE_ROCK_02.tga -> Data/Materials/Images/G3_Nature_Ground_Riverstone_02_Diffuse_01.tga
+[12:56:18]   texture bound: G3_Nature_Ground_Riverstone_03_A.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Trans_SpainGrass_2_Wetsand_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:56:18]   texture bound: G3_Nature_Trans_SpainGrass_2_Wetsand_A.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Trans_SpainGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga
+[12:56:18]   texture bound: G3_Nature_Trans_SpainGrass_A.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:56:18]   texture bound: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Trans_SpainRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:56:18]   texture bound: G3_Nature_Trans_SpainRock_A.xshmat
+[12:56:18]   Terrain blend: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:56:18]   texture bound: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat
+[12:56:18] Textures bound: 8/8 (roots=40 paks=0)
+[12:56:18] Placed in front of camera: G3_Myrtana_Landscape_Cell_103.xcmsh guid=99EEEECD40624C2CA8926F09752B0997. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:56:21] Pick: no selection
+[12:56:27] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_103.xnvmsh
+[12:56:27] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_103.xnvmsh
+[12:56:27]   size=45490 header=47-45-4E-4F-4D-46-4C-45-01-00-74-B1-00-00-01-00
+[12:56:27]   xnvmsh: verts=325 tris=541 (cook x100 cm)
+[12:56:27] Placed in front of camera: G3_Myrtana_Landscape_Cell_103.xnvmsh guid=2E0C2A7D363B4096A60865EA04F1AC66. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:56:34] Selected [2] G3_Myrtana_Landscape_Cell_103.xnvmsh center=<-49246,62  -36793,754  -30195,559> r=8369,76
+[12:56:40] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_104.xnvmsh
+[12:56:40] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_104.xnvmsh
+[12:56:40]   size=16749 header=47-45-4E-4F-4D-46-4C-45-01-00-2F-41-00-00-01-00
+[12:56:40]   xnvmsh: verts=13 tris=10 (cook x100 cm)
+[12:56:40] Placed in front of camera: G3_Myrtana_Landscape_Cell_104.xnvmsh guid=4D1AB79C4E7D440DA499EA029F3EE2B4. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:56:42] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_105.xcmsh
+[12:56:42] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_105.xcmsh
+[12:56:42]   size=67186 header=47-45-4E-4F-4D-46-4C-45-01-00-DB-04-01-00-01-00
+[12:56:42]   parsed: subs=8
+[12:56:43]   Terrain blend: G3_Nature_Ground_Grass_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:56:43]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[12:56:43]   Terrain blend: G3_Nature_Ground_Gravel_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:56:43]   texture bound: G3_Nature_Ground_Gravel_01_A.xshmat
+[12:56:43]   Terrain blend: G3_Nature_Ground_Riverstone_02_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Riverstone_02_Diffuse_01.tga
+[12:56:43]   texture bound: G3_Nature_Ground_Riverstone_02_A.xshmat
+[12:56:43]   Terrain blend: G3_Nature_Myrtana_Rock_02_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga
+[12:56:43]   texture bound: G3_Nature_Myrtana_Rock_02_A.xshmat
+[12:56:43]   Terrain blend: G3_Nature_Wall_Stone_02_F.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:56:43]   texture bound: G3_Nature_Wall_Stone_02_F.xshmat
+[12:56:43]   Terrain blend: G3_Myrtana_Dungeon_Stone_02_F_2_PlainSand_02_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:56:43]   texture bound: G3_Myrtana_Dungeon_Stone_02_F_2_PlainSand_02_A.xshmat
+[12:56:43]   Terrain blend: G3_Nature_Dunes_PlainSand_02_D.xshmat | Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:56:43]   texture bound: G3_Nature_Dunes_PlainSand_02_D.xshmat
+[12:56:43]   Terrain blend: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Gravel_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Dunes_PlainSand_02_Diffuse_03.tga
+[12:56:43]   texture bound: G3_Nature_Trans_Wetsand_2_MyrtanaShore_A.xshmat
+[12:56:43] Textures bound: 8/8 (roots=40 paks=0)
+[12:56:43] Placed in front of camera: G3_Myrtana_Landscape_Cell_105.xcmsh guid=5E39CE32667349A8A1C7A275F74486DD. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:56:57] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_100.xcmsh
+[12:56:57] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_100.xcmsh
+[12:56:57]   size=181227 header=47-45-4E-4F-4D-46-4C-45-01-00-86-C2-02-00-01-00
+[12:56:57]   parsed: subs=7
+[12:56:58]   Terrain blend: G3_Nature_Ground_Grass_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[12:56:58]   Terrain blend: G3_Nature_Myrtana_Rock_01_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Myrtana_Rock_01_A.xshmat
+[12:56:58]   Terrain blend: G3_Nature_Wall_Stone_02_G.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Wall_Stone_02_G.xshmat
+[12:56:58]   Terrain blend: G3_Nature_Trans_SpainGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Trans_SpainGrass_A.xshmat
+[12:56:58]   Terrain blend: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_07_Diffuse_04.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat
+[12:56:58]   Terrain blend: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat
+[12:56:58]   Terrain blend: G3_Nature_Trans_SpainRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:56:58]   texture bound: G3_Nature_Trans_SpainRock_A.xshmat
+[12:56:58] Textures bound: 7/7 (roots=40 paks=0)
+[12:56:58] Placed in front of camera: G3_Myrtana_Landscape_Cell_100.xcmsh guid=919B415631AD41A3B1E1987598D9C676. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:57:01] World cleared.
+[12:57:02] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_100.xcmsh
+[12:57:02] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_100.xcmsh
+[12:57:02]   size=181227 header=47-45-4E-4F-4D-46-4C-45-01-00-86-C2-02-00-01-00
+[12:57:02]   parsed: subs=7
+[12:57:03]   Terrain blend: G3_Nature_Ground_Grass_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[12:57:03]   Terrain blend: G3_Nature_Myrtana_Rock_01_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Myrtana_Rock_01_A.xshmat
+[12:57:03]   Terrain blend: G3_Nature_Wall_Stone_02_G.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Wall_Stone_02_G.xshmat
+[12:57:03]   Terrain blend: G3_Nature_Trans_SpainGrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Trans_SpainGrass_A.xshmat
+[12:57:03]   Terrain blend: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_07_Diffuse_04.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Trans_SpainRock_2_DesertRock_A.xshmat
+[12:57:03]   Terrain blend: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_07_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Trans_SpainRock_2_Spaingrass_A.xshmat
+[12:57:03]   Terrain blend: G3_Nature_Trans_SpainRock_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_14_Diffuse_01.tga
+[12:57:03]   texture bound: G3_Nature_Trans_SpainRock_A.xshmat
+[12:57:03] Textures bound: 7/7 (roots=40 paks=0)
+[12:57:03] Placed in front of camera: G3_Myrtana_Landscape_Cell_100.xcmsh guid=F45EAA9DFE894CAB860C0D8724C88417. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.
+[12:57:05] Pick: no selection
+[12:57:18] World cleared.
+[12:57:27] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[12:57:27] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[12:57:27]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[12:57:27]   parsed: subs=6
+[12:57:28]   Terrain blend: G3_Architecture_Ground_City_04_A.xshmat | G3_Nature_Earthground_01_Diffuse_02.tga -> Data/Materials/Images/G3_Architecture_Ground_City_03_Diffuse_01.tga
+[12:57:28]   texture bound: G3_Architecture_Ground_City_04_A.xshmat
+[12:57:28]   Terrain blend: G3_Architecture_Ground_City_04_B.xshmat | G3_Nature_Earthground_01_Diffuse_02.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:57:28]   texture bound: G3_Architecture_Ground_City_04_B.xshmat
+[12:57:28]   Terrain blend: G3_Nature_Ground_Grass_01_A.xshmat | Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:57:28]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[12:57:28]   Terrain blend: G3_Nature_Myrtana_Rock_02_A.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga
+[12:57:28]   texture bound: G3_Nature_Myrtana_Rock_02_A.xshmat
+[12:57:28]   Terrain blend: G3_Nature_Wall_Stone_02_F.xshmat | Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:57:28]   texture bound: G3_Nature_Wall_Stone_02_F.xshmat
+[12:57:28]   Terrain blend: G3_Nature_Ground_Path_02_B.xshmat | Data/Materials/Images/G3_Nature_Ground_Path_02_Diffuse_01.tga -> Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga
+[12:57:28]   texture bound: G3_Nature_Ground_Path_02_B.xshmat
+[12:57:28] Textures bound: 6/6 (roots=40 paks=0)
+[12:57:28] Placed in front of camera: G3_Myrtana_Landscape_Cell_155.xcmsh guid=FE1C1919BE1448C9B44494E9422DAD84. Select one sector in Sector Data and Save world. The mesh is registered in that file, including when the sector has never used it.

@@ -32,6 +32,8 @@ internal sealed class AssetImportService
     private readonly PakStore _paks;
     private readonly Action<string> _log;
 
+    // Cool gray shared by the viewport and browser previews.
+    internal const byte CollisionRed = 178, CollisionGreen = 184, CollisionBlue = 190;
     private static readonly byte[] CollisionTintDds = MakeCollisionTint();
 
     public AssetImportService(WpfResourceResolver resolver, PakStore paks, Action<string> log)
@@ -64,9 +66,9 @@ internal sealed class AssetImportService
         for (int i = 0; i < w * h; i++)
         {
             int o = 128 + i * 4;
-            dds[o] = 0x22;
-            dds[o + 1] = 0x6A;
-            dds[o + 2] = 0xC5;
+            dds[o] = CollisionBlue;
+            dds[o + 1] = CollisionGreen;
+            dds[o + 2] = CollisionRed;
             dds[o + 3] = 0xFF;
         }
         return dds;

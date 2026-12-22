@@ -142,10 +142,16 @@ internal sealed class BrowserThumbnails
 
             // The resolver and its indexes belong to the editor. Only pass the
             // parsed preview and texture bytes to the background rasterizer.
+            bool collision = ext == ".xnvmsh";
             var textures = new List<byte[]?>(mesh.SubMeshes.Count);
             foreach (var sm in mesh.SubMeshes)
             {
                 token.ThrowIfCancellationRequested();
+                if (collision)
+                {
+                    textures.Add(null);
+                    continue;
+                }
                 try
                 {
                     string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
@@ -177,7 +183,7 @@ internal sealed class BrowserThumbnails
                 }
                 catch { textures.Add(null); }
             }
-            var preview = await System.Threading.Tasks.Task.Run(() => Rasterize(mesh, textures, token), token);
+            var preview = await System.Threading.Tasks.Task.Run(() => Rasterize(mesh, textures, collision, token), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Thumb: {name} parts={textures.Count}");
             return preview;
@@ -185,7 +191,7 @@ internal sealed class BrowserThumbnails
         catch { return null; }
     }
 
-    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, System.Threading.CancellationToken token)
+    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token)
     {
         try
         {
@@ -305,7 +311,14 @@ internal sealed class BrowserThumbnails
                         if (z >= zbuf[idxx]) continue;
                         zbuf[idxx]=z;
                         byte rr=(byte)(140*shade), gg=(byte)(155*shade), bb=(byte)(170*shade);
-                        if (texPixels != null && tw > 0 && th > 0)
+                        if (collision)
+                        {
+                            float light = 0.30f + 0.70f * shade;
+                            rr = (byte)(AssetImportService.CollisionRed * light);
+                            gg = (byte)(AssetImportService.CollisionGreen * light);
+                            bb = (byte)(AssetImportService.CollisionBlue * light);
+                        }
+                        else if (texPixels != null && tw > 0 && th > 0)
                         {
                             float uu = ua*w0 + ub*w1 + uc*w2;
                             float vv = va*w0 + vb*w1 + vc*w2;
