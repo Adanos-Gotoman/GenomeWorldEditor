@@ -38,24 +38,53 @@ public partial class MainWindow
 
     private void TryPick(FrameworkElement? viewport, System.Windows.Point p)
     {
-        if (viewport == null) return;
+        if (viewport == null)
+            return;
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
         SyncProxyPick();
+
         bool arm = _armFp;
-        int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera, arm);
+
+        int idx = MeshViewport.Pick(
+            (float)p.X,
+            (float)p.Y,
+            (float)viewport.ActualWidth,
+            (float)viewport.ActualHeight,
+            _camera,
+            arm);
+
+        long pickMs = sw.ElapsedMilliseconds;
+        sw.Restart();
+
         if (arm && TakeArmedFreePoint(idx))
         {
             ClearSectorCellSelection();
             return;
         }
+
         var scene = MeshViewport.CurrentScene;
-        if (MeshViewport.AllowTerrainPick && _sectorCells.Count > 0
-            && scene != null && (uint)idx < (uint)scene.Items.Count && scene.Items[idx].Terrain)
+
+        if (MeshViewport.AllowTerrainPick &&
+            _sectorCells.Count > 0 &&
+            scene != null &&
+            (uint)idx < (uint)scene.Items.Count &&
+            scene.Items[idx].Terrain)
+        {
             HighlightSectorUnderLand();
+        }
         else
+        {
             ClearSectorCellSelection();
+        }
+
+        long sectorMs = sw.ElapsedMilliseconds;
+        sw.Restart();
+
         bool componentMode =
-    (System.Windows.Input.Keyboard.Modifiers &
-     System.Windows.Input.ModifierKeys.Alt) != 0;
+            (System.Windows.Input.Keyboard.Modifiers &
+             System.Windows.Input.ModifierKeys.Alt) != 0;
 
         if (componentMode ||
             scene == null ||
@@ -64,16 +93,31 @@ public partial class MainWindow
             MeshViewport.Select(idx);
         }
 
+        long selectMs = sw.ElapsedMilliseconds;
+        sw.Restart();
+
         SyncSelectionPanels(scene?.SelectedIndex ?? idx);
 
-        if (scene != null && idx >= 0 && idx < scene.Items.Count)
+        long panelsMs = sw.ElapsedMilliseconds;
+
+        Log(
+            $"[PERF] Pick={pickMs} ms | " +
+            $"Sector={sectorMs} ms | " +
+            $"Selection={selectMs} ms | " +
+            $"Panels={panelsMs} ms");
+
+        if (scene != null &&
+            idx >= 0 &&
+            idx < scene.Items.Count)
         {
             var it = scene.Items[idx];
-            Log($"Selected [{idx}] {it.Name} center={it.WorldCenter} r={it.WorldRadius:0.##}");
+
+            Log($"Selected [{idx}] {it.Name} " +
+                $"center={it.WorldCenter} " +
+                $"r={it.WorldRadius:0.##}");
         }
         else
         {
-            // no-op
             Log("Pick: no selection");
         }
     }

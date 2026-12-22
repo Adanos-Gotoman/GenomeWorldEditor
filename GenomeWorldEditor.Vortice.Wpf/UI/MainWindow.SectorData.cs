@@ -3142,40 +3142,95 @@ public partial class MainWindow
         return it.Kind == LoadedScene.StreamKind.Actor;
     }
 
-    private System.Collections.Generic.List<LoadedScene.Item> GatherActorParts(LoadedScene scene, LoadedScene.Item[] seeds, bool skipSeeds)
+    private System.Collections.Generic.List<LoadedScene.Item>
+    GatherActorParts(
+        LoadedScene scene,
+        LoadedScene.Item[] seeds,
+        bool skipSeeds)
     {
-        var parts = new System.Collections.Generic.List<LoadedScene.Item>();
-        if (scene == null || seeds == null || seeds.Length == 0) return parts;
-        var seen = new System.Collections.Generic.HashSet<LoadedScene.Item>(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-        var wanted = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.HashSet<string>>(System.StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < seeds.Length; i++)
+        var parts = new List<LoadedScene.Item>();
+
+        if (scene == null || seeds == null || seeds.Length == 0)
+            return parts;
+
+        var seen = new HashSet<LoadedScene.Item>(
+            System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+        var wanted = new Dictionary<string, HashSet<string>>(
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var seed in seeds)
         {
-            var seed = seeds[i];
-            if (seed == null) continue;
-            if (skipSeeds) seen.Add(seed);
-            if (!IsActorFamily(seed)) continue;
-            if (!TryNpcHome(seed, out var home) || home == null || home.Guid.Length != 32) continue;
+            if (seed == null)
+                continue;
+
+            if (skipSeeds)
+                seen.Add(seed);
+
+            if (!IsActorFamily(seed))
+                continue;
+
+            if (!TryNpcHome(seed, out var home) ||
+                home == null ||
+                home.Guid.Length != 32)
+                continue;
+
             string file = seed.SourceFile ?? "";
-            if (file.Length == 0) continue;
+
+            if (file.Length == 0)
+                continue;
+
             if (!wanted.TryGetValue(file, out var guids))
             {
-                guids = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+                guids = new HashSet<string>(
+                    StringComparer.OrdinalIgnoreCase);
+
                 wanted[file] = guids;
             }
+
             guids.Add(home.Guid);
         }
-        if (wanted.Count == 0) return parts;
+
+        if (wanted.Count == 0)
+            return parts;
+
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var it = scene.Items[i];
-            if (it == null || !seen.Add(it) || !IsActorFamily(it)) continue;
+
+            if (it == null)
+                continue;
+
+            // Сначала дешёвая проверка исходного слоя.
             string file = it.SourceFile ?? "";
-            if (!wanted.TryGetValue(file, out var guids)) continue;
-            if (!TryNpcHome(it, out var home) || home == null || home.Guid.Length != 32) continue;
-            if (!guids.Contains(home.Guid)) continue;
-            if (string.Equals(SceneIds.Norm(it.Guid), home.Guid, System.StringComparison.OrdinalIgnoreCase)) continue;
+
+            if (!wanted.TryGetValue(file, out var guids))
+                continue;
+
+            // Остальные проверки только внутри нужного слоя.
+            if (!IsActorFamily(it))
+                continue;
+
+            if (!seen.Add(it))
+                continue;
+
+            if (!TryNpcHome(it, out var home) ||
+                home == null ||
+                home.Guid.Length != 32)
+                continue;
+
+            if (!guids.Contains(home.Guid))
+                continue;
+
+            if (string.Equals(
+                SceneIds.Norm(it.Guid),
+                home.Guid,
+                StringComparison.OrdinalIgnoreCase))
+                continue;
+
             parts.Add(it);
         }
+
         return parts;
     }
 

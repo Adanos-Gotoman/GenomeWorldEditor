@@ -96,26 +96,16 @@ public partial class MainWindow
         FocusPickedEntity(sceneIndex);
     }
 
-    private static void CenterListIndex(System.Windows.Controls.ListBox list, int index)
+    private static void CenterListIndex(
+    System.Windows.Controls.ListBox list, int index)
     {
-        if (index < 0 || index >= list.Items.Count) return;
-        list.UpdateLayout();
-        var sv = FindScrollViewer(list);
-        if (sv == null)
-        {
-            list.ScrollIntoView(list.Items[index]);
+        if (index < 0 || index >= list.Items.Count)
             return;
-        }
-        double view = sv.ViewportHeight;
-        if (double.IsNaN(view) || view < 1)
-        {
-            list.ScrollIntoView(list.Items[index]);
-            list.UpdateLayout();
-            view = sv.ViewportHeight;
-        }
-        double offset = index - Math.Max(0, view - 1) * 0.5;
-        if (offset < 0) offset = 0;
-        sv.ScrollToVerticalOffset(offset);
+
+        if (!list.IsVisible)
+            return;
+
+        list.ScrollIntoView(list.Items[index]);
     }
 
     private static System.Windows.Controls.ScrollViewer? FindScrollViewer(System.Windows.DependencyObject root)
@@ -352,7 +342,6 @@ public partial class MainWindow
             SceneMeshesList.SelectedIndex = scene.SelectedIndex >= 0 && scene.SelectedIndex < count ? scene.SelectedIndex : -1;
             SyncEyeGlyphs(scene, includeScene: false);
             RefreshObjectParams();
-            RefreshSelectedGroups();
             if (have != _filterHave)
             {
                 _filterHave = have;
