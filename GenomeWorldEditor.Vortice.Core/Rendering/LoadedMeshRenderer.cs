@@ -2344,7 +2344,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             if (scene.Items[i].Terrain)
                 return false;
 
-        const float bin = 20000f;
         for (int i = _gridItemCount; i < scene.Items.Count; i++)
         {
             var item = scene.Items[i];
