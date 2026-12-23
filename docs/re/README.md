@@ -15,7 +15,8 @@
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
 - **SECDAT passport** — первый проход `.secdat`. См. [secdat/README.md](secdat/README.md).
 - **LRGEODAT passport** — первый проход `.lrgeodat`. См. [lrgeodat/README.md](lrgeodat/README.md).
-- Паспорт `.prj` ещё не закрыт. Статус A не ставится: нет test project.
+- **PRJ passport** — первый проход `.prj` / `.prjdat`. См. [prj/README.md](prj/README.md).
+- Паспорта `.wrl` / `.wrldat` / `.wrldatasc` ещё не закрыты. Статус A не ставится: нет test project.
 
 ## Правила
 
