@@ -12,6 +12,7 @@ public partial class EntityAdminView : UserControl
     private ProjectContext _context = new();
     private WpfResourceResolver? _resolver;
     private int _templateScanVersion;
+    private int _templateCardVersion;
     private readonly List<TemplateRow> _templates = new();
     private bool _showingTemplates;
 
@@ -223,16 +224,72 @@ public partial class EntityAdminView : UserControl
         TemplateCount.Text = $"ORIGINAL TEMPLATES   {rows.Count:N0} / {_templates.Count:N0}";
     }
 
-    private void SelectedTemplate(object sender, SelectionChangedEventArgs e)
+    private async void SelectedTemplate(object sender, SelectionChangedEventArgs e)
     {
         if (TemplateResults.SelectedItem is not TemplateRow row) return;
+        int version = ++_templateCardVersion;
+        Inspector.Visibility = Visibility.Hidden;
         Heading.Text = Path.GetFileNameWithoutExtension(row.Name);
         Metadata.Text = $"Template path  {row.Name}\nData file      {row.DiskPath}\nFile size      {row.Size:N0} bytes\nSource         Loose Data folder";
         Fields.ItemsSource = null;
-        Sets.Text = "Template metadata";
-        Detail.Text = "Raw .tple inspection and safe template instantiation are the next step. No template data has been modified.";
-        Inspector.Visibility = Visibility.Visible;
-        Status.Text = "Read-only template catalogue.";
+        Sets.Text = "Reading TPLE structure…";
+        Detail.Clear();
+        Status.Text = "Parsing original template…";
+        try
+        {
+            var document = await Task.Run(() => TemplateFileReader.Read(row.DiskPath));
+            if (version != _templateCardVersion || TemplateResults.SelectedItem != row) return;
+            var rows = new List<Property>();
+            rows.Add(new Property("File", "Format", "magic", "GENOMETP"));
+            rows.Add(new Property("File", "Version", "int32", document.FileVersion.ToString()));
+            rows.Add(new Property("File", "Code section size", "int32", document.CodeSectionSize.ToString("N0")));
+            rows.Add(new Property("File", "String table entries", "count", document.StringTable.Length.ToString("N0")));
+            rows.Add(new Property("File", "Entity headers", "count", document.Headers.Length.ToString("N0")));
+            foreach (var header in document.Headers)
+            {
+                string role = header.HelperParent ? $"Header {header.Index} / Item helper" : $"Header {header.Index} / Reference";
+                rows.Add(new Property(role, "Name", "bCString", header.Name));
+                rows.Add(new Property(role, "File name", "bCString", header.FileName));
+                rows.Add(new Property(role, "GUID", "bCGuid", header.Guid));
+                rows.Add(new Property(role, "Reference template", "bCGuid", header.RefTemplate ?? "—"));
+                rows.Add(new Property(role, "Header version", "uint16", header.Version.ToString()));
+                rows.Add(new Property(role, "Enabled", "bool", header.Enabled.ToString()));
+                rows.Add(new Property(role, "Rendering enabled", "bool", header.RenderingEnabled.ToString()));
+                rows.Add(new Property(role, "Processing disabled", "bool", header.ProcessingDisabled.ToString()));
+                rows.Add(new Property(role, "Deactivation enabled", "bool", header.DeactivationEnabled.ToString()));
+                rows.Add(new Property(role, "Pickable", "bool", header.Pickable.ToString()));
+                rows.Add(new Property(role, "Collision enabled", "bool", header.CollisionEnabled.ToString()));
+                rows.Add(new Property(role, "Render alpha", "float", header.RenderAlpha.ToString("G9", System.Globalization.CultureInfo.InvariantCulture)));
+                rows.Add(new Property(role, "Insert type", "uint16", header.InsertType.ToString()));
+                rows.Add(new Property(role, "Last render priority", "uint8", header.LastRenderPriority.ToString()));
+                if (header.WorldMatrix.Length == 16)
+                    rows.Add(new Property(role, "World position", "bCMatrix", FormattableString.Invariant($"{header.WorldMatrix[12]:G9}, {header.WorldMatrix[13]:G9}, {header.WorldMatrix[14]:G9}")));
+                if (header.LocalMatrix.Length == 16)
+                    rows.Add(new Property(role, "Local position", "bCMatrix", FormattableString.Invariant($"{header.LocalMatrix[12]:G9}, {header.LocalMatrix[13]:G9}, {header.LocalMatrix[14]:G9}")));
+                rows.Add(new Property(role, "Child headers", "count", header.Children.Length.ToString()));
+                foreach (string set in header.PropertySets)
+                    rows.Add(new Property(role, "Property Set", "class", set));
+            }
+            foreach (string warning in document.Warnings)
+                rows.Add(new Property("Warnings", "Parser", "warning", warning));
+
+            Metadata.Text += $"\nFormat         GENOMETP\nFile version   {document.FileVersion}\nString table   {document.StringTable.Length:N0}\nHeaders        {document.Headers.Length:N0}\nCode section   {document.CodeSectionSize:N0} bytes";
+            Fields.ItemsSource = rows;
+            Sets.Text = $"{document.Headers.Length} headers   /   {rows.Count} structural fields";
+            Detail.Text = document.Warnings.Length == 0
+                ? "Read-only structural parse completed. Property-set names and entity-header metadata are available; property payload decoding is the next stage."
+                : string.Join(Environment.NewLine, document.Warnings);
+            Inspector.Visibility = Visibility.Visible;
+            Status.Text = $"Parsed TPLE: {document.Headers.Length} headers, {document.StringTable.Length:N0} string-table entries.";
+        }
+        catch (Exception ex)
+        {
+            if (version != _templateCardVersion) return;
+            Detail.Text = ex.ToString();
+            Sets.Text = "TPLE parse error";
+            Inspector.Visibility = Visibility.Visible;
+            Status.Text = "Cannot parse template — " + ex.Message;
+        }
     }
 
     private void FilterSectors(object sender, TextChangedEventArgs e)
