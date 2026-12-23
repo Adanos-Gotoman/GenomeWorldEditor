@@ -10,7 +10,8 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 public partial class EntityAdminView : UserControl
 {
     private ProjectContext _context = new();
-    private PakStore? _pakStore;
+    private WpfResourceResolver? _resolver;
+    private int _templateScanVersion;
     private readonly List<TemplateRow> _templates = new();
     private bool _showingTemplates;
 
@@ -18,9 +19,8 @@ public partial class EntityAdminView : UserControl
     {
         internal string Name { get; init; } = "";
         internal string Caption { get; init; } = "";
-        internal string PakName { get; init; } = "";
-        internal PakStore.PakItem Pak { get; init; } = null!;
-        internal GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Entry Entry { get; init; } = null!;
+        internal string DiskPath { get; init; } = "";
+        internal long Size { get; init; }
     }
 
     internal void BindContext(ProjectContext context)
@@ -64,9 +64,9 @@ public partial class EntityAdminView : UserControl
         Status.Text = "Open .prj, .secdat, .node or .lrentdat to inspect Gothic 3 entities.";
     }
 
-    internal void Attach(string? project, LoadedScene.Item? selection, Func<string, string?> focus, PakStore? pakStore = null)
+    internal void Attach(string? project, LoadedScene.Item? selection, Func<string, string?> focus, WpfResourceResolver? resolver = null)
     {
-        _pakStore = pakStore;
+        _resolver = resolver;
         _focus = focus;
         _selection = selection;
         _worldProject = project;
@@ -154,29 +154,61 @@ public partial class EntityAdminView : UserControl
         LoadTemplateIndex();
     }
 
-    private void LoadTemplateIndex()
+    private async void LoadTemplateIndex()
     {
+        int version = ++_templateScanVersion;
         _templates.Clear();
-        if (_pakStore != null)
+        TemplateResults.ItemsSource = null;
+        TemplateCount.Text = "Scanning configured Data folders…";
+        var roots = _resolver?.Roots.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+            ?? Array.Empty<string>();
+        try
         {
-            foreach (var pak in _pakStore.Paks)
+            var rows = await Task.Run(() =>
             {
-                string pakName = Path.GetFileName(pak.PakPath);
-                foreach (var entry in pak.Archive.Entries)
+                var found = new List<TemplateRow>();
+                foreach (string root in roots)
                 {
-                    if (!entry.Name.EndsWith(".tple", StringComparison.OrdinalIgnoreCase)) continue;
-                    _templates.Add(new TemplateRow
+                    var options = new EnumerationOptions
                     {
-                        Name = entry.Name,
-                        Caption = $"{pakName}  |  {entry.Size:N0} bytes",
-                        PakName = pakName,
-                        Pak = pak,
-                        Entry = entry
-                    });
+                        RecurseSubdirectories = true,
+                        IgnoreInaccessible = true,
+                        ReturnSpecialDirectories = false,
+                        AttributesToSkip = FileAttributes.ReparsePoint
+                    };
+                    foreach (string file in Directory.EnumerateFiles(root, "*.tple", options))
+                    {
+                        try
+                        {
+                            var info = new FileInfo(file);
+                            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                            found.Add(new TemplateRow
+                            {
+                                Name = relative,
+                                Caption = root + "  |  " + info.Length.ToString("N0") + " bytes",
+                                DiskPath = file,
+                                Size = info.Length
+                            });
+                        }
+                        catch { }
+                    }
                 }
-            }
+                return found.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            });
+            if (version != _templateScanVersion || !_showingTemplates) return;
+            _templates.AddRange(rows);
+            ApplyTemplateFilter();
+            if (_templates.Count == 0)
+                TemplateCount.Text = roots.Length == 0
+                    ? "No Data folders configured. Set the Data root in Settings."
+                    : "No .tple files found in configured Data folders.";
+            Status.Text = $"Read-only template catalogue: {_templates.Count:N0} disk templates.";
         }
-        ApplyTemplateFilter();
+        catch (Exception ex)
+        {
+            if (version == _templateScanVersion)
+                TemplateCount.Text = "Template scan failed: " + ex.Message;
+        }
     }
 
     private void FilterTemplates(object sender, TextChangedEventArgs e) => ApplyTemplateFilter();
@@ -186,7 +218,7 @@ public partial class EntityAdminView : UserControl
         if (!_showingTemplates) return;
         string q = TemplateSearch.Text.Trim();
         var rows = string.IsNullOrEmpty(q) ? _templates :
-            _templates.Where(x => Has(x.Name, q) || Has(x.PakName, q)).ToList();
+            _templates.Where(x => Has(x.Name, q) || Has(x.Caption, q)).ToList();
         TemplateResults.ItemsSource = rows;
         TemplateCount.Text = $"ORIGINAL TEMPLATES   {rows.Count:N0} / {_templates.Count:N0}";
     }
@@ -195,7 +227,7 @@ public partial class EntityAdminView : UserControl
     {
         if (TemplateResults.SelectedItem is not TemplateRow row) return;
         Heading.Text = Path.GetFileNameWithoutExtension(row.Name);
-        Metadata.Text = $"Template path  {row.Name}\nArchive       {row.PakName}\nUnpacked size  {row.Entry.Size:N0} bytes\nPacked size    {row.Entry.PackedSize:N0} bytes\nCompression    {row.Entry.Compression}\nEncryption     {row.Entry.Encryption}\nOffset         0x{row.Entry.Offset:X}";
+        Metadata.Text = $"Template path  {row.Name}\nData file      {row.DiskPath}\nFile size      {row.Size:N0} bytes\nSource         Loose Data folder";
         Fields.ItemsSource = null;
         Sets.Text = "Template metadata";
         Detail.Text = "Raw .tple inspection and safe template instantiation are the next step. No template data has been modified.";
