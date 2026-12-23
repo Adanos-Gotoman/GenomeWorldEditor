@@ -213,3 +213,8 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 
 ## BIK scope decision (2026-12-24)
 - .bik is Bink video/media, not a world-structure dependency. It is not required for PRJ/World/sector/NODE/Entity/Property Set/World Graph reconstruction or editable world serialization. Keep any Grok BIK notes as optional media-format research only; do not block DEC-00/World Graph/Entity creation on a BIK reader or playback UI. Revisit only if a later Media Browser/cutscene workflow is explicitly prioritized.
+
+
+## SECTOR-LOGICAL-PAYLOAD-01 (2026-12-24)
+- User screenshot shows Ardea NavZones SHyb.node as (empty) despite visible NavMap. Confirmed BeginPayload bypassed ReadPayloadRows for NODE/LRENTDAT and used ScenePayload exclusively. Commit 63ba6f4 restores asynchronous original-file enumeration and MergeAssigned for session inserts; parser exceptions now appear as read-error rows. Lazy NavZone scan is restricted to names containing NavZone rather than intercepting all entity clicks. Name detection is provisional, not a verified property-set classifier.
+- Pending local build and batched acceptance: expand Ardea SHyb NODE and CStat NODE, verify logical rows and GUIDs, NavZone focus, NPC grouping/visual selection and inserted entities. Original-file flat rows replace scene-derived grouping; hierarchy and live edits need regression review. No corpus parity claimed.
