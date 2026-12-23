@@ -2363,6 +2363,7 @@ public partial class MainWindow
         public float X, Y, Z;
         public bool HasPos;
         public bool IsNavZone;
+        public int SourceIndex = -1;
         public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
 
@@ -2676,7 +2677,8 @@ public partial class MainWindow
                 catch { refs = null; }
             }
             bool aligned = refs != null && refs.Count == wf.Ents.Count;
-            var rows = new PayloadRow[wf.Ents.Count];
+            var allRows = new PayloadRow[wf.Ents.Count];
+            var parentGuids = new string[wf.Ents.Count];
             for (int i = 0; i < wf.Ents.Count; i++)
             {
                 var e = wf.Ents[i];
@@ -2698,6 +2700,7 @@ public partial class MainWindow
                     Label = string.IsNullOrWhiteSpace(e.Name) ? "(unnamed)" : e.Name,
                     IsNavZone = e.Classes != null && e.Classes.Contains("gCNavZone_PS"),
                     Guid = guid,
+                    SourceIndex = i,
                     AltGuid = guid.Length == 32 && wfGuid.Length == 32 && !string.Equals(guid, wfGuid, StringComparison.OrdinalIgnoreCase) ? wfGuid : ""
                 };
                 if (TryRenderOrigin(mat, out float x, out float y, out float z))
@@ -2707,9 +2710,34 @@ public partial class MainWindow
                     rec.Z = z;
                     rec.HasPos = true;
                 }
-                rows[i] = rec;
+                allRows[i] = rec;
+                var body = wf.BodyOf(i);
+                parentGuids[i] = body.HasEntityParent ? GuidHex(body.ParentGuid) : "";
             }
-            return rows;
+
+            // Build the logical tree exclusively from parent links decoded from the
+            // original NODE/LRENTDAT bytes. A duplicate GUID is not a safe parent key.
+            var uniqueByGuid = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var duplicateGuids = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < allRows.Length; i++)
+            {
+                string guid = allRows[i].Guid ?? "";
+                if (guid.Length != 32) continue;
+                if (!uniqueByGuid.TryAdd(guid, i)) duplicateGuids.Add(guid);
+            }
+            var isChild = new bool[allRows.Length];
+            for (int i = 0; i < allRows.Length; i++)
+            {
+                string parentGuid = parentGuids[i] ?? "";
+                if (parentGuid.Length != 32 || duplicateGuids.Contains(parentGuid)) continue;
+                if (!uniqueByGuid.TryGetValue(parentGuid, out int parentIndex) || parentIndex == i) continue;
+                allRows[parentIndex].Children.Add(allRows[i]);
+                isChild[i] = true;
+            }
+            var roots = new System.Collections.Generic.List<PayloadRow>(allRows.Length);
+            for (int i = 0; i < allRows.Length; i++)
+                if (!isChild[i]) roots.Add(allRows[i]);
+            return roots.ToArray();
         }
         catch (Exception ex) { return new[] { new PayloadRow { Label = "(read error: " + ex.Message + ")" } }; }
     }
@@ -2740,8 +2768,8 @@ public partial class MainWindow
             int insertAt = at + 1;
             foreach (var child in children)
             {
-                string childKey = file + "\u001f" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + "\u001f" + insertAt.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                int childSourceIndex = child.SourceIndex >= 0 ? child.SourceIndex : index;
+                string childKey = file + "\u001f" + childSourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 SectorDataList.Items.Insert(insertAt++, new EyeRow(
                     string.IsNullOrWhiteSpace(child.Label) ? "(unnamed)" : child.Label,
                     childKey, -1, EyeRow.Kind.Entity, false, row.Depth + 1,
