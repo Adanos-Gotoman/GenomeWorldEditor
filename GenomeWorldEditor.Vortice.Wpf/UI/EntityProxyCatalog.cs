@@ -102,9 +102,11 @@ internal sealed class EntityProxyCatalog
                     byte[]? bytes = resources.ReadEntryBytes(entry.name, entry.source);
                     if (bytes == null) { templateFailed++; continue; }
                     var document = TemplateFileReader.Parse(bytes, entry.location);
-                    var header = document.EntityHeader;
-                    if (header != null && !string.IsNullOrWhiteSpace(header.Guid) && header.Guid.Length >= 32)
+                    // A TPLE may contain several non-helper entity headers. Index every one;
+                    // EntityHeader is only a convenience accessor for the primary header.
+                    foreach (var header in document.Headers.Where(h => !h.HelperParent))
                     {
+                        if (string.IsNullOrWhiteSpace(header.Guid) || header.Guid.Length < 32) continue;
                         // Proxy target identity is the first 16 bytes of the measured 20-byte
                         // non-helper TPLE entity-header GUID. The helper/catalog GUID is excluded.
                         byte[] guid = Convert.FromHexString(header.Guid.Substring(0, 32));
@@ -113,7 +115,7 @@ internal sealed class EntityProxyCatalog
                             Guid = guid,
                             Name = header.Name ?? "",
                             Path = entry.location,
-                            IsHelperTemplate = header.HelperParent
+                            IsHelperTemplate = false
                         });
                     }
                     templateRead++;
