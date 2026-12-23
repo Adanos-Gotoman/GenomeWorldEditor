@@ -32,7 +32,7 @@ public partial class MainWindow
         var world = _worldTabState.Scene;
         var selected = world != null && (uint)world.SelectedIndex < (uint)world.Items.Count
             ? world.Items[world.SelectedIndex] : null;
-        EntityPanel.Attach(_projectContext.Chain?.ProjectPath, selected, ShowEntityInWorld, _paks);
+        EntityPanel.Attach(_projectContext.Chain?.ProjectPath, selected, ShowEntityInWorld, _resolver);
     }
 
     private string? ShowEntityInWorld(string guid)
