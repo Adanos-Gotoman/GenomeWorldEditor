@@ -24,7 +24,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `GE3-NAV-MAP` | `.xnav` |
 | U16 `1` + U8 `1` + U32 language count | `stringtable.bin` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh`, `.xshmat`, `.info`, `.quest`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh`, `.xshmat`, `.info`, `.quest`.
 
 ## 2. Источники знаний
 
@@ -137,3 +137,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: `.xnav` измерен как GENOMFLE с magic `GE3-NAV-MAP` на offset 14. См. [../xnav/README.md](../xnav/README.md).
 - 2026-12-23: `stringtable.bin` измерен как GENOMFLE с U16 `1`, U8 `1` и U32 language count `10`. См. [../stringtable/README.md](../stringtable/README.md).
 - 2026-12-23: `.xlmp` измерен как GENOMFLE property-object `eCResourceLightmap_PS`. См. [../xlmp/README.md](../xlmp/README.md).
+- 2026-12-23: часть `.xcmsh` / `.xlmsh` измерена как GENOMFLE property-object; часть файлов начинается сразу с `01 00 01 01`. См. [../xcmsh/README.md](../xcmsh/README.md).

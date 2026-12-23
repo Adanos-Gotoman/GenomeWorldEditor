@@ -67,6 +67,9 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/stringtable/README.md
 - .xlmp — compiled lightmap класса eCResourceLightmap_PS. На корпусе 11233 файла: GENOMFLE, одно свойство ResourcePriority и путь к .xcmsh в таблице строк. Payload после измеренного prefix оставлен RAW. Имя файла: stem меша плюс GUID.
   - Паспорт первого прохода: docs/re/xlmp/README.md
+- .xcmsh — compiled mesh класса eCResourceMeshComplex_PS. На корпусе 5411 файлов: 3360 GENOMFLE, 2043 без обёртки, 8 пустых. Свойства BoundingBox и ResourcePriority. Текущий XmshParser читает 5403 непустых файла.
+- .xlmsh — LoD-контейнер класса eCResourceMeshLoD_PS, не геометрия. На корпусе 108 файлов со свойствами LoDScale, BoundingBox, ResourcePriority и списком имён .xcmsh. XmshParser эти файлы отвергает.
+  - Паспорт первого прохода: docs/re/xcmsh/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------
