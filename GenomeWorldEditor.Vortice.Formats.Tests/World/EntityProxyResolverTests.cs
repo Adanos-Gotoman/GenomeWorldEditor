@@ -79,7 +79,10 @@ namespace GenomeWorldEditor.Dx11.Formats.Tests.World
             byte[] wrongCount = { 0x01, 0x02, 0x00, 0x00, 0x00, 0x00 };
             Assert.False(EntityProxyArray.TryParse(EntityProxyKind.Entity, wrongCount, out _));
 
-            byte[] nullElement = { 0x01, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00 };
+            byte[] nullElement = new byte[28];
+            nullElement[0] = 1;
+            nullElement[1] = 1;
+            nullElement[5] = 1;
             Assert.False(EntityProxyArray.TryParse(EntityProxyKind.Entity, nullElement, out _));
         }
 
