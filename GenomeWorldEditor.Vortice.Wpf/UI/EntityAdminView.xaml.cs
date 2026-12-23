@@ -17,10 +17,10 @@ public partial class EntityAdminView : UserControl
 
     private sealed class TemplateRow
     {
-        internal string Name { get; init; } = "";
-        internal string Caption { get; init; } = "";
-        internal string DiskPath { get; init; } = "";
-        internal long Size { get; init; }
+        public string Name { get; init; } = "";
+        public string Caption { get; init; } = "";
+        public string DiskPath { get; init; } = "";
+        public long Size { get; init; }
     }
 
     internal void BindContext(ProjectContext context)
