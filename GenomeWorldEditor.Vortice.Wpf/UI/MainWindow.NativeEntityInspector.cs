@@ -43,6 +43,8 @@ public partial class MainWindow
             return;
 
         int selected = scene.SelectedIndex;
+        if ((uint)selected >= (uint)scene.Items.Count)
+            return;
 
         try
         {
@@ -61,12 +63,13 @@ public partial class MainWindow
                 _activeTab != "world" ||
                 !ReferenceEquals(
                     MeshViewport.CurrentScene, scene) ||
-                scene.SelectedIndex != selected)
+                scene.SelectedIndex != selected ||
+                (uint)selected >= (uint)scene.Items.Count)
                 return;
 
             var selectedItem = scene.Items[selected];
             var transform = CreateInspectorGroup("Transform", true);
-            AddInspectorField(transform, "Position", FormatVector(selectedItem.Transform.Translation));
+            AddInspectorField(transform, "Position (scene coordinates)", FormatVector(selectedItem.Transform.Translation));
             if (System.Numerics.Matrix4x4.Decompose(selectedItem.Transform, out var scale, out var rotation, out var translation))
             {
                 AddInspectorField(transform, "Scale", FormatVector(scale));
@@ -102,6 +105,7 @@ public partial class MainWindow
             AddInspectorField(identity, "Parent", row.Head.ParentName);
             AddInspectorField(identity, "Parent GUID", row.Head.ParentGuid);
             AddInspectorField(identity, "Creator", row.Head.Creator);
+            AddInspectorField(identity, "Source layer", row.Head.Sector);
             AddInspectorField(identity, "Source file", path);
             AddInspectorField(identity, "Property Sets", card.Classes.Length.ToString());
 
@@ -109,7 +113,9 @@ public partial class MainWindow
             {
                 var panel = CreateInspectorGroup(group.Key, false);
                 foreach (var field in group)
-                    AddInspectorField(panel, field.Name, field.Value);
+                    AddInspectorField(panel,
+                        string.IsNullOrWhiteSpace(field.Type) ? field.Name : $"{field.Name}  [{field.Type}]",
+                        field.Value);
             }
         }
         catch (Exception ex)
