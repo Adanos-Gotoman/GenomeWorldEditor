@@ -223,7 +223,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
             try
             {
                 if (generation != Volatile.Read(ref _detailGeneration)) return;
-                        if (!_templateCache.TryGetValue(entry.ResolvedPath, out var cached))
+                if (!_templateCache.TryGetValue(entry.ResolvedPath, out var cached))
                 {
                     document = await Task.Run(() =>
                     {
