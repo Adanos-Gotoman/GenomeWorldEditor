@@ -40,7 +40,7 @@ public partial class MainWindow
 
     private void TryPick(FrameworkElement? viewport, System.Windows.Point p)
     {
-        if (viewport == null) return;
+        if (_flyMode || viewport == null) return;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         SyncProxyPick();
         bool arm = _armFp;
@@ -71,7 +71,7 @@ public partial class MainWindow
 
     private void TogglePick(FrameworkElement? viewport, System.Windows.Point p)
     {
-        if (viewport == null) return;
+        if (_flyMode || viewport == null) return;
         ClearSectorCellSelection();
         SyncProxyPick();
         int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera);

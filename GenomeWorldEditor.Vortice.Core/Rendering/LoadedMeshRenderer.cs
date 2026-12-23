@@ -1766,6 +1766,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<GpuSub> _gpu = new();
     private readonly Dictionary<int, GpuItem> _sceneGpu = new();
     private readonly Dictionary<(int verts, int indices), GpuSub> _sharedGeom = new();
+    private int _gpuFrameUploads;
+    private int _gpuFrameNewGeom;
+    private int _gpuFrameSharedHit;
+    private int _gpuFrameNewSrv;
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
     private LoadedMeshData? _current;
     private LoadedScene? _currentScene;
@@ -1872,6 +1876,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var drawPerf = Stopwatch.StartNew();
         long pendingMs = 0;
         long collectMs = 0;
+        long vertexMs = 0;
+        _gpuFrameUploads = 0;
+        _gpuFrameNewGeom = 0;
+        _gpuFrameSharedHit = 0;
+        _gpuFrameNewSrv = 0;
         bool pendingWork = false;
         var sceneCtx = (visibility as SceneState)?.Context ?? MeshViewport.ActiveContext;
         LoadedMeshData? pendingMesh;
@@ -1960,7 +1969,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     RenderPerf.Write("StreamGrid fallback=index-mismatch items=" + _currentScene.Items.Count);
                 }
             }
-            if (dirtyItem >= 0) { UpdateItemVertices(frame.Context, dirtyItem); pendingWork = true; }
+            if (dirtyItem >= 0)
+            {
+                var vertexPerf = Stopwatch.StartNew();
+                UpdateItemVertices(frame.Context, dirtyItem);
+                vertexMs = vertexPerf.ElapsedMilliseconds;
+                pendingWork = true;
+            }
         }
         if (pendingDds != null) { UploadTexture(pendingDds); pendingWork = true; }
         pendingMs = pendingPerf.ElapsedMilliseconds;
@@ -2045,11 +2060,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                         if (_sceneGpu.ContainsKey(idx)) continue;
                         var gi = EnsureSceneGpuItem(_currentScene, idx);
                         if (gi == null) continue;
+                        _gpuFrameUploads++;
                         bool water = _currentScene.Items[idx].Water;
                         if (water != waterState) { ctx.RSSetState(water ? _rsWater : _rsSolid); waterState = water; }
                         DrawGpuItem(idx, gi, wireOverlay);
                     }
                 }
+                var uploadPerf = Stopwatch.StartNew();
                 DrawPending(_uploadBest, _bestCount);
                 DrawPending(_smallBest, _smallCount);
                 DrawPending(_terrainBest, _terrainBestCount);
@@ -2061,12 +2078,32 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                         if (_sceneGpu.ContainsKey(idx)) continue;
                         var uploaded = EnsureSceneGpuItem(_currentScene, idx);
                         if (uploaded == null) continue;
+                        _gpuFrameUploads++;
                         bool waterItem = _currentScene.Items[idx].Water;
                         if (waterItem != waterState) { ctx.RSSetState(waterItem ? _rsWater : _rsSolid); waterState = waterItem; }
                         DrawGpuItem(idx, uploaded, false);
                     }
                 }
-                if (!wireOverlay) EvictHidden();
+                long uploadMs = uploadPerf.ElapsedMilliseconds;
+                int evicted = 0;
+                long evictMs = 0;
+                if (!wireOverlay)
+                {
+                    var evictPerf = Stopwatch.StartNew();
+                    evicted = EvictHidden();
+                    evictMs = evictPerf.ElapsedMilliseconds;
+                }
+                if (!wireOverlay && (uploadMs >= 1 || evictMs >= 1 || _gpuFrameUploads > 0 || evicted > 0))
+                    RenderPerf.Write("Gpu upload=" + _gpuFrameUploads
+                        + " newGeom=" + _gpuFrameNewGeom
+                        + " sharedHit=" + _gpuFrameSharedHit
+                        + " newSrv=" + _gpuFrameNewSrv
+                        + " uploadMs=" + uploadMs
+                        + " evict=" + evicted
+                        + " evictMs=" + evictMs
+                        + " resident=" + _sceneGpu.Count
+                        + " shared=" + _sharedGeom.Count
+                        + " srv=" + _srvCache.Count);
             }
             else if (_gpu.Count > 0)
             {
@@ -2092,6 +2129,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             DrawPass(true);
         DrawSelectionTint(ctx, eyeShift, relVp);
         long drawMs = drawPerf.ElapsedMilliseconds;
+        if (vertexMs >= 1)
+            RenderPerf.Write("Gpu vertexMs=" + vertexMs + " resident=" + _sceneGpu.Count);
         if (pendingWork || drawMs >= 16 || collectMs >= 8)
             RenderPerf.Write("Draw ms=" + drawMs
                 + " pending=" + pendingMs
@@ -2340,9 +2379,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (dist < best[worst].dist) best[worst] = (idx, dist);
     }
 
-    private void EvictHidden()
+    private int EvictHidden()
     {
-        if (_sceneGpu.Count == 0 || _currentScene == null) return;
+        if (_sceneGpu.Count == 0 || _currentScene == null) return 0;
         _evict.Clear();
         foreach (var kv in _sceneGpu)
         {
@@ -2378,6 +2417,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         int n = _evict.Count;
         if (n > 96) n = 96;
         for (int i = 0; i < n; i++) ReleaseItem(_evict[i]);
+        return n;
     }
 
 
@@ -3198,8 +3238,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (_sharedGeom.TryGetValue(id, out var existing))
         {
             existing.Refs++;
+            _gpuFrameSharedHit++;
             return existing;
         }
+        _gpuFrameNewGeom++;
         var g = new GpuSub { Refs = 1 };
         g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
         g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
@@ -3320,6 +3362,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             var tex = DdsTextureLoader.LoadTexture(_device, ddsBytes);
             var srv = _device.CreateShaderResourceView(tex);
             _srvCache[key] = (tex, srv);
+            _gpuFrameNewSrv++;
             return srv;
         }
         catch { return null; }

@@ -111,6 +111,16 @@ public partial class MainWindow
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
         {
+            // Fly look owns the mouse. A left click must not pick or drag the scene.
+            if (_flyMode)
+            {
+                _lmbDown = false;
+                _marquee = false;
+                _dragAxis = -1;
+                MeshViewport.ActiveGizmoAxis = -1;
+                e.Handled = true;
+                return;
+            }
             // Disable object selection in Animation Admin.
             if (_activeTab == "anim" || _activeTab == "viewer")
             {
@@ -174,6 +184,16 @@ public partial class MainWindow
                 OpenViewportMenu(host);
             }
             e.Handled = true;
+        }
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _flyMode)
+        {
+            _lmbDown = false;
+            _marquee = false;
+            _dragAxis = -1;
+            MeshViewport.ActiveGizmoAxis = -1;
+            HideMarquee();
+            e.Handled = true;
+            return;
         }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _lmbDown)
         {
