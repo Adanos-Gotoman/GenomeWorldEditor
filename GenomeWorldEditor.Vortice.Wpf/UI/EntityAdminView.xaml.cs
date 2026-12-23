@@ -273,7 +273,7 @@ public partial class EntityAdminView : UserControl
                 {
                     string propertyRole = role + " / " + property.PropertySet;
                     rows.Add(new Property(propertyRole, property.Name, property.Type,
-                        $"payload={property.DataSize} bytes | {property.DataPreview}"));
+                        property.Value ?? $"raw ({property.DataSize} bytes) | {property.DataPreview}"));
                 }
             }
             foreach (string warning in document.Warnings)
@@ -283,7 +283,7 @@ public partial class EntityAdminView : UserControl
             Fields.ItemsSource = rows;
             Sets.Text = $"{document.Headers.Length} headers   /   {rows.Count} structural fields";
             Detail.Text = document.Warnings.Length == 0
-                ? "Read-only structural parse completed. Property-set names and entity-header metadata are available; property payload decoding is the next stage."
+                ? "Read-only parse completed. Known property values are decoded; unknown layouts remain raw."
                 : string.Join(Environment.NewLine, document.Warnings);
             Inspector.Visibility = Visibility.Visible;
             Status.Text = $"Parsed TPLE: {document.Headers.Length} headers, {document.StringTable.Length:N0} string-table entries.";
