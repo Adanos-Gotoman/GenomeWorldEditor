@@ -66,13 +66,13 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (!File.Exists(chain.SectorListPath))
                 throw new FileNotFoundException("sector list not found", chain.SectorListPath);
 
-            var secdatByStem = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var secdatByStem = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             foreach (string file in Directory.EnumerateFiles(chain.WorldDirectory, "*.secdat", SearchOption.AllDirectories))
             {
                 string stem = Path.GetFileNameWithoutExtension(file);
-
-                if (!secdatByStem.TryGetValue(stem, out string have) || file.Length > have.Length)
-                    secdatByStem[stem] = file;
+                if (!secdatByStem.TryGetValue(stem, out var matches))
+                    secdatByStem.Add(stem, matches = new List<string>());
+                matches.Add(file);
             }
 
             string listText = Encoding.Latin1.GetString(File.ReadAllBytes(chain.SectorListPath));
@@ -95,22 +95,30 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 sector.Name = name;
                 sector.Enabled = on;
 
-                if (secdatByStem.TryGetValue(name, out string secPath))
+                if (secdatByStem.TryGetValue(name, out var secMatches))
                 {
-                    sector.SecDatPath = secPath;
-                    try
+                    if (secMatches.Count != 1)
                     {
-                        SecDat dat = SecDat.Read(File.ReadAllBytes(secPath));
-
-                        sector.NodeFiles.AddRange(dat.NodeFiles);
-                        sector.LrentdatFiles.AddRange(dat.LrentdatFiles);
-
-                        sector.NodeCount = sector.NodeFiles.Count;
-                        sector.LrentCount = sector.LrentdatFiles.Count;
+                        sector.Note = $"ambiguous secdat: {secMatches.Count} files match this sector stem";
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        sector.Note = ex.Message;
+                        string secPath = secMatches[0];
+                        sector.SecDatPath = secPath;
+                        try
+                        {
+                            SecDat dat = SecDat.Read(File.ReadAllBytes(secPath));
+
+                            sector.NodeFiles.AddRange(dat.NodeFiles);
+                            sector.LrentdatFiles.AddRange(dat.LrentdatFiles);
+
+                            sector.NodeCount = sector.NodeFiles.Count;
+                            sector.LrentCount = sector.LrentdatFiles.Count;
+                        }
+                        catch (Exception ex)
+                        {
+                            sector.Note = ex.Message;
+                        }
                     }
                 }
                 else sector.Note = "no secdat";
