@@ -107,7 +107,7 @@
 
 Рабочий файл хранит U16-индексы. Пустая таблица при `tableOff=0` не переключает `Str()` на length-prefixed Latin1. Имена из 8 tableless файлов без доказанного источника таблицы не восстанавливаются.
 
-`stringtable.bin` — локализация, не таблица классов `.lrentdat`.
+`stringtable.bin` — локализация, не таблица классов `.lrentdat`. Паспорт: [../stringtable/README.md](../stringtable/README.md).
 
 ## 6. References / GUID
 

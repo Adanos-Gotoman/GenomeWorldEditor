@@ -14,6 +14,7 @@
 - **COMPILEDINFOS passport** — первый проход `compiledinfos_*.bin`. См. [compiledinfos/README.md](compiledinfos/README.md).
 - **XIMG passport** — первый проход packed `.ximg`. См. [ximg/README.md](ximg/README.md).
 - **XNAV passport** — первый проход `.xnav`. См. [xnav/README.md](xnav/README.md).
+- **STRINGTABLE passport** — первый проход `stringtable.bin`. См. [stringtable/README.md](stringtable/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
