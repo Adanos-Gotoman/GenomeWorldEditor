@@ -303,3 +303,17 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Requires at least two renderable scene items per owner; single-item entities remain flat.
 - Missing/ambiguous GUID or parent relationships are not guessed. Expansion remains lazy and reads from the existing payload cache.
 - Status: IMPLEMENTED, acceptance pending local build and representative checks for NPC and at least one non-NPC multi-part entity.
+
+ 
+## 10. Координация после template/workspace passports (2026-12-23)
+| ID | Владелец | Статус | Результат / следующий шаг |
+|---|---|---|---|
+| DEC-01-WKS | Grok | Первый проход готов | `docs/re/wks/README.md`; один локальный WKS, общий формат не доказан. |
+| DEC-01-WKSDAT | Grok | Первый проход готов | `docs/re/wksdat/README.md`; один 30-byte sample + byte-identical Workspace.pak copy. |
+| DEC-01-DB | Grok | Первый проход готов | `docs/re/db/README.md`; loose/pak DB + DBDAT evidence; различие списков остаётся open. |
+| DEC-06-LRTPL-PASSPORT | Grok | Первый проход готов | `docs/re/lrtpl/README.md`; 325 LRTPL/LRTPLDAT и 328 LRTPLDATASC, без reader и round-trip. |
+| DEC-06-LRTPL-EVIDENCE | Grok | OPEN | Сверить GUID строк LRTPLDATASC с GUID заголовка TPLE, проверить duplicate/missing refs и Latin1/UTF-8 variant. Не делать вывод о семантике N без evidence. |
+| DEC-06-LRTPL-CATALOG | ChatGPT | NEXT | Read-only catalog для LRTPLDATASC с provenance и diagnostics; интеграцию в template browser делать отдельным шагом после API/build review. |
+| DEC-04-PRJ-02 | ChatGPT | IMPLEMENTED / ACCEPTANCE OPEN | Структурный reader в `ProjectChain`; build, контрольные PRJ/PRJDAT и malformed regression ещё не подтверждены пользователем. |
+
+Паспорта WKS/WKSDAT/DB/LRTPL — это результаты первого прохода, не завершённые форматные реализации. В частности, у LRTPL нет reader/writer, GUID и N semantics не установлены, round-trip отсутствует. Не блокировать Grok повторным PRJ-реверсом; независимую проверку PRJ/Pak делать после отдельного evidence.
