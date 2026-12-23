@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -24,10 +24,13 @@
 | Projects_compiled/Projects.prjdat | .prjdat | 58 | 7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66 | GENOMFLE tableOff=24 | ProjectChain | world name list |
 | GAME/Data/Projects_compiled/Projects.prj | .prj | 269 | D809D556959D76B564F8CE9579B2C292B5654B01CE2B9FE139845444C6F13A6D | GENOMFLE tableOff=84 gCProject | ProjectChain | byte-identical editor copy |
 | GAME/Data/Projects_compiled/Projects.prjdat | .prjdat | 58 | 7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66 | GENOMFLE tableOff=24 | ProjectChain | byte-identical editor copy |
-| Projects_compiled/G3_World_01/G3_World_01.wrl | .wrl | 91 | DA352D050CE5C1B67954010D743BA4F8F6A2B4F4043F08C81C8D9480511892C2 | GENOMFLE tableOff=52 | none dedicated | world header |
-| Projects_compiled/G3_World_01/G3_World_01.wrldat | .wrldat | 86 | C64570F7B176B2066EDBF027D57617F6B0C0A3689ABF1215552054761110BD8D | GENOMFLE tableOff=18 | none dedicated | world data |
-| Projects_compiled/G3_World_01/G3_World_01.wrldatasc | .wrldatasc | 18672 | FF675780D706F8E46281EDCF14201882269797E59BC842A1EADC7F2A2477D4FB | text `[Common]` | ProjectChain text | sector enable list |
-| Projects_compiled/G3_StartUp/G3_StartUp.wrl | .wrl | 94 | 580BFEE8F860BA0CEBE3D13E84CAAE6884B420E0778A29E3AD56F79B42870805 | not GENOMFLE | none dedicated | startup world header variant |
+| Projects_compiled/G3_World_01/G3_World_01.wrl | .wrl | 91 | DA352D050CE5C1B67954010D743BA4F8F6A2B4F4043F08C81C8D9480511892C2 | GENOMFLE tableOff=52 gCWorld | none dedicated | world header |
+| Projects_compiled/G3_World_01/G3_World_01.wrldat | .wrldat | 86 | C64570F7B176B2066EDBF027D57617F6B0C0A3689ABF1215552054761110BD8D | GENOMFLE tableOff=18 | none dedicated | path to wrldatasc |
+| Projects_compiled/G3_World_01/G3_World_01.wrldatasc | .wrldatasc | 18672 | FF675780D706F8E46281EDCF14201882269797E59BC842A1EADC7F2A2477D4FB | text `[Common]` | ProjectChain text | 446 sectors, 393 true |
+| Projects_compiled/G3_StartUp/G3_StartUp.wrl | .wrl | 94 | 580BFEE8F860BA0CEBE3D13E84CAAE6884B420E0778A29E3AD56F79B42870805 | not GENOMFLE gCWorld | none dedicated | startup world header variant |
+| Projects_compiled/G3_StartUp/G3_StartUp.wrldat | .wrldat | 50 | F56F4AD9C9A2A81A4235DADB7E39C92786FBC12984D549E6A227766D17FD8E81 | not GENOMFLE | none dedicated | unwrapped path to wrldatasc |
+| Projects_compiled/G3_StartUp/G3_StartUp.wrldatasc | .wrldatasc | 127 | 226CAEB43728D5175E41AFA9D2F3834A4B394F92FF526F490CE1BFE756E715A2 | text `[Common]` | ProjectChain text | one SysDyn sector |
+| Ini/G3_World_01_local.wrldatasc | .wrldatasc | 18547 | 8809D219627B1AA8BB70F5DB26976FD4FA455B591BBA7E016A948D0B39CA4F7E | text `[Sector.List]` | none dedicated | local editor list, all true |
 | Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.secdat | .secdat | 53 | B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A | GENOMFLE inner 0x1B | SecDat | layer name list |
 | Projects_compiled/G3_World_01/Start_Points/Start_Points.secdat | .secdat | 54 | FDE587FF92DC9387F392CE6BDC0E26DFFC3642C6E6AA2A88175414AD02CF5D21 | GENOMFLE inner 0x1B | SecDat | node-only layer list |
 | Projects_compiled/G3_World_01/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.secdat | .secdat | 83608 | E460310CDB9742B0793E0C5DCB8624729C0D7354B39E292B2AB119C71EC22F8A | GENOMFLE inner 0x1B tableOff=4380 | SecDat | 2177 CStat names |
@@ -89,11 +92,12 @@
 - Loose `D:\Data\Data\Projects_compiled`: 297 `.secdat` и 297 `.sec`. `SecDat.Read`: 297 Success на `.secdat`, 0 Success на `.sec`. 294 wrapped `.secdat`, 3 raw. Подробности: [secdat/README.md](secdat/README.md).
 - Loose `D:\Data\Data\Projects_compiled`: 2432 `.lrgeodat` и 2424 `.lrgeo`. `SectorDoor.TryRead`: 2297 finite door, 135 `null`. 2409 wrapped size 197. Подробности: [lrgeodat/README.md](lrgeodat/README.md).
 - Локальные `.prj` / `.prjdat`: 4 одинаковые копии одного комплекта 269 / 58 байт. `ProjectChain.Open` на всех четырёх даёт `ActiveWorld=G3_World_01`. Подробности: [prj/README.md](prj/README.md).
+- Локальные `.wrl` / `.wrldat` / `.wrldatasc`: compiled `G3_World_01.wrl` — `gCWorld` + `IsPersistable`; `.wrldat` хранит путь к `.wrldatasc`. Подробности: [wrl/README.md](wrl/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` более ранний `G3PakArchive.Read` отвергал заголовок, потому что magic `G3V0` стоит на offset 4. Поздние коммиты `51920ef` / `4d39592` выровняли streamed header; повторный pak listing в этот manifest не входил.
 
 ## Что ещё не сделано
 
-- Паспорта WRL / WRLDAT / WRLDATASC.
+- Паспорт WKS.
 - Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.

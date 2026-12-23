@@ -11,7 +11,11 @@ Gothic 3 — структура проекта и секторных файло�
 - .prjdat — соседний список имён миров. На том же комплекте: G3_World_01 и G3_StartUp.
   - Текущий ProjectChain извлекает имя активного мира эвристически по печатным строкам. Отдельного property decoder в GWE нет.
   - Паспорт первого прохода: docs/re/prj/README.md
+- <World>/<World>.wrl — заголовок мира. На compiled контроле это GENOMFLE property-object класса gCWorld с одним свойством IsPersistable=true. Имя мира в этом файле не хранится.
+- <World>/<World>.wrldat — путь к соседнему .wrldatasc. Compiled контроль хранит `/Data/Projects_compiled/G3_World_01/G3_World_01.wrldatasc`.
 - <World>/<World>.wrldatasc — текстовый список секторов и флагов enabled/disabled. ProjectChain сейчас читает строки вида SectorName=true/false.
+  - На контроле G3_World_01: 446 секторов, 393 true, 53 false.
+  - Паспорт первого прохода: docs/re/wrl/README.md
 - <World>/<Sector>/<Sector>.secdat — список имён файлов слоёв сектора. Это НЕ геометрическая область сектора и НЕ payload объектов.
   - Сначала в .secdat перечисляются stems .lrentdat.
   - Затем перечисляются stems .node.
@@ -51,6 +55,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/secdat/README.md — паспорт .secdat и отличие от .sec.
 - docs/re/lrgeodat/README.md — паспорт .lrgeodat и отличие от .lrgeo.
 - docs/re/prj/README.md — паспорт .prj / .prjdat.
+- docs/re/wrl/README.md — паспорт .wrl / .wrldat / .wrldatasc.
 - docs/re/node/README.md — паспорт .node.
 - docs/re/lrentdat/README.md — паспорт .lrentdat.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.
