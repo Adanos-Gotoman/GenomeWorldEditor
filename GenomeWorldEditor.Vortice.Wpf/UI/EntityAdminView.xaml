@@ -81,6 +81,25 @@
      <TextBox x:Name="SectorSearch" Style="{StaticResource Entry}" Margin="8,0,8,4" TextChanged="FilterSectors" ToolTip="Filter sectors"/>
      <ListBox x:Name="SectorList" Height="140" DisplayMemberPath="Label" SelectionChanged="SelectSector"/>
     </StackPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="8,4">
+     <Button Content="Entities" Padding="10,5" Click="ShowEntities"/>
+     <Button Content="Templates" Padding="10,5" Margin="5,0" Click="ShowTemplates"/>
+    </WrapPanel>
+    <StackPanel x:Name="TemplatePanel" Visibility="Collapsed">
+     <TextBlock Text="ORIGINAL TEMPLATES (.tple)" Margin="10,9" FontWeight="SemiBold"/>
+     <TextBox x:Name="TemplateSearch" Margin="8,0,8,6" Style="{StaticResource Entry}" TextChanged="FilterTemplates" ToolTip="Filter template path or PAK"/>
+     <TextBlock x:Name="TemplateCount" Margin="10,2" Foreground="{DynamicResource ChromeMuted}"/>
+     <ListBox x:Name="TemplateResults" SelectionChanged="SelectedTemplate">
+      <ListBox.ItemTemplate>
+       <DataTemplate>
+        <StackPanel>
+         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+         <TextBlock Text="{Binding Caption}" Foreground="{DynamicResource ChromeMuted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DataTemplate>
+      </ListBox.ItemTemplate>
+     </ListBox>
+    </StackPanel>
     <TextBlock DockPanel.Dock="Top" x:Name="Total" Margin="10,9" FontWeight="SemiBold" Text="ENTITIES"/>
     <TextBlock DockPanel.Dock="Top" Text="Name, GUID, sector or property set" Margin="9,0,9,4" Foreground="{DynamicResource ChromeMuted}"/>
     <TextBox DockPanel.Dock="Top" x:Name="Search" Margin="8,0,8,6" Style="{StaticResource Entry}" TextChanged="SearchChanged" ToolTip="Name, GUID, parent, creator, sector or property set"/>
