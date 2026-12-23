@@ -312,8 +312,13 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 | DEC-01-WKSDAT | Grok | Первый проход готов | `docs/re/wksdat/README.md`; один 30-byte sample + byte-identical Workspace.pak copy. |
 | DEC-01-DB | Grok | Первый проход готов | `docs/re/db/README.md`; loose/pak DB + DBDAT evidence; различие списков остаётся open. |
 | DEC-06-LRTPL-PASSPORT | Grok | Первый проход готов | `docs/re/lrtpl/README.md`; 325 LRTPL/LRTPLDAT и 328 LRTPLDATASC, без reader и round-trip. |
-| DEC-06-LRTPL-EVIDENCE | Grok | OPEN | Сверить GUID строк LRTPLDATASC с GUID заголовка TPLE, проверить duplicate/missing refs и Latin1/UTF-8 variant. Не делать вывод о семантике N без evidence. |
-| DEC-06-LRTPL-CATALOG | ChatGPT | NEXT | Read-only catalog для LRTPLDATASC с provenance и diagnostics; интеграцию в template browser делать отдельным шагом после API/build review. |
+| DEC-06-LRTPL-EVIDENCE | Grok | COMPLETE — commit `1715c83` | Независимая сверка: 6124 GUID совпали с helper header 0, 2 mismatch, 17 нечитаемых TPLE, 4 missing filename; duplicate/case/Latin1 варианты задокументированы. См. `docs/re/lrtpl/LRTPL_GUID_EVIDENCE.md`. |
+| DEC-06-LRTPL-CATALOG | ChatGPT | IN PROGRESS | Read-only catalog для LRTPLDATASC: хранить исходные GUID/N/name/path, не выбирать неоднозначный helper GUID, показывать missing/mismatch/unreadable/duplicate/case diagnostics. Интеграцию в template browser — отдельным шагом после API/build review. |
 | DEC-04-PRJ-02 | ChatGPT | IMPLEMENTED / ACCEPTANCE OPEN | Структурный reader в `ProjectChain`; build, контрольные PRJ/PRJDAT и malformed regression ещё не подтверждены пользователем. |
 
-Паспорта WKS/WKSDAT/DB/LRTPL — это результаты первого прохода, не завершённые форматные реализации. В частности, у LRTPL нет reader/writer, GUID и N semantics не установлены, round-trip отсутствует. Не блокировать Grok повторным PRJ-реверсом; независимую проверку PRJ/Pak делать после отдельного evidence.
+Паспорта WKS/WKSDAT/DB/LRTPL — это результаты первого прохода, не завершённые форматные реализации. Для LRTPL GUID evidence завершён, но reader/writer и round-trip отсутствуют; смысл N остаётся неизвестным. Grok после завершения GUID evidence перешёл к первому проходу `.lrgeo`; ChatGPT независимо делает read-only LRTPL catalog. Не блокировать Grok повторным PRJ-реверсом.
+
+
+### DEC-07-LRGEO (Grok, active)
+- По синхронизации с пользователем на 2026-12-23 Grok завершил DEC-06-LRTPL-EVIDENCE (commit `1715c83`) и перешёл к первому проходу паспорта `.lrgeo` с локальным корпусом.
+- Не дублировать исследование `.lrgeo`. После появления паспорта проверить его выводы против `SectorDoor` / `SectorStamp` и назначить только конкретные integration gaps.
