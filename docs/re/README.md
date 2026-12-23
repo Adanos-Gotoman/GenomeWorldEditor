@@ -11,7 +11,8 @@
 - **GENOMFLE passport** — первый проход контейнера. См. [genomfle/README.md](genomfle/README.md).
 - **LRENTDAT passport** — первый проход `.lrentdat`. См. [lrentdat/README.md](lrentdat/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
-- Паспорта `.node` / `.tple` / `.secdat` / `.lrgeodat` / `.prj` ещё не закрыты. Статус A не ставится: нет test project.
+- **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
+- Паспорта `.tple` / `.secdat` / `.lrgeodat` / `.prj` ещё не закрыты. Статус A не ставится: нет test project.
 
 ## Правила
 

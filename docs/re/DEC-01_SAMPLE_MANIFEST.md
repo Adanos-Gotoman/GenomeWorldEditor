@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -40,6 +40,11 @@
 | _compiledMaterial/!FH_GRADIENTHELPERBLUE_MATERIAL.xshmat | .xshmat | 2013 | F4250916AFBF7601FBE8CCD4065D13FEC55F82F557A7439F2438AF536F6325B3 | no GENOMFLE | XshmatParser | material |
 | Workspace/Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE | none | workspace |
 | Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_Levelmesh_01/G3_Test_Faring_Dummy_Water_01_SpG.node | .node | 3052 | 86A557CBD0B33D23DDBBAD09385263AD92584CF83210810271DD68AFA462AC4A | not GENOMFLE | WorldFile reject | SpG variant |
+| Projects_compiled/G3_World_01/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}/G3_World_01_x-105000y0z-105000_CStat.node | .node | 336604 | 177C5D541C5DF7A11F90D1A0288EBEBF0FA60E27C9B098A5D7EE6B41DE2829B9 | GENOMFLE version 0x53 tableOff=319831 | WorldFile/NodeFile | retail CStat tree |
+| Projects_compiled/G3_World_01/World/_Level/G3_World_Lowpoly_01_Levelmesh_01/G3_World_Lowpoly_01_Levelmesh_01_Spat.node | .node | 6621251 | 459063D77EB3D58106414537CFD6CC3AD7D435F92B8EE6AF6A6AFC7FAB9F5C6E | GENOMFLE version 0x53 tableOff=6608188 | WorldFile/NodeFile | atypical: empty entity names, first entity has classes |
+| Projects_compiled/G3_World_01/Nordmar/_Level/G3_Nordmar_01_Levelmesh_02/G3_Nordmar_Landscape_Locations_01_COL_ADD_SpG.node | .node | 430 | 5C6F469FFB84D8BD0F79ADD21C16316FBF9EA5577E075FEBA9890D689BE69289 | GENOMFLE version 0x53 tableOff=415 | WorldFile/NodeFile | successful SpG, one Root entity |
+| Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_VFX/G3_Myrtana_01_Faring_VFX_Spat.node | .node | 330 | 234FF1D28A4DC9AB9C6EC9D1F42AA7B788AAA94D4B4E4E53C3AD8FDA772FFCA1 | not GENOMFLE | WorldFile reject | Spat variant |
+| SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}.node | .node | 3311 | 7E3C023FB2EAAE5E3CC40374AED01E13D271162CFD8B03B1C8AF32D534BEFFC1 | GENOMFLE version 0x53 | WorldFile/NodeFile | leftover outside Projects_compiled |
 | _compiledImage/DotTex.dds | .dds | 174904 | 5038D29C709E3E08E96CE37EB479B64961BD3F67BFA879E75CF7290814C0B1A4 | DDS | texture bind | loose image; loose .ximg count remains 0 |
 | Projects_compiled/stringtable.bin | stringtable.bin | 17513408 | 28016ACD9E3831DB8A224353A5F735E1D9C80BCEC91F745C9AA4DF13D6C070CB | GENOMFLE tableOff=16871388 | none | localization, not lrentdat class table |
 | Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat | .lrentdat | 6863356 | EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC | GENOMEDL tableOff=0 | WorldFile | truncated tableless layer |
@@ -60,11 +65,12 @@
 ## Census notes
 
 - Loose `D:\Data\Data\Projects_compiled`: 115 `.lrentdat`. `WorldFile.Open` на `1a09984`: 97 Success, 8 truncated `tableOff=0`, 7 stubs `file too small`, 3 файла без ведущего `GENOMFLE`.
+- Loose `D:\Data\Data\Projects_compiled`: 2421 `.node`. `WorldFile.Open`: 2408 Success, 13 файлов без ведущего `GENOMFLE`. Все 2177 `*_CStat.node` имеют retail tree. Подробности: [node/README.md](node/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
-- Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` текущий `G3PakArchive.Read` вернул `not a G3V0 PAK`, потому что magic `G3V0` стоит на offset 4.
+- Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` более ранний `G3PakArchive.Read` отвергал заголовок, потому что magic `G3V0` стоит на offset 4. Поздние коммиты `51920ef` / `4d39592` выровняли streamed header; повторный pak listing в этот manifest не входил.
 
 ## Что ещё не сделано
 
-- Паспорта NODE / TPLE / SECDAT / LRGEODAT / PRJ.
+- Паспорта TPLE / SECDAT / LRGEODAT / PRJ.
 - Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.
