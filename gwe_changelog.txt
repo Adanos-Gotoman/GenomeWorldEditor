@@ -214,3 +214,7 @@ NPC component groups in Sector Data are now collapsed by default. Logical NPC ro
 
 2026-12-23 — Class-agnostic logical entity grouping (ChatGPT)
 Extended the collapsed component groups from NPC-only to any source entity that has a confirmed parent/child relationship, at least one decoded property set, and two or more renderable scene items resolving to it. Parent traversal stops at missing/ambiguous links; single-item groups remain flat to avoid synthetic hierarchy. Uses existing payload cache and lazy expansion, so no additional world build or eager UI population is introduced. Commit f5205d3. Local build/visual acceptance pending.
+
+ 
+2026-12-23 — Git sync: Grok template/workspace research
+New documentation-only work observed on shared branch: first-pass passports for WKS, WKSDAT, DB/DBDAT and LRTPL/LRTPLDAT/LRTPLDATASC; sample manifest and reverse-engineering index updated. LRTPL corpus: 325 .lrtpl + 325 .lrtpldat + 328 .lrtpldatasc, with 6147 list rows. The passport explicitly leaves the meaning of N, the 20-byte ID, ContextBox semantics and .lrtpldatasc GUID-to-TPLE-header matching unresolved. No corresponding reader or writer exists yet; no round-trip/test project. Coordination now assigns Grok the GUID/reference evidence check and ChatGPT a read-only template-layer catalog, without replacing the existing TPLE loader. Latest observed HEAD before this coordination: 66f14a8.
