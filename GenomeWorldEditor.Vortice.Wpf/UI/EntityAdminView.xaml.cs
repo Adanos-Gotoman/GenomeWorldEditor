@@ -18,6 +18,8 @@ public partial class EntityAdminView : UserControl
     private bool _showingTemplates;
     private List<Property>? _templateFields;
     private int _templateHeaderCount;
+    private CancellationTokenSource? _templateAudit;
+    private Dictionary<string, List<TemplateRow>> _templateGuids = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed class TemplateRow
     {
@@ -138,6 +140,7 @@ public partial class EntityAdminView : UserControl
 
     private void ShowEntities(object sender, RoutedEventArgs e)
     {
+        _templateAudit?.Cancel();
         _showingTemplates = false;
         ++_templateCardVersion;
         _templateFields = null;
@@ -166,6 +169,8 @@ public partial class EntityAdminView : UserControl
 
     private async void LoadTemplateIndex()
     {
+        _templateAudit?.Cancel();
+        _templateGuids.Clear();
         int version = ++_templateScanVersion;
         _templates.Clear();
         TemplateResults.ItemsSource = null;
@@ -221,6 +226,79 @@ public partial class EntityAdminView : UserControl
         }
     }
 
+    private async void AuditTemplates(object sender, RoutedEventArgs e)
+    {
+        if (_templateAudit != null) { _templateAudit.Cancel(); return; }
+        if (_templates.Count == 0) return;
+        using var request = new CancellationTokenSource();
+        _templateAudit = request;
+        var token = request.Token;
+        int version = _templateScanVersion;
+        var snapshot = _templates.ToArray();
+        AuditButton.Content = "Cancel audit";
+        var progress = new Progress<string>(message =>
+        {
+            if (_templateAudit == request && _showingTemplates && version == _templateScanVersion)
+                Status.Text = message;
+        });
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                var index = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var issues = new List<string>();
+                int ok = 0, failed = 0, warned = 0, decoded = 0, raw = 0;
+                foreach (var row in snapshot)
+                {
+                    token.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var doc = TemplateFileReader.Read(row.DiskPath);
+                        foreach (var header in doc.Headers)
+                        {
+                            string id = header.Guid;
+                            if (!string.IsNullOrWhiteSpace(id) && id.Any(c => c != '0'))
+                            {
+                                if (!index.TryGetValue(id, out var matches))
+                                    index[id] = matches = new List<TemplateRow>();
+                                if (!matches.Contains(row)) matches.Add(row);
+                            }
+                            foreach (var p in header.Properties)
+                                if (p.Value != null) decoded++; else raw++;
+                        }
+                        if (doc.Warnings.Length != 0)
+                        {
+                            warned++;
+                            foreach (var warning in doc.Warnings) issues.Add(row.DiskPath + " | WARNING | " + warning);
+                        }
+                        ok++;
+                    }
+                    catch (Exception ex)
+                    {
+                        failed++;
+                        issues.Add(row.DiskPath + " | ERROR | " + ex.Message);
+                    }
+                    if ((ok + failed) % 100 == 0)
+                        ((IProgress<string>)progress).Report($"Audit {ok + failed:N0}/{snapshot.Length:N0}: {ok:N0} parsed, {failed:N0} errors");
+                }
+                int ambiguous = index.Count(x => x.Value.Count > 1);
+                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; decoded fields: {decoded:N0}; raw fields: {raw:N0}; GUID keys: {index.Count:N0}; ambiguous across files: {ambiguous:N0}";
+                foreach (var pair in index.Where(x => x.Value.Count > 1))
+                    issues.Add("AMBIGUOUS " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
+                string report = Path.Combine(Path.GetTempPath(), "GWE-template-audit-" + Guid.NewGuid().ToString("N") + ".txt");
+                File.WriteAllLines(report, new[] { summary }.Concat(issues));
+                return (index, summary, report);
+            }, token);
+            if (token.IsCancellationRequested || version != _templateScanVersion || !_showingTemplates) return;
+            _templateGuids = result.index;
+            Status.Text = result.summary + " | Report: " + result.report;
+            AuditButton.ToolTip = result.report;
+        }
+        catch (OperationCanceledException) { if (_showingTemplates) Status.Text = "Template audit cancelled."; }
+        catch (Exception ex) { if (_showingTemplates) Status.Text = "Template audit failed: " + ex.Message; }
+        finally { _templateAudit = null; AuditButton.Content = "Audit templates"; }
+    }
+
     private void FilterTemplates(object sender, TextChangedEventArgs e) => ApplyTemplateFilter();
 
     private void ApplyTemplateFilter()
@@ -228,7 +306,7 @@ public partial class EntityAdminView : UserControl
         if (!_showingTemplates) return;
         string q = TemplateSearch.Text.Trim();
         var rows = string.IsNullOrEmpty(q) ? _templates :
-            _templates.Where(x => Has(x.Name, q) || Has(x.Caption, q)).ToList();
+            _templates.Where(x => Has(x.Name, q) || Has(x.Caption, q) || (_templateGuids.TryGetValue(q, out var matches) && matches.Contains(x))).ToList();
         TemplateResults.ItemsSource = rows;
         TemplateCount.Text = $"ORIGINAL TEMPLATES   {rows.Count:N0} / {_templates.Count:N0}";
     }
