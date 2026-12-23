@@ -2360,6 +2360,7 @@ public partial class MainWindow
         public string Label = "";
         public string Guid = "";
         public string AltGuid = "";
+        public string SourceGuid = "";
         public float X, Y, Z;
         public bool HasPos;
         public bool IsNavZone;
@@ -2701,6 +2702,7 @@ public partial class MainWindow
                     Label = string.IsNullOrWhiteSpace(e.Name) ? "(unnamed)" : e.Name,
                     IsNavZone = e.Classes != null && e.Classes.Contains("gCNavZone_PS"),
                     Guid = guid,
+                    SourceGuid = wfGuid,
                     SourceIndex = i,
                     AltGuid = guid.Length == 32 && wfGuid.Length == 32 && !string.Equals(guid, wfGuid, StringComparison.OrdinalIgnoreCase) ? wfGuid : ""
                 };
@@ -2716,22 +2718,58 @@ public partial class MainWindow
                 parentGuids[i] = body.HasEntityParent ? GuidHex(body.ParentGuid) : "";
             }
 
-            // Build the logical tree exclusively from parent links decoded from the
-            // original NODE/LRENTDAT bytes. A duplicate GUID is not a safe parent key.
+            // Parent links refer to the GUID stored in the original WorldFile record.
+            // LrentdatExtractor may expose a different externally indexed GUID, so keep
+            // that as an alias for selection but never use it to reconstruct parentage.
             var uniqueByGuid = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var duplicateGuids = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < allRows.Length; i++)
             {
-                string guid = allRows[i].Guid ?? "";
+                string guid = allRows[i].SourceGuid ?? "";
                 if (guid.Length != 32) continue;
                 if (!uniqueByGuid.TryAdd(guid, i)) duplicateGuids.Add(guid);
             }
-            var isChild = new bool[allRows.Length];
+            var parentOf = new int[allRows.Length];
+            Array.Fill(parentOf, -1);
             for (int i = 0; i < allRows.Length; i++)
             {
                 string parentGuid = parentGuids[i] ?? "";
                 if (parentGuid.Length != 32 || duplicateGuids.Contains(parentGuid)) continue;
-                if (!uniqueByGuid.TryGetValue(parentGuid, out int parentIndex) || parentIndex == i) continue;
+                if (uniqueByGuid.TryGetValue(parentGuid, out int parentIndex) && parentIndex != i)
+                    parentOf[i] = parentIndex;
+            }
+
+            // Malformed parent cycles must not make an entire connected component vanish.
+            // Break each cycle deterministically at its lowest original entity ordinal.
+            var completed = new bool[allRows.Length];
+            for (int start = 0; start < allRows.Length; start++)
+            {
+                if (completed[start]) continue;
+                var pathNodes = new System.Collections.Generic.List<int>();
+                var local = new System.Collections.Generic.Dictionary<int, int>();
+                int at = start;
+                while (at >= 0 && !completed[at])
+                {
+                    if (local.TryGetValue(at, out int cycleStart))
+                    {
+                        int root = pathNodes[cycleStart];
+                        for (int p = cycleStart + 1; p < pathNodes.Count; p++)
+                            if (pathNodes[p] < root) root = pathNodes[p];
+                        parentOf[root] = -1;
+                        break;
+                    }
+                    local.Add(at, pathNodes.Count);
+                    pathNodes.Add(at);
+                    at = parentOf[at];
+                }
+                for (int p = 0; p < pathNodes.Count; p++) completed[pathNodes[p]] = true;
+            }
+
+            var isChild = new bool[allRows.Length];
+            for (int i = 0; i < allRows.Length; i++)
+            {
+                int parentIndex = parentOf[i];
+                if (parentIndex < 0) continue;
                 allRows[parentIndex].Children.Add(allRows[i]);
                 isChild[i] = true;
             }
