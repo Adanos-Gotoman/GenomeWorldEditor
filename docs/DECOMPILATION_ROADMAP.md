@@ -354,3 +354,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - `TemplateFileReader.Document` now exposes `CatalogHeader` and `EntityHeader`; `ReferenceHeader` remains a compatibility alias for `EntityHeader` (`3dbfab8`).
 - Entity Admin's template audit builds and uses this graph for RefTemplate chain inspection, displays both identities and reports duplicate catalog/helper GUIDs (`0cd4765`, `3d01ab5`). Existing per-header audit and raw property display remain.
 - Status: implementation present; Windows build, full 6k-template audit and representative loose/PAK cross-check remain acceptance gates. Do not treat the graph as proof of value inheritance semantics.
+
+- Template Layers TPLE detail pane now explicitly labels the helper/catalog GUID (the `.lrtpldatasc` key) separately from the non-helper entity-definition GUID (the `RefTemplate` target identity); commit `e0420dc`. The Entity Admin action is labelled `RefTemplate chain`, avoiding an unsupported claim that the link itself proves value inheritance (`9fbcae4`).
