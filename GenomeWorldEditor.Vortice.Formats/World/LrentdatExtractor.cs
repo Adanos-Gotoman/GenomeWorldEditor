@@ -75,6 +75,17 @@ public sealed class LrentdatExtractor
 
         public static List<EntityMesh> Extract(byte[] data)
     {
+        if (data != null && data.Length >= 8 &&
+            Encoding.ASCII.GetString(data, 0, 8) == "GENOMFLE")
+        {
+            try { return ExtractWithWorldFile(data); }
+            catch
+            {
+                // Preserve the legacy recovery path for malformed/tableless variants.
+                // The normal GENOMFLE path is parsed by WorldFile's shared entity core.
+            }
+        }
+
         var r = new R(data);
         string[] st = null;
         if (r.HasMagic("GENOMFLE"))
@@ -128,6 +139,52 @@ public sealed class LrentdatExtractor
         }
         catch { }
         return output;
+    }
+
+    private static List<EntityMesh> ExtractWithWorldFile(byte[] data)
+    {
+        WorldFile world = WorldFile.Open(data, "<memory>");
+        var output = new List<EntityMesh>(world.Ents.Count);
+        for (int i = 0; i < world.Ents.Count; i++)
+        {
+            WorldFile.Entity source = world.Ents[i];
+            WorldFile.EntityBody body = world.BodyOf(i);
+            var entity = new EntityMesh
+            {
+                Index = source.Index,
+                EntityName = source.Name ?? "",
+                Guid = Hex(source.Guid),
+                WorldMatrix = source.World != null ? (float[])source.World.Clone() : new float[16],
+                WorldMatrixOffset = source.Span != null ? source.Span.Matrix : -1,
+                HasEntityCreatorStamp = body.HasEntityCreatorStamp,
+                EntityCreatorStamp = body.HasEntityCreatorStamp ? Hex(body.EntityCreatorStamp) : "",
+                HasOuterCreatorFlag = body.HasOuterCreatorFlag,
+                HasOuterCreatorStamp = body.HasOuterCreatorStamp,
+                OuterCreatorStamp = body.HasOuterCreatorStamp ? Hex(body.OuterCreatorStamp) : "",
+                DisablePatch = body.DisablePatch
+            };
+
+            foreach (WorldFile.ClassBody classBody in body.Classes)
+            {
+                foreach (WorldFile.Field field in classBody.Fields)
+                {
+                    if (field == null || string.IsNullOrEmpty(field.Text)) continue;
+                    if (!IsStringType(field.Type)) continue;
+                    CollectRef(classBody.Name, field.Name, field.Text, entity);
+                }
+            }
+
+            output.Add(entity);
+        }
+        return output;
+    }
+
+    private static string Hex(byte[] bytes)
+    {
+        if (bytes == null || bytes.Length == 0) return "";
+        var sb = new StringBuilder(bytes.Length * 2);
+        foreach (byte value in bytes) sb.Append(value.ToString("X2", CultureInfo.InvariantCulture));
+        return sb.ToString();
     }
 
     private static EntityMesh ReadEntity(R r, bool isLrentdat, bool isNode)
