@@ -403,3 +403,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Status: code integration present; Windows build, full-corpus count parity, per-entity GUID/matrix/resource-ref parity and malformed/tableless fallback tests are pending. Not yet accepted.
 
 - Follow-up guards `3398a12` / `7a23dbb`: if `WorldFile.BodyOf` does not yield one property-body per parsed class header, the adapters throw into the legacy recovery reader instead of silently returning incomplete resource references. This is a structural parity guard, not a full property-value parity test.
+
+- Compile-review follow-up `a1c6f09`: added the LINQ import required by the NODE adapter's string-table snapshot. No local Windows build is available from the GitHub editing session; compile and corpus acceptance remain explicitly pending.
