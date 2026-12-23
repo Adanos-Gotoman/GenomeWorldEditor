@@ -18,7 +18,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `GENOMETP` | `.tple` |
 | U16 `0x53` | `.node` |
 | U16 `0x1B` | `.secdat` |
-| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
+| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, `.xlmp`, часть `.xcmsh` / `.xnvmsh` |
 | U16 `1` + U32 count | `compiledinfos_*.bin` |
 | U16 `32` + `G3IMG` на offset 38 | packed `.ximg` |
 | `GE3-NAV-MAP` | `.xnav` |
@@ -54,6 +54,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `GAME/Data/_compiledImage.pak::animation/G3_Animationen_Human_Babe_Cloth_Diffuse_S1.ximg` | 43800 | `A23726721204C3217F6C42ED2A627D00497EBB414218B5C4CBA0D7832AFABE08` | U16 32 G3IMG@38 tableOff=43791 |
 | `Projects_compiled/G3_World_01/NavigationMap.xnav` | 17955112 | `F5A45F461AEE5391DD92D7BFDB535EA9A748831CD0ED3B746AB3AD23BFD5BF6C` | GE3-NAV-MAP tableOff=17955057 count=3 |
 | `Projects_compiled/stringtable.bin` | 17513408 | `28016ACD9E3831DB8A224353A5F735E1D9C80BCEC91F745C9AA4DF13D6C070CB` | langs=10 tableOff=16871388 count=22266 |
+| `Lightmaps/G3_Nordmar_Innos_Monastery_Chappel_01_{21ee9af3-3b43-4a23-a477-ef73e3a82c7b}.xlmp` | 202623 | `AD62CB1A7BDC58B4FF7EA83A171BA62F6A18CE7B6396C5863631C8803963BA66` | eCResourceLightmap_PS tableOff=202471 |
 
 ## 4. Структура контейнера
 
@@ -135,3 +136,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: packed `.ximg` измерен как GENOMFLE с U16 `32` и `G3IMG` на offset 38. См. [../ximg/README.md](../ximg/README.md).
 - 2026-12-23: `.xnav` измерен как GENOMFLE с magic `GE3-NAV-MAP` на offset 14. См. [../xnav/README.md](../xnav/README.md).
 - 2026-12-23: `stringtable.bin` измерен как GENOMFLE с U16 `1`, U8 `1` и U32 language count `10`. См. [../stringtable/README.md](../stringtable/README.md).
+- 2026-12-23: `.xlmp` измерен как GENOMFLE property-object `eCResourceLightmap_PS`. См. [../xlmp/README.md](../xlmp/README.md).

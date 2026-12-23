@@ -20,6 +20,7 @@
 - `Workspace.pak`
 - `_compiledMesh.pak`, `_compiledMesh.p00`
 - `_compiledImage.pak`
+- `Lightmaps.pak`
 
 ## 1.1 Живые имена Projects_compiled
 
@@ -45,7 +46,7 @@
 
 ## 2. Header
 
-На всех восьми томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
+На всех девяти томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
 
 `G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak` и `_compiledImage.pak` `Read(byte[])` в этом проходе не гонялся.
 
@@ -63,6 +64,7 @@
 | `_compiledMesh.p00` | 4762562 | 59 | 58 `.xcmsh`, 1 `.xlmsh` |
 | `_compiledMesh.pak` | 469926307 | 6282 | 5392 `.xcmsh`, 108 `.xlmsh`, 782 `.xnvmsh` |
 | `_compiledImage.pak` | 611808737 | 1902 | 1897 `.ximg`, 1 `.dds`, 4 `.tga` |
+| `Lightmaps.pak` | 138313391 | 11233 | 11233 `.xlmp` |
 
 `Projects_compiled.pak33` не содержит `.wks`. Счётчики `.lrentdat` / `.lrent` / `.node` / `.secdat` / `.sec` / `.lrgeodat` / `.lrgeo` совпали с loose census `D:\Data\Data\Projects_compiled`. Счётчик `.tple` в `Templates.pak` совпал с loose census 6295.
 
@@ -152,7 +154,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 ## 8. Что этот проход не закрывает
 
 - Полный inventory путей `_compiledMesh.pak` / `_compiledImage.pak` против loose.
-- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md).
+- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -168,3 +170,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: pack check `_compiledImage.pak`: 1897 `.ximg`, все GENOMFLE, `G3IMG` на offset 38. См. [../ximg/README.md](../ximg/README.md).
 - 2026-12-23: `Projects_compiled.pak33` содержит `G3_World_01/NavigationMap.xnav`, hash совпал с loose Data. См. [../xnav/README.md](../xnav/README.md).
 - 2026-12-23: `Projects_compiled.p00_33` содержит `stringtable.bin` 17498823 байт, hash не совпал с loose Data. `Strings.pak` содержит `stringtable.ini`, не `.bin`. См. [../stringtable/README.md](../stringtable/README.md).
+- 2026-12-23: `Lightmaps.pak` открыт текущим `G3PakArchive`: 11233 `.xlmp`, hash совпал с loose `D:\Data\Data\Lightmaps`. См. [../xlmp/README.md](../xlmp/README.md).

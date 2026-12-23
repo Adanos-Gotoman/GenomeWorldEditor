@@ -60,6 +60,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/xnav/README.md
 - stringtable.bin — compiled localization. Loose контроль имеет GENOMFLE, 10 языковых блоков и таблицу ключей. p00_33 хранит другой вариант того же каркаса. Читаемая соседняя форма — UTF-16 stringtable.ini. Это не таблица классов .lrentdat.
   - Паспорт первого прохода: docs/re/stringtable/README.md
+- .xlmp — compiled lightmap класса eCResourceLightmap_PS. На корпусе 11233 файла: GENOMFLE, одно свойство ResourcePriority и путь к .xcmsh в таблице строк. Payload после измеренного prefix оставлен RAW. Имя файла: stem меша плюс GUID.
+  - Паспорт первого прохода: docs/re/xlmp/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------
@@ -89,6 +91,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/ximg/README.md — паспорт packed .ximg.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
+- docs/re/xlmp/README.md — паспорт .xlmp.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.
 - docs/DECOMPILATION_ROADMAP.md — общий план и критерии достоверности.
 
