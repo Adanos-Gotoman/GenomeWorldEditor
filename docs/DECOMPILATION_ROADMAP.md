@@ -284,3 +284,10 @@ Reader и writer используют согласованные схемы. С�
 PRJ-02 не требует повторного исследования PRJ-01. До acceptance сохранять ограничения первого прохода и не менять writer по догадкам.
 
 DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning with bounded structural reading for the measured compiled variant. Status: implemented, acceptance pending (build, real control pair, malformed cases). Unknown variants fail explicitly. Writer unchanged.
+
+
+### INS-09 — Logical NPC grouping in Sector Data (2026-12-23)
+- Implementation: commit `b0e892e` groups renderable items under the nearest ancestor carrying `gCNPC_PS`, using GUIDs and parent links from the source layer.
+- NPC row displays the entity name (or GUID-based fallback), component count and source entity transform; render assets are indented one level below.
+- Non-NPC rows remain unchanged. No relationship is inferred when GUID resolution is missing or ambiguous.
+- Status: IMPLEMENTED, acceptance pending local build and visual check against a known NPC with body/head components.
