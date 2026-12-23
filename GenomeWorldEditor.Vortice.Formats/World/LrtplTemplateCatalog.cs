@@ -208,17 +208,23 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 return info;
             }
 
-            // Build a folder-local helper GUID index once. Never pick an arbitrary
-            // candidate when duplicated helper GUIDs exist.
-            var byGuid = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (string file in files)
+            // Most list rows resolve by exact sibling filename. Build the expensive
+            // folder-wide GUID index only if a filename is absent; this avoids parsing
+            // every unrelated / _deleted TPLE for every ordinary layer.
+            Dictionary<string, List<string>>? byGuid = null;
+            void EnsureGuidIndex()
             {
-                var info = ReadTemplate(file);
-                foreach (string guid in info.HelperGuids)
+                if (byGuid != null) return;
+                byGuid = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                foreach (string file in files)
                 {
-                    if (!byGuid.TryGetValue(guid, out var candidates))
-                        byGuid.Add(guid, candidates = new List<string>());
-                    candidates.Add(file);
+                    var info = ReadTemplate(file);
+                    foreach (string guid in info.HelperGuids)
+                    {
+                        if (!byGuid.TryGetValue(guid, out var candidates))
+                            byGuid.Add(guid, candidates = new List<string>());
+                        candidates.Add(file);
+                    }
                 }
             }
 
@@ -258,7 +264,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     continue;
                 }
 
-                if (byGuid.TryGetValue(entry.Guid, out var guidMatches))
+                EnsureGuidIndex();
+                if (byGuid!.TryGetValue(entry.Guid, out var guidMatches))
                 {
                     entry.Candidates = guidMatches.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                     if (entry.Candidates.Length == 1)
