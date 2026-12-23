@@ -204,3 +204,7 @@ ProjectChain previously overwrote ActiveWorld for every .prjdat string found as 
 2026-12-23 — Coordination: PRJ/PRJDAT passport first pass already exists (docs/re/prj/README.md). Roadmap and AGENTS now explicitly assign DEC-04-PRJ-02 structural reader integration to ChatGPT; Grok PRJ-03 is only additional independent evidence/local validation after current work. No duplicate passport task. One unique sample pair; general format and reader acceptance remain open.
 
 2026-12-23 — DEC-04-PRJ-02: structural compiled PRJ/PRJDAT reader implemented in ProjectChain (3c45aa9). Reads indexed ActiveWorld and world list, checks wrapper/table/body bounds, rejects unsupported headers and duplicate active references. No substring fallback. Only measured compiled variant supported; build and local corpus/malformed regression pending.
+
+
+2026-12-23 — Sector Data logical NPC grouping (ChatGPT)
+The expanded .node/.lrentdat payload tree previously listed renderable scene items as peers (for example separate XACT body/head assets), obscuring the logical NPC that owns them. ScenePayload now resolves each render item's GUID through ProjectContext.Layer, follows the existing parent-link chain to the nearest gCNPC_PS record, emits one logical NPC row with its source transform and nests its render components one level below. Non-NPC items retain the previous flat presentation; unresolved/ambiguous GUIDs are not guessed and remain flat. Commit b0e892e. Build and visual regression are pending.
