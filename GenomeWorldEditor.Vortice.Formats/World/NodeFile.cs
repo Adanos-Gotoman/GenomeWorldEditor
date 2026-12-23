@@ -98,6 +98,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             {
                 WorldFile.Entity source = world.Ents[i];
                 WorldFile.EntityBody body = world.BodyOf(i);
+                if (body.Classes.Count != source.Classes.Count)
+                    throw new InvalidDataException("WorldFile property-body count mismatch for NODE entity " + i +
+                        ": headers=" + source.Classes.Count + " bodies=" + body.Classes.Count);
                 string guid = Hex(source.Guid);
 
                 result.EntityPoses.Add(new EntityPose
