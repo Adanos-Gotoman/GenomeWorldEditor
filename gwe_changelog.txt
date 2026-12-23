@@ -179,3 +179,6 @@ PropsBodyEnd now computes class-body end with 64-bit arithmetic and temporarily 
 
 2026-12-23 — G3V0 stream-header consistency (ChatGPT)
 Read(string)/Read(Stream) previously rejected retail PAKs whose G3V0 signature is at offset 4 because ValidateHeader expected a magic DWORD at offset 0. Read(Stream) also used offset 48 as its end bound although Read(byte[]) uses volumeSize at offset 40. Stream validation and bounds now match the byte-array reader; impossible/smaller-than-header volume sizes are rejected. Commit 51920efd. Not yet validated against local retail PAK; directory parser and Pack writer remain unresolved.
+
+
+INS-01 native inspector hardening (2026-12-23, ChatGPT): guarded the selected scene index before and after the asynchronous entity read, preventing stale/invalid selection from indexing Scene.Items. Clarified that the displayed Position is in scene coordinates, added the source layer alongside source file, and now displays each property field's declared type beside its name. Commit 3508ef0. Source-reviewed only; requires local build and selection regression on a real NPC and a non-NPC entity. INS-01 remains open.
