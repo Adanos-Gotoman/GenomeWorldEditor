@@ -143,3 +143,5 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 
 
 - Expanded Template Layers audit diagnostics retain the catalog parser's per-row message, list unresolved rows and duplicate-GUID provenance, and count `02 00 00 00` TPLE failures separately. The expanded result tuple includes both failure counters; latest fix `f3a7e86`. User Windows rebuild/rerun is still required.
+
+- NODE instance identity work: `NodeFile.EntityPose` preserves the 16-byte GUID after the entity-level creator flag (`EntityCreatorGuid`) and the 16-byte GUID after the outer record flags when `hasOuterCreator && !disablePatch` (`OuterCreatorGuid`), plus presence flags and `DisablePatch` (commit `1232fcc`). These are positional/raw fields only. Do not equate either to TPLE CatalogGuid/EntityGuid/RefTemplate until a corpus census and independent byte-level evidence establish the relationship. Windows build and representative source-byte validation are pending.
