@@ -128,7 +128,8 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Quests.pak` / `G3_World_01/Abbas_Artefakt_quest_G3_World_01.quest` | 456 | `5C0F75717155AF4EEC059639096AC2CE6AB392FEC82A243845E1A0DC41C1451B` | loose 560, другой hash |
 | `_compiledMaterial.pak` / `G3_Animation_Monster_Aligator_01.xshmat` | 2214 | `B4310A3C5903D4CFE94567173BD6AC340ADED03B4EC69B192B2545DA6C93E1FB` | совпадает |
 | `_compiledMaterial.pak` / `G3_World_Lowpoly_Nordmar_01_Diffuse_01.xshmat` | 1369 | `E21B8E6E2363647C7972F673C0F157A76A2382EA1D7E8D7E6403BE5B5497BFC9` | loose 2514, другой hash |
-| `Materials.pak` / `ShaderMaterial/Effects/ge_default.fx` | 31173 | `DEF41ADEC3DA6D3567E3E71F25A0229FC44E8AA792FAD9FB6490CC658698F610` | loose `.xshmat` корпуса нет |
+| `Materials.pak` / `ShaderMaterial/Effects/ge_default.fx` | 31173 | `DEF41ADEC3DA6D3567E3E71F25A0229FC44E8AA792FAD9FB6490CC658698F610` | loose 26517, другой hash |
+| `Materials.pak` / `Effects/ImageProcessing/IP_Blur.fx` | 4397 | `67E74201B44675145311D3AF0105EE0FAE873579297CCDD6D1F080CD0505A2B8` | loose editor `.fx` нет |
 | `Speedtrees.pak` / `Myrtana/G3_Tree_L_DouglasFir_02.spt` | 5344 | `9FB93F420A7281E3B81ECA99F50A8D3659D1B05F60BB12C360A81EC6674804B3` | совпадает |
 | `Speedtrees.pak` / `Myrtana/G3_Tree_XS_BulfordHolly_01.spt` | 5269 | `F7AA38959F138558FE0AF4F34AD49F0D07ACA0F7195D9EE26DB8092A1B7E1988` | совпадает |
 
@@ -213,3 +214,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: `_compiledMaterial.pak` открыт текущим `G3PakArchive`: 1150 `.xshmat` + ini. Hash совпал с loose на 1115 файлах; 35 `.xshmat` 2024 года и ini отличаются. `Materials.pak` содержит 46 `.fx`/`.tga`/`.dds` и не содержит `.xshmat`. См. [../xshmat/README.md](../xshmat/README.md).
 - 2026-12-23: `Speedtrees.pak` открыт текущим `G3PakArchive`: 98 `.spt`. Hash совпал с loose `D:\Data\Data\Speedtrees` на всех 98 файлах. См. [../spt/README.md](../spt/README.md).
 - 2026-12-23: DDS hash-census: `_compiledImage.pak` 1 `.dds` совпал с loose; `Materials.pak` 1 `.dds` совпал с `D:\Data\Data\Materials`; `gui.pak` открыт текущим `G3PakArchive`: 77 `.dds`, hash совпал на 74, три loose GUI файла 2024 года отличаются. См. [../dds/README.md](../dds/README.md).
+- 2026-12-23: `Materials.pak` открыт текущим `G3PakArchive`: 16 `.fx`, 29 `.tga`, 1 `.dds`. Восемь `ge_*` отличаются от loose editor copies; `.fxge` / `.fxc` в томе нет. См. [../fx/README.md](../fx/README.md).

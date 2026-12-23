@@ -7,7 +7,7 @@
 **Reader эталона:** `XshmatParser.Parse` читает `eCResourceShaderMaterial_PS` и собирает пути текстур. `VertexBlendGraph.Read` принимает только `eCShaderDefault` с `BlendMode` dword `0`.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), visual mesh [../xcmsh/README.md](../xcmsh/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), visual mesh [../xcmsh/README.md](../xcmsh/README.md), shader source [../fx/README.md](../fx/README.md).
 
 ## 1. Scope и варианты
 
@@ -232,3 +232,4 @@ Hash против loose `D:\Data\Data\_compiledMaterial`: match 1115, miss 0, di
 ## 14. История
 
 - 2026-12-23: измерен loose корпус `.xshmat`, `_compiledMaterial.pak`, `Materials.pak` и текущий reader; паспорт первого прохода. Парсер не менялся.
+- 2026-12-23: соседние `.fx` / `.fxge` / `.fxc` вынесены в отдельный паспорт. См. [../fx/README.md](../fx/README.md).
