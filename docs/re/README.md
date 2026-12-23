@@ -8,8 +8,10 @@
 
 - **DEC-00R Knowledge Recovery** — собран 2026-12-23. См. [DEC-00R.md](DEC-00R.md).
 - **DEC-01 sample manifest** — локальный корпус SHA-256 без бинарников в git. См. [DEC-01_SAMPLE_MANIFEST.md](DEC-01_SAMPLE_MANIFEST.md).
-- **LRENTDAT tableless/truncated gap** — разобраны 8 файлов, на которых `WorldFile.Open` бросал `IndexOutOfRangeException`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
-- Полные паспорта форматов по шаблону roadmap ещё не закрыты: текущий DEC-01 даёт корпус и первый gap-отчёт, не статус A/B.
+- **GENOMFLE passport** — первый проход контейнера. См. [genomfle/README.md](genomfle/README.md).
+- **LRENTDAT passport** — первый проход `.lrentdat`. См. [lrentdat/README.md](lrentdat/README.md).
+- **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
+- Паспорта `.node` / `.tple` / `.secdat` / `.lrgeodat` / `.prj` ещё не закрыты. Статус A не ставится: нет test project.
 
 ## Правила
 

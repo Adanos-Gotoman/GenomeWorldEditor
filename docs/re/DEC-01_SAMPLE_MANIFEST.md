@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Рабочие паспорта форматов ещё не закрыты.
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -59,12 +59,12 @@
 
 ## Census notes
 
-- Loose `D:\Data\Data\Projects_compiled`: 115 `.lrentdat`, из них 100 с таблицей, 8 с `tableOff=0`, 7 stubs по 10 байт.
+- Loose `D:\Data\Data\Projects_compiled`: 115 `.lrentdat`. `WorldFile.Open` на `1a09984`: 97 Success, 8 truncated `tableOff=0`, 7 stubs `file too small`, 3 файла без ведущего `GENOMFLE`.
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` текущий `G3PakArchive.Read` вернул `not a G3V0 PAK`, потому что magic `G3V0` стоит на offset 4.
 
 ## Что ещё не сделано
 
-- Полные format passports GENOMFLE / NODE / LRENTDAT / TPLE / SECDAT / LRGEODAT / PRJ.
+- Паспорта NODE / TPLE / SECDAT / LRGEODAT / PRJ.
 - Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.

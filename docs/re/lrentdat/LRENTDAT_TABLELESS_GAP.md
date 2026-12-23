@@ -45,13 +45,22 @@
 
 ## 3. Точная причина каждого отказа
 
-Прогон текущего `WorldFile.Open` на Debug `Formats.dll` после сборки 2026-12-23. Исключение во всех 8 случаях: `System.IndexOutOfRangeException: Index was outside the bounds of the array.` Причина не в `Str()` как length-prefix: таблица не `null`. Падение даёт unbounded `BinCursor.U16/I32` после выхода курсора за EOF. `BinCursor.Skip` границу не проверяет.
+Первый прогон `WorldFile.Open` 2026-12-23, до bounded reads: во всех 8 случаях `System.IndexOutOfRangeException`. Причина не в `Str()` как length-prefix: таблица не `null`. Падение давал unbounded `BinCursor.U16/I32` после выхода курсора за EOF.
+
+Повторный прогон того же дня на `Formats.dll` из `1a09984` после коммитов `3ce4095` / `5486d12`: те же 8 файлов дают `InvalidDataException` с offset. Рабочие 97 `.lrentdat` по-прежнему открываются.
+
+| Файл | Diagnostic на `1a09984` |
+|---|---|
+| пять файлов по 124 байта | `WorldFile truncated at 0x73 (need 33 byte(s), have 9; context=Skip)` |
+| `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` | `WorldFile truncated at 0x68B9AC (need 2 byte(s), have 0; context=UInt16)` |
+| `{4EBE4FCF-27C6-4835-889F-A61827F963F0}.lrentdat` | `WorldFile truncated at 0x634B4 (need 2 byte(s), have 0; context=UInt16)` |
+| `{90976D99-1115-4C3F-A13A-A9B7D5D4B6EB}.lrentdat` | `WorldFile truncated at 0x309966 (need 6 byte(s), have 3; context=Skip)` |
 
 ### 3.1 Пять файлов по 124 байта — обрезка после dynamic context
 
 После двух свойств курсор стоит на offset 115. Остаётся 9 байт: `01 00 00 80 3F 00 00 80 3F` (`u8=1`, два float `1.0`). Это хвост context (`U16` уже прочитан как `0x53` на 113). Дальше в полном файле идут ещё 24 байта context и `entityCount`. В 124-байтном файле их нет.
 
-`WorldFile.Open` делает `U16` + `Skip(33)` и вызывает `ReadEntities` → `I32()` за концом файла.
+`WorldFile.Open` делает `U16` + `Skip(33)`. На `1a09984` этот `Skip(33)` останавливается на offset `0x73`: нужно 33 байта, в файле остаются 9.
 
 Минимальный воспроизводимый случай: любой из пяти 124-байтных файлов. Достаточно проверить `tableOff==0`, длину 124 и отсутствие `entityCount`.
 
@@ -94,7 +103,7 @@ Entity layout совпадает с контролем: первая сущно�
 3. Пустые имена при пустой таблице нельзя выдавать за успешный semantic parse.
 4. Подставлять `stringtable.bin` или таблицу соседнего `.node` без отдельного доказательства нельзя.
 
-Исправление parser сюда не входило: общие contracts и `WorldFile` не менялись.
+Этот отчёт parser не менял. Позднее ChatGPT ограничил чтения `WorldFile`; локальный повторный прогон подтвердил новые truncated diagnostics и сохранил Success на 97 рабочих файлах.
 
 ## 6. Проверка противоречий DEC-00R, связанных с отказом
 
