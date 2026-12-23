@@ -201,4 +201,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - 2026-12-23: census 6295 `.tple`, паспорт первого прохода.
 - 2026-12-23: hash-census `Templates.pak` нашёл 5 `.tple` с другим содержимым, чем loose editor tree.
 - 2026-12-23: паспорт соседнего слоя `.lrtpl` записан в [../lrtpl/README.md](../lrtpl/README.md).
+- 2026-12-23: GUID строк `.lrtpldatasc` сверен с helper header 0. См. [../lrtpl/LRTPL_GUID_EVIDENCE.md](../lrtpl/LRTPL_GUID_EVIDENCE.md).
 

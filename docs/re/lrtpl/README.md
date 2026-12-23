@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder нет.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), шаблон [../tple/README.md](../tple/README.md), база [../db/README.md](../db/README.md), pak census [../pak/README.md](../pak/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), шаблон [../tple/README.md](../tple/README.md), база [../db/README.md](../db/README.md), pak census [../pak/README.md](../pak/README.md), GUID evidence [LRTPL_GUID_EVIDENCE.md](LRTPL_GUID_EVIDENCE.md).
 
 ## 1. Scope и варианты
 
@@ -151,8 +151,9 @@ UTF-8 без BOM, кроме двух копий `*stenregion.lrtpldatasc`: та
 - Две `*stenregion` ссылаются на `Küstenregion_Ortega.tple` с `FC`; на loose диске лежат `K_stenregion_Ortega.tple` и `Kьstenregion_Ortega.tple`.
 - `VFX_Magic_Misc.lrtpldatasc` дважды перечисляет `VFX_Magic_Misc_VFX_Magic_TimeBubble_Target_01.tple`.
 - 154 `.tple` в той же папке списком не упомянуты; большая часть выборки — лишние файлы `_deleted`.
+- `Maps_Story.lrtpldatasc` пишет `Saturastemplekeys`; на диске файл называется `SaturasTempleKeys`.
 
-GUID в строке списка этим паспортом не сверялся с header GUID внутри `.tple`.
+Сверка GUID: [LRTPL_GUID_EVIDENCE.md](LRTPL_GUID_EVIDENCE.md). На 6124 строках `{guid}` совпал с Windows GUID первых 16 байт helper header 0 соседнего `.tple`. Header 1 не совпал ни разу. 2 строки TimeBubble не совпали с текущим файлом. 17 найденных `.tple` начинаются с `02 00 00 00` и reader их не разбирает.
 
 ## 7. String tables и remapping
 
@@ -161,6 +162,8 @@ Wrapped `.lrtpl` / `.lrtpldat` хранят имена класса и свой�
 ## 8. References / GUID
 
 `.lrtpl` список шаблонов не хранит. Связь слоя с шаблонами лежит в `.lrtpldatasc`.
+
+`{guid}` в `.lrtpldatasc` на измеренном корпусе совпадает с helper GUID header 0 соседнего `.tple`, не с GUID следующего header. Подробности и исключения: [LRTPL_GUID_EVIDENCE.md](LRTPL_GUID_EVIDENCE.md).
 
 `ID` в `.lrtpldat` — 20 байт, смысл не доказан.
 
@@ -189,10 +192,11 @@ Wrapped `.lrtpl` / `.lrtpldat` хранят имена класса и свой�
 ## 12. Open questions
 
 - Читает ли Genome Editor `.lrtpldatasc` как основной список слоя.
-- Совпадает ли `{guid}` в `.lrtpldatasc` с GUID header `.tple`.
-- Почему `Potions_Story` ссылается на два отсутствующих `.tple`.
+- Почему две строки TimeBubble хранят GUID, которых нет в текущем `.tple`.
+- Почему `Potions_Story` ссылается на два отсутствующих `.tple`; этих GUID нет и среди loose `.tple`.
 - Паспорт `.lrgeo`.
 
 ## 13. История
 
 - 2026-12-23: измерен локальный корпус `.lrtpl` / `.lrtpldat` / `.lrtpldatasc`, паспорт первого прохода. `Templates.pak` совпал с loose кроме encoding `Küstenregion`.
+- 2026-12-23: DEC-06-LRTPL-EVIDENCE сверил GUID списка с helper header `.tple`. См. [LRTPL_GUID_EVIDENCE.md](LRTPL_GUID_EVIDENCE.md).
