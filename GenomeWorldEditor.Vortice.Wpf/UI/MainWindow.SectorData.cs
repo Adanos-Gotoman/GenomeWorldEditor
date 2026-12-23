@@ -2695,7 +2695,7 @@ public partial class MainWindow
         }
         else
         {
-            int cut = row.Key.IndexOf('\\u001f');
+            int cut = row.Key.IndexOf('\u001f');
             if (cut <= 0 || !int.TryParse(row.Key.Substring(cut + 1),
                 System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int index))
@@ -2707,8 +2707,8 @@ public partial class MainWindow
             int insertAt = at + 1;
             foreach (var child in children)
             {
-                string childKey = file + "\\u001f" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + "\\u001f" + insertAt.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string childKey = file + "\u001f" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + "\u001f" + insertAt.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 SectorDataList.Items.Insert(insertAt++, new EyeRow(
                     string.IsNullOrWhiteSpace(child.Label) ? "(unnamed)" : child.Label,
                     childKey, -1, EyeRow.Kind.Entity, false, row.Depth + 1,
