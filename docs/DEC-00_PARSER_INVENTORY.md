@@ -193,3 +193,22 @@ Caller map перечисляет подтверждённые основные 
 - WorldFile.ReadClass / PropsBodyEnd calculate class end from a size field and validate it against total file length, but property sub-reads are not bounded to that class end. A malformed property length may move the cursor beyond its declared class body before the final position check.
 - WorldFile.Open's lrentdat header property loop reads names, types, sizes and skips payloads through BinCursor; no per-property upper bound or explicit property-count maximum is visible in the inspected code.
 - These are audit findings, not proof that valid game samples are parsed incorrectly. Fixes must be paired with malformed-input tests and parity on the existing corpus; do not change production parser behavior blindly.
+
+
+### 8.9 Дополнительные UI entry points (проверены по текущим исходникам)
+
+| UI entry point | Вызовы / форматы | Назначение |
+|---|---|---|
+| MainWindow.Projects.cs | ProjectChain.Open, WorldFile, NodeFile, SecDat, WorldIndex, SectorStamp, UncompiledProject, EntityCatalog | Открытие проекта, подготовка raw/decompile каталога, загрузка индексов и project context |
+| EntityAdminSource.cs | ProjectChain.Open, SecDat.Read; взаимодействует с WorldFile/NodeFile/WorldIndex и EntityCatalog | Источник данных Entity Admin; не является самостоятельным binary parser |
+| MainWindow.SectorData.cs | SecDat.Read, WorldFile.Open, NavExtract.ReadFiles | Список/анализ слоёв и navigation/free-point data |
+| MainWindow.World.cs | WorldCompile.Run | Запуск world compiler из UI через Task.Run |
+| MainWindow.Saving.cs | SectorSaveService.Write | Сохранение выбранных sector files |
+| MainWindow.Landscapes.cs | LandscapePlane.Write, PlaneWorld.Write, WorldProxyImportService | Генерация/импорт ландшафтных данных |
+| MainWindow.LandscapeSectors.cs | WorldProxyImportService.ImportSectorsByLandscape | Импорт секторных объектов по ландшафту |
+| MainWindow.Archives.cs | G3PakArchive.Open | Открытие PAK в UI |
+| PakBrowserWindow.xaml.cs | G3PakArchive-backed entries, XactGeometryParser, XmshParser, XimgParser | Просмотр содержимого PAK и preview ресурсов |
+| DecompileWindow.cs | UncompiledProject.Write | Запуск decompile export |
+| MainWindow.Animation.cs | XmotParser.Parse, XactActor | Загрузка/просмотр анимаций и actor data |
+
+UI-код преимущественно делегирует parsing в Formats/services, но не все сценарии проходят один общий ProjectContext. Несколько путей (Project Admin, Sector Data, direct Data Browser/import) самостоятельно открывают одни и те же файлы разными adapters. Это объясняет необходимость отдельного DEC-04 World Graph, но не является основанием немедленно сводить все пути в один pipeline.
