@@ -2220,6 +2220,14 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             int tabNew = (int)outMs.Length;
             if (TableChanged)
             {
+                // Preflight every length before writing: the on-disk string length is UInt16.
+                // Do not emit a truncated length followed by the full payload.
+                for (int ti = 0; ti < Table.Count; ti++)
+                {
+                    string value = Table[ti] ?? string.Empty;
+                    if (Encoding.Latin1.GetByteCount(value) > ushort.MaxValue)
+                        throw new InvalidOperationException("world string table entry exceeds the UInt16 byte-length limit at index " + ti);
+                }
                 WriteU32(outMs, 0xDEADBEEF);
                 outMs.WriteByte(1);
                 WriteU32(outMs, (uint)Table.Count);
