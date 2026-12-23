@@ -21,8 +21,15 @@ public sealed class LrentdatExtractor
 
     public sealed class EntityMesh
     {
+        public int Index = -1;
         public string EntityName = "";
         public string Guid = "";
+        public bool HasEntityCreatorStamp;
+        public string EntityCreatorStamp = "";
+        public bool HasOuterCreatorFlag;
+        public bool HasOuterCreatorStamp;
+        public string OuterCreatorStamp = "";
+        public bool DisablePatch;
         public float[] WorldMatrix = new float[16];
         public int WorldMatrixOffset = -1;
         public readonly List<string> MeshRefs = new List<string>();
@@ -120,27 +127,35 @@ public sealed class LrentdatExtractor
 
     private static EntityMesh ReadEntity(R r, bool isLrentdat, bool isNode)
     {
+        bool hasEntityCreatorStamp = false;
+        string entityCreatorStamp = "";
+        bool hasOuterCreatorFlag = false;
+        bool disablePatch = false;
+
         if (isLrentdat)
         {
             r.U16();
             r.U16();
-            bool hasCreator = r.U8() != 0;
-            if (hasCreator) r.Skip(16);
+            hasEntityCreatorStamp = r.U8() != 0;
+            if (hasEntityCreatorStamp) entityCreatorStamp = r.ReadHexBytes(20);
         }
         else if (isNode)
         {
-            r.U16();
-            bool hasCreator = r.U8() != 0;
-            if (hasCreator) r.Skip(16);
+            hasOuterCreatorFlag = r.U8() != 0;
+            disablePatch = r.U8() != 0;
+            r.U16(); // spatial record version
+            hasEntityCreatorStamp = r.U8() != 0;
+            if (hasEntityCreatorStamp) entityCreatorStamp = r.ReadHexBytes(20);
             r.Skip(24);
             r.Skip(60);
         }
         else
         {
             r.U16(); r.U16();
-            bool hasCreator = r.U8() != 0;
-            if (hasCreator) r.Skip(16);
+            hasEntityCreatorStamp = r.U8() != 0;
+            if (hasEntityCreatorStamp) entityCreatorStamp = r.ReadHexBytes(20);
         }
+
         int ecVer = r.U16();
         if (ecVer != 0x53)
         {
@@ -168,7 +183,17 @@ public sealed class LrentdatExtractor
             bool ok4 = Math.Abs(m15_4 - 1.0f) < 0.01f;
             if (!ok0 && ok4) r.Skip(4);
         }
-        var em = new EntityMesh { EntityName = name, Guid = entGuid, WorldMatrixOffset = r.Pos };
+        var em = new EntityMesh
+        {
+            Index = -1,
+            EntityName = name,
+            Guid = entGuid,
+            HasEntityCreatorStamp = hasEntityCreatorStamp,
+            EntityCreatorStamp = entityCreatorStamp,
+            HasOuterCreatorFlag = hasOuterCreatorFlag,
+            DisablePatch = disablePatch,
+            WorldMatrixOffset = r.Pos
+        };
         for (int i = 0; i < 16; i++) em.WorldMatrix[i] = r.F32();
         r.Skip(64);
         r.Skip(24);
@@ -184,15 +209,15 @@ public sealed class LrentdatExtractor
         r.U8();
         r.U8();
         int classCount = r.I32();
-        if (classCount < 0 || classCount > 100000) classCount = 0;
-        for (int i = 0; i < classCount; i++)
+        if (classCount < 0 || classCount > 100000) throw new InvalidDataException("bad classCount=" + classCount);
+        for (int i = 0; i < classCount; i++) ReadClass(r, em);
+        if (isNode && hasOuterCreatorFlag && !disablePatch)
         {
-            try { ReadClass(r, em); }
-            catch { break; }
+            em.OuterCreatorStamp = r.ReadHexBytes(20);
+            em.HasOuterCreatorStamp = true;
         }
         return em;
     }
-
 
     private static void ReadClass(R r, EntityMesh em)
     {
