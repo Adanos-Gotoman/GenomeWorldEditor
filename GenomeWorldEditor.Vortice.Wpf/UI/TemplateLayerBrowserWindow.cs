@@ -249,7 +249,8 @@ internal sealed class TemplateLayerBrowserWindow : Window
                 sb.AppendLine();
                 sb.AppendLine($"Header #{header.Index}: {header.Name} | {header.FileName}");
                 sb.AppendLine($"GUID: {header.Guid} | HelperParent: {header.HelperParent} | RefTemplate: {header.RefTemplate ?? "(none)"}");
-                sb.AppendLine($"Enabled: {header.Enabled} | Render: {header.RenderingEnabled} | Collision: {header.CollisionEnabled} | Children: {header.Children.Length}");
+                sb.AppendLine($"Enabled: {header.Enabled} | Render: {header.RenderingEnabled} | Collision: {header.CollisionEnabled}");
+                sb.AppendLine($"Parent header indices: [{string.Join(", ", header.ParentIndices)}] | Child header indices: [{string.Join(", ", header.Children)}]");
                 sb.AppendLine($"Property sets ({header.PropertySets.Length}): {string.Join(", ", header.PropertySets)}");
                 foreach (var property in header.Properties.Take(50))
                     sb.AppendLine($"  {property.PropertySet}.{property.Name} [{property.Type}] = {property.Value ?? property.DataPreview} (raw {property.DataSize} B)");
