@@ -250,3 +250,6 @@ Added compact read-only TemplateGraphIndex with separate catalog/helper GUID and
 
 2026-12-23 — Template identity display
 Template Layers detail pane now displays helper/catalog GUID separately from entity-definition GUID; Entity Admin action is named RefTemplate chain rather than inheritance chain. Commits e0420dc, 9fbcae4.
+
+2026-12-23 — Template graph diagnostics
+Separated graph-level RefTemplate status counts from legacy per-header counters; ambiguous candidate paths are now shown only when the edge is actually ambiguous. Commits 55fb60b, ec2223e.
