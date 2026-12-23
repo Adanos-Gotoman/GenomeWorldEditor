@@ -23,6 +23,8 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `32` + `G3IMG` на offset 38 | packed `.ximg` |
 | `GE3-NAV-MAP` | `.xnav` |
 | U16 `1` + U8 `1` + U32 language count | `stringtable.bin` |
+| U16 `54` | `.xact` |
+| U16 `5` | `.xmot` |
 
 Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh`, `.xshmat`, `.info`, `.quest`.
 

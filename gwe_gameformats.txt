@@ -72,6 +72,9 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/xcmsh/README.md
 - .xnvmsh — compiled collision класса eCResourceCollisionMesh_PS, не navigation mesh. Розничный pak cook держит MESH dword 0 и CVXM dword 2. Loose дерево D:\Data\Data\_compiledPhysic — другой cook 2022-02-17: MESH dword 1, CVXM dword 3, hash ни одного файла не совпал с pak. Текущий XnvmshParser читает первый треугольный NXS MESH и отвергает convex.
   - Паспорт первого прохода: docs/re/xnvmsh/README.md
+- .xact — compiled actor класса eCResourceAnimationActor_PS. На корпусе 387 GENOMFLE файлов, version 54, gena 4 и FXA 1.1. Текущий XactParser читает все 387, но Diego heads дают пустую геометрию; XactActor.Read падает на тех же двух файлах.
+- .xmot — compiled motion класса eCResourceAnimationMotion_PS. На корпусе 5937 GENOMFLE файлов, version 5 и LMA 1.1. Текущий XmotParser читает все 5937. _compiledAnimation.pak совпал с loose.
+  - Паспорт первого прохода: docs/re/xact/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------

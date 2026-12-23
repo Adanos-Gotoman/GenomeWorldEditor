@@ -20,6 +20,7 @@
 - **QUEST passport** — первый проход `.quest`. См. [quest/README.md](quest/README.md).
 - **XCMsh passport** — первый проход `.xcmsh` / `.xlmsh`. См. [xcmsh/README.md](xcmsh/README.md).
 - **XNVMSH passport** — первый проход `.xnvmsh`. См. [xnvmsh/README.md](xnvmsh/README.md).
+- **XACT/XMOT passport** — первый проход `.xact` / `.xmot`. См. [xact/README.md](xact/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
