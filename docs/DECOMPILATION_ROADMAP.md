@@ -291,3 +291,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - NPC row displays the entity name (or GUID-based fallback), component count and source entity transform; render assets are indented one level below.
 - Non-NPC rows remain unchanged. No relationship is inferred when GUID resolution is missing or ambiguous.
 - Status: IMPLEMENTED, acceptance pending local build and visual check against a known NPC with body/head components.
+
+### INS-09b — Collapsible NPC component groups (2026-12-23)
+- Commit `7869337` makes logical NPC rows expandable with the existing folder disclosure arrow.
+- Component rows are not inserted into the visible list until the NPC is expanded; collapsed state is the default.
+- Toggling uses the already cached payload and does not reread the source file.
+- Status: IMPLEMENTED, acceptance pending local build and UI check.
