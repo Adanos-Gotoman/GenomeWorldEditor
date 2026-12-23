@@ -48,10 +48,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string Name = "";
             public string Guid = "";
             public int MatrixOffset = -1;
-            /// <summary>Raw GUID bytes following the entity-level creator flag; semantics are not inferred.</summary>
+            /// <summary>Raw 20-byte creator stamp following the entity-level creator flag; semantics are not inferred.</summary>
             public bool HasEntityCreatorGuid;
             public string EntityCreatorGuid = "";
-            /// <summary>Raw GUID bytes following the outer record creator flag when disablePatch is false.</summary>
+            /// <summary>Raw 20-byte creator stamp following the outer record creator flag when disablePatch is false.</summary>
             public bool HasOuterCreatorFlag;
             public bool HasOuterCreatorGuid;
             public string OuterCreatorGuid = "";
@@ -86,7 +86,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 bool disablePatch = r.Bool();
                 Entity e = new Entity();
                 e.Read(r);
-                string outerCreatorGuid = hasOuterCreator && !disablePatch ? r.ReadGuid() : "";
+                string outerCreatorGuid = hasOuterCreator && !disablePatch ? r.ReadHexBytes(20) : "";
                 for (int ci = 0; ci < e.Classes.Count; ci++)
                 {
                     ClassBlock c = e.Classes[ci];
@@ -403,7 +403,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             {
                 int spatialVer = r.U16(); // 0x23
                 HasEntityCreatorGuid = r.Bool();
-                if (HasEntityCreatorGuid) EntityCreatorGuid = r.ReadGuid();
+                if (HasEntityCreatorGuid) EntityCreatorGuid = r.ReadHexBytes(20);
                 r.Skip(24);
                 r.Skip(60);
                 int eVer = r.U16();
@@ -643,11 +643,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (len < 0 || Pos + len > End) throw new InvalidDataException("bad string len=" + len + " at pos=" + (Pos - 2));
                 string s = Encoding.Latin1.GetString(D, Pos, len); Pos += len; return s;
             }
-            public void Guid() { Skip(16); }
-            public string ReadGuid()
+            public string ReadGuid() => ReadHexBytes(16);
+            public string ReadHexBytes(int count)
             {
-                byte[] b = Bytes(16);
-                var sb = new StringBuilder(32);
+                byte[] b = Bytes(count);
+                var sb = new StringBuilder(count * 2);
                 for (int i = 0; i < b.Length; i++) sb.Append(b[i].ToString("X2", CultureInfo.InvariantCulture));
                 return sb.ToString();
             }
