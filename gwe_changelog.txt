@@ -317,3 +317,13 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - User reports that double-clicking a NavZone in Sector Data does not select/focus that zone and instead returns focus to the world.
 - Diagnosis: NavExtract currently flattens gCNavZone_PS polygons into aggregate Fill/Edges arrays and drops per-zone GUID/name/source identity. Sector Data's existing entity focus can only select ordinary scene items; sector/file focus frames all scene objects matching a file. No exact NavZone-to-polygon selection mapping exists yet.
 - Required: retain per-zone identity and polygon bounds, map Sector Data entity GUID to the NavMap polygon, focus and highlight only that polygon; never silently fall back to whole-world framing. See NAVZONE-SELECTION-01 in AGENTS.md.
+
+
+2026-12-24 — NAVZONE-SELECTION-01 implementation pass
+- NavExtract now retains each NavZone's name, GUID, source NODE and world-space polygon while preserving the existing aggregate NavMap fill/edge buffers (ad8ab71).
+- Sector Data double-click resolves a row GUID to a NavZone record; if not indexed, it requests a background NODE scan and focuses the requested zone when available (395f061).
+- Added independent selected-zone outline rendering, including standalone visibility without enabling the full NavMap; clear selection on nav cache reset (901e1a0, 5743cd5, 98e6cf2, 6d6109b).
+- Local build/manual acceptance pending. Must verify a known zone frames only its polygon, red outline updates between zones, and ordinary entity/file focus is unchanged.
+
+2026-12-24 — BIK scope decision
+- BIK/Bink is optional video/media support, not a dependency for world decompilation, Entity/Property Set reconstruction, World Graph or world serialization. Grok's BIK notes may remain optional research; do not block core milestones on a BIK reader or playback UI.
