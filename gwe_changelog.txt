@@ -235,3 +235,6 @@ Changed helper-GUID fallback indexing to lazy construction: ordinary list entrie
 
 2026-12-23 — LRTPL catalog VFS/PAK support
 Added an overload accepting list bytes, sibling template path keys and a lazy byte-reader delegate, so future browser integration can resolve .lrtpldatasc/.tple from loose files or PAK without extracting archives. Follow-up resolver correction completed in a7f8ce9. No WPF integration yet; build and corpus tests remain pending.
+
+2026-12-23 — Template Layers browser UI first pass
+Added a read-only Template Layers window reachable from Tools → Template Layers... . It enumerates .lrtpldatasc from the current Data and loaded PAK indexes, shows template filename/N/status/GUID/diagnostic rows, and uses the generic VFS catalog API. Layer parsing runs in a serialized background task to keep the UI responsive and avoid overlapping archive reads. Windows build and real loose/PAK visual acceptance remain pending. Commits 70dd54e, 7abf81a, fd06380, 9326d4a; small display-path fix b00fa09.
