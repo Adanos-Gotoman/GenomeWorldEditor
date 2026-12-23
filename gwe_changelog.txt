@@ -247,3 +247,6 @@ Added Browse template layers (.lrtpldatasc) to the existing Entity Admin → Tem
 
 2026-12-23 — DEC-06 Template Graph
 Added compact read-only TemplateGraphIndex with separate catalog/helper GUID and entity-definition GUID namespaces. `.lrtpldatasc` identity maps to helper header first 16 GUID bytes; RefTemplate links resolve only against unique non-helper 20-byte entity GUIDs. Missing/invalid/ambiguous links and cycles are explicit; no property merging/writer. Entity Admin audit now builds and uses the graph, displays both identities and reports duplicate helper GUIDs. Commits 7ad8036, c596592, 3dbfab8, 0cd4765, 3d01ab5. Build and corpus acceptance pending.
+
+2026-12-23 — Template identity display
+Template Layers detail pane now displays helper/catalog GUID separately from entity-definition GUID; Entity Admin action is named RefTemplate chain rather than inheritance chain. Commits e0420dc, 9fbcae4.
