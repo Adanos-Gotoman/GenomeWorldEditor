@@ -76,9 +76,12 @@ public partial class MainWindow
         {
             try
             {
+                var framePerf = System.Diagnostics.Stopwatch.StartNew();
                 if (_activeTab == "anim") _rendererAnim.OnRender();
                 else if (_activeTab == "viewer") _rendererViewer.OnRender();
                 else _rendererWorld.OnRender();
+                if (framePerf.ElapsedMilliseconds >= 20)
+                    Log("[PERF] Frame ms=" + framePerf.ElapsedMilliseconds + " tab=" + _activeTab);
             }
             catch { }
         }
@@ -119,6 +122,7 @@ public partial class MainWindow
                 _statTris = 0;
                 if (sc != null)
                 {
+                    var statPerf = System.Diagnostics.Stopwatch.StartNew();
                     foreach (var it in sc.Items)
                     {
                         var mesh = it.Mesh;
@@ -129,6 +133,8 @@ public partial class MainWindow
                             _statTris += (sm.Indices?.Length ?? 0) / 3;
                         }
                     }
+                    if (statPerf.ElapsedMilliseconds >= 1)
+                        Log("[PERF] ViewportStats items=" + sc.Items.Count + " ms=" + statPerf.ElapsedMilliseconds);
                 }
             }
             if (ViewportOverlayLeft != null)

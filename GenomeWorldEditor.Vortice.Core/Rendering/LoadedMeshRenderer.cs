@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using GenomeWorldEditor.Dx11.Geometry;
 using GenomeWorldEditor.Dx11.Interfaces;
@@ -384,36 +385,70 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     /// <summary>The scene list grew by append. Rebuild the spatial grid without dropping GPU buffers.</summary>
     public static void NoteSceneGrew()
     {
+        var perf = Stopwatch.StartNew();
         var vctx = Ctx;
 
         lock (vctx.Sync)
         {
             vctx.Scene?.InvalidateSourceIndex();
             vctx.PendingGrid = true;
+            if (vctx.Scene != null) AppendPickItems(vctx.Scene);
         }
+        RenderPerf.Note("NoteSceneGrew", perf);
     }
 
-    public static void NotePickDirty() => _pickEpoch++;
+    public static void NotePickDirty()
+    {
+        var perf = Stopwatch.StartNew();
+        _pickEpoch++;
+        RenderPerf.Note("NotePickDirty", perf);
+    }
 
     public static void NoteStructure(int index, bool insert)
     {
+        var perf = Stopwatch.StartNew();
         var vctx = Ctx;
 
         lock (vctx.Sync)
         {
             vctx.Scene?.InvalidateSourceIndex();
 
-            vctx.PendingStructure.Add(
-                new ViewportContext.StructureEdit
-                {
-                    Index = index,
-                    Insert = insert
-                });
-
+            var edit = new ViewportContext.StructureEdit
+            {
+                Index = index,
+                Insert = insert
+            };
+            if (insert && vctx.Scene != null && (uint)index < (uint)vctx.Scene.Items.Count)
+            {
+                var item = vctx.Scene.Items[index];
+                edit.Terrain = item.Terrain;
+                edit.Water = item.Water;
+                edit.Center = item.WorldCenter;
+                edit.Radius = item.WorldRadius;
+                edit.Kind = (byte)item.Kind;
+                edit.Captured = true;
+            }
+            vctx.PendingStructure.Add(edit);
             vctx.PendingGrid = true;
+            if (insert)
+            {
+                for (int m = 0; m < vctx.PendingMoved.Count; m++)
+                    if (vctx.PendingMoved[m] >= index) vctx.PendingMoved[m]++;
+            }
+            else
+            {
+                for (int m = vctx.PendingMoved.Count - 1; m >= 0; m--)
+                {
+                    if (vctx.PendingMoved[m] == index) vctx.PendingMoved.RemoveAt(m);
+                    else if (vctx.PendingMoved[m] > index) vctx.PendingMoved[m]--;
+                }
+            }
+            if (vctx.Scene != null) ApplyPickStructure(vctx.Scene, edit);
         }
 
         _pickEpoch++;
+        if (_pickScene != null) _pickBuiltEpoch = _pickEpoch;
+        RenderPerf.Note("NoteStructure index=" + index + " insert=" + insert, perf);
     }
 
     public static bool ViewRay(float sx, float sy, float width, float height, CameraSettings cam, out Vector3 origin, out Vector3 dir)
@@ -759,6 +794,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             it.Transform = it.Transform * shift;
             it.WorldCenter = ItemCenter(it);
         });
+        NoteMovedSelection(s);
         _pickEpoch++;
     }
 
@@ -780,6 +816,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             it.Transform = it.Transform * spin;
             it.WorldCenter = ItemCenter(it);
         });
+        NoteMovedSelection(s);
     }
 
     public static void ScaleSelected(int axis, float factor)
@@ -800,6 +837,25 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             it.Transform = it.Transform * spin;
             it.WorldCenter = ItemCenter(it);
         });
+        NoteMovedSelection(s);
+    }
+
+    static void NoteMovedSelection(LoadedScene s)
+    {
+        var vctx = Ctx;
+        lock (vctx.Sync)
+        {
+            if (s.Selected.Count == 0)
+            {
+                if ((uint)s.SelectedIndex < (uint)s.Items.Count) vctx.PendingMoved.Add(s.SelectedIndex);
+                return;
+            }
+            for (int k = 0; k < s.Selected.Count; k++)
+            {
+                int i = s.Selected[k];
+                if ((uint)i < (uint)s.Items.Count) vctx.PendingMoved.Add(i);
+            }
+        }
     }
 
     static void ApplyToSelection(LoadedScene s, Action<LoadedScene.Item> body)
@@ -1622,6 +1678,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private static void EnsurePickGrid(LoadedScene s)
     {
         if (ReferenceEquals(_pickScene, s) && _pickCount == s.Items.Count && _pickBuiltEpoch == _pickEpoch) return;
+        var perf = Stopwatch.StartNew();
         _pickGrid.Clear();
         _pickLoose.Clear();
         _pickGround.Clear();
@@ -1662,6 +1719,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 }
             }
         }
+        RenderPerf.Write("EnsurePickGrid items=" + s.Items.Count
+            + " cells=" + _pickGrid.Count
+            + " loose=" + _pickLoose.Count
+            + " ground=" + _pickGround.Count
+            + " ms=" + perf.ElapsedMilliseconds);
     }
 
     private static bool RayHitsSphere(Vector3 origin, Vector3 dir, Vector3 center, float radius, out float tHit)
@@ -1807,6 +1869,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
         if (!visibility.IsVisible(Cmd)) return;
+        var drawPerf = Stopwatch.StartNew();
+        long pendingMs = 0;
+        long collectMs = 0;
+        bool pendingWork = false;
         var sceneCtx = (visibility as SceneState)?.Context ?? MeshViewport.ActiveContext;
         LoadedMeshData? pendingMesh;
         LoadedScene? pendingScene;
@@ -1815,6 +1881,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         int dirtyItem;
         bool pendingGrid;
         List<ViewportContext.StructureEdit>? structure = null;
+        List<int>? moved = null;
         lock (sceneCtx.Sync)
         {
             pendingMesh = sceneCtx.PendingMesh; sceneCtx.PendingMesh = null;
@@ -1828,12 +1895,19 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 structure = new List<ViewportContext.StructureEdit>(sceneCtx.PendingStructure);
                 sceneCtx.PendingStructure.Clear();
             }
+            if (sceneCtx.PendingMoved.Count > 0)
+            {
+                moved = new List<int>(sceneCtx.PendingMoved);
+                sceneCtx.PendingMoved.Clear();
+            }
         }
-        if (pendingClear) { ClearGpu(); ClearScene(); _current = null; _currentScene = null; }
-        if (pendingScene != null) { UploadScene(pendingScene); _currentScene = pendingScene; _current = null; }
-        else if (pendingMesh != null) { Upload(pendingMesh); _current = pendingMesh; _currentScene = null; }
+        var pendingPerf = Stopwatch.StartNew();
+        if (pendingClear) { ClearGpu(); ClearScene(); _current = null; _currentScene = null; pendingWork = true; }
+        if (pendingScene != null) { UploadScene(pendingScene); _currentScene = pendingScene; _current = null; pendingWork = true; }
+        else if (pendingMesh != null) { Upload(pendingMesh); _current = pendingMesh; _currentScene = null; pendingWork = true; }
         else
         {
+            bool gridFresh = false;
             if (structure != null && _currentScene != null)
             {
                 for (int s = 0; s < structure.Count; s++)
@@ -1841,19 +1915,47 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     if (structure[s].Insert) ShiftGpuUp(structure[s].Index);
                     else ShiftGpuDown(structure[s].Index);
                 }
-                pendingGrid = true;
+                pendingWork = true;
+                bool local = ApplyStructureGrid(_currentScene, structure);
+                if (!local) { BuildGrid(_currentScene); gridFresh = true; }
+                RenderPerf.Write("PendingGrid items=" + _currentScene.Items.Count
+                    + " structure=True"
+                    + " edits=" + structure.Count
+                    + " append=False"
+                    + " local=" + local
+                    + " gpu=" + _sceneGpu.Count);
+                pendingGrid = false;
             }
             if (pendingGrid && _currentScene != null)
             {
-                // Appends do not change existing item indices. Add only the new items;
-                // structural insert/remove operations still require a full rebuild because
-                // their indices shift throughout the grid and GPU item arrays.
-                if (structure != null || !AppendGridItems(_currentScene))
-                    BuildGrid(_currentScene);
+                // Appends do not change existing item indices. Add only the new items.
+                bool append = AppendGridItems(_currentScene);
+                if (!append) { BuildGrid(_currentScene); gridFresh = true; }
+                pendingWork = true;
+                RenderPerf.Write("PendingGrid items=" + _currentScene.Items.Count
+                    + " structure=False"
+                    + " edits=0"
+                    + " append=" + append
+                    + " gpu=" + _sceneGpu.Count);
             }
-            if (dirtyItem >= 0) UpdateItemVertices(frame.Context, dirtyItem);
+            if (moved != null && _currentScene != null && !gridFresh)
+            {
+                for (int m = 0; m < moved.Count; m++)
+                    RebinStreamItem(_currentScene, moved[m]);
+                pendingWork = true;
+            }
+            if (_currentScene != null && (structure != null || pendingGrid || moved != null))
+            {
+                if (!StreamGridMatchesScene(_currentScene))
+                {
+                    BuildGrid(_currentScene);
+                    RenderPerf.Write("StreamGrid fallback=index-mismatch items=" + _currentScene.Items.Count);
+                }
+            }
+            if (dirtyItem >= 0) { UpdateItemVertices(frame.Context, dirtyItem); pendingWork = true; }
         }
-        if (pendingDds != null) UploadTexture(pendingDds);
+        if (pendingDds != null) { UploadTexture(pendingDds); pendingWork = true; }
+        pendingMs = pendingPerf.ElapsedMilliseconds;
 
         var ctx = frame.Context;
         var cam = frame.Camera;
@@ -1870,7 +1972,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         Matrix4x4 eyeShift = Matrix4x4.CreateTranslation(-eye);
         MeshViewport.ColliderCount = 0;
         if (_currentScene != null && _currentScene.Items.Count > 0)
+        {
+            var collectPerf = Stopwatch.StartNew();
             CollectVisible(cam);
+            collectMs = collectPerf.ElapsedMilliseconds;
+        }
 
         void DrawGpuItem(int index, GpuItem gi, bool wireOverlay)
         {
@@ -1977,6 +2083,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         if (MeshViewport.ShowWireframe || MeshViewport.ShowWireframeAll)
             DrawPass(true);
         DrawSelectionTint(ctx, eyeShift, relVp);
+        long drawMs = drawPerf.ElapsedMilliseconds;
+        if (pendingWork || drawMs >= 16 || collectMs >= 8)
+            RenderPerf.Write("Draw ms=" + drawMs
+                + " pending=" + pendingMs
+                + " collect=" + collectMs
+                + " items=" + (_currentScene?.Items.Count ?? 0)
+                + " gpu=" + _sceneGpu.Count
+                + " visible=" + _visibleIdx.Count
+                + " shared=" + _sharedGeom.Count);
     }
 
     static bool IsSceneSelected(LoadedScene scene, int index)
@@ -2047,13 +2162,17 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _streamRadius = SceneCulling.Radius;
         for (int i = 0; i < _terrain.Count; i++)
         {
-            if (!GroundCovers(scene.Items[_terrain[i]], eye, _streamRadius)) continue;
-            ConsiderTerrain(scene, _terrain[i], eye);
+            int terrainIndex = _terrain[i];
+            if ((uint)terrainIndex >= (uint)scene.Items.Count) continue;
+            if (!GroundCovers(scene.Items[terrainIndex], eye, _streamRadius)) continue;
+            ConsiderTerrain(scene, terrainIndex, eye);
         }
         for (int i = 0; i < _water.Count; i++)
         {
-            if (!GroundCovers(scene.Items[_water[i]], eye, _streamRadius)) continue;
-            QueuePinned(scene, _water[i]);
+            int waterIndex = _water[i];
+            if ((uint)waterIndex >= (uint)scene.Items.Count) continue;
+            if (!GroundCovers(scene.Items[waterIndex], eye, _streamRadius)) continue;
+            QueuePinned(scene, waterIndex);
         }
         CollectView(scene, eye, look, _streamRadius);
     }
@@ -2144,12 +2263,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var items = cell.Items;
         for (int i = 0; i < items.Count; i++)
         {
+            int itemIndex = items[i];
+            if ((uint)itemIndex >= (uint)scene.Items.Count) continue;
             if (mixed)
             {
-                int kind = (int)scene.Items[items[i]].Kind;
+                int kind = (int)scene.Items[itemIndex].Kind;
                 if ((live & (1 << kind)) == 0) continue;
             }
-            ConsiderView(scene, items[i], eye, radius);
+            ConsiderView(scene, itemIndex, eye, radius);
         }
     }
 
@@ -2251,8 +2372,367 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         for (int i = 0; i < n; i++) ReleaseItem(_evict[i]);
     }
 
+
+    private static void ShiftIndexList(List<int> list, int index, bool insert)
+    {
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            int value = list[i];
+            if (insert)
+            {
+                if (value >= index) list[i] = value + 1;
+            }
+            else if (value == index) list.RemoveAt(i);
+            else if (value > index) list[i] = value - 1;
+        }
+    }
+
+    private static void RemoveIndexOnly(List<int> list, int index)
+    {
+        for (int i = list.Count - 1; i >= 0; i--)
+            if (list[i] == index) list.RemoveAt(i);
+    }
+
+    private static bool IndexListValid(List<int> list, int count)
+    {
+        for (int i = 0; i < list.Count; i++)
+            if ((uint)list[i] >= (uint)count) return false;
+        return true;
+    }
+
+    private static bool PickGridReady(LoadedScene scene)
+        => ReferenceEquals(_pickScene, scene) && _pickCount == scene.Items.Count && _pickBuiltEpoch == _pickEpoch;
+
+    private static void DropPickGrid()
+    {
+        _pickScene = null;
+        _pickCount = -1;
+        _pickBuiltEpoch = -1;
+    }
+
+    private static void AppendPickItems(LoadedScene scene)
+    {
+        if (!PickGridReady(scene) || _pickCount < 0 || _pickCount > scene.Items.Count) { DropPickGrid(); return; }
+        for (int i = _pickCount; i < scene.Items.Count; i++)
+        {
+            if (scene.Items[i].Terrain) { DropPickGrid(); return; }
+            AddPickItem(scene, i);
+        }
+        _pickCount = scene.Items.Count;
+        _terrCount = -1;
+        if (!PickGridMatchesScene(scene)) DropPickGrid();
+    }
+
+    private static void ApplyPickStructure(LoadedScene scene, ViewportContext.StructureEdit edit)
+    {
+        if (!PickGridReady(scene)) { DropPickGrid(); return; }
+        if (edit.Insert)
+        {
+            if (_pickCount != scene.Items.Count - 1 || (uint)edit.Index > (uint)_pickCount) { DropPickGrid(); return; }
+            if (edit.Terrain) { DropPickGrid(); return; }
+            ShiftPickIndices(edit.Index, true);
+            AddPickItem(scene, edit.Index);
+        }
+        else
+        {
+            if (_pickCount != scene.Items.Count + 1 || (uint)edit.Index >= (uint)_pickCount) { DropPickGrid(); return; }
+            if (_pickGround.Contains(edit.Index)) { DropPickGrid(); return; }
+            RemovePickIndex(edit.Index);
+            ShiftPickIndices(edit.Index, false);
+        }
+        _pickCount = scene.Items.Count;
+        _pickStamp = new int[scene.Items.Count];
+        _terrCount = -1;
+        if (!PickIndicesValid(scene.Items.Count) || !PickGridMatchesScene(scene)) DropPickGrid();
+    }
+
+    private static void ShiftPickIndices(int index, bool insert)
+    {
+        foreach (var bucket in _pickGrid.Values) ShiftIndexList(bucket, index, insert);
+        ShiftIndexList(_pickLoose, index, insert);
+        ShiftIndexList(_pickGround, index, insert);
+    }
+
+    private static void RemovePickIndex(int index)
+    {
+        foreach (var bucket in _pickGrid.Values) RemoveIndexOnly(bucket, index);
+        RemoveIndexOnly(_pickLoose, index);
+        RemoveIndexOnly(_pickGround, index);
+    }
+
+    private static void AddPickItem(LoadedScene scene, int index)
+    {
+        var it = scene.Items[index];
+        if (it.Terrain || it.Water) { _pickGround.Add(index); return; }
+        const float cell = 8000f;
+        float r = it.WorldRadius;
+        if (r > cell) { _pickLoose.Add(index); return; }
+        var c = it.WorldCenter;
+        int x0 = (int)MathF.Floor((c.X - r) / cell);
+        int x1 = (int)MathF.Floor((c.X + r) / cell);
+        int z0 = (int)MathF.Floor((c.Z - r) / cell);
+        int z1 = (int)MathF.Floor((c.Z + r) / cell);
+        for (int gx = x0; gx <= x1; gx++)
+        {
+            for (int gz = z0; gz <= z1; gz++)
+            {
+                long key = ((long)gx << 32) ^ (uint)gz;
+                if (!_pickGrid.TryGetValue(key, out var list))
+                {
+                    list = new List<int>(4);
+                    _pickGrid[key] = list;
+                }
+                list.Add(index);
+            }
+        }
+    }
+
+    private static bool PickIndicesValid(int count)
+    {
+        if (!IndexListValid(_pickLoose, count) || !IndexListValid(_pickGround, count)) return false;
+        foreach (var bucket in _pickGrid.Values)
+            if (!IndexListValid(bucket, count)) return false;
+        return true;
+    }
+
+    private bool ApplyStructureGrid(LoadedScene scene, List<ViewportContext.StructureEdit> structure)
+    {
+        var perf = Stopwatch.StartNew();
+        if (_gridItemCount < 0 || StructureTouchesTerrain(structure))
+        {
+            RenderPerf.Write("ApplyStructureGrid fallback=terrain-or-stale edits=" + structure.Count + " ms=" + perf.ElapsedMilliseconds);
+            return false;
+        }
+        int expect = _gridItemCount;
+        for (int s = 0; s < structure.Count; s++)
+        {
+            var edit = structure[s];
+            if (edit.Insert)
+            {
+                if (!edit.Captured || (uint)edit.Index > (uint)expect) return false;
+                ShiftStreamIndices(edit.Index, true);
+                BinStreamItem(edit);
+                expect++;
+            }
+            else
+            {
+                if ((uint)edit.Index >= (uint)expect) return false;
+                RemoveStreamIndex(edit.Index);
+                ShiftStreamIndices(edit.Index, false);
+                expect--;
+            }
+            _gridItemCount = expect;
+        }
+        bool ok = expect == scene.Items.Count && StreamGridMatchesScene(scene);
+        RenderPerf.Write("ApplyStructureGrid edits=" + structure.Count
+            + " items=" + scene.Items.Count
+            + " ok=" + ok
+            + " ms=" + perf.ElapsedMilliseconds);
+        return ok;
+    }
+
+    private bool StructureTouchesTerrain(List<ViewportContext.StructureEdit> structure)
+    {
+        var terrain = new List<int>(_terrain);
+        for (int s = 0; s < structure.Count; s++)
+        {
+            var edit = structure[s];
+            if (edit.Insert)
+            {
+                if (edit.Terrain) return true;
+                ShiftIndexList(terrain, edit.Index, true);
+            }
+            else
+            {
+                if (terrain.Contains(edit.Index)) return true;
+                ShiftIndexList(terrain, edit.Index, false);
+            }
+        }
+        return false;
+    }
+
+    private void ShiftStreamIndices(int index, bool insert)
+    {
+        foreach (var bucket in _grid.Values) ShiftIndexList(bucket.Items, index, insert);
+        ShiftIndexList(_oversized, index, insert);
+        ShiftIndexList(_terrain, index, insert);
+        ShiftIndexList(_water, index, insert);
+        ShiftIndexList(_loose, index, insert);
+    }
+
+    private void RemoveStreamIndex(int index)
+    {
+        foreach (var bucket in _grid.Values) RemoveIndexOnly(bucket.Items, index);
+        RemoveIndexOnly(_oversized, index);
+        RemoveIndexOnly(_terrain, index);
+        RemoveIndexOnly(_water, index);
+        RemoveIndexOnly(_loose, index);
+    }
+
+    private void BinStreamItem(ViewportContext.StructureEdit edit)
+    {
+        if (edit.Water) { _water.Add(edit.Index); return; }
+        bool inside = false;
+        var center = edit.Center;
+        for (int t = 0; t < _terrain.Count; t++)
+        {
+            var min = _terrainMin[t];
+            var max = _terrainMax[t];
+            if (center.X >= min.X && center.X <= max.X
+                && center.Y >= min.Y && center.Y <= max.Y
+                && center.Z >= min.Z - 8000f && center.Z <= max.Z + 8000f)
+            {
+                inside = true;
+                break;
+            }
+        }
+        if (!inside) _loose.Add(edit.Index);
+        int ix = (int)MathF.Floor(center.X / GridCell);
+        int iz = (int)MathF.Floor(center.Z / GridCell);
+        long key = GridKey(ix, iz);
+        if (!_grid.TryGetValue(key, out var bucket))
+        {
+            bucket = new StreamCell();
+            _grid[key] = bucket;
+        }
+        byte band = edit.Radius >= SceneCulling.MediumObjectRadius ? (byte)2 : edit.Radius >= SceneCulling.SmallObjectRadius ? (byte)1 : (byte)0;
+        if (band > bucket.Band) bucket.Band = band;
+        bucket.KindBits |= 1 << edit.Kind;
+        bucket.Items.Add(edit.Index);
+    }
+
+    private void RebinStreamItem(LoadedScene scene, int index)
+    {
+        if ((uint)index >= (uint)scene.Items.Count || _gridItemCount != scene.Items.Count) return;
+        var item = scene.Items[index];
+        if (item.Terrain) { BuildGrid(scene); return; }
+        RemoveStreamIndex(index);
+        BinStreamItem(new ViewportContext.StructureEdit
+        {
+            Index = index,
+            Insert = true,
+            Terrain = item.Terrain,
+            Water = item.Water,
+            Center = item.WorldCenter,
+            Radius = item.WorldRadius,
+            Kind = (byte)item.Kind
+        });
+    }
+
+    private bool StreamIndicesValid(int count)
+    {
+        if (!IndexListValid(_oversized, count) || !IndexListValid(_terrain, count) || !IndexListValid(_water, count) || !IndexListValid(_loose, count))
+            return false;
+        foreach (var bucket in _grid.Values)
+            if (!IndexListValid(bucket.Items, count)) return false;
+        return true;
+    }
+    private static bool PickGridMatchesScene(LoadedScene scene)
+    {
+        int count = scene.Items.Count;
+        if (_pickCount != count) return false;
+        var ground = new HashSet<int>(_pickGround);
+        var loose = new HashSet<int>(_pickLoose);
+        if (ground.Count != _pickGround.Count || loose.Count != _pickLoose.Count) return false;
+        const float cell = 8000f;
+        var hits = new int[count];
+        var need = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            var it = scene.Items[i];
+            if (it.Terrain || it.Water)
+            {
+                if (!ground.Contains(i) || loose.Contains(i)) return false;
+                continue;
+            }
+            if (ground.Contains(i)) return false;
+            float r = it.WorldRadius;
+            if (r > cell)
+            {
+                if (!loose.Contains(i)) return false;
+                continue;
+            }
+            if (loose.Contains(i)) return false;
+            var c = it.WorldCenter;
+            int x0 = (int)MathF.Floor((c.X - r) / cell);
+            int x1 = (int)MathF.Floor((c.X + r) / cell);
+            int z0 = (int)MathF.Floor((c.Z - r) / cell);
+            int z1 = (int)MathF.Floor((c.Z + r) / cell);
+            need[i] = (x1 - x0 + 1) * (z1 - z0 + 1);
+        }
+        foreach (var pair in _pickGrid)
+        {
+            int gx = (int)(pair.Key >> 32);
+            int gz = (int)(pair.Key & 0xffffffff);
+            var bucket = pair.Value;
+            for (int b = 0; b < bucket.Count; b++)
+            {
+                int idx = bucket[b];
+                if ((uint)idx >= (uint)count) return false;
+                var it = scene.Items[idx];
+                if (it.Terrain || it.Water || it.WorldRadius > cell) return false;
+                var c = it.WorldCenter;
+                float r = it.WorldRadius;
+                int x0 = (int)MathF.Floor((c.X - r) / cell);
+                int x1 = (int)MathF.Floor((c.X + r) / cell);
+                int z0 = (int)MathF.Floor((c.Z - r) / cell);
+                int z1 = (int)MathF.Floor((c.Z + r) / cell);
+                if (gx < x0 || gx > x1 || gz < z0 || gz > z1) return false;
+                hits[idx]++;
+            }
+        }
+        for (int i = 0; i < count; i++)
+            if (hits[i] != need[i]) return false;
+        return true;
+    }
+
+    private bool StreamGridMatchesScene(LoadedScene scene)
+    {
+        int count = scene.Items.Count;
+        if (_gridItemCount != count) return false;
+        if (_terrain.Count != _terrainMin.Count || _terrain.Count != _terrainMax.Count) return false;
+        var seen = new byte[count];
+        for (int i = 0; i < _terrain.Count; i++)
+        {
+            int idx = _terrain[i];
+            if ((uint)idx >= (uint)count || seen[idx] != 0 || !scene.Items[idx].Terrain) return false;
+            seen[idx] = 1;
+        }
+        for (int i = 0; i < _water.Count; i++)
+        {
+            int idx = _water[i];
+            if ((uint)idx >= (uint)count || seen[idx] != 0 || !scene.Items[idx].Water || scene.Items[idx].Terrain) return false;
+            seen[idx] = 1;
+        }
+        foreach (var pair in _grid)
+        {
+            var items = pair.Value.Items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                int idx = items[i];
+                if ((uint)idx >= (uint)count || seen[idx] != 0) return false;
+                var item = scene.Items[idx];
+                if (item.Terrain || item.Water) return false;
+                int ix = (int)MathF.Floor(item.WorldCenter.X / GridCell);
+                int iz = (int)MathF.Floor(item.WorldCenter.Z / GridCell);
+                if (pair.Key != GridKey(ix, iz)) return false;
+                seen[idx] = 1;
+            }
+        }
+        for (int i = 0; i < count; i++)
+            if (seen[i] == 0) return false;
+        for (int i = 0; i < _loose.Count; i++)
+        {
+            int idx = _loose[i];
+            if ((uint)idx >= (uint)count || scene.Items[idx].Terrain || scene.Items[idx].Water) return false;
+        }
+        for (int i = 0; i < _oversized.Count; i++)
+            if ((uint)_oversized[i] >= (uint)count) return false;
+        return true;
+    }
     private void BuildGrid(LoadedScene scene)
     {
+        var perf = Stopwatch.StartNew();
         _grid.Clear();
         _oversized.Clear();
         _terrain.Clear();
@@ -2329,12 +2809,23 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             bucket.Items.Add(i);
         }
         _gridItemCount = scene.Items.Count;
+        RenderPerf.Write("BuildGrid items=" + scene.Items.Count
+            + " cells=" + _grid.Count
+            + " terrain=" + _terrain.Count
+            + " water=" + _water.Count
+            + " loose=" + _loose.Count
+            + " ms=" + perf.ElapsedMilliseconds);
     }
 
     private bool AppendGridItems(LoadedScene scene)
     {
+        var perf = Stopwatch.StartNew();
+        int from = _gridItemCount;
         if (_gridItemCount < 0 || _gridItemCount > scene.Items.Count)
+        {
+            RenderPerf.Write("AppendGridItems fallback=stale from=" + from + " items=" + scene.Items.Count + " ms=" + perf.ElapsedMilliseconds);
             return false;
+        }
         if (_gridItemCount == scene.Items.Count)
             return true;
 
@@ -2342,7 +2833,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         // of existing objects, so keep the conservative full rebuild for that rare case.
         for (int i = _gridItemCount; i < scene.Items.Count; i++)
             if (scene.Items[i].Terrain)
+            {
+                RenderPerf.Write("AppendGridItems fallback=terrain from=" + from + " items=" + scene.Items.Count + " ms=" + perf.ElapsedMilliseconds);
                 return false;
+            }
 
         for (int i = _gridItemCount; i < scene.Items.Count; i++)
         {
@@ -2388,6 +2882,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
 
         _gridItemCount = scene.Items.Count;
+        RenderPerf.Write("AppendGridItems from=" + from
+            + " added=" + (scene.Items.Count - from)
+            + " items=" + scene.Items.Count
+            + " terrain=" + _terrain.Count
+            + " ms=" + perf.ElapsedMilliseconds);
         return true;
     }
 
@@ -2571,6 +3070,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     private void UploadScene(LoadedScene scene)
     {
+        var perf = Stopwatch.StartNew();
         ClearGpu();
         ClearScene();
         _currentScene = scene;
@@ -2590,6 +3090,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
         MeshViewport.SceneVertexCount = v;
         MeshViewport.SceneTriangleCount = t;
+        RenderPerf.Write("UploadScene items=" + scene.Items.Count
+            + " verts=" + v
+            + " tris=" + t
+            + " ms=" + perf.ElapsedMilliseconds);
     }
 
     private static (int verts, int indices) GeomKey(LoadedMeshData.Sub sm) =>
@@ -2639,8 +3143,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     private void ShiftGpuDown(int removed)
     {
+        var perf = Stopwatch.StartNew();
         ReleaseItem(removed);
-        if (_sceneGpu.Count == 0) return;
+        if (_sceneGpu.Count == 0)
+        {
+            RenderPerf.Write("ShiftGpuDown removed=" + removed + " moved=0 ms=" + perf.ElapsedMilliseconds);
+            return;
+        }
         var keys = new List<int>();
         foreach (var k in _sceneGpu.Keys)
             if (k > removed) keys.Add(k);
@@ -2653,14 +3162,20 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
         for (int i = 0; i < keys.Count; i++)
             _sceneGpu[keys[i] - 1] = moved[i];
+        RenderPerf.Write("ShiftGpuDown removed=" + removed + " moved=" + keys.Count + " gpu=" + _sceneGpu.Count + " ms=" + perf.ElapsedMilliseconds);
     }
 
     private void ShiftGpuUp(int inserted)
     {
+        var perf = Stopwatch.StartNew();
         var keys = new List<int>();
         foreach (var k in _sceneGpu.Keys)
             if (k >= inserted) keys.Add(k);
-        if (keys.Count == 0) return;
+        if (keys.Count == 0)
+        {
+            RenderPerf.Write("ShiftGpuUp inserted=" + inserted + " moved=0 ms=" + perf.ElapsedMilliseconds);
+            return;
+        }
         keys.Sort();
         for (int i = keys.Count - 1; i >= 0; i--)
         {
@@ -2668,6 +3183,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _sceneGpu.Remove(keys[i]);
             _sceneGpu[keys[i] + 1] = gi;
         }
+        RenderPerf.Write("ShiftGpuUp inserted=" + inserted + " moved=" + keys.Count + " gpu=" + _sceneGpu.Count + " ms=" + perf.ElapsedMilliseconds);
     }
 
     private void UpdateItemVertices(ID3D11DeviceContext1 ctx, int item)

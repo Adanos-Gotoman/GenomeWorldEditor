@@ -1,3 +1,4 @@
+using System.Numerics;
 using GenomeWorldEditor.Dx11.Interfaces;
 
 namespace GenomeWorldEditor.Dx11.Rendering;
@@ -18,12 +19,19 @@ public sealed class ViewportContext
     public bool PendingGrid;
     public int PendingVertexItem = -1;
     public readonly List<StructureEdit> PendingStructure = new();
+    public readonly List<int> PendingMoved = new();
     public readonly object Sync = new();
 
     public struct StructureEdit
     {
         public int Index;
         public bool Insert;
+        public bool Terrain;
+        public bool Water;
+        public Vector3 Center;
+        public float Radius;
+        public byte Kind;
+        public bool Captured;
     }
 }
 
