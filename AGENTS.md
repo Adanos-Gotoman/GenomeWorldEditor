@@ -122,3 +122,5 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - DEC-06-LRTPL-CATALOG now also has a source-agnostic overload (list bytes + sibling path keys + lazy byte reader) for loose/PAK/VFS integration; commits `dedfeec` / `a7f8ce9`. The filesystem overload remains available. WPF resolver/PakStore wiring and all build/corpus acceptance are still pending; do not mark the catalog fully accepted.
 
 - Template Layers UI first pass is now present: `TemplateLayerBrowserWindow`, `MainWindow.TemplateLayers.cs`, and Tools menu entry. It is read-only and uses current resolver Data/PAK indexes. Do not claim accepted until Windows build and loose/PAK visual checks pass; do not connect it to entity creation/writing yet.
+
+- Template Layers browser now drills into verified TPLE rows and displays header/property-set/property/parent-child evidence read-only. `TemplateFileReader.Header.ParentIndices` preserves incoming sub-entity links; multiple parent links are not collapsed. Do not treat this as a runtime Entity or create/save template entities until a separate format-correct factory and acceptance tests exist.
