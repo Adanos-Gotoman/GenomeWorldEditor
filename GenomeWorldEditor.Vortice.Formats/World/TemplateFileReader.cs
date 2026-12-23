@@ -38,6 +38,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string[] PropertySets { get; init; } = Array.Empty<string>();
             public PropertySetBlob[] PropertySetData { get; init; } = Array.Empty<PropertySetBlob>();
             public PropertyRow[] Properties { get; init; } = Array.Empty<PropertyRow>();
+            public int[] ParentIndices { get; set; } = Array.Empty<int>();
             public int[] Children { get; set; } = Array.Empty<int>();
         }
 
@@ -159,7 +160,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 headers[i] = ReadHeader(r, strings, i, warnings);
 
             var children = new List<int>[headerCount];
-            for (int i = 0; i < children.Length; i++) children[i] = new List<int>();
+            var parents = new List<int>[headerCount];
+            for (int i = 0; i < children.Length; i++)
+            {
+                children[i] = new List<int>();
+                parents[i] = new List<int>();
+            }
             while (true)
             {
                 int parent = r.I32();
@@ -171,8 +177,13 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     continue;
                 }
                 children[parent].Add(child);
+                parents[child].Add(parent);
             }
-            for (int i = 0; i < headers.Length; i++) headers[i].Children = children[i].ToArray();
+            for (int i = 0; i < headers.Length; i++)
+            {
+                headers[i].ParentIndices = parents[i].ToArray();
+                headers[i].Children = children[i].ToArray();
+            }
 
             // The original TPLE writer emits a pair of -1 values after the sub-entity links.
             // TemplateFile's reader stops after the first one; consume the second here.
