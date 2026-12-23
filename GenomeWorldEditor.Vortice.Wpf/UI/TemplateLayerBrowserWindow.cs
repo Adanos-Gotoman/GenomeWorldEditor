@@ -313,6 +313,8 @@ internal sealed class TemplateLayerBrowserWindow : Window
                     var failures = new List<string>();
                     int parsed = 0;
                     int failed = 0;
+                    int unsupportedMagic = 0;
+                    int otherParseFailures = 0;
 
                     foreach (string path in _templatePaths)
                     {
@@ -333,6 +335,10 @@ internal sealed class TemplateLayerBrowserWindow : Window
                         catch (Exception ex)
                         {
                             failed++;
+                            if (ex.Message.IndexOf("First bytes: 02000000", StringComparison.OrdinalIgnoreCase) >= 0)
+                                unsupportedMagic++;
+                            else
+                                otherParseFailures++;
                             if (failures.Count < 40) failures.Add(path + " | " + ex.Message);
                         }
                     }
@@ -351,7 +357,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
                     }
 
                     var graph = TemplateLayerGraphIndex.Build(layerDocuments, templateGraph);
-                    return (graph, parsed, failed, layerErrors, failures.ToArray());
+                    return (graph, parsed, failed, unsupportedMagic, otherParseFailures, layerErrors, failures.ToArray());
                 });
             }
             finally
@@ -359,17 +365,34 @@ internal sealed class TemplateLayerBrowserWindow : Window
                 _loadGate.Release();
             }
 
+            var statusGroups = result.graph.References
+                .Where(x => x.Status != TemplateLayerGraphIndex.JoinStatus.Resolved)
+                .GroupBy(x => x.CatalogStatus)
+                .OrderBy(g => g.Key)
+                .ToArray();
+            var unresolvedDetails = result.graph.References
+                .Where(x => x.Status != TemplateLayerGraphIndex.JoinStatus.Resolved)
+                .Select(x => $"{x.CatalogStatus}: {x.LayerPath}:{x.LineNumber} | {x.FileName} | {x.CatalogGuid} | N={x.NRaw} | {x.CatalogDiagnostic}");
+            var duplicateDetails = result.graph.References
+                .Where(x => !string.IsNullOrEmpty(x.CatalogGuid))
+                .GroupBy(x => x.CatalogGuid, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1)
+                .Select(g => $"{g.Key} | " + string.Join(" ; ", g.Select(x => x.LayerPath + ":" + x.LineNumber)));
+
             _details.Text =
                 "Cross-layer template graph audit\n" +
                 $"TPLE definitions parsed: {result.parsed:N0} / {_templatePaths.Count:N0}\n" +
-                $"TPLE parse failures: {result.failed:N0}\n" +
+                $"TPLE parse failures: {result.failed:N0} (02 00 00 00 signature: {result.unsupportedMagic:N0}; other: {result.otherParseFailures:N0})\n" +
                 $"LRTPLDATASC layers parsed: {_layers.Count - result.layerErrors:N0} / {_layers.Count:N0}\n" +
                 $"Layer read failures: {result.layerErrors:N0}\n" +
                 $"Catalog references: {result.graph.References.Count:N0}\n" +
                 $"Joined to verified TPLE definitions: {result.graph.ResolvedCount:N0}\n" +
                 $"Unresolved/problem references: {result.graph.ProblemCount:N0}\n" +
+                string.Join("\n", statusGroups.Select(g => $"  {g.Key}: {g.Count():N0}")) + "\n" +
                 $"Catalog GUIDs referenced more than once: {result.graph.DuplicateCatalogGuidCount:N0}\n" +
                 $"TPLE definitions referenced by multiple layers: {result.graph.TemplatesUsedByMultipleLayersCount:N0}\n\n" +
+                "Unresolved catalog rows:\n" + (unresolvedDetails.Any() ? string.Join("\n", unresolvedDetails) : "(none)") + "\n\n" +
+                "Repeated catalog GUID references:\n" + (duplicateDetails.Any() ? string.Join("\n", duplicateDetails) : "(none)") + "\n\n" +
                 (result.failures.Length == 0 ? "No read failures recorded." : "First read failures:\n" + string.Join("\n", result.failures));
             _status.Text = $"Graph audit complete: {result.graph.ResolvedCount:N0}/{result.graph.References.Count:N0} references joined.";
         }
