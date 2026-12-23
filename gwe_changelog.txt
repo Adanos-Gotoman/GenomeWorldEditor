@@ -166,3 +166,7 @@ DEC-00 writer audit (2026-12-23): reviewed WorldFile.Bytes, SecDat.Write/DropSte
 - WorldFile.Bytes now preflights Latin1 string byte lengths before UInt16 serialization and rejects values above 65,535 bytes rather than silently wrapping the stored length. Valid-range output is unchanged. Commit 3ffe9627.
 - PAK writer audit clarified: G3PakArchive.Pack emits a flat directory layout while paired ReadDir expects recursive directory records; header fields also do not match reader layout. Pack remains experimental/unverified and must not be used for game archives pending fixture/read-back. No PAK behavior changed.
 - No local .NET build or fixture tests were run; fixes are source-reviewed only.
+
+
+2026-12-23 — WorldFile truncation hardening (ChatGPT)
+The eight tableOff=0 LRENTDAT files in Grok's DEC-01 corpus are confirmed truncated/corrupt samples; do not infer a new tableless string encoding or borrow stringtable.bin/neighbor NODE tables. WorldFile's private cursor now bounds U8/U16/I32/U32/F32 and Skip, validates length-prefixed strings and GUID byte ranges, and reports InvalidDataException with offset/context instead of IndexOutOfRangeException. Commit 3ce40956. Valid-file parity and the eight local sample outcomes still require the local regression run; no local build was run here.
