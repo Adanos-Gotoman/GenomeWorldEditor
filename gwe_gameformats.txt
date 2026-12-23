@@ -7,6 +7,8 @@ Gothic 3 — структура проекта и секторных файло�
 
 Цепочка проекта
 ---------------
+- Workspace/Data.wks — workspace редактора. На единственном локальном файле это property-object класса gCWorkspace без GENOMFLE: ActiveProject=Projects, ActiveDatabase=Database. Compiled world chain этот файл не читает.
+  - Паспорт первого прохода: docs/re/wks/README.md
 - .prj — compiled project root. На единственном локальном комплекте это GENOMFLE property-object класса gCProject: ActiveWorld=G3_World_01, IsPersistable=true. Список секторов в .prj не хранится.
 - .prjdat — соседний список имён миров. На том же комплекте: G3_World_01 и G3_StartUp.
   - Текущий ProjectChain извлекает имя активного мира эвристически по печатным строкам. Отдельного property decoder в GWE нет.
@@ -56,6 +58,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/lrgeodat/README.md — паспорт .lrgeodat и отличие от .lrgeo.
 - docs/re/prj/README.md — паспорт .prj / .prjdat.
 - docs/re/wrl/README.md — паспорт .wrl / .wrldat / .wrldatasc.
+- docs/re/wks/README.md — паспорт .wks.
 - docs/re/node/README.md — паспорт .node.
 - docs/re/lrentdat/README.md — паспорт .lrentdat.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.

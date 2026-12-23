@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -60,7 +60,10 @@
 | _compiledAnimation/G3_Alligator_Body_01.xact | .xact | 866571 | BA13D83801CC549F0BCEC26C4E468076A7B2A88B55884A9611603F33A6A76220 | GENOMFLE tableOff=866498 | XactParser | actor |
 | _compiledAnimation/Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot | .xmot | 11644 | 2F010E02E9650F749D53312E9D1E04832874E1420E88507B737A4889B242A3B3 | GENOMFLE tableOff=11635 | XmotParser | motion |
 | _compiledMaterial/!FH_GRADIENTHELPERBLUE_MATERIAL.xshmat | .xshmat | 2013 | F4250916AFBF7601FBE8CCD4065D13FEC55F82F557A7439F2438AF536F6325B3 | no GENOMFLE | XshmatParser | material |
-| Workspace/Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE | none | workspace |
+| Workspace/Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE gCWorkspace | none | ActiveProject=Projects |
+| Workspace/Data.wksdat | .wksdat | 30 | 352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D | no GENOMFLE | none | sibling strings Database, Projects |
+| Workspace/Database.db | .db | 230 | 64D571E55D9E795827FA58D1CA50E464063E20974E00738B56F544ED93D78684 | GENOMFLE gCDatabase | none | workspace database header |
+| Workspace/Database.dbdat | .dbdat | 5793 | CDA034811D48CCCEB7A5B4B6876ADE57E4A2A146B85407472CE663302AC4F029 | GENOMFLE | none | template header list |
 | Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_Levelmesh_01/G3_Test_Faring_Dummy_Water_01_SpG.node | .node | 3052 | 86A557CBD0B33D23DDBBAD09385263AD92584CF83210810271DD68AFA462AC4A | not GENOMFLE | WorldFile reject | SpG variant |
 | Projects_compiled/G3_World_01/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}/G3_World_01_x-105000y0z-105000_CStat.node | .node | 336604 | 177C5D541C5DF7A11F90D1A0288EBEBF0FA60E27C9B098A5D7EE6B41DE2829B9 | GENOMFLE version 0x53 tableOff=319831 | WorldFile/NodeFile | retail CStat tree |
 | Projects_compiled/G3_World_01/World/_Level/G3_World_Lowpoly_01_Levelmesh_01/G3_World_Lowpoly_01_Levelmesh_01_Spat.node | .node | 6621251 | 459063D77EB3D58106414537CFD6CC3AD7D435F92B8EE6AF6A6AFC7FAB9F5C6E | GENOMFLE version 0x53 tableOff=6608188 | WorldFile/NodeFile | atypical: empty entity names, first entity has classes |
@@ -93,11 +96,11 @@
 - Loose `D:\Data\Data\Projects_compiled`: 2432 `.lrgeodat` и 2424 `.lrgeo`. `SectorDoor.TryRead`: 2297 finite door, 135 `null`. 2409 wrapped size 197. Подробности: [lrgeodat/README.md](lrgeodat/README.md).
 - Локальные `.prj` / `.prjdat`: 4 одинаковые копии одного комплекта 269 / 58 байт. `ProjectChain.Open` на всех четырёх даёт `ActiveWorld=G3_World_01`. Подробности: [prj/README.md](prj/README.md).
 - Локальные `.wrl` / `.wrldat` / `.wrldatasc`: compiled `G3_World_01.wrl` — `gCWorld` + `IsPersistable`; `.wrldat` хранит путь к `.wrldatasc`. Подробности: [wrl/README.md](wrl/README.md).
+- Локальный `.wks`: один файл `Workspace/Data.wks`, класс `gCWorkspace`, `ActiveProject=Projects`, `ActiveDatabase=Database`. Подробности: [wks/README.md](wks/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` более ранний `G3PakArchive.Read` отвергал заголовок, потому что magic `G3V0` стоит на offset 4. Поздние коммиты `51920ef` / `4d39592` выровняли streamed header; повторный pak listing в этот manifest не входил.
 
 ## Что ещё не сделано
 
-- Паспорт WKS.
 - Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.
