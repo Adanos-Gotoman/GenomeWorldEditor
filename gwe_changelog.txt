@@ -200,3 +200,5 @@ Grok's corpus passport found three observed prefixes for the second 24-byte Cont
 
 2026-12-23 — ProjectChain active-world ambiguity guard (ChatGPT)
 ProjectChain previously overwrote ActiveWorld for every .prjdat string found as a substring in .prj, silently selecting the last match. It now requires exactly one candidate and fails with an explicit ambiguity diagnostic otherwise. This is a safety guard around the existing provisional heuristic, not proof of the .prj/.prjdat field layout; the PRJ passport and local corpus validation remain open. Commit 9bfa6f6.
+
+2026-12-23 — Coordination: PRJ/PRJDAT passport first pass already exists (docs/re/prj/README.md). Roadmap and AGENTS now explicitly assign DEC-04-PRJ-02 structural reader integration to ChatGPT; Grok PRJ-03 is only additional independent evidence/local validation after current work. No duplicate passport task. One unique sample pair; general format and reader acceptance remain open.
