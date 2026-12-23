@@ -170,3 +170,5 @@ DEC-00 writer audit (2026-12-23): reviewed WorldFile.Bytes, SecDat.Write/DropSte
 
 2026-12-23 — WorldFile truncation hardening (ChatGPT)
 The eight tableOff=0 LRENTDAT files in Grok's DEC-01 corpus are confirmed truncated/corrupt samples; do not infer a new tableless string encoding or borrow stringtable.bin/neighbor NODE tables. WorldFile's private cursor now bounds U8/U16/I32/U32/F32 and Skip, validates length-prefixed strings and GUID byte ranges, and reports InvalidDataException with offset/context instead of IndexOutOfRangeException. Commit 3ce40956. Valid-file parity and the eight local sample outcomes still require the local regression run; no local build was run here.
+
+2026-12-23 — WorldFile writer now also rejects string tables over 500,000 entries when rebuilding the table, matching the current reader's limit. Commit 5e611952. Source review only; build and regression remain pending.
