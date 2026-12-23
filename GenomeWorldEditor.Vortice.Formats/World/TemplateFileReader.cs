@@ -48,7 +48,6 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public int DataSize { get; init; }
             public string DataPreview { get; init; } = "";
         }
-        }
 
         public sealed class Document
         {
@@ -139,7 +138,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
             var headers = new Header[headerCount];
             for (int i = 0; i < headerCount; i++)
-                headers[i] = ReadHeader(r, strings, i);
+                headers[i] = ReadHeader(r, strings, i, warnings);
 
             var children = new List<int>[headerCount];
             for (int i = 0; i < children.Length; i++) children[i] = new List<int>();
@@ -184,7 +183,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             };
         }
 
-        private static Header ReadHeader(Reader r, List<string> strings, int index)
+        private static Header ReadHeader(Reader r, List<string> strings, int index, List<string> warnings)
         {
             int version = r.U16();
             string fileName = Entry(r, strings);
