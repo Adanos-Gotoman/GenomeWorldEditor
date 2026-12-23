@@ -2730,7 +2730,7 @@ public partial class MainWindow
                 if (!uniqueByGuid.TryAdd(guid, i)) duplicateGuids.Add(guid);
             }
             var parentOf = new int[allRows.Length];
-            Array.Fill(parentOf, -1);
+            for (int i = 0; i < parentOf.Length; i++) parentOf[i] = -1;
             for (int i = 0; i < allRows.Length; i++)
             {
                 string parentGuid = parentGuids[i] ?? "";
@@ -3175,7 +3175,10 @@ public partial class MainWindow
         if (!_payloadCache.TryGetValue(source, out var rows)) return false;
         var payload = FindPayloadRow(rows, index);
         if (payload == null || !payload.IsNavZone) return false;
+        string sourceGuid = payload.SourceGuid ?? "";
         var zone = FindNavZone(guid, source);
+        if (zone == null && sourceGuid.Length == 32)
+            zone = FindNavZone(sourceGuid, source);
         if (zone != null)
         {
             FocusNavZone(zone);
@@ -3183,7 +3186,7 @@ public partial class MainWindow
         }
         if (!_navScanned)
         {
-            _pendingNavZoneGuid = guid;
+            _pendingNavZoneGuid = sourceGuid.Length == 32 ? sourceGuid : guid;
             _pendingNavZoneSource = source;
             if (!_navBusy) _ = LoadNavFromIndexedFiles(false);
             Log("Reading NavZone polygons for " + row.Label + "...");
