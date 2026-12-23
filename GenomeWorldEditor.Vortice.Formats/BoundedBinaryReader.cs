@@ -191,7 +191,7 @@ namespace GenomeWorldEditor.Dx11.Formats
         }
     }
 
-    public sealed class BinaryParseException : InvalidDataException
+    public sealed class BinaryParseException : IOException
     {
         public string Code { get; }
         public long Offset { get; }
