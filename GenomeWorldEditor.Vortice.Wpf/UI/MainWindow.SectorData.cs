@@ -2362,6 +2362,7 @@ public partial class MainWindow
         public string AltGuid = "";
         public float X, Y, Z;
         public bool HasPos;
+        public bool IsNavZone;
         public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
 
@@ -2695,6 +2696,7 @@ public partial class MainWindow
                 var rec = new PayloadRow
                 {
                     Label = string.IsNullOrWhiteSpace(e.Name) ? "(unnamed)" : e.Name,
+                    IsNavZone = e.Classes != null && e.Classes.Contains("gCNavZone_PS"),
                     Guid = guid,
                     AltGuid = guid.Length == 32 && wfGuid.Length == 32 && !string.Equals(guid, wfGuid, StringComparison.OrdinalIgnoreCase) ? wfGuid : ""
                 };
@@ -2990,6 +2992,7 @@ public partial class MainWindow
     private GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint[] _navPoints = System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint>();
     private GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone[] _navZones = System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone>();
     private string _pendingNavZoneGuid = "";
+    private string _pendingNavZoneSource = "";
     private Vector3[] _navFill = System.Array.Empty<Vector3>();
     private Vector3[] _navEdges = System.Array.Empty<Vector3>();
     private Vector3[] _navPaths = System.Array.Empty<Vector3>();
@@ -3056,42 +3059,52 @@ public partial class MainWindow
         {
             string pending = _pendingNavZoneGuid;
             _pendingNavZoneGuid = "";
-            var zone = FindNavZone(pending);
+            var zone = FindNavZone(pending, _pendingNavZoneSource);
+            _pendingNavZoneSource = "";
             if (zone != null) FocusNavZone(zone);
             else Log("NavZone " + pending + " was not found in indexed NODE files.");
         }
     }
 
-    private GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone? FindNavZone(string guid)
+    private GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone? FindNavZone(string guid, string source)
     {
         if (guid.Length != 32) return null;
+        GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone? match = null;
         for (int i = 0; i < _navZones.Length; i++)
         {
             var zone = _navZones[i];
-            if (zone != null && string.Equals(zone.Guid, guid, StringComparison.OrdinalIgnoreCase))
-                return zone;
+            if (zone == null || !string.Equals(zone.Guid, guid, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!string.Equals(NormPath(zone.File), source, StringComparison.OrdinalIgnoreCase)) continue;
+            if (match != null) return null;
+            match = zone;
         }
-        return null;
+        return match;
     }
 
     private bool SelectNavZone(EyeRow row)
     {
         string guid = SceneIds.Norm(row.Tag);
         if (guid.Length != 32) return false;
-        var zone = FindNavZone(guid);
+        int cut = row.Key.IndexOf('\u001f');
+        if (cut <= 0 || !int.TryParse(row.Key.Substring(cut + 1), out int index)) return false;
+        string source = NormPath(row.Key.Substring(0, cut));
+        if (!_payloadCache.TryGetValue(source, out var rows) || (uint)index >= (uint)rows.Length || !rows[index].IsNavZone) return false;
+        var zone = FindNavZone(guid, source);
         if (zone != null)
         {
             FocusNavZone(zone);
             return true;
         }
-        if (!_navScanned && row.Label.IndexOf("NavZone", StringComparison.OrdinalIgnoreCase) >= 0)
+        if (!_navScanned)
         {
             _pendingNavZoneGuid = guid;
+            _pendingNavZoneSource = source;
             if (!_navBusy) _ = LoadNavFromIndexedFiles(false);
             Log("Reading NavZone polygons for " + row.Label + "...");
             return true;
         }
-        return false;
+        Log("NavZone polygon missing or ambiguous: " + row.Label + " [" + guid + "]");
+        return true;
     }
 
     private void FocusNavZone(GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone zone)
