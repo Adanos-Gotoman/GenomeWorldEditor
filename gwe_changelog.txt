@@ -232,3 +232,6 @@ Catalog entries now explicitly expose filename case mismatch and append duplicat
 
 2026-12-23 — LRTPL catalog performance refinement (ChatGPT)
 Changed helper-GUID fallback indexing to lazy construction: ordinary list entries parse only their named sibling TPLE; the full folder TPLE corpus is scanned only if a listed filename is absent and GUID fallback is required. This avoids eagerly parsing unrelated and _deleted templates for every layer. Commit 8d6b0ba. Build/corpus acceptance pending.
+
+2026-12-23 — LRTPL catalog VFS/PAK support
+Added an overload accepting list bytes, sibling template path keys and a lazy byte-reader delegate, so future browser integration can resolve .lrtpldatasc/.tple from loose files or PAK without extracting archives. Follow-up resolver correction completed in a7f8ce9. No WPF integration yet; build and corpus tests remain pending.
