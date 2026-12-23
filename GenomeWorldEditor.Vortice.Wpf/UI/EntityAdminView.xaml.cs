@@ -364,7 +364,11 @@ public partial class EntityAdminView : UserControl
                         issues.Add("UNRESOLVED REFERENCE " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                     }
                 }
-                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; headers: {headers:N0} (helper: {helperHeaders:N0}); decoded fields: {decoded:N0}; raw fields: {raw:N0}; header GUID keys: {index.Count:N0}; catalog/helper GUID keys: {graph.CatalogGuidCount:N0}; duplicate catalog/helper GUIDs: {duplicateCatalogGuids.Length:N0}; entity GUID keys: {graph.EntityGuidCount:N0}; canonical GUID keys: {canonical.Count:N0}; duplicate canonical GUIDs across files: {ambiguous:N0}; reference links: {referenceLinks:N0}; resolved: {resolvedLinks:N0}; unresolved: {unresolvedLinks:N0}";
+                int graphResolved = graph.Nodes.Count(n => n.BaseStatus == TemplateGraphIndex.ReferenceStatus.Resolved);
+                int graphMissing = graph.Nodes.Count(n => n.BaseStatus == TemplateGraphIndex.ReferenceStatus.Missing);
+                int graphAmbiguous = graph.Nodes.Count(n => n.BaseStatus == TemplateGraphIndex.ReferenceStatus.Ambiguous);
+                int graphInvalid = graph.Nodes.Count(n => n.BaseStatus == TemplateGraphIndex.ReferenceStatus.Invalid);
+                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; headers: {headers:N0} (helper: {helperHeaders:N0}); decoded fields: {decoded:N0}; raw fields: {raw:N0}; header GUID keys: {index.Count:N0}; catalog/helper GUID keys: {graph.CatalogGuidCount:N0}; duplicate catalog/helper GUIDs: {duplicateCatalogGuids.Length:N0}; entity GUID keys: {graph.EntityGuidCount:N0}; canonical GUID keys: {canonical.Count:N0}; duplicate canonical GUIDs across files: {ambiguous:N0}; header reference links: {referenceLinks:N0}; header resolved: {resolvedLinks:N0}; header unresolved: {unresolvedLinks:N0}; entity RefTemplate graph: resolved {graphResolved:N0}, missing {graphMissing:N0}, ambiguous {graphAmbiguous:N0}, invalid {graphInvalid:N0}";
                 foreach (var pair in canonical.Where(x => x.Value.Count > 1))
                     issues.Add("DUPLICATE TEMPLATE GUID " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                 string report = Path.Combine(Path.GetTempPath(), "GWE-template-audit-" + Guid.NewGuid().ToString("N") + ".txt");
@@ -547,7 +551,9 @@ public partial class EntityAdminView : UserControl
                     depth++;
                 }
 
-                foreach (var candidate in chainResult.Nodes.LastOrDefault()?.BaseCandidates ?? Array.Empty<TemplateGraphIndex.Node>())
+                foreach (var candidate in chainResult.Nodes.LastOrDefault()?.BaseStatus == TemplateGraphIndex.ReferenceStatus.Ambiguous
+                    ? chainResult.Nodes.Last().BaseCandidates
+                    : Array.Empty<TemplateGraphIndex.Node>())
                 {
                     rows.Add(new Property("Ambiguous base candidates", Path.GetFileName(candidate.Path), "file", candidate.Path));
                 }
