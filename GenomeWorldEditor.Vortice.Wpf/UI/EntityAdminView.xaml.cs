@@ -20,6 +20,9 @@ public partial class EntityAdminView : UserControl
     private int _templateHeaderCount;
     private CancellationTokenSource? _templateAudit;
     private Dictionary<string, List<TemplateRow>> _templateGuids = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<TemplateRow>> _templateReferrers = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<TemplateRow>> _templateCanonicalGuids = new(StringComparer.OrdinalIgnoreCase);
+    private TemplateFileReader.Document? _selectedTemplateDocument;
 
     private sealed class TemplateRow
     {
@@ -164,6 +167,9 @@ public partial class EntityAdminView : UserControl
         Results.Visibility = Visibility.Collapsed;
         Inspector.Visibility = Visibility.Hidden;
         TemplatePanel.Visibility = Visibility.Visible;
+        ParentButton.Content = "Base template";
+        ChildButton.Content = "Child headers";
+        CreatorButton.Content = "Referenced by";
         LoadTemplateIndex();
     }
 
@@ -171,6 +177,9 @@ public partial class EntityAdminView : UserControl
     {
         _templateAudit?.Cancel();
         _templateGuids.Clear();
+        _templateReferrers.Clear();
+        _templateCanonicalGuids.Clear();
+        _selectedTemplateDocument = null;
         int version = ++_templateScanVersion;
         _templates.Clear();
         TemplateResults.ItemsSource = null;
@@ -182,6 +191,7 @@ public partial class EntityAdminView : UserControl
             var rows = await Task.Run(() =>
             {
                 var found = new List<TemplateRow>();
+                var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (string root in roots)
                 {
                     var options = new EnumerationOptions
@@ -195,6 +205,8 @@ public partial class EntityAdminView : UserControl
                     {
                         try
                         {
+                            string fullPath = Path.GetFullPath(file);
+                            if (!seenFiles.Add(fullPath)) continue;
                             var info = new FileInfo(file);
                             string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
                             found.Add(new TemplateRow
@@ -246,8 +258,12 @@ public partial class EntityAdminView : UserControl
             var result = await Task.Run(() =>
             {
                 var index = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var referrers = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var referenceCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                var canonical = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
                 var issues = new List<string>();
                 int ok = 0, failed = 0, warned = 0, decoded = 0, raw = 0;
+                int headers = 0, helperHeaders = 0, referenceLinks = 0, resolvedLinks = 0, unresolvedLinks = 0;
                 foreach (var row in snapshot)
                 {
                     token.ThrowIfCancellationRequested();
@@ -256,12 +272,28 @@ public partial class EntityAdminView : UserControl
                         var doc = TemplateFileReader.Read(row.DiskPath);
                         foreach (var header in doc.Headers)
                         {
+                            headers++;
                             string id = header.Guid;
                             if (!string.IsNullOrWhiteSpace(id) && id.Any(c => c != '0'))
                             {
                                 if (!index.TryGetValue(id, out var matches))
                                     index[id] = matches = new List<TemplateRow>();
-                                if (!matches.Contains(row)) matches.Add(row);
+                                if (!matches.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) matches.Add(row);
+                                if (header.HelperParent) helperHeaders++;
+                                else
+                                {
+                                    if (!canonical.TryGetValue(id, out var definitions))
+                                        canonical[id] = definitions = new List<TemplateRow>();
+                                    if (!definitions.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) definitions.Add(row);
+                                }
+                            }
+                            if (!string.IsNullOrWhiteSpace(header.RefTemplate) && header.RefTemplate.Any(c => c != '0'))
+                            {
+                                referenceLinks++;
+                                referenceCounts[header.RefTemplate] = referenceCounts.TryGetValue(header.RefTemplate, out int count) ? count + 1 : 1;
+                                if (!referrers.TryGetValue(header.RefTemplate, out var sources))
+                                    referrers[header.RefTemplate] = sources = new List<TemplateRow>();
+                                if (!sources.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) sources.Add(row);
                             }
                             foreach (var p in header.Properties)
                                 if (p.Value != null) decoded++; else raw++;
@@ -281,16 +313,36 @@ public partial class EntityAdminView : UserControl
                     if ((ok + failed) % 100 == 0)
                         ((IProgress<string>)progress).Report($"Audit {ok + failed:N0}/{snapshot.Length:N0}: {ok:N0} parsed, {failed:N0} errors");
                 }
-                int ambiguous = index.Count(x => x.Value.Count > 1);
-                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; decoded fields: {decoded:N0}; raw fields: {raw:N0}; GUID keys: {index.Count:N0}; ambiguous across files: {ambiguous:N0}";
-                foreach (var pair in index.Where(x => x.Value.Count > 1))
-                    issues.Add("AMBIGUOUS " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
+                int ambiguous = canonical.Count(x => x.Value.Count > 1);
+                foreach (var pair in referrers)
+                {
+                    if (canonical.TryGetValue(pair.Key, out var targets))
+                    {
+                        resolvedLinks += referenceCounts.TryGetValue(pair.Key, out int count) ? count : pair.Value.Count;
+                        if (targets.Count > 1) issues.Add("AMBIGUOUS REFERENCE " + pair.Key + " | sources: " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)) + " | targets: " + string.Join(" | ", targets.Select(x => x.DiskPath)));
+                    }
+                    else
+                    {
+                        unresolvedLinks += referenceCounts.TryGetValue(pair.Key, out int count) ? count : pair.Value.Count;
+                        issues.Add("UNRESOLVED REFERENCE " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
+                    }
+                }
+                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; headers: {headers:N0} (helper: {helperHeaders:N0}); decoded fields: {decoded:N0}; raw fields: {raw:N0}; header GUID keys: {index.Count:N0}; canonical GUID keys: {canonical.Count:N0}; duplicate canonical GUIDs across files: {ambiguous:N0}; reference links: {referenceLinks:N0}; resolved: {resolvedLinks:N0}; unresolved: {unresolvedLinks:N0}";
+                foreach (var pair in canonical.Where(x => x.Value.Count > 1))
+                    issues.Add("DUPLICATE TEMPLATE GUID " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                 string report = Path.Combine(Path.GetTempPath(), "GWE-template-audit-" + Guid.NewGuid().ToString("N") + ".txt");
                 File.WriteAllLines(report, new[] { summary }.Concat(issues));
-                return (index, summary, report);
+                return (index, referrers, canonical, summary, report);
             }, token);
             if (token.IsCancellationRequested || version != _templateScanVersion || !_showingTemplates) return;
             _templateGuids = result.index;
+            _templateReferrers = result.referrers;
+            _templateCanonicalGuids = result.canonical;
+            if (_selectedTemplateDocument != null)
+            {
+                string selectedGuid = _selectedTemplateDocument.ReferenceHeader?.Guid ?? "";
+                CreatorButton.IsEnabled = !string.IsNullOrWhiteSpace(selectedGuid) && _templateReferrers.ContainsKey(selectedGuid);
+            }
             Status.Text = result.summary + " | Report: " + result.report;
             AuditButton.ToolTip = result.report;
         }
@@ -316,6 +368,7 @@ public partial class EntityAdminView : UserControl
         if (TemplateResults.SelectedItem is not TemplateRow row) return;
         int version = ++_templateCardVersion;
         _templateFields = null;
+        _selectedTemplateDocument = null;
         FieldSearch.Clear();
         Inspector.Visibility = Visibility.Hidden;
         Heading.Text = Path.GetFileNameWithoutExtension(row.Name);
@@ -328,6 +381,14 @@ public partial class EntityAdminView : UserControl
         {
             var document = await Task.Run(() => TemplateFileReader.Read(row.DiskPath));
             if (!_showingTemplates || version != _templateCardVersion || TemplateResults.SelectedItem != row) return;
+            _selectedTemplateDocument = document;
+            ParentButton.Content = "Base template";
+            ChildButton.Content = "Child headers";
+            CreatorButton.Content = "Referenced by";
+            ParentButton.IsEnabled = document.Headers.Any(h => !string.IsNullOrWhiteSpace(h.RefTemplate));
+            ChildButton.IsEnabled = document.Headers.Any(h => h.Children.Length > 0);
+            string selectedGuid = document.ReferenceHeader?.Guid ?? "";
+            CreatorButton.IsEnabled = !string.IsNullOrWhiteSpace(selectedGuid) && _templateReferrers.ContainsKey(selectedGuid);
             var rows = new List<Property>();
             rows.Add(new Property("File", "Format", "magic", "GENOMETP"));
             rows.Add(new Property("File", "Version", "int32", document.FileVersion.ToString()));
@@ -553,7 +614,25 @@ public partial class EntityAdminView : UserControl
         Present(_source.Rows, id, target);
     }
 
-    private void GoParent(object sender, RoutedEventArgs e) { if (Current != null) Jump(Current.Head.ParentGuid, Current.Owner); }
+    private void GoParent(object sender, RoutedEventArgs e)
+    {
+        if (_showingTemplates && _selectedTemplateDocument != null)
+        {
+            string? target = _selectedTemplateDocument.Headers.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h.RefTemplate))?.RefTemplate;
+            if (string.IsNullOrWhiteSpace(target)) { Status.Text = "Selected template has no base-template reference."; return; }
+            if (!_templateCanonicalGuids.TryGetValue(target, out var matches) || matches.Count == 0)
+            {
+                TemplateSearch.Text = target;
+                Status.Text = "Base-template GUID is not present in the loose Data template catalogue: " + target;
+                return;
+            }
+            TemplateResults.ItemsSource = matches;
+            TemplateCount.Text = $"BASE TEMPLATE   {matches.Count:N0} match(es) for {target}";
+            Status.Text = matches.Count == 1 ? "Base template resolved." : "Base template GUID is ambiguous; choose the correct file.";
+            return;
+        }
+        if (Current != null) Jump(Current.Head.ParentGuid, Current.Owner);
+    }
     private void ResetSearch(object sender, RoutedEventArgs e)
     {
         if (_source == null) return;
@@ -563,6 +642,27 @@ public partial class EntityAdminView : UserControl
 
     private void Children(object sender, RoutedEventArgs e)
     {
+        if (_showingTemplates && _selectedTemplateDocument != null)
+        {
+            var links = _selectedTemplateDocument.Headers.SelectMany(h => h.Children.Select(i => (Parent: h, Index: i)))
+                .Where(x => (uint)x.Index < (uint)_selectedTemplateDocument.Headers.Length).ToArray();
+            if (links.Length == 0) { Status.Text = "Selected template has no child headers."; return; }
+            var rows = new List<Property>();
+            foreach (var link in links)
+            {
+                var child = _selectedTemplateDocument.Headers[link.Index];
+                string role = child.HelperParent ? "Item helper" : "Reference";
+                rows.Add(new Property("Child headers", $"Header {child.Index}: {child.Name}", role, child.Guid));
+                rows.Add(new Property("Child headers", "Parent header", "bCString", link.Parent.Name));
+                if (!string.IsNullOrWhiteSpace(child.RefTemplate))
+                    rows.Add(new Property("Child headers", "Reference template", "bCGuid", child.RefTemplate));
+            }
+            _templateFields = rows;
+            FieldSearch.Clear();
+            DisplayFields();
+            Status.Text = $"Showing {links.Length:N0} child-header links inside this TPLE.";
+            return;
+        }
         if (_source == null || Current == null) return;
         string id = Current.Head.Guid;
         var children = _source.Rows.Where(r => r.Owner == Current.Owner && r.Head.EntityParent && r.Head.ParentGuid == id).ToList();
@@ -573,6 +673,19 @@ public partial class EntityAdminView : UserControl
 
     private void SharedCreator(object sender, RoutedEventArgs e)
     {
+        if (_showingTemplates && _selectedTemplateDocument != null)
+        {
+            string? id = _selectedTemplateDocument.ReferenceHeader?.Guid;
+            if (string.IsNullOrWhiteSpace(id) || !_templateReferrers.TryGetValue(id, out var referringRows) || referringRows.Count == 0)
+            {
+                Status.Text = "No templates reference this template GUID in the current catalogue.";
+                return;
+            }
+            TemplateResults.ItemsSource = referringRows;
+            TemplateCount.Text = $"REFERENCING TEMPLATES   {referringRows.Count:N0}";
+            Status.Text = $"Found {referringRows.Count:N0} templates with a reference to {id}.";
+            return;
+        }
         if (_source == null || Current == null) return;
         var h = Current.Head;
         var rows = _source.Rows.Where(r => r.Head.HasCreator && r.Head.Creator == h.Creator).ToList();
