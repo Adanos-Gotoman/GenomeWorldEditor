@@ -36,6 +36,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public float[] WorldMatrix { get; init; } = Array.Empty<float>();
             public float[] LocalMatrix { get; init; } = Array.Empty<float>();
             public string[] PropertySets { get; init; } = Array.Empty<string>();
+            public PropertySetBlob[] PropertySetData { get; init; } = Array.Empty<PropertySetBlob>();
             public PropertyRow[] Properties { get; init; } = Array.Empty<PropertyRow>();
             public int[] Children { get; set; } = Array.Empty<int>();
         }
@@ -48,6 +49,22 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public int DataSize { get; init; }
             public string DataPreview { get; init; } = "";
             public string? Value { get; init; }
+            /// <summary>Exact property payload bytes from the source TPLE; never normalized or rewritten.</summary>
+            public byte[] RawData { get; init; } = Array.Empty<byte>();
+        }
+
+        /// <summary>
+        /// Exact serialized property-set block, including its original wrapper and DEADC0DE marker.
+        /// This is retained as source evidence for a future, format-correct entity factory.
+        /// </summary>
+        public sealed class PropertySetBlob
+        {
+            public string Name { get; init; } = "";
+            public int OuterVersion { get; init; }
+            public int OuterSize { get; init; }
+            public int ObjectVersion { get; init; }
+            public int PropertyClassVersion { get; init; }
+            public byte[] RawData { get; init; } = Array.Empty<byte>();
         }
 
         public sealed class Document
@@ -217,6 +234,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (version >= 62) { _ = r.Bool(); _ = r.Bool(); }
 
             var propertySets = new List<string>();
+            var propertySetData = new List<PropertySetBlob>();
             var properties = new List<PropertyRow>();
             if (reference == null)
             {
@@ -224,7 +242,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 for (int i = 0; i < count; i++)
                 {
                     int classStart = r.Position;
-                    _ = r.U16(); // outer class version
+                    int outerVersion = r.U16();
                     int outerSize = r.I32();
                     string preType = Entry(r, strings);
                     r.Skip(6); // subclass marker
@@ -264,7 +282,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                             Type = propertyType,
                             DataSize = dataSize,
                             Value = DecodeValue(propertyType, r, dataSize, strings),
-                            DataPreview = preview + (dataSize > 32 ? "…" : "")
+                            DataPreview = preview + (dataSize > 32 ? "…" : ""),
+                            RawData = r.CopyAt(r.Position, dataSize)
                         });
                         r.Skip(dataSize);
                     }
@@ -277,6 +296,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     uint marker = r.U32();
                     if (marker != DeadCode)
                         throw new InvalidDataException($"Invalid DEADC0DE marker after template class {className} in header {index} (G3Class version {objectVersion}, outer size {outerSize}, pretype {preType}, property class version {propertyClassVersion}).");
+                    propertySetData.Add(new PropertySetBlob
+                    {
+                        Name = className,
+                        OuterVersion = outerVersion,
+                        OuterSize = outerSize,
+                        ObjectVersion = objectVersion,
+                        PropertyClassVersion = propertyClassVersion,
+                        RawData = r.CopyAt(classStart, r.Position - classStart)
+                    });
                 }
             }
 
@@ -288,7 +316,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 DeactivationEnabled = deactivation, Pickable = pickable, CollisionEnabled = collision,
                 RenderAlpha = alpha, InsertType = insertType, LastRenderPriority = priority,
                 WorldMatrix = world, LocalMatrix = local, PropertySets = propertySets.ToArray(),
-                Properties = properties.ToArray()
+                PropertySetData = propertySetData.ToArray(), Properties = properties.ToArray()
             };
         }
 
@@ -392,6 +420,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (position < 0 || count < 0 || position > _data.Length - count)
                     throw new InvalidDataException("Hex preview outside file.");
                 return Convert.ToHexString(_data.AsSpan(position, count));
+            }
+            public byte[] CopyAt(int position, int count)
+            {
+                if (position < 0 || count < 0 || position > _data.Length - count)
+                    throw new InvalidDataException("TPLE byte range outside file.");
+                return _data.AsSpan(position, count).ToArray();
             }
             public byte U8() { Need(1); return _data[Position++]; }
             public bool Bool() => U8() == 1;
