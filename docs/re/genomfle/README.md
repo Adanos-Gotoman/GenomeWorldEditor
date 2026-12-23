@@ -25,6 +25,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `1` + U8 `1` + U32 language count | `stringtable.bin` |
 | U16 `54` | `.xact` |
 | U16 `5` | `.xmot` |
+| U16 `1` + U32 count + 8-byte records, пустая таблица | `.xlip` |
 
 Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.dds`, `.tga`, `.ogg`, `.fx`, `.fxge`, `.fxc`, `.info`, `.quest`.
 
@@ -146,3 +147,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: `.fx` / `.fxge` / `.fxc` измерены без `GENOMFLE`: ASCII HLSL, magic `FXGE` и magic `DXBC`. См. [../fx/README.md](../fx/README.md).
 - 2026-12-23: `.tga` измерен без `GENOMFLE`: Truevision header 18 байт, type 2, payload с offset 18. См. [../tga/README.md](../tga/README.md).
 - 2026-12-23: `.ogg` измерен без `GENOMFLE`: magic `OggS`, Vorbis ident/comment/setup. См. [../ogg/README.md](../ogg/README.md).
+- 2026-12-24: `.xlip` измерен как GENOMFLE: wrap `1`, U16 `1`, U32 count, 8-byte lipsync records, пустая таблица строк. См. [../xlip/README.md](../xlip/README.md).

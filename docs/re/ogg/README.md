@@ -3,7 +3,7 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода `.ogg`. Соседние `.xlip` / `.fsb` / `.wav` / `.bik` заново не разбирались. Статус A не ставится: OGG не покрыт тестами.  
+**Статус тикета:** паспорт первого прохода `.ogg`. Соседние `.fsb` / `.wav` / `.bik` заново не разбирались. Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md). Статус A не ставится: OGG не покрыт тестами.  
 **Reader эталона:** отдельного OGG parser в Formats нет. `WorldFile.Open` эти файлы отвергает.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
@@ -30,7 +30,7 @@
 | `Music\fragments` | 62 |
 | `Music\transitions` | 42 |
 
-Соседние leftover без паспорта: `.xlip` 24250 в `Speech_English\English_LipSyncData`, `.fsb` 1878 в `D:\Data\Data\Sound`, `.bik` 9 в `D:\Data\Data\Video`. Loose `.ogg` в `Sound` нет: editor tree держит те же stem как `.fsb`.
+Соседний `.xlip` 24250 в `Speech_English\English_LipSyncData` разобран отдельно: [../xlip/README.md](../xlip/README.md). Leftover без паспорта: `.fsb` 1878 в `D:\Data\Data\Sound`, `.bik` 9 в `D:\Data\Data\Video`. Loose `.ogg` в `Sound` нет: editor tree держит те же stem как `.fsb`.
 
 На loose корпусе один контейнерный вариант: magic `OggS`, version 0, один logical bitstream, BOS на первой странице, ровно один EOS. Codec Vorbis на 24354/24354.
 
@@ -45,7 +45,7 @@
 
 Даты loose: speech 2006-08-15 ×23756, 2006-08-17 ×480, 2006-09-07 ×2, 2010-05-25 ×12. Music 2006-09-11 ×100, 2006-09-20 ×2, 2006-09-06 ×2.
 
-Speech stem совпал с `.xlip` 24250/24250. Этот проход `.xlip` не разбирал.
+Speech stem совпал с `.xlip` 24250/24250. Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md).
 
 ## 2. Источники знаний
 
@@ -215,7 +215,7 @@ GUID внутри `.ogg` нет. Файл — audio container, не property-obj
 - Почему 22 `Sound.pak` файла не имеют EOS flag.
 - Почему 4 speech файла в `Speech_English.p00` отличаются от pak/loose.
 - Runtime-выбор retail `.ogg` против editor `.fsb`.
-- Содержимое соседних `.xlip` / `.fsb` / `.wav`.
+- Содержимое соседних `.fsb` / `.wav`. Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md).
 
 ## 12. Tests and round-trip
 

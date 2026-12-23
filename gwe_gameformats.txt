@@ -68,6 +68,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/tga/README.md
 - .ogg — контейнер Ogg Vorbis, не GENOMFLE. На корпусе 24354 файла: magic OggS, ident/comment/setup. Speech 24250 mono 44100, music 104 stereo. Music.pak и Speech_English.pak совпали с loose; Sound.pak держит 1611 pak-only .ogg. Отдельного Formats reader нет.
   - Паспорт первого прохода: docs/re/ogg/README.md
+- .xlip — GENOMFLE lipsync, не property-object. На корпусе 24250 файла: wrap 1, U16 1, U32 count, записи float time + U32 viseme, пустая таблица строк. Stem совпал с speech .ogg. Speech_English.pak 24238 и p00 12 совпали с loose. WorldFile.Open отвергает как node version 0x1.
+  - Паспорт первого прохода: docs/re/xlip/README.md
 - .xnav — compiled navigation map. Локальный контроль NavigationMap.xnav имеет GENOMFLE, magic GE3-NAV-MAP и таблицу gCNavZone_PS / gCNavPath_PS / gCInteraction_PS. Payload на первом проходе оставлен RAW. Авторские зоны и пути живут в .node.
   - Паспорт первого прохода: docs/re/xnav/README.md
 - stringtable.bin — compiled localization. Loose контроль имеет GENOMFLE, 10 языковых блоков и таблицу ключей. p00_33 хранит другой вариант того же каркаса. Читаемая соседняя форма — UTF-16 stringtable.ini. Это не таблица классов .lrentdat.
@@ -118,6 +120,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/dds/README.md — паспорт .dds.
 - docs/re/tga/README.md — паспорт .tga. Loose 33 файла, type 2. Pak hash совпал. Это не GENOMFLE.
 - docs/re/ogg/README.md — паспорт .ogg. Loose 24354 файла, OggS/Vorbis. Music и Speech pak совпали. Sound.pak pak-only. Это не GENOMFLE.
+- docs/re/xlip/README.md — паспорт .xlip. Loose 24250 файла, GENOMFLE lipsync. Speech_English.pak и p00 совпали с loose.
 - docs/re/fx/README.md — паспорт .fx / .fxge / .fxc. Loose editor tree: 8 .fx, 12 .fxge, 36 .fxc. Materials.pak: 16 .fx, без .fxge/.fxc. Все 8 общих ge_* отличаются от loose. Это не GENOMFLE.
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
 - docs/re/xnav/README.md — паспорт .xnav.
