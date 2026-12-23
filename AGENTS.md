@@ -93,3 +93,10 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 ## Актуальная координация (2026-12-23)
 - PRJ/PRJDAT: паспорт первого прохода уже существует в `docs/re/prj/README.md`. Не назначать Grok повторный паспорт. DEC-04-PRJ-02 (ChatGPT): структурный reader ActiveWorld и списка миров вместо substring-эвристики, с bounded reads и regression. DEC-04-PRJ-03 (Grok): только дополнительные уникальные варианты/retail PAK и локальная проверка по необходимости, после текущей работы ВКС. Один уникальный комплект не доказывает общий формат.
 - Git является каналом координации: перед новой задачей читать roadmap, changelog и соответствующий паспорт. Статус паспорта отделять от статуса реализации и acceptance.
+
+
+## Expensive integration-test cadence
+- Do not ask the user to rebuild the full world after every small UI or tree change. Batch related changes and request one visual regression after a coherent milestone.
+- Use `dotnet build` as the lightweight compile gate when available; distinguish it from the expensive Build World operation inside GWE.
+- Request a full world rebuild only when changes affect world parsing, scene construction, geometry, transforms, or serialized data. For UI-only tree changes, reuse the already built scene and reopen/refresh the affected panel when possible.
+- Keep commits small and independently reversible, but consolidate user-facing test requests into a single practical test package.

@@ -2470,9 +2470,9 @@ public partial class MainWindow
         var items = SceneItemsForSource(key);
         if (items.Count == 0) return System.Array.Empty<PayloadRow>();
 
-        // The scene contains renderable pieces, not necessarily logical entities.
-        // Resolve each piece through the source file's parent links so NPC parts
-        // appear under their owning gCNPC_PS record instead of as peer objects.
+        // Resolve renderable scene items to logical owners through the source file's
+        // Parent links. This is class-agnostic: NPCs, vehicles, doors and other
+        // multi-part entities can be grouped without assuming a specific class name.
         ProjectContext.Layer? layer = null;
         try { layer = _projectContext.Get(key); }
         catch (Exception ex) { Log("Sector entity hierarchy: " + ex.Message); }
@@ -2492,38 +2492,64 @@ public partial class MainWindow
             return list.ToArray();
         }
 
-        var logicalByItem = new int[items.Count];
+        int LogicalOwner(int entityIndex)
+        {
+            int at = entityIndex;
+            for (int depth = 0; depth < layer.Parent.Length && at >= 0; depth++)
+            {
+                var entity = layer.File.Ents[at];
+                // A logical owner must have a confirmed child link and at least one
+                // decoded property set. Ambiguous parent links are never traversed.
+                if (layer.ChildCount[at] > 0 && entity.Classes != null && entity.Classes.Count > 0)
+                    return at;
+                at = layer.Parent[at];
+            }
+            return -1;
+        }
+
+        var ownerByItem = new int[items.Count];
         var groups = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<LoadedScene.Item>>();
         for (int i = 0; i < items.Count; i++)
         {
-            logicalByItem[i] = -1;
+            ownerByItem[i] = -1;
             var it = items[i];
             if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
             string guid = SceneIds.Norm(it.Guid);
             if (guid.Length != 32 || !layer.Index.TryGetValue(guid, out int entityIndex) || entityIndex < 0)
                 continue;
-            int logical = layer.LogicalIndex(entityIndex);
-            if (logical < 0 || !layer.IsNpc(logical)) continue;
-            logicalByItem[i] = logical;
-            if (!groups.TryGetValue(logical, out var parts))
-                groups.Add(logical, parts = new System.Collections.Generic.List<LoadedScene.Item>());
+            int owner = LogicalOwner(entityIndex);
+            if (owner < 0) continue;
+            ownerByItem[i] = owner;
+            if (!groups.TryGetValue(owner, out var parts))
+                groups.Add(owner, parts = new System.Collections.Generic.List<LoadedScene.Item>());
             parts.Add(it);
         }
+
+        // Do not create a synthetic group for a single renderable child. It remains
+        // a normal row until there is evidence of a multi-part logical object.
+        foreach (var owner in groups.Keys.ToArray())
+            if (groups[owner].Count < 2) groups.Remove(owner);
 
         var emitted = new System.Collections.Generic.HashSet<int>();
         for (int i = 0; i < items.Count; i++)
         {
             var it = items[i];
             if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
-            int logical = logicalByItem[i];
-            if (logical >= 0)
+            int owner = ownerByItem[i];
+            if (owner >= 0 && groups.ContainsKey(owner))
             {
-                if (!emitted.Add(logical)) continue;
-                var entity = layer.File.Ents[logical];
+                if (!emitted.Add(owner)) continue;
+                var entity = layer.File.Ents[owner];
                 string guid = EntityCatalog.Hex(entity.Guid);
-                string name = string.IsNullOrWhiteSpace(entity.Name) ? "NPC " + (guid.Length >= 8 ? guid.Substring(0, 8) : logical.ToString()) : entity.Name;
-                var parts = groups[logical];
-                var root = new PayloadRow { Label = name + " (" + parts.Count + " components)", Guid = guid };
+                string name = string.IsNullOrWhiteSpace(entity.Name)
+                    ? "Entity " + (guid.Length >= 8 ? guid.Substring(0, 8) : owner.ToString())
+                    : entity.Name;
+                var parts = groups[owner];
+                var root = new PayloadRow
+                {
+                    Label = name + " (" + parts.Count + " components)",
+                    Guid = guid
+                };
                 if (TryRenderOrigin(entity.World, out float x, out float y, out float z))
                 {
                     root.X = x; root.Y = y; root.Z = z; root.HasPos = true;

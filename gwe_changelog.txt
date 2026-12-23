@@ -211,3 +211,6 @@ The expanded .node/.lrentdat payload tree previously listed renderable scene ite
 
 2026-12-23 — Collapsible logical NPC rows (ChatGPT)
 NPC component groups in Sector Data are now collapsed by default. Logical NPC rows show the same disclosure triangle as folders; expanding inserts their render components beneath the NPC, collapsing removes only those visible child rows. Component records remain in the cached payload, so toggling does not reread or reparse the world file. Commit 7869337. Build and visual acceptance pending.
+
+2026-12-23 — Class-agnostic logical entity grouping (ChatGPT)
+Extended the collapsed component groups from NPC-only to any source entity that has a confirmed parent/child relationship, at least one decoded property set, and two or more renderable scene items resolving to it. Parent traversal stops at missing/ambiguous links; single-item groups remain flat to avoid synthetic hierarchy. Uses existing payload cache and lazy expansion, so no additional world build or eager UI population is introduced. Commit f5205d3. Local build/visual acceptance pending.

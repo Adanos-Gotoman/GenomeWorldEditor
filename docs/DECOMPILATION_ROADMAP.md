@@ -297,3 +297,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Component rows are not inserted into the visible list until the NPC is expanded; collapsed state is the default.
 - Toggling uses the already cached payload and does not reread the source file.
 - Status: IMPLEMENTED, acceptance pending local build and UI check.
+
+### INS-09c — Class-agnostic multi-part entity groups (2026-12-23)
+- Commit `f5205d3` generalizes the collapsed group row from `gCNPC_PS` to any logical owner with confirmed parent links and decoded property sets.
+- Requires at least two renderable scene items per owner; single-item entities remain flat.
+- Missing/ambiguous GUID or parent relationships are not guessed. Expansion remains lazy and reads from the existing payload cache.
+- Status: IMPLEMENTED, acceptance pending local build and representative checks for NPC and at least one non-NPC multi-part entity.
