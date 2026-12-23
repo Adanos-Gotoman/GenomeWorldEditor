@@ -44,12 +44,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         /// <summary>Every entity, including ones with no mesh. Save matches these by GUID.</summary>
         public sealed class EntityPose
         {
+            public int Index = -1;
+            public string Name = "";
             public string Guid = "";
             public int MatrixOffset = -1;
             /// <summary>Raw GUID bytes following the entity-level creator flag; semantics are not inferred.</summary>
             public bool HasEntityCreatorGuid;
             public string EntityCreatorGuid = "";
             /// <summary>Raw GUID bytes following the outer record creator flag when disablePatch is false.</summary>
+            public bool HasOuterCreatorFlag;
             public bool HasOuterCreatorGuid;
             public string OuterCreatorGuid = "";
             public bool DisablePatch;
@@ -107,10 +110,13 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (!string.IsNullOrEmpty(e.Guid) && e.WorldMatrixOffset >= 0)
                     nf.EntityPoses.Add(new EntityPose
                     {
+                        Index = idx,
+                        Name = e.Name,
                         Guid = e.Guid,
                         MatrixOffset = e.WorldMatrixOffset,
                         HasEntityCreatorGuid = e.HasEntityCreatorGuid,
                         EntityCreatorGuid = e.EntityCreatorGuid,
+                        HasOuterCreatorFlag = hasOuterCreator,
                         HasOuterCreatorGuid = outerCreatorGuid.Length != 0,
                         OuterCreatorGuid = outerCreatorGuid,
                         DisablePatch = disablePatch
