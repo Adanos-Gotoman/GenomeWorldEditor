@@ -12,6 +12,9 @@ public partial class EntityAdminView : UserControl
 {
     private ProjectContext _context = new();
     private WpfResourceResolver? _resolver;
+    private EntityProxyCatalog? _proxyCatalog;
+    private CancellationTokenSource? _proxyCatalogRequest;
+    private int _proxyCatalogVersion;
     private int _templateScanVersion;
     private int _templateCardVersion;
     private readonly List<TemplateRow> _templates = new();
@@ -35,6 +38,10 @@ public partial class EntityAdminView : UserControl
 
     internal void BindContext(ProjectContext context)
     {
+        _proxyCatalogRequest?.Cancel();
+        _proxyCatalogRequest = null;
+        _proxyCatalog = null;
+        _proxyCatalogVersion++;
         _context = context;
         _project = null;
         _worldProject = context.Chain?.ProjectPath;
@@ -78,6 +85,8 @@ public partial class EntityAdminView : UserControl
     {
         _resolver = resolver;
         _focus = focus;
+        if (_project != null && _proxyCatalog == null && _proxyCatalogRequest == null)
+            BuildProxyCatalog(_project);
         _selection = selection;
         _worldProject = project;
         SelectionButton.IsEnabled = selection != null;
@@ -103,6 +112,42 @@ public partial class EntityAdminView : UserControl
         return _loadVersion;
     }
 
+    private async void BuildProxyCatalog(EntityAdminSource.Project project)
+    {
+        _proxyCatalogRequest?.Cancel();
+        var request = new CancellationTokenSource();
+        _proxyCatalogRequest = request;
+        int version = ++_proxyCatalogVersion;
+        var token = request.Token;
+        var resources = _resolver;
+        Status.Text = "Building project-wide proxy indexes…";
+        var progress = new Progress<string>(message =>
+        {
+            if (_proxyCatalogRequest == request && version == _proxyCatalogVersion)
+                Status.Text = message;
+        });
+        try
+        {
+            var catalog = await Task.Run(
+                () => EntityProxyCatalog.Build(project, resources, token, progress), token);
+            if (token.IsCancellationRequested || version != _proxyCatalogVersion) return;
+            _proxyCatalog = catalog;
+            Status.Text = catalog.Summary;
+            if (Current != null) SelectedEntity(this, null!);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            if (version == _proxyCatalogVersion)
+                Status.Text = "Proxy index failed — " + ex.Message;
+        }
+        finally
+        {
+            if (_proxyCatalogRequest == request) _proxyCatalogRequest = null;
+            request.Dispose();
+        }
+    }
+
     private async Task Load(string path, string guid = "", EntityAdminSource.Project? project = null)
     {
         var context = _context;
@@ -120,6 +165,7 @@ public partial class EntityAdminView : UserControl
                 var opened = await Task.Run(() => new EntityAdminSource.Project(path, context));
                 if (version != _loadVersion) return;
                 _project = opened;
+                BuildProxyCatalog(opened);
                 SectorPanel.Visibility = Visibility.Visible;
                 SectorSearch.Clear();
                 SectorList.ItemsSource = opened.Sectors;
@@ -694,7 +740,8 @@ public partial class EntityAdminView : UserControl
         if (row == null || source == null) return;
         try
         {
-            var card = await Task.Run(() => EntityAdminSource.Read(row));
+            var proxyResolver = _proxyCatalog?.Resolver;
+            var card = await Task.Run(() => EntityAdminSource.Read(row, proxyResolver));
             if (version != _cardVersion) return;
             var h = row.Head;
             _card = card;
