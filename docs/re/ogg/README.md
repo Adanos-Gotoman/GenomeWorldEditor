@@ -30,7 +30,7 @@
 | `Music\fragments` | 62 |
 | `Music\transitions` | 42 |
 
-Соседний `.xlip` 24250 в `Speech_English\English_LipSyncData` разобран отдельно: [../xlip/README.md](../xlip/README.md). Editor SFX `.fsb` 1878 в `D:\Data\Data\Sound` разобран отдельно: [../fsb/README.md](../fsb/README.md). Соседние `.bik` / `.wav` пропущены по указанию пользователя. Library разобран отдельно: [../library/README.md](../library/README.md). Loose `.ogg` в `Sound` нет: editor tree держит те же stem как `.fsb`.
+Соседний `.xlip` 24250 в `Speech_English\English_LipSyncData` разобран отдельно: [../xlip/README.md](../xlip/README.md). Editor SFX `.fsb` 1878 в `D:\Data\Data\Sound` разобран отдельно: [../fsb/README.md](../fsb/README.md). Соседние `.bik` / `.wav` пропущены по указанию пользователя. Library разобран отдельно: [../library/README.md](../library/README.md). GUI разобран отдельно: [../gui/README.md](../gui/README.md). Loose `.ogg` в `Sound` нет: editor tree держит те же stem как `.fsb`.
 
 На loose корпусе один контейнерный вариант: magic `OggS`, version 0, один logical bitstream, BOS на первой странице, ровно один EOS. Codec Vorbis на 24354/24354.
 

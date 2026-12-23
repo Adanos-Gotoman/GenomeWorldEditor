@@ -74,6 +74,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/fsb/README.md
 - Library — editor библиотеки ambient/effects/icons/music/weather. Loose 6 файлов под D:\Data\Data\Library: пять GENOMFLE и g3.emf без обёртки. Library.pak совпал 6/6. WorldFile.Open отвергает все 6.
   - Паспорт первого прохода: docs/re/library/README.md
+- GUI — g3.gui.res текстовый resource tree, theme_g3.thm GENOMFLE. Loose res 2024 отличается от gui.pak. Theme совпал с pak. WorldFile.Open отвергает оба.
+  - Паспорт первого прохода: docs/re/gui/README.md
 - .xnav — compiled navigation map. Локальный контроль NavigationMap.xnav имеет GENOMFLE, magic GE3-NAV-MAP и таблицу gCNavZone_PS / gCNavPath_PS / gCInteraction_PS. Payload на первом проходе оставлен RAW. Авторские зоны и пути живут в .node.
   - Паспорт первого прохода: docs/re/xnav/README.md
 - stringtable.bin — compiled localization. Loose контроль имеет GENOMFLE, 10 языковых блоков и таблицу ключей. p00_33 хранит другой вариант того же каркаса. Читаемая соседняя форма — UTF-16 stringtable.ini. Это не таблица классов .lrentdat.
@@ -127,6 +129,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/xlip/README.md — паспорт .xlip. Loose 24250 файла, GENOMFLE lipsync. Speech_English.pak и p00 совпали с loose.
 - docs/re/fsb/README.md — паспорт .fsb. Loose 1878 файла, FSB5. Sound.pak stem совпал, самих .fsb в pak нет. Это не GENOMFLE.
 - docs/re/library/README.md — паспорт editor Library. Loose 6 файлов, Library.pak совпал. g3.emf без GENOMFLE.
+- docs/re/gui/README.md — паспорт g3.gui.res / theme_g3.thm. Loose res отличается от gui.pak. Theme совпал.
 - docs/re/fx/README.md — паспорт .fx / .fxge / .fxc. Loose editor tree: 8 .fx, 12 .fxge, 36 .fxc. Materials.pak: 16 .fx, без .fxge/.fxc. Все 8 общих ge_* отличаются от loose. Это не GENOMFLE.
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
 - docs/re/xnav/README.md — паспорт .xnav.

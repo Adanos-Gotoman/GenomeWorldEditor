@@ -35,7 +35,7 @@ Editor tree `D:\Data\Data\Library` держит шесть файлов игро
 
 Сумма loose: 552601. Уникальных SHA-256: 6.
 
-Пропущенные по указанию пользователя leftover: `.bik` 9 в `D:\Data\Data\Video`; pak-only `.wav` 269 в `Sound.pak`. Следующий leftover без паспорта: `gui\resources\g3.gui.res` и `gui\themes\g3\compiled\theme_g3.thm`.
+Пропущенные по указанию пользователя leftover: `.bik` 9 в `D:\Data\Data\Video`; pak-only `.wav` 269 в `Sound.pak`. GUI разобран отдельно: [../gui/README.md](../gui/README.md). Следующий leftover без паспорта: `IGL\hud_icons`.
 
 ## 2. Источники знаний
 
@@ -243,7 +243,7 @@ Offset 14: U32 `13`, затем 13 U16 indices `0..12`. Имена групп: `
 - Должен ли Formats получить отдельные readers для `.ams` / `.efm` / `.igl` / `.mul` / `.g3ws`.
 - Какой layout у `g3.emf`.
 - Как декодировать nested weather / icon payload.
-- Какой следующий leftover: `g3.gui.res` / `theme_g3.thm`.
+- Какой следующий leftover: `IGL\hud_icons`.
 
 ## 13. История
 
