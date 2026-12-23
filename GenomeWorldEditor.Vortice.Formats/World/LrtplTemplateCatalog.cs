@@ -66,7 +66,45 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (!File.Exists(listPath))
                 throw new FileNotFoundException("LRTPLDATASC file was not found.", listPath);
 
-            byte[] bytes = File.ReadAllBytes(listPath);
+            string fullListPath = Path.GetFullPath(listPath);
+            string directory = Path.GetDirectoryName(fullListPath)!;
+            string[] siblingPaths = Directory.Exists(directory)
+                ? Directory.EnumerateFiles(directory, "*.tple", SearchOption.TopDirectoryOnly).ToArray()
+                : Array.Empty<string>();
+
+            return ReadCore(
+                File.ReadAllBytes(fullListPath),
+                fullListPath,
+                siblingPaths,
+                path => File.Exists(path) ? File.ReadAllBytes(path) : null);
+        }
+
+        /// <summary>
+        /// Reads a template list from any source (loose files, PAK/VFS, etc.).
+        /// siblingTemplatePaths identifies files in the same logical folder; readTemplateBytes
+        /// retrieves their bytes on demand. Paths are provenance keys, not rewritten filenames.
+        /// </summary>
+        public static Document Read(
+            byte[] listBytes,
+            string sourcePath,
+            IEnumerable<string> siblingTemplatePaths,
+            Func<string, byte[]?> readTemplateBytes)
+        {
+            if (listBytes == null) throw new ArgumentNullException(nameof(listBytes));
+            if (string.IsNullOrWhiteSpace(sourcePath))
+                throw new ArgumentException("Template list source path is empty.", nameof(sourcePath));
+            if (siblingTemplatePaths == null) throw new ArgumentNullException(nameof(siblingTemplatePaths));
+            if (readTemplateBytes == null) throw new ArgumentNullException(nameof(readTemplateBytes));
+
+            return ReadCore(listBytes, sourcePath, siblingTemplatePaths.ToArray(), readTemplateBytes);
+        }
+
+        private static Document ReadCore(
+            byte[] bytes,
+            string sourcePath,
+            IReadOnlyList<string> siblingTemplatePaths,
+            Func<string, byte[]?> readTemplateBytes)
+        {
             string text;
             string encodingName;
             try
@@ -81,8 +119,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
 
             var warnings = new List<string>();
-            var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-            if (lines.Length == 0 || !string.Equals(lines[0].TrimStart('\uFEFF'), "[TemplateList]", StringComparison.Ordinal))
+            var lines = text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n').Split('\\n');
+            if (lines.Length == 0 || !string.Equals(lines[0].TrimStart('\\uFEFF'), "[TemplateList]", StringComparison.Ordinal))
                 throw new InvalidDataException("LRTPLDATASC does not start with [TemplateList].");
 
             var entries = new List<Entry>();
@@ -107,11 +145,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
 
             MarkListDuplicates(entries);
-            ResolveEntries(Path.GetDirectoryName(Path.GetFullPath(listPath))!, entries, warnings);
+            ResolveEntries(siblingTemplatePaths, entries, warnings, readTemplateBytes);
 
             return new Document
             {
-                Path = Path.GetFullPath(listPath),
+                Path = sourcePath,
                 EncodingName = encodingName,
                 Entries = entries.ToArray(),
                 Warnings = warnings.ToArray()
@@ -191,7 +229,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 var info = new TemplateInfo { Path = path };
                 try
                 {
-                    var doc = TemplateFileReader.Read(path);
+                    byte[]? templateBytes = readTemplateBytes(path);\n                    if (templateBytes == null) throw new FileNotFoundException("Template bytes could not be read.", path);\n                    var doc = TemplateFileReader.Parse(templateBytes, path);
                     info.HelperGuids = doc.Headers
                         .Where(h => h.HelperParent)
                         .Select(HeaderHelperGuid)
