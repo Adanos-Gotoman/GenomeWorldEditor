@@ -259,3 +259,6 @@ Added TemplateLayerGraphIndex joining parsed LRTPLDATASC rows to TPLE helper/cat
 
 2026-12-23 — Template Layers audit correction
 First audit counted resources twice through Data/Templates/... and Templates/... aliases (all major totals were exactly 2× the established loose/PAK corpus). Canonicalized the known Data/Templates prefix before browser indexing; loose disk remains first/authoritative. Earlier 6,146 duplicate-GUID-group metric was a source-alias artifact, not game-format evidence. Commit 0c14c02. Re-run Windows audit for acceptance.
+
+2026-12-23 — Template Layers retail corpus acceptance
+User reran the corrected audit: 328 layers, 6,295 TPLE, 6,244 parsed, 51 parse failures, 6,147 catalog rows, 6,124 joins, 23 unresolved, one repeated catalog GUID group, zero layer read failures. Evidence accounts for 23 as 17 unsupported 02 00 00 00 entries, 2 TimeBubble GUID mismatches, 2 Ortega name/encoding candidates, 2 missing MCMax/SCMax; one repeated GUID is shared by two Küstenregion list copies, not duplicated within one list. 51 TPLE failures = 50 files with 02 00 00 00 prefix plus one waterfall table-desync case. Commits 5132bf5, 75a0ed2 add preserved row diagnostics and detailed audit output; local rerun pending.
