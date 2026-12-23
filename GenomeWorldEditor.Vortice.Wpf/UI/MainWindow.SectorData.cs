@@ -2644,7 +2644,8 @@ public partial class MainWindow
         {
             PayloadRow rec = rows[cursor + i];
             string label = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
-            string rowKey = key + "\u001f" + (cursor + i).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
+            string rowKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
             SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid));
         }
         ReindexSectorRows();
@@ -2742,6 +2743,20 @@ public partial class MainWindow
         catch (Exception ex) { return new[] { new PayloadRow { Label = "(read error: " + ex.Message + ")" } }; }
     }
 
+    private static PayloadRow? FindPayloadRow(PayloadRow[] roots, int sourceIndex)
+    {
+        if (roots == null) return null;
+        var stack = new System.Collections.Generic.Stack<PayloadRow>();
+        for (int i = roots.Length - 1; i >= 0; i--) stack.Push(roots[i]);
+        while (stack.Count > 0)
+        {
+            var current = stack.Pop();
+            if (current.SourceIndex == sourceIndex) return current;
+            for (int i = current.Children.Count - 1; i >= 0; i--) stack.Push(current.Children[i]);
+        }
+        return null;
+    }
+
     private void TogglePayloadEntityGroup(EyeRow row)
     {
         if (row.Mode != EyeRow.Kind.Entity || !row.Twist) return;
@@ -2762,9 +2777,11 @@ public partial class MainWindow
                 System.Globalization.CultureInfo.InvariantCulture, out int index))
                 return;
             string file = NormPath(row.Key.Substring(0, cut));
-            if (!_payloadCache.TryGetValue(file, out var rows) || (uint)index >= (uint)rows.Length)
+            if (!_payloadCache.TryGetValue(file, out var rows))
                 return;
-            var children = rows[index].Children;
+            var entity = FindPayloadRow(rows, index);
+            if (entity == null) return;
+            var children = entity.Children;
             int insertAt = at + 1;
             foreach (var child in children)
             {
@@ -2827,8 +2844,9 @@ public partial class MainWindow
         parent = NormPath(row.Key.Substring(0, cut));
         if (!int.TryParse(row.Key.Substring(cut + 1), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int index))
             return false;
-        if (!_payloadCache.TryGetValue(parent, out var rows) || (uint)index >= (uint)rows.Length) return false;
-        var rec = rows[index];
+        if (!_payloadCache.TryGetValue(parent, out var rows)) return false;
+        var rec = FindPayloadRow(rows, index);
+        if (rec == null) return false;
         altGuid = rec.AltGuid ?? "";
         if (!rec.HasPos) return false;
         origin = new Vector3(rec.X, rec.Y, rec.Z);
@@ -3116,7 +3134,9 @@ public partial class MainWindow
         int cut = row.Key.IndexOf('\u001f');
         if (cut <= 0 || !int.TryParse(row.Key.Substring(cut + 1), out int index)) return false;
         string source = NormPath(row.Key.Substring(0, cut));
-        if (!_payloadCache.TryGetValue(source, out var rows) || (uint)index >= (uint)rows.Length || !rows[index].IsNavZone) return false;
+        if (!_payloadCache.TryGetValue(source, out var rows)) return false;
+        var payload = FindPayloadRow(rows, index);
+        if (payload == null || !payload.IsNavZone) return false;
         var zone = FindNavZone(guid, source);
         if (zone != null)
         {
