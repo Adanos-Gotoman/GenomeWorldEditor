@@ -226,3 +226,6 @@ Verified Grok commit 1715c833c54084c011d46d2bc1b1d9c82327f64a: DEC-06-LRTPL-EVID
 
 2026-12-23 — DEC-06-LRTPL-CATALOG implementation (ChatGPT)
 Added read-only `LrtplTemplateCatalog.Read` in `GenomeWorldEditor.Vortice.Formats/World/LrtplTemplateCatalog.cs` (commit `8cf22ba`). Parses `[TemplateList]` rows with UTF-8/Latin-1 handling, preserves source line/raw row/GUID/N/filename, and validates the listed filename against helper-header GUIDs from TPLE. Reports missing, mismatch, unreadable, ambiguous and duplicate-list cases without guessing a file. No writer and no existing TPLE load path changed. Build/corpus/malformed acceptance and UI integration remain open.
+
+2026-12-23 — LRTPL catalog diagnostics refinement (ChatGPT)
+Catalog entries now explicitly expose filename case mismatch and append duplicate GUID / duplicate filename diagnostics while preserving the original row. Commit 1749269. Build and corpus acceptance remain pending.
