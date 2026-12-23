@@ -416,3 +416,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Acceptance pending: Windows build, compare displayed values with raw bytes for representative bool/float/int/enum fields, confirm no regressions in all 96 rows of the sample entity, and add an automated test project before broad refactoring.
 
 - DEC-09 follow-up `c606184` removes the obsolete duplicate FloatList/F3 formatter left by the initial refactor; `29c98d1` restricts scalar float decoding to exactly four bytes. Other sizes stay raw rather than being partially interpreted. Entity Admin already displays Field.Text, so the safer bool/float formatting flows through without a UI-specific decoder change.
+
+- Entity Admin now exposes the selected property's exact raw payload (up to 64 bytes, with total length) in the bottom detail pane; the property model carries a RAW preview alongside the formatted value (`a8d17a5`, `b0b69cf`). This is diagnostic display only and does not change file bytes.
