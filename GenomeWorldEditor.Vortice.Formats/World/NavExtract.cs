@@ -24,6 +24,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public float[] Matrix = new float[16];
         }
 
+        /// <summary>One logical NavZone, retained separately from the aggregate render buffers.</summary>
+        public sealed class Zone
+        {
+            public string Name = "";
+            public string Guid = "";
+            public string File = "";
+            public Vector3[] Polygon = Array.Empty<Vector3>();
+        }
+
+        public Zone[] ZoneRecords = Array.Empty<Zone>();
         public Vector3[] Fill = Array.Empty<Vector3>();
         public Vector3[] Edges = Array.Empty<Vector3>();
         public Vector3[] Paths = Array.Empty<Vector3>();
@@ -53,6 +63,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             var paths = new List<Vector3>(4096);
             var marks = new List<Vector3>(16);
             var points = new List<FreePoint>(4096);
+            var zoneRecords = new List<Zone>(4096);
             int zones = 0, pathCount = 0, markCount = 0, filesRead = 0;
             if (files == null) return new NavExtract();
             byte[] zoneNeedle = Encoding.ASCII.GetBytes("gCNavZone_PS");
@@ -70,7 +81,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (!zone && !path && !free) continue;
                 try
                 {
-                    if (ReadFile(file, data, zone, path, free, fill, edges, paths, points, ref zones, ref pathCount, ref markCount))
+                    if (ReadFile(file, data, zone, path, free, fill, edges, paths, points, zoneRecords, ref zones, ref pathCount, ref markCount))
                         filesRead++;
                 }
                 catch { }
@@ -83,6 +94,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 Paths = paths.ToArray(),
                 Marks = marks.ToArray(),
                 Points = points.ToArray(),
+                ZoneRecords = zoneRecords.ToArray(),
                 Zones = zones,
                 PathCount = pathCount,
                 MarkCount = markCount,
@@ -91,7 +103,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         }
 
         static bool ReadFile(string file, byte[] d, bool wantZone, bool wantPath, bool wantFree,
-            List<Vector3> fill, List<Vector3> edges, List<Vector3> paths, List<FreePoint> points,
+            List<Vector3> fill, List<Vector3> edges, List<Vector3> paths, List<FreePoint> points, List<Zone> zoneRecords,
             ref int zones, ref int pathCount, ref int markCount)
         {
             int tab = BitConverter.ToInt32(d, 10);
@@ -161,9 +173,19 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     if (U32(d, ref p) != 0xDEADC0DEu) return any;
                     if (locals.Count >= 3 && cn == "gCNavZone_PS" && fill.Count < MaxFill)
                     {
-                        AddZone(m, locals, fill, edges);
-                        zones++;
-                        any = true;
+                        Vector3[] polygon = AddZone(m, locals, fill, edges);
+                        if (polygon.Length >= 3)
+                        {
+                            zoneRecords.Add(new Zone
+                            {
+                                Name = string.IsNullOrWhiteSpace(name) ? "NavZone" : name,
+                                Guid = HexGuid(d, guidAt),
+                                File = file,
+                                Polygon = polygon
+                            });
+                            zones++;
+                            any = true;
+                        }
                     }
                     else if (locals.Count >= 2 && cn == "gCNavPath_PS")
                     {
@@ -190,7 +212,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return any;
         }
 
-        static void AddZone(float[] m, List<Vector3> local, List<Vector3> fill, List<Vector3> edges)
+        static Vector3[] AddZone(float[] m, List<Vector3> local, List<Vector3> fill, List<Vector3> edges)
         {
             var poly = new Vector3[local.Count];
             int n = 0;
@@ -200,7 +222,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (n > 0 && (r - poly[n - 1]).LengthSquared() < 1f) continue;
                 poly[n++] = r;
             }
-            if (n < 3) return;
+            if (n < 3) return Array.Empty<Vector3>();
             if (n != poly.Length) Array.Resize(ref poly, n);
             for (int i = 0; i < n; i++)
             {
@@ -208,6 +230,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 edges.Add(poly[(i + 1) % n]);
             }
             Triangulate(poly, fill);
+            return poly;
         }
 
         static void AddPath(float[] m, List<Vector3> local, List<Vector3> paths)
