@@ -143,7 +143,7 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 - Смысл inner version кроме наблюдаемого `0x1B`.
 - Раскладка соседнего `.sec`.
 - Нужен ли игре raw `.secdat` или это только loose editor variant.
-- Розничные `.secdat` внутри `Projects_compiled.pak*`.
+- `Projects_compiled.pak33` содержит 297 `.secdat`; контроль `CPT_Quest_NPC_01.secdat` совпал с loose. См. [../pak/README.md](../pak/README.md).
 
 ## 10. Tests and round-trip
 
@@ -155,7 +155,7 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 
 - Раскладка `.sec` / `gCSector`.
 - Почему три сектора остались без GENOMFLE.
-- Розничные копии внутри pak.
+- Полный hash-census всех 297 pak `.secdat` не делался.
 - Как editor/runtime должен сопоставлять KapDun stem с повреждёнными именами на диске.
 
 ## 12. История

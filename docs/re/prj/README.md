@@ -3,9 +3,9 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода. На машине найден один уникальный комплект `Projects.prj` / `Projects.prjdat`. Раскладка этого контроля измерена. Статус B для общего формата не ставится: независимого второго варианта нет, test project нет.  
-**Reader эталона:** отдельного property decoder нет. Цепочку мира открывает `ProjectChain.Open`.  
-**Правило:** эвристика `ProjectChain` заново не переписывалась. Паспорт сводит байты контроля, соседние копии и отказы reader.
+**Статус тикета:** паспорт первого прохода плюс розничный вариант из pak. Loose контроль — 269 байт. Внутри `Projects_compiled.pak33` лежит второй compiled `.prj` на 261 байт. Статус B для общего формата не ставится: test project нет.  
+**Reader эталона:** `ProjectChain.Open` читает `ActiveWorld` и список миров структурно.  
+**Правило:** парсер в этом проходе не менялся. Паспорт сводит байты контроля, pak-вариант и отказы reader.
 
 Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), список слоёв [../secdat/README.md](../secdat/README.md).
 
@@ -24,7 +24,7 @@
 | `D:\Data\testLevel\Projects_compiled` | 269 / 58 | да |
 | `D:\Data\Partial_decompildes` | 269 / 58 | да |
 
-Других `.prj` / `.prjdat` под `D:\Data`, `D:\Gothic 3` и `D:\GWE` нет. Четыре копии — один и тот же байтовый комплект.
+Других loose `.prj` / `.prjdat` под `D:\Data`, `D:\Gothic 3` и `D:\GWE` нет. Четыре loose-копии — один и тот же байтовый комплект. Отдельный compiled вариант лежит внутри `D:\Gothic 3\Data\Projects_compiled.pak33`.
 
 `ProjectChain.Open` на этих копиях возвращает `ActiveWorld=G3_World_01`. Число секторов берётся из соседнего `.wrldatasc`, не из `.prj`:
 
@@ -57,6 +57,8 @@
 | `Projects_compiled/Projects.prjdat` | 58 | `7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66` | tableOff=24, миры `G3_World_01`, `G3_StartUp` |
 | `GAME/Data/Projects_compiled/Projects.prj` | 269 | `D809D556959D76B564F8CE9579B2C292B5654B01CE2B9FE139845444C6F13A6D` | byte-identical контроль |
 | `GAME/Data/Projects_compiled/Projects.prjdat` | 58 | `7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66` | byte-identical контроль |
+| `GAME/Data/Projects_compiled.pak33::Projects.prj` | 261 | `9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0` | `gCProject`, tableOff=84, `ActiveWorld=G3_World_01`; тип `Worlds` без `__ptr64` |
+| `GAME/Data/Projects_compiled.pak33::Projects.prjdat` | 58 | `7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66` | byte-identical контроль |
 
 ## 4. Структура контрольного `.prj`
 
@@ -86,6 +88,8 @@
 
 Таблица контроля: `[0] gCProject`, `[1] WorkspacePtr`, `[2] bTPOSmartPtr<class gCWorkspace>`, `[3] Worlds`, `[4] bTRefPtrArray<class bCPropertyObjectBase * __ptr64>`, `[5] ActiveWorld`, `[6] bCString`, `[7] G3_World_01`, `[8] IsPersistable`, `[9] bool`.
 
+Pak-вариант 261 байт совпадает с контролем по wrapper, tableOff, свойствам и `ActiveWorld`. Единственное измеренное отличие — строка типа `Worlds`: pak хранит `bTRefPtrArray<class bCPropertyObjectBase *>`, loose хранит `bTRefPtrArray<class bCPropertyObjectBase * __ptr64>`. Это даёт разницу 8 байт.
+
 Каркас совпадает с порядком чтения `GenomeReader.ReadObject`: class index, version `0x53`, property system `0x53`, size, затем записи `name/type/ver/size/payload`. Отдельного вызова `GenomeReader` на `.prj` в GWE нет.
 
 ## 5. Структура контрольного `.prjdat`
@@ -101,9 +105,7 @@
 
 ## 6. String tables и remapping
 
-Оба файла хранят имена как U16-индексы во внешнюю GENOMFLE-таблицу. `ProjectChain` таблицу не читает: он собирает печатные Latin1-строки из `.prjdat` и оставляет последнее имя, которое встречается как подстрока в сырых байтах `.prj`.
-
-На контроле эвристика даёт тот же `G3_World_01`, что и свойство `ActiveWorld`. Совпадение держится на том, что имя мира лежит печатной строкой в таблице `.prj`.
+Оба файла хранят имена как U16-индексы во внешнюю GENOMFLE-таблицу. Текущий `ProjectChain.Open` читает эту таблицу структурно: `.prjdat` даёт список миров, `.prj` даёт `ActiveWorld`.
 
 ## 7. References / GUID
 
@@ -116,33 +118,32 @@ GUID в контрольных `.prj` / `.prjdat` нет. Связь с миро
 | Случай | Результат |
 |---|---|
 | нет соседнего `.prjdat` | `FileNotFoundException`: `prjdat not found beside the prj` |
-| `.prj` обрезан до 20 байт | `InvalidDataException`: `prj does not name a world from prjdat` |
-| в таблице `.prj` имя мира заменено на `G3_World_XX` | та же ошибка про имя мира |
+| `.prj` обрезан до 20 байт | отказ structural reader |
 | валидная пара без каталога мира | `FileNotFoundException`: `sector list not found` |
+| pak `.prj` 261 байт + pak `.prjdat` + pak `.wrldatasc` | `ActiveWorld=G3_World_01`, 446 секторов |
 
-Reader не проверяет `GENOMFLE`, класс `gCProject` и свойство `ActiveWorld`. Обрезанный файл падает только когда печатное имя мира больше не находится.
+После `3c45aa9` reader проверяет `GENOMFLE`, класс `gCProject` и свойство `ActiveWorld`. Неподдержанный вариант падает явно.
 
 ## 9. Opaque / unknown
 
 - Смысл байт property-object header кроме измеренных значений.
 - Почему `WorkspacePtr` и `Worlds` на compiled контроле имеют size 0.
-- Есть ли другой вариант `.prj` вне найденных четырёх копий.
 - Раскладка `.wrl` / `.wrldat`.
-- Розничные копии внутри pak.
+- Смысл суффикса `__ptr64` в loose типе `Worlds`.
 
 ## 10. Tests and round-trip
 
-Отдельного test project нет. Локальный прогон: 4 успешных `ProjectChain.Open` на одинаковых `.prj` и 4 отказа на временных копиях.
+Отдельного test project нет. Локальный прогон: 4 успешных `ProjectChain.Open` на одинаковых loose `.prj`, открытие pak-варианта 261 байт и отказы на временных копиях.
 
 Отдельного writer `.prj` нет. `UncompiledProject` копирует файлы. `PlaneWorld.PatchName` меняет ASCII имени мира в таблице. Round-trip property-object не измерялся.
 
 ## 11. Open questions
 
 - Как editor/runtime читает пустые `WorkspacePtr` и `Worlds` в compiled `.prj`.
-- Нужен ли отдельный decoder вместо строковой эвристики `ProjectChain`.
 - Паспорта `.wrl` / `.wrldat` / `.wrldatasc`.
-- Розничные копии внутри pak.
+- Есть ли ещё compiled варианты `.prj` кроме loose 269 и pak 261.
 
 ## 12. История
 
 - 2026-12-23: найден один уникальный комплект `.prj` / `.prjdat`, паспорт первого прохода.
+- 2026-12-23: внутри `Projects_compiled.pak33` измерен второй compiled `.prj` на 261 байт.

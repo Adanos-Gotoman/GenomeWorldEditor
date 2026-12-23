@@ -154,7 +154,7 @@
 
 - Где должна была лежать таблица 8 обрезанных файлов.
 - Нужен ли отдельный reader для `.lrentdat` без `GENOMFLE`.
-- Полные розничные копии tableless слоёв внутри pak.
+- Восемь tableless слоёв внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями. См. [../pak/README.md](../pak/README.md).
 - Согласование skip creator 16/20 между `LrentdatExtractor` и `WorldFile` — предложение для владельца readers, код здесь не менялся.
 
 ## 11. История

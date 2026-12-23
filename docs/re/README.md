@@ -18,7 +18,8 @@
 - **PRJ passport** — первый проход `.prj` / `.prjdat`. См. [prj/README.md](prj/README.md).
 - **WRL passport** — первый проход `.wrl` / `.wrldat` / `.wrldatasc`. См. [wrl/README.md](wrl/README.md).
 - **WKS passport** — первый проход `.wks`. См. [wks/README.md](wks/README.md).
-- Выборка розничных файлов из pak ещё не закрыта. Статус A не ставится: нет test project.
+- **PAK listing** — розничные тома открыты текущим `G3PakArchive`. См. [pak/README.md](pak/README.md).
+- Статус A не ставится: нет test project.
 
 ## Правила
 

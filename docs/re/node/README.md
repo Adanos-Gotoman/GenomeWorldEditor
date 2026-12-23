@@ -192,7 +192,7 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 
 - Нужен ли отдельный reader для 13 `.node` без `GENOMFLE`.
 - Почему `*_SHyb.node` не держат retail helper tree.
-- Полные розничные копии SpG/Spat внутри pak.
+- `Projects_compiled.pak33` содержит 2421 `.node`; контроль Montera SHyb совпал с loose. Полный hash-census SpG/Spat внутри pak не делался. См. [../pak/README.md](../pak/README.md).
 - Согласование creator skip и эвристики матрицы между `NodeFile` и `WorldFile` — предложение для владельца readers, код здесь не менялся.
 
 ## 11. История

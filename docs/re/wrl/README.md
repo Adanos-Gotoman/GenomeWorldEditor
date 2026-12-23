@@ -169,7 +169,7 @@ Compiled `.wrl` хранит имена класса и свойства как 
 - Смысл U32/U16 `0x24` в `.wrldat`.
 - 20 байт после имени объекта в `G3_StartUp.wrl`.
 - Почему compiled и StartUp `.wrl` имеют разные object/property system versions.
-- Розничные копии внутри pak.
+- Розничные `G3_World_01.wrl` / `.wrldat` / `.wrldatasc` внутри `Projects_compiled.pak33` совпали с loose контролем. См. [../pak/README.md](../pak/README.md).
 
 ## 12. Tests and round-trip
 
@@ -181,8 +181,7 @@ Compiled `.wrldat` совпал с текущим writer GWE. `.wrl` writer в �
 
 - Читает ли runtime путь из `.wrldat` или собирает его из имени мира.
 - Зачем editor держит `Ini\*_local.wrldatasc` отдельно от compiled списка.
-- Розничные копии внутри pak.
-
 ## 14. История
 
 - 2026-12-23: census локальных `.wrl` / `.wrldat` / `.wrldatasc`, паспорт первого прохода.
+- 2026-12-23: внутри `Projects_compiled.pak33` найдены те же два `.wrl`; контроли совпали с loose.

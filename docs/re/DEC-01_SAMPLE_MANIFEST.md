@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md). Листинг pak: [pak/README.md](pak/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -81,11 +81,21 @@
 | Projects_compiled/G3_World_01/Varant/_Outdoor/G3_Varant_01_Outdoor_Dynamic_Objects_02/{90976D99-1115-4C3F-A13A-A9B7D5D4B6EB}.lrentdat | .lrentdat | 3185001 | 49BDC8B082242E127E33E8603B0ADAC1D3A143C0834C99C8D9B2086EA18DA14E | GENOMEDL tableOff=0 | WorldFile | truncated tableless layer |
 | Projects_compiled/G3_World_01/Varant/_Outdoor/G3_Varant_01_Ruins_Dynamic_Objects_01/{C051A734-A680-4740-8CFA-D1CD8F243241}.lrentdat | .lrentdat | 124 | 76C70F9411277243E00B55CE75565F0331A863A805C5D5FA2ACB00DD68D284F5 | GENOMEDL tableOff=0 | WorldFile | truncated after context |
 | Projects_compiled/G3_World_01/Myrtana/Ardea_City/G3_Myrtana_01_Ardea_NPC_01/{6D10B5AD-4161-4A78-A308-1450A565D9A7}.lrentdat | .lrentdat | 10 | 0021C548C98F8402975A77F92251FDE5394F8859B36E729FC2BBBF61FE9949B4 | GENOMEDL only | WorldFile reject | one of 7 identical 10-byte stubs |
-| GAME/Data/Projects_compiled.pak33 | .pak | 180390899 | 8FE5E3F5810F3648E527FE275A5FF45089B8FA91E1A90ED4B019FA97FFFD2307 | 4 zero bytes then G3V0 | G3PakArchive | retail volume; current Read() rejected header |
-| GAME/Data/Projects_compiled.p00_33 | .pak | 6477811 | 232FDC71107DBC9C52C0CFE9001E0EC2AD3E08D5998A94C203593D42C2BED751 | 4 zero bytes then G3V0 | G3PakArchive | retail volume |
-| GAME/Data/Templates.pak | .pak | 21930333 | 06D6CBCE8CA5B363E12ED597DD4DD93131712F02CE6E46CBAF9F13DC46406034 | pak | G3PakArchive | retail templates |
-| GAME/Data/_compiledMesh.pak | .pak | 469926307 | 057F969522ACC0863052EB0F0C832E53E626329AF10339352026F0B02BB106FA | pak | G3PakArchive | retail meshes |
-| GAME/Data/_compiledImage.pak | .pak | 611808737 | 73EC30209F6DDA901986257F0BCB8BEC61259CB0E4C05B2A0460BCC9D2DB4D8A | pak | G3PakArchive | retail images; .ximg inside pak not inventoried in this pass |
+| GAME/Data/Projects_compiled.pak33 | .pak | 180390899 | 8FE5E3F5810F3648E527FE275A5FF45089B8FA91E1A90ED4B019FA97FFFD2307 | 4 zero bytes then G3V0 | G3PakArchive | retail volume; Read() entries=8100 |
+| GAME/Data/Projects_compiled.p00_33 | .pak | 6477811 | 232FDC71107DBC9C52C0CFE9001E0EC2AD3E08D5998A94C203593D42C2BED751 | 4 zero bytes then G3V0 | G3PakArchive | retail volume; Read() entries=2 |
+| GAME/Data/Projects_compiled.cp33 | .pak | 333715 | 1D3863E8008F3133EA21F9859A5D6DCCCDD85F3759A126AA48343DC519F62737 | 4 zero bytes then G3V0 | G3PakArchive | retail volume; Read() entries=1 |
+| GAME/Data/Templates.pak | .pak | 21930333 | 06D6CBCE8CA5B363E12ED597DD4DD93131712F02CE6E46CBAF9F13DC46406034 | 4 zero bytes then G3V0 | G3PakArchive | retail templates; Read() entries=7273 |
+| GAME/Data/Workspace.pak | .pak | 6820 | C06798A532ED0742C19F6BA7A2BF361E84AC86F2473C4F16D227D40A0EC999DD | 4 zero bytes then G3V0 | G3PakArchive | retail workspace; Read() entries=5 |
+| GAME/Data/_compiledMesh.pak | .pak | 469926307 | 057F969522ACC0863052EB0F0C832E53E626329AF10339352026F0B02BB106FA | 4 zero bytes then G3V0 | G3PakArchive | retail meshes; Read() entries=6282 |
+| GAME/Data/_compiledMesh.p00 | .pak | 4762562 | 6E9CA3DE41A1C866194D7BFBED6DD17B4ECAAEA0A1404D924E8C31115D8CA9F2 | 4 zero bytes then G3V0 | G3PakArchive | retail mesh increment; Read() entries=59 |
+| GAME/Data/_compiledImage.pak | .pak | 611808737 | 73EC30209F6DDA901986257F0BCB8BEC61259CB0E4C05B2A0460BCC9D2DB4D8A | 4 zero bytes then G3V0 | G3PakArchive | retail images; Read() entries=1902, .ximg=1897 |
+| GAME/Data/Projects_compiled.pak33::Projects.prj | .prj | 261 | 9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0 | GENOMFLE tableOff=84 gCProject | ProjectChain | retail pak variant; Worlds type without __ptr64 |
+| GAME/Data/Projects_compiled.pak33::Projects.prjdat | .prjdat | 58 | 7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66 | GENOMFLE tableOff=24 | ProjectChain | byte-identical loose control |
+| GAME/Data/Projects_compiled.pak33::G3_World_01/G3_World_01.wrl | .wrl | 91 | DA352D050CE5C1B67954010D743BA4F8F6A2B4F4043F08C81C8D9480511892C2 | GENOMFLE tableOff=52 gCWorld | none dedicated | byte-identical loose control |
+| GAME/Data/Templates.pak::Editor/Editor/Editor_Editor_Lineal_01.tple | .tple | 3316 | 6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7 | GENOMFLE + GENOMETP tableOff=1990 | TemplateFileReader | byte-identical loose control |
+| GAME/Data/Workspace.pak::Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE gCWorkspace | none | byte-identical loose control |
+| GAME/Data/_compiledMesh.pak::G3_Nordmar_Landscape_01/lod/G3_Nordmar_Landscape_Cell_4.xcmsh | .xcmsh | 2772 | DCE2814D59D7B0745CE730626CF99A86CDC96F7195B7A88512447B6FB651021E | GENOMFLE tableOff=2617 | XmshParser | byte-identical loose control |
+| GAME/Data/_compiledImage.pak::animation/G3_Animationen_Human_Babe_Cloth_Diffuse_S1.ximg | .ximg | 43800 | A23726721204C3217F6C42ED2A627D00497EBB414218B5C4CBA0D7832AFABE08 | GENOMFLE tableOff=43791 | XimgParser | first packed .ximg sample |
 
 ## Census notes
 
@@ -98,9 +108,10 @@
 - Локальные `.wrl` / `.wrldat` / `.wrldatasc`: compiled `G3_World_01.wrl` — `gCWorld` + `IsPersistable`; `.wrldat` хранит путь к `.wrldatasc`. Подробности: [wrl/README.md](wrl/README.md).
 - Локальный `.wks`: один файл `Workspace/Data.wks`, класс `gCWorkspace`, `ActiveProject=Projects`, `ActiveDatabase=Database`. Подробности: [wks/README.md](wks/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
-- Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` более ранний `G3PakArchive.Read` отвергал заголовок, потому что magic `G3V0` стоит на offset 4. Поздние коммиты `51920ef` / `4d39592` выровняли streamed header; повторный pak listing в этот manifest не входил.
+- Retail pak listing 2026-12-23: текущий `G3PakArchive.Read` открыл `Projects_compiled.pak33` (8100 entries), `p00_33` (2), `cp33` (1), `Templates.pak` (7273), `Workspace.pak` (5), `_compiledMesh.pak` (6282), `_compiledMesh.p00` (59), `_compiledImage.pak` (1902). Подробности: [pak/README.md](pak/README.md).
+- Розничный `Projects.prj` внутри pak — 261 байт, SHA `9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0`. Loose контроль остаётся 269 байт. `.prjdat` совпадает.
+- Восемь tableless `.lrentdat` внутри pak совпали с loose обрезанными копиями.
 
 ## Что ещё не сделано
 
-- Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.

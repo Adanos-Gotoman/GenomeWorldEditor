@@ -18,10 +18,11 @@
 | Корень | `.wks` |
 |---|---:|
 | `D:\Data` | 1: `D:\Data\Data\Workspace\Data.wks` |
-| `D:\Gothic 3` | 0 |
+| `D:\Gothic 3` loose | 0 |
+| `D:\Gothic 3\Data\Workspace.pak` | 1: `Data.wks` |
 | `D:\GWE` | 0 |
 
-Рядом в том же каталоге лежат `Data.wksdat` (30), `Database.db` (230), `Database.dbdat` (5793) и `skilladmin.txt`. Других `.wksdat` / `.db` / `.dbdat` под `D:\Data` и `D:\Gothic 3` нет.
+Рядом в том же каталоге лежат `Data.wksdat` (30), `Database.db` (230), `Database.dbdat` (5793) и `skilladmin.txt`. Других loose `.wksdat` / `.db` / `.dbdat` под `D:\Data` и `D:\Gothic 3` нет. В `Workspace.pak` те же имена есть; `Data.wks` и `Data.wksdat` совпали с loose, `Database.db` 222 и `Database.dbdat` 5771 отличаются.
 
 ## 2. Источники знаний
 
@@ -95,7 +96,7 @@
 - Смысл 20 байт после имени объекта.
 - Почему массивы `Projects` и `Databases` имеют size 0.
 - Полная раскладка `Data.wksdat`, `Database.db`, `Database.dbdat`.
-- Есть ли `.wks` внутри retail pak.
+- `.wks` внутри `Workspace.pak` совпал с loose контролем. См. [../pak/README.md](../pak/README.md).
 
 ## 10. Tests and round-trip
 
@@ -105,8 +106,9 @@
 
 - Читает ли Genome Editor `Data.wks` при старте, или compiled игра обходится без него.
 - Паспорта `Database.db` / `Database.dbdat`.
-- Розничные копии внутри pak.
+- Раскладка отличающихся `Database.db` / `Database.dbdat` из `Workspace.pak`.
 
 ## 12. История
 
 - 2026-12-23: измерен единственный локальный `Data.wks`, паспорт первого прохода.
+- 2026-12-23: `Workspace.pak` содержит тот же `Data.wks`; `Database.db` / `Database.dbdat` внутри pak отличаются от loose.

@@ -133,7 +133,7 @@
 - Почему 111 wrapped файлов держат бесконечный ContextBox.
 - Почему 8 GUID-файлов имеют `tableOff=0`.
 - Нужен ли `PatchDoor` для префиксов `53 00 01 00` и `53 00 00 01`.
-- Розничные копии внутри pak.
+- `Projects_compiled.pak33` содержит 2432 `.lrgeodat`; контроль Montera SHyb совпал с loose. См. [../pak/README.md](../pak/README.md).
 
 ## 12. История
 
