@@ -3280,6 +3280,9 @@ public partial class MainWindow
     {
         _navScanned = false;
         _navPoints = System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint>();
+        _navZones = System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone>();
+        _pendingNavZoneGuid = "";
+        MeshViewport.SetNavSelection(null);
         _navFill = System.Array.Empty<Vector3>();
         _navEdges = System.Array.Empty<Vector3>();
         _navPaths = System.Array.Empty<Vector3>();
