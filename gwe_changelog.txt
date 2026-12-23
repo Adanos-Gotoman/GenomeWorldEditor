@@ -238,3 +238,6 @@ Added an overload accepting list bytes, sibling template path keys and a lazy by
 
 2026-12-23 — Template Layers browser UI first pass
 Added a read-only Template Layers window reachable from Tools → Template Layers... . It enumerates .lrtpldatasc from the current Data and loaded PAK indexes, shows template filename/N/status/GUID/diagnostic rows, and uses the generic VFS catalog API. Layer parsing runs in a serialized background task to keep the UI responsive and avoid overlapping archive reads. Windows build and real loose/PAK visual acceptance remain pending. Commits 70dd54e, 7abf81a, fd06380, 9326d4a; small display-path fix b00fa09.
+
+2026-12-23 — Template Layers → TPLE inspection
+Selecting a verified LRTPL entry now loads its TPLE in a serialized background task, caches the parsed document, and displays header identity/reference/flags, property-set names, property values or previews, raw payload sizes, parent/child header links and parser warnings. Unverified references are not opened automatically. TemplateFileReader now preserves incoming parent header indices alongside child indices. Read-only only; no Entity factory/writer. Build and corpus acceptance pending. Commits a4d64fa, ca7ddf6, d427ddd, 6d1b83e, eecfbc3.
