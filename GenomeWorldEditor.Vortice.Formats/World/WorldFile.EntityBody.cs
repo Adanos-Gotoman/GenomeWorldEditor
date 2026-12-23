@@ -261,7 +261,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             else if (t == "float" || t == "bCFloat")
             {
                 field.ValueKind = FieldValueKind.Float32;
-                if (size >= 4)
+                if (size == 4)
                 {
                     float value = BitConverter.ToSingle(raw, offset);
                     field.FloatValue = value;
