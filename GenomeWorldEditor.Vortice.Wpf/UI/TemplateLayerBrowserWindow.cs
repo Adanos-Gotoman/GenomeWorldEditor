@@ -25,7 +25,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
     private sealed class LayerRow
     {
         public string Path { get; init; } = "";
-        public string DisplayName => Path.GetFileName(Path) + "   —   " + Path;
+        public string DisplayName => System.IO.Path.GetFileName(Path) + "   —   " + Path;
     }
 
     public TemplateLayerBrowserWindow(WpfResourceResolver resolver)
