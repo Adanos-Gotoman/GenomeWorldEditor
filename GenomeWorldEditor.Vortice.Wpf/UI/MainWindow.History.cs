@@ -70,6 +70,7 @@ public partial class MainWindow
 
     private void ApplySceneOp(SceneOp op, bool forward)
     {
+        var perf = System.Diagnostics.Stopwatch.StartNew();
         if (op.Kind == SceneOpKind.Transform)
         {
             if (op.Group != null && op.BeforeM != null && op.AfterM != null && op.BeforeC != null && op.AfterC != null)
@@ -86,6 +87,7 @@ public partial class MainWindow
                 op.Item.WorldCenter = forward ? op.CAfter : op.CBefore;
             }
             RefreshTransformState();
+            Log("[PERF] " + (forward ? "Redo" : "Undo") + " transform items=" + (op.Group?.Length ?? 1) + " total=" + perf.ElapsedMilliseconds + " ms");
             return;
         }
         bool insert = op.Kind == SceneOpKind.Insert ? forward : !forward;
@@ -120,7 +122,11 @@ public partial class MainWindow
         RefreshObjectParams();
         RefreshSelectedGroups();
         }
-        finally { ReleaseSectorTouch(); }
+        finally
+        {
+            ReleaseSectorTouch();
+            Log("[PERF] " + (forward ? "Redo" : "Undo") + " " + (insert ? "insert" : "remove") + " items=" + (op.Group?.Length ?? 1) + " total=" + perf.ElapsedMilliseconds + " ms");
+        }
     }
 
     private void DeleteSelected()
@@ -131,6 +137,7 @@ public partial class MainWindow
         int[] ids = MeshViewport.SelectedIndices();
         if (ids.Length == 0) return;
         Array.Sort(ids);
+        var perf = System.Diagnostics.Stopwatch.StartNew();
         var items = new LoadedScene.Item[ids.Length];
         for (int i = 0; i < ids.Length; i++) items[i] = sc.Items[ids[i]];
         HoldSectorTouch();
@@ -145,7 +152,11 @@ public partial class MainWindow
         RefreshSelectedGroups();
         Log(ids.Length == 1 ? $"Deleted {items[0].Name}" : $"Deleted {ids.Length}");
         }
-        finally { ReleaseSectorTouch(); }
+        finally
+        {
+            ReleaseSectorTouch();
+            Log("[PERF] Delete items=" + ids.Length + " total=" + perf.ElapsedMilliseconds + " ms");
+        }
     }
 
     private static bool IsInList(System.Windows.DependencyObject? el, System.Windows.Controls.ListBox list)
@@ -177,6 +188,7 @@ public partial class MainWindow
 
     private void DetachItem(LoadedScene.Item item, bool refreshLists = true)
     {
+        var perf = System.Diagnostics.Stopwatch.StartNew();
         var sc = MeshViewport.CurrentScene;
         if (sc == null) return;
         int i = sc.Items.IndexOf(item);
@@ -206,10 +218,12 @@ public partial class MainWindow
         if (sc.SelectedIndex < 0) MeshViewport.Select(-1);
         RefreshScenePanels();
         SyncSelectionPanels(sc.SelectedIndex);
+        Log("[PERF] Detach index=" + i + " refresh=" + refreshLists + " total=" + perf.ElapsedMilliseconds + " ms");
     }
 
     private void AttachItem(LoadedScene.Item item, int index, bool refreshLists = true)
     {
+        var perf = System.Diagnostics.Stopwatch.StartNew();
         var sc = MeshViewport.CurrentScene ?? new LoadedScene();
         bool fresh = MeshViewport.CurrentScene == null;
         if (index < 0) index = 0;
@@ -234,6 +248,7 @@ public partial class MainWindow
         NoteSectorTouch(item.SourceFile);
         RefreshScenePanels();
         SyncSelectionPanels(index);
+        Log("[PERF] Attach index=" + index + " refresh=" + refreshLists + " total=" + perf.ElapsedMilliseconds + " ms");
     }
 
     private static void ShiftSelectionAfterRemove(LoadedScene sc, int removed)
