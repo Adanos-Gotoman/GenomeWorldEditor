@@ -123,7 +123,7 @@ GUID в контрольных `.db` / `.dbdat` нет.
 - Почему `WorkspacePtr` и `TemplateLayers` на обоих контролях имеют size 0.
 - Смысл суффикса `__ptr64` в loose типе `TemplateLayers`.
 - Читает ли runtime `.dbdat` как `templateheaderfile`, или отдельно `TemplateHeaders.dat`.
-- Полная раскладка `.lrtpl` / `.lrtpldat` / `.lrtpldatasc`.
+- Раскладка `.lrtpl` / `.lrtpldat` / `.lrtpldatasc` вынесена в паспорт слоя.
 
 ## 10. Tests and round-trip
 
@@ -133,9 +133,10 @@ GUID в контрольных `.db` / `.dbdat` нет.
 
 - Читает ли compiled игра `Workspace.pak` / `Database.dbdat`, или только loose Templates.
 - Почему pak `Database.dbdat` не содержит `World_Spawn_Points`, хотя `Templates.pak` этот слой содержит.
-- Паспорт `.lrtpl`.
+- Паспорт `.lrtpl`: [../lrtpl/README.md](../lrtpl/README.md).
 
 ## 12. История
 
 - 2026-12-23: измерены loose и pak комплекты `Database.db` / `Database.dbdat`, паспорт первого прохода.
 - 2026-12-23: паспорт соседнего `Data.wksdat` записан в [../wksdat/README.md](../wksdat/README.md).
+- 2026-12-23: паспорт `.lrtpl` / `.lrtpldat` / `.lrtpldatasc` записан в [../lrtpl/README.md](../lrtpl/README.md).

@@ -18,7 +18,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `GENOMETP` | `.tple` |
 | U16 `0x53` | `.node` |
 | U16 `0x1B` | `.secdat` / часть `.sec` |
-| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrent`, часть `.xcmsh` / `.xnvmsh` |
+| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
 
 Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.xcmsh`, `.xshmat`.
 

@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md), [wksdat/README.md](wksdat/README.md), [db/README.md](db/README.md). Листинг pak: [pak/README.md](pak/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md), [wksdat/README.md](wksdat/README.md), [db/README.md](db/README.md), [lrtpl/README.md](lrtpl/README.md). Листинг pak: [pak/README.md](pak/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -64,6 +64,12 @@
 | Workspace/Data.wksdat | .wksdat | 30 | 352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D | no GENOMFLE | none | Database then Projects |
 | Workspace/Database.db | .db | 230 | 64D571E55D9E795827FA58D1CA50E464063E20974E00738B56F544ED93D78684 | GENOMFLE tableOff=72 gCDatabase | none | workspace database header |
 | Workspace/Database.dbdat | .dbdat | 5793 | CDA034811D48CCCEB7A5B4B6876ADE57E4A2A146B85407472CE663302AC4F029 | GENOMFLE tableOff=670 | none | 325 template layer names |
+| Templates/TemplateHeaders.lrtpl | .lrtpl | 150 | EEABE14951B839B476F35AC9F260089ECAD6BE1D6A6FE43A4E65CE7DB2531C9B | GENOMFLE tableOff=62 gCTemplateLayer | none | identical on 264 wrapped layers |
+| Templates/TemplateHeaders.lrtpldat | .lrtpldat | 170 | 3C2399583B2E94A3A0FFA098C01E9941F1464835DB83172A595F46D5108CDBC4 | GENOMFLE tableOff=105 eCEntityTemplateContext | none | zero ID and ContextBox |
+| Templates/TemplateHeaders.lrtpldatasc | .lrtpldatasc | 16 | C510D4BC7979AF36665F63CAA8CE8A5787BC487EED23716F76C09133A636294A | text [TemplateList] | none | empty list |
+| Templates/Editor/Editor/Editor.lrtpldatasc | .lrtpldatasc | 313 | D5B18FEE7FCB9801017E0A719B7F896407C0B39FF6D3FA3BC181435AEFED1BE6 | text [TemplateList] | none | 4 templates |
+| Templates/NPC/Myrtana/Okara_Outdoor.lrtpl | .lrtpl | 152 | 4F9AF8F54E0C80F2E787501802D38A43AC97FE431F308579EEAA35A936B282D3 | no GENOMFLE version 0x01 | none | object name Okara_Outdoor |
+| Templates/NPC/Myrtana/Okara_Outdoor.lrtpldat | .lrtpldat | 182 | 3167E1D4F7FB4CA84FB9B0DE4A2DBFF283ED6574170F598E9132D5F580FC017B | no GENOMFLE eCEntityTemplateContext | none | leftover ASCII in ContextBox |
 | GAME/Data/Workspace.pak::Database.db | .db | 222 | 560988EC024F32389D60D4F36D7CC21BE0ED8EAEBA51F8E94EC1757D1822C993 | GENOMFLE tableOff=72 gCDatabase | none | pak variant; TemplateLayers type without __ptr64 |
 | GAME/Data/Workspace.pak::Database.dbdat | .dbdat | 5771 | CC83E6D6737362AEC8D5CB8013978739F6D496D5B2CAB2408FEC057C5E05C253 | GENOMFLE tableOff=668 | none | 324 headers; no World_Spawn_Points |
 | Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_Levelmesh_01/G3_Test_Faring_Dummy_Water_01_SpG.node | .node | 3052 | 86A557CBD0B33D23DDBBAD09385263AD92584CF83210810271DD68AFA462AC4A | not GENOMFLE | WorldFile reject | SpG variant |
@@ -111,6 +117,7 @@
 - Локальный `.wks`: один файл `Workspace/Data.wks`, класс `gCWorkspace`, `ActiveProject=Projects`, `ActiveDatabase=Database`. Подробности: [wks/README.md](wks/README.md).
 - Локальный `.wksdat`: один файл `Workspace/Data.wksdat`, 30 байт, без `GENOMFLE`, имена `Database` и `Projects`. Pak-копия совпала. Подробности: [wksdat/README.md](wksdat/README.md).
 - Локальные `.db` / `.dbdat`: loose `gCDatabase` 230 байт и 325 имён слоёв; pak вариант 222 / 5771 без `World_Spawn_Points`. Подробности: [db/README.md](db/README.md).
+- Локальные `.lrtpl` / `.lrtpldat` / `.lrtpldatasc`: 325 / 325 / 328. 264 wrapped `.lrtpl` byte-identical. `.lrtpldatasc` хранит `[TemplateList]` и строки `{guid}:N=file.tple`. Подробности: [lrtpl/README.md](lrtpl/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Pak listing 2026-12-23: текущий `G3PakArchive.Read` открыл `Projects_compiled.pak33` (8100 entries), `p00_33` (2), `cp33` (1), `Templates.pak` (7273), `Workspace.pak` (5), `_compiledMesh.pak` (6282), `_compiledMesh.p00` (59), `_compiledImage.pak` (1902). `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Подробности: [pak/README.md](pak/README.md).
 - `Projects.prj` внутри переименованного оригинала pak — 261 байт, SHA `9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0`. Loose контроль остаётся 269 байт. `.prjdat` совпадает.

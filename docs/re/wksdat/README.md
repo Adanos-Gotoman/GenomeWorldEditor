@@ -102,8 +102,9 @@ GUID в контрольном `.wksdat` нет.
 
 - Читает ли Genome Editor `Data.wksdat` вместе с `Data.wks`.
 - Являются ли два `U32` счётчиками списков баз и проектов.
-- Паспорт `.lrtpl`.
+- Паспорт `.lrtpl`: [../lrtpl/README.md](../lrtpl/README.md).
 
 ## 11. История
 
 - 2026-12-23: измерен единственный локальный `Data.wksdat`, паспорт первого прохода. Pak-копия совпала с loose.
+- 2026-12-23: паспорт `.lrtpl` записан в [../lrtpl/README.md](../lrtpl/README.md).

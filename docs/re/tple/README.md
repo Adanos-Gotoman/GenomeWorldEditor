@@ -7,7 +7,7 @@
 **Reader эталона:** `TemplateFileReader.Parse`.  
 **Правило:** известная раскладка `TemplateFileReader` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), слой шаблонов [../lrtpl/README.md](../lrtpl/README.md).
 
 ## 1. Scope и варианты
 
@@ -200,3 +200,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 
 - 2026-12-23: census 6295 `.tple`, паспорт первого прохода.
 - 2026-12-23: hash-census `Templates.pak` нашёл 5 `.tple` с другим содержимым, чем loose editor tree.
+- 2026-12-23: паспорт соседнего слоя `.lrtpl` записан в [../lrtpl/README.md](../lrtpl/README.md).
+
