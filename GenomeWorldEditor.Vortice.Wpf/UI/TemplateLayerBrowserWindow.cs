@@ -157,7 +157,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
     private static string CanonicalTemplateResourcePath(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "";
-        string normalized = path.Replace('\\\\', '/').TrimStart('/');
+        string normalized = path.Replace('\\', '/').TrimStart('/');
         const string duplicateRootPrefix = "Data/Templates/";
         if (normalized.StartsWith(duplicateRootPrefix, StringComparison.OrdinalIgnoreCase))
             normalized = normalized.Substring("Data/".Length);
