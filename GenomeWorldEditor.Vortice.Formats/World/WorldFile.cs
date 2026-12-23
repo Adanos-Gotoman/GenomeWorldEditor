@@ -219,12 +219,35 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         private static int PropsBodyEnd(R r)
         {
             r.U16();
-            long size = r.U32();
-            int end = r.Pos + (int)size;
-            r.U16();
-            int n = (int)r.U32();
-            for (int i = 0; i < n; i++) { r.Str(); r.Str(); r.U16(); int sz = r.I32(); r.Skip(sz); }
-            r.U16();
+            uint bodySize = r.U32();
+            long endLong = (long)r.Pos + bodySize;
+            if (endLong < r.Pos || endLong > r.Limit)
+                throw new InvalidDataException("WorldFile class body exceeds its parent boundary at 0x" + r.Pos.ToString("X"));
+            int end = (int)endLong;
+            int previousLimit = r.PushLimit(end);
+            try
+            {
+                r.U16();
+                uint rawPropertyCount = r.U32();
+                if (rawPropertyCount > 500000)
+                    throw new InvalidDataException("WorldFile property count exceeds limit at 0x" + r.Pos.ToString("X"));
+                int propertyCount = (int)rawPropertyCount;
+                for (int i = 0; i < propertyCount; i++)
+                {
+                    r.Str();
+                    r.Str();
+                    r.U16();
+                    int payloadSize = r.I32();
+                    if (payloadSize < 0)
+                        throw new InvalidDataException("negative WorldFile property payload size at 0x" + r.Pos.ToString("X"));
+                    r.Skip(payloadSize);
+                }
+                r.U16();
+            }
+            finally
+            {
+                r.RestoreLimit(previousLimit);
+            }
             return end;
         }
 
@@ -2326,15 +2349,35 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public int LinksEnd;
             public string[] Table;
             public readonly List<int[]> Links = new List<int[]>();
+            private int _limit;
 
-            public R(byte[] d) : base(d) { }
+            public int Limit { get { return _limit; } }
+
+            public R(byte[] d) : base(d)
+            {
+                _limit = d.Length;
+            }
+
+            public int PushLimit(int end)
+            {
+                if (end < Pos || end > _limit)
+                    throw new InvalidDataException("WorldFile invalid nested boundary at 0x" + Pos.ToString("X"));
+                int previous = _limit;
+                _limit = end;
+                return previous;
+            }
+
+            public void RestoreLimit(int previous)
+            {
+                _limit = previous;
+            }
 
             public void Require(int count, string context)
             {
-                if (count < 0 || Pos < 0 || (long)Pos + count > D.Length)
+                if (count < 0 || Pos < 0 || (long)Pos + count > _limit)
                     throw new InvalidDataException(
                         "WorldFile truncated at 0x" + Pos.ToString("X") +
-                        " (need " + count + " byte(s), have " + Math.Max(0, D.Length - Pos) +
+                        " (need " + count + " byte(s), have " + Math.Max(0, _limit - Pos) +
                         "; context=" + (context ?? "unknown") + ")");
             }
 
