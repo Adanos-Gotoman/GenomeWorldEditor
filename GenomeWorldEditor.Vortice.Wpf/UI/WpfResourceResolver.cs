@@ -629,6 +629,30 @@ internal sealed class WpfResourceResolver
         return null;
     }
 
+    // Read one exact VFS entry without falling back to a same-leaf resource from another folder.
+    // Proxy indexing must preserve source identity when duplicate filenames exist.
+    public byte[]? ReadEntryBytes(string name, string source)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string norm = name.Replace('\\', '/').TrimStart('/');
+        if (source == "disk")
+        {
+            if (!_fileIndexFull.TryGetValue(norm, out var path)) return null;
+            try { return File.ReadAllBytes(path); } catch { return null; }
+        }
+        if (source == "pak" && _pakIndexFull.TryGetValue(norm, out var found))
+        {
+            try
+            {
+                return found.pak.VolumePaths.Length > 1
+                    ? found.pak.Archive.ReadEntry(found.entry, found.pak.VolumePaths)
+                    : found.pak.Archive.ReadEntry(found.entry, found.pak.PakPath);
+            }
+            catch { return null; }
+        }
+        return null;
+    }
+
     public byte[]? ReadBytesByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
