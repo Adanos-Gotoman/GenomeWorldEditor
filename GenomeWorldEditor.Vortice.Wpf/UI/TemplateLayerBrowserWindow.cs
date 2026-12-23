@@ -304,7 +304,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
         try
         {
             await _loadGate.WaitAsync();
-            (TemplateLayerGraphIndex graph, int parsed, int failed, int layerErrors, string[] failures) result;
+            (TemplateLayerGraphIndex graph, int parsed, int failed, int unsupportedMagic, int otherParseFailures, int layerErrors, string[] failures) result;
             try
             {
                 result = await Task.Run(() =>
