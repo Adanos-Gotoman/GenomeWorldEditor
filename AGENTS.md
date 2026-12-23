@@ -181,3 +181,11 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 ## Proxy decoder regression update (2026-12-24)
 - The existing dependency-free test harness was extended in place; do not add a second test project. Added checks for array count/length mismatch, null array-element rejection, `Resolve(null) == Invalid`, and missing entity references. Commit `1a9d3d6`.
 - GitHub editing session cannot run the .NET harness. User-side `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj` remains required before acceptance.
+
+
+## DEC-09 proxy integration status (2026-12-24)
+- User acceptance: dependency-free proxy harness passes; full solution build succeeds with 0 errors and 46 existing warnings.
+- Added a project-wide read-only index over `.node`/`.lrentdat` files referenced by the project's `.secdat` manifests. Duplicate layer paths/GUIDs are retained for Ambiguous resolution; ambiguous leaf-name paths are not guessed.
+- Added VFS exact-entry byte reads and a TPLE index across loose Data and loaded PAK resources. Index every non-helper header (not only the primary convenience `EntityHeader`); proxy identity uses the first 16 bytes of the measured 20-byte header GUID. Same virtual path prefers loose disk over PAK; duplicate GUIDs across distinct paths remain ambiguous.
+- Entity Admin now formats measured scalar and `bTObjArray` proxy references with resolution status and, for Unique, target name/path. Exact RAW preview remains available in the property detail pane. Unknown proxy layouts remain RAW.
+- New local acceptance is required: `dotnet build GenomeWorldEditor.Vortice.sln`, open a real `.prj`, open Entity Admin, wait for the proxy index summary, and inspect known controls from `docs/re/proxy/README.md` (Ardea NavZone Owner should resolve to `#541:Ardea`; the 2 KapDun GUID groups must remain Ambiguous; the 28 missing entity proxy records must remain Missing; template proxies and TeachSkills elements should resolve against non-helper TPLE headers). Do not close corpus acceptance until counts match the evidence passport.
