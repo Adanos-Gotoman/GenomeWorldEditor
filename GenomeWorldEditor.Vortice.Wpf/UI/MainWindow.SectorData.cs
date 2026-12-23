@@ -2594,13 +2594,6 @@ public partial class MainWindow
         int next = at + 1;
         if (next < SectorDataList.Items.Count && SectorDataList.Items[next] is EyeRow child && child.Depth > parent.Depth)
             return;
-        string payExt = System.IO.Path.GetExtension(key).ToLowerInvariant();
-        if (payExt == ".node" || payExt == ".lrentdat" || payExt == ".lrent")
-        {
-            _payloadCache[key] = ScenePayload(key);
-            PumpPayload(key, 0);
-            return;
-        }
         if (_payloadCache.TryGetValue(key, out var cached))
         {
             PumpPayload(key, 0);
@@ -2716,7 +2709,7 @@ public partial class MainWindow
             }
             return rows;
         }
-        catch { return System.Array.Empty<PayloadRow>(); }
+        catch (Exception ex) { return new[] { new PayloadRow { Label = "(read error: " + ex.Message + ")" } }; }
     }
 
     private void TogglePayloadEntityGroup(EyeRow row)
@@ -3091,7 +3084,7 @@ public partial class MainWindow
             FocusNavZone(zone);
             return true;
         }
-        if (!_navScanned)
+        if (!_navScanned && row.Label.IndexOf("NavZone", StringComparison.OrdinalIgnoreCase) >= 0)
         {
             _pendingNavZoneGuid = guid;
             if (!_navBusy) _ = LoadNavFromIndexedFiles(false);
