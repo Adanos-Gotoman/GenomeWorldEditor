@@ -65,11 +65,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             var strings = new List<string>();
             int fileVersion;
             int genomeDeadbeefOffset = -1;
-            bool wrappedGenomeFile = r.PeekEquals(Encoding.ASCII.GetBytes("GENOMFILE"));
+            // The on-disk 8-byte magic is 47 45 4E 4F 4D 46 4C 45 ("GENOMFLE"), not the 9-character spelling "GENOMFILE".
+            bool wrappedGenomeFile = r.PeekEquals(Convert.FromHexString("47454E4F4D464C45"));
 
             if (wrappedGenomeFile)
             {
-                // Standard GenomeFile envelope: GENOMFILE, wrapper version, absolute
+                // Standard GenomeFile envelope: 8-byte GENOMFLE magic, wrapper version, absolute
                 // DEADBEEF offset. The string table is stored after the DEADBEEF marker.
                 r.Skip(8);
                 fileVersion = r.U16();
