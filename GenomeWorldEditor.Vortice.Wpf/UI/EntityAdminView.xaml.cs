@@ -676,14 +676,14 @@ public partial class EntityAdminView : UserControl
         if (_showingTemplates && _selectedTemplateDocument != null)
         {
             string? id = _selectedTemplateDocument.ReferenceHeader?.Guid;
-            if (string.IsNullOrWhiteSpace(id) || !_templateReferrers.TryGetValue(id, out var rows) || rows.Count == 0)
+            if (string.IsNullOrWhiteSpace(id) || !_templateReferrers.TryGetValue(id, out var referringRows) || referringRows.Count == 0)
             {
                 Status.Text = "No templates reference this template GUID in the current catalogue.";
                 return;
             }
-            TemplateResults.ItemsSource = rows;
-            TemplateCount.Text = $"REFERENCING TEMPLATES   {rows.Count:N0}";
-            Status.Text = $"Found {rows.Count:N0} templates with a reference to {id}.";
+            TemplateResults.ItemsSource = referringRows;
+            TemplateCount.Text = $"REFERENCING TEMPLATES   {referringRows.Count:N0}";
+            Status.Text = $"Found {referringRows.Count:N0} templates with a reference to {id}.";
             return;
         }
         if (_source == null || Current == null) return;
