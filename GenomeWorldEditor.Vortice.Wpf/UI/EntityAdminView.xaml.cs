@@ -21,6 +21,7 @@ public partial class EntityAdminView : UserControl
     private CancellationTokenSource? _templateAudit;
     private Dictionary<string, List<TemplateRow>> _templateGuids = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, List<TemplateRow>> _templateReferrers = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<TemplateRow>> _templateCanonicalGuids = new(StringComparer.OrdinalIgnoreCase);
     private TemplateFileReader.Document? _selectedTemplateDocument;
 
     private sealed class TemplateRow
@@ -177,6 +178,7 @@ public partial class EntityAdminView : UserControl
         _templateAudit?.Cancel();
         _templateGuids.Clear();
         _templateReferrers.Clear();
+        _templateCanonicalGuids.Clear();
         _selectedTemplateDocument = null;
         int version = ++_templateScanVersion;
         _templates.Clear();
@@ -330,11 +332,12 @@ public partial class EntityAdminView : UserControl
                     issues.Add("DUPLICATE TEMPLATE GUID " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                 string report = Path.Combine(Path.GetTempPath(), "GWE-template-audit-" + Guid.NewGuid().ToString("N") + ".txt");
                 File.WriteAllLines(report, new[] { summary }.Concat(issues));
-                return (index, referrers, summary, report);
+                return (index, referrers, canonical, summary, report);
             }, token);
             if (token.IsCancellationRequested || version != _templateScanVersion || !_showingTemplates) return;
             _templateGuids = result.index;
             _templateReferrers = result.referrers;
+            _templateCanonicalGuids = result.canonical;
             if (_selectedTemplateDocument != null)
             {
                 string selectedGuid = _selectedTemplateDocument.ReferenceHeader?.Guid ?? "";
@@ -617,7 +620,7 @@ public partial class EntityAdminView : UserControl
         {
             string? target = _selectedTemplateDocument.Headers.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h.RefTemplate))?.RefTemplate;
             if (string.IsNullOrWhiteSpace(target)) { Status.Text = "Selected template has no base-template reference."; return; }
-            if (!_templateGuids.TryGetValue(target, out var matches) || matches.Count == 0)
+            if (!_templateCanonicalGuids.TryGetValue(target, out var matches) || matches.Count == 0)
             {
                 TemplateSearch.Text = target;
                 Status.Text = "Base-template GUID is not present in the loose Data template catalogue: " + target;
