@@ -111,6 +111,7 @@ public partial class MainWindow
 
     private int _statVerts, _statTris, _statItems = -1;
     private LoadedScene? _statScene;
+    private readonly Dictionary<LoadedScene.Item, (int verts, int tris)> _statCache = new();
 
     private void UpdateViewportStats()
     {
@@ -121,6 +122,7 @@ public partial class MainWindow
             // The overlay counts every item. Those totals change only when the scene or the item count changes.
             if (!ReferenceEquals(sc, _statScene) || count != _statItems)
             {
+                if (!ReferenceEquals(sc, _statScene)) _statCache.Clear();
                 _statScene = sc;
                 _statItems = count;
                 _statVerts = 0;
@@ -130,13 +132,24 @@ public partial class MainWindow
                     var statPerf = System.Diagnostics.Stopwatch.StartNew();
                     foreach (var it in sc.Items)
                     {
-                        var mesh = it.Mesh;
-                        if (mesh?.SubMeshes == null) continue;
-                        foreach (var sm in mesh.SubMeshes)
+                        if (it == null) continue;
+                        if (!_statCache.TryGetValue(it, out var cached))
                         {
-                            _statVerts += sm.Vertices?.Length ?? 0;
-                            _statTris += (sm.Indices?.Length ?? 0) / 3;
+                            int verts = 0, tris = 0;
+                            var mesh = it.Mesh;
+                            if (mesh?.SubMeshes != null)
+                            {
+                                foreach (var sm in mesh.SubMeshes)
+                                {
+                                    verts += sm.Vertices?.Length ?? 0;
+                                    tris += (sm.Indices?.Length ?? 0) / 3;
+                                }
+                            }
+                            cached = (verts, tris);
+                            _statCache[it] = cached;
                         }
+                        _statVerts += cached.verts;
+                        _statTris += cached.tris;
                     }
                     if (statPerf.ElapsedMilliseconds >= 1)
                         Log("[PERF] ViewportStats items=" + sc.Items.Count + " ms=" + statPerf.ElapsedMilliseconds);

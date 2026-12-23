@@ -3486,6 +3486,8 @@ public partial class MainWindow
         var extra = new System.Collections.Generic.List<LoadedScene.Item>();
         var extraM = new System.Collections.Generic.List<Matrix4x4>();
         var extraC = new System.Collections.Generic.List<Vector3>();
+        var born = new System.Collections.Generic.List<LoadedScene.Item>();
+        var bornIndex = new System.Collections.Generic.List<int>();
         for (int n = 0; n < anchors.Count; n++)
             SeatActorHeads(scene, anchors[n], extra, extraM, extraC);
         for (int n = 0; n < moved.Count; n++)
@@ -3497,7 +3499,7 @@ public partial class MainWindow
         }
         if (moved.Count == 0 && extra.Count == 0) return;
         if (moved.Count > 0)
-            CarryNpcRoots(moved.ToArray(), extra, extraM, extraC);
+            CarryNpcRoots(moved.ToArray(), extra, extraM, extraC, born, bornIndex);
         int n0 = moved.Count;
         int extraN = extra.Count;
         var group = new LoadedScene.Item[n0 + extraN];
@@ -3529,7 +3531,9 @@ public partial class MainWindow
             BeforeM = bM,
             AfterM = aM,
             BeforeC = bC,
-            AfterC = aC
+            AfterC = aC,
+            Born = born.Count == 0 ? null : born.ToArray(),
+            BornIndex = bornIndex.Count == 0 ? null : bornIndex.ToArray()
         });
         _redo.Clear();
         MeshViewport.NotePickDirty();
@@ -3857,7 +3861,7 @@ public partial class MainWindow
         CarryNpcRoots(items, null, null, null);
     }
 
-    private void CarryNpcRoots(LoadedScene.Item[] moved, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC)
+    private void CarryNpcRoots(LoadedScene.Item[] moved, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC, System.Collections.Generic.List<LoadedScene.Item>? born = null, System.Collections.Generic.List<int>? bornIndex = null)
     {
         var scene = MeshViewport.CurrentScene;
         if (scene == null || moved == null || moved.Length == 0) return;
@@ -3882,16 +3886,16 @@ public partial class MainWindow
             var src = kv.Value.item;
             Vector3 delta = TransOf(src.Transform) - TransOf(src.OriginalTransform);
             if (!string.Equals(SceneIds.Norm(src.Guid), home.Guid, System.StringComparison.OrdinalIgnoreCase))
-                RideRecord(scene, home, delta, extra, extraM, extraC, moved);
+                RideRecord(scene, home, delta, extra, extraM, extraC, moved, born, bornIndex);
             var seen = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
             var owner = FindSceneGuid(home.Guid);
-            ConsiderPoint(scene, home, owner, home.Link.Work, delta, extra, extraM, extraC, moved, seen);
-            ConsiderPoint(scene, home, owner, home.Link.Relax, delta, extra, extraM, extraC, moved, seen);
-            ConsiderPoint(scene, home, owner, home.Link.Sleep, delta, extra, extraM, extraC, moved, seen);
+            ConsiderPoint(scene, home, owner, home.Link.Work, delta, extra, extraM, extraC, moved, seen, born, bornIndex);
+            ConsiderPoint(scene, home, owner, home.Link.Relax, delta, extra, extraM, extraC, moved, seen, born, bornIndex);
+            ConsiderPoint(scene, home, owner, home.Link.Sleep, delta, extra, extraM, extraC, moved, seen, born, bornIndex);
         }
     }
 
-    private void ConsiderPoint(LoadedScene scene, NpcHome home, LoadedScene.Item? owner, string fileGuid, Vector3 delta, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC, LoadedScene.Item[] moved, System.Collections.Generic.HashSet<string> seen)
+    private void ConsiderPoint(LoadedScene scene, NpcHome home, LoadedScene.Item? owner, string fileGuid, Vector3 delta, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC, LoadedScene.Item[] moved, System.Collections.Generic.HashSet<string> seen, System.Collections.Generic.List<LoadedScene.Item>? born, System.Collections.Generic.List<int>? bornIndex)
     {
         string g = SceneIds.Norm(fileGuid);
         if (owner != null)
@@ -3938,6 +3942,7 @@ public partial class MainWindow
                 {
                     MeshViewport.NoteSceneGrew();
                     AppendSceneRowIfTail(scene);
+                    NoteBorn(born, bornIndex, col, idx);
                 }
             }
         }
@@ -3970,19 +3975,19 @@ public partial class MainWindow
             || string.Equals(SceneIds.Norm(link.Sleep), guid, System.StringComparison.OrdinalIgnoreCase);
     }
 
-    private void RideRecord(LoadedScene scene, NpcHome home, Vector3 delta, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC, LoadedScene.Item[] moved)
+    private void RideRecord(LoadedScene scene, NpcHome home, Vector3 delta, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC, LoadedScene.Item[] moved, System.Collections.Generic.List<LoadedScene.Item>? born, System.Collections.Generic.List<int>? bornIndex)
     {
         var owner = FindSceneGuid(home.Guid);
         if (owner == null)
         {
-            owner = EnsureOwner(scene, home);
+            owner = EnsureOwner(scene, home, born, bornIndex);
             if (owner == null) return;
         }
         if (ShiftItem(owner, delta, extra, extraM, extraC, moved))
             SayOnce("rec|" + home.Guid, home.Name + " moves with the body. Save the sector — the game places him from this record, not from the head.");
     }
 
-    private LoadedScene.Item? EnsureOwner(LoadedScene scene, NpcHome home)
+    private LoadedScene.Item? EnsureOwner(LoadedScene scene, NpcHome home, System.Collections.Generic.List<LoadedScene.Item>? born, System.Collections.Generic.List<int>? bornIndex)
     {
         var owner = FindSceneGuid(home.Guid);
         if (owner != null) return owner;
@@ -4006,7 +4011,15 @@ public partial class MainWindow
         AddSectorStatItem(owner);
         MeshViewport.NoteSceneGrew();
         AppendSceneRowIfTail(scene);
+        NoteBorn(born, bornIndex, owner, scene.Items.Count - 1);
         return owner;
+    }
+
+    private static void NoteBorn(System.Collections.Generic.List<LoadedScene.Item>? born, System.Collections.Generic.List<int>? bornIndex, LoadedScene.Item item, int index)
+    {
+        if (born == null || bornIndex == null || item == null || index < 0) return;
+        born.Add(item);
+        bornIndex.Add(index);
     }
 
     private bool ShiftItem(LoadedScene.Item it, Vector3 delta, System.Collections.Generic.List<LoadedScene.Item>? extra, System.Collections.Generic.List<Matrix4x4>? extraM, System.Collections.Generic.List<Vector3>? extraC, LoadedScene.Item[] moved)
@@ -4075,7 +4088,7 @@ public partial class MainWindow
             Log("FP: " + ActorLabel(it) + " has no navigation record");
             return;
         }
-        var owner = EnsureOwner(scene, home);
+        var owner = EnsureOwner(scene, home, null, null);
         if (owner == null)
         {
             Log("FP: the record did not load");

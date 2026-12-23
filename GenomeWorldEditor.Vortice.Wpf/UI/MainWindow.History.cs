@@ -36,6 +36,8 @@ public partial class MainWindow
         public System.Numerics.Matrix4x4[]? AfterM;
         public System.Numerics.Vector3[]? BeforeC;
         public System.Numerics.Vector3[]? AfterC;
+        public LoadedScene.Item[]? Born;
+        public int[]? BornIndex;
     }
     private readonly System.Collections.Generic.Stack<SceneOp> _undo = new();
     private readonly System.Collections.Generic.Stack<SceneOp> _redo = new();
@@ -86,8 +88,9 @@ public partial class MainWindow
                 op.Item.Transform = forward ? op.After : op.Before;
                 op.Item.WorldCenter = forward ? op.CAfter : op.CBefore;
             }
+            int born = ApplyBorn(op, forward);
             RefreshTransformState();
-            Log("[PERF] " + (forward ? "Redo" : "Undo") + " transform items=" + (op.Group?.Length ?? 1) + " total=" + perf.ElapsedMilliseconds + " ms");
+            Log("[PERF] " + (forward ? "Redo" : "Undo") + " transform items=" + (op.Group?.Length ?? 1) + " born=" + born + " total=" + perf.ElapsedMilliseconds + " ms");
             return;
         }
         bool insert = op.Kind == SceneOpKind.Insert ? forward : !forward;
@@ -129,6 +132,57 @@ public partial class MainWindow
             ReleaseSectorTouch();
             Log("[PERF] " + (forward ? "Redo" : "Undo") + " " + (insert ? "insert" : "remove") + " items=" + (op.Group?.Length ?? 1) + " total=" + perf.ElapsedMilliseconds + " ms");
         }
+    }
+
+    private int ApplyBorn(SceneOp op, bool forward)
+    {
+        if (op.Born == null || op.BornIndex == null || op.Born.Length == 0) return 0;
+        var sc = MeshViewport.CurrentScene;
+        int[] keep = MeshViewport.SelectedIndices();
+        HoldSectorTouch();
+        try
+        {
+            if (forward)
+            {
+                var order = Enumerable.Range(0, op.Born.Length).OrderBy(i => op.BornIndex[i]).ToArray();
+                for (int k = 0; k < order.Length; k++)
+                {
+                    int i = order[k];
+                    var item = op.Born[i];
+                    if (item == null || (sc != null && sc.Items.IndexOf(item) >= 0)) continue;
+                    AttachItem(item, op.BornIndex[i], refreshLists: false);
+                }
+            }
+            else
+            {
+                var order = Enumerable.Range(0, op.Born.Length).OrderByDescending(i => op.BornIndex[i]).ToArray();
+                for (int k = 0; k < order.Length; k++)
+                {
+                    var item = op.Born[order[k]];
+                    if (item != null) DetachItem(item, refreshLists: false);
+                }
+            }
+        }
+        finally { ReleaseSectorTouch(); }
+        sc = MeshViewport.CurrentScene;
+        if (sc != null)
+        {
+            var still = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < keep.Length; i++)
+            {
+                int at = keep[i];
+                if ((uint)at >= (uint)sc.Items.Count) continue;
+                bool born = false;
+                for (int b = 0; b < op.Born.Length; b++)
+                    if (object.ReferenceEquals(sc.Items[at], op.Born[b])) { born = true; break; }
+                if (!born) still.Add(at);
+            }
+            MeshViewport.SelectSet(still);
+            SyncSelectionPanels(sc.SelectedIndex);
+        }
+        RefreshObjectParams();
+        RefreshSelectedGroups();
+        return op.Born.Length;
     }
 
     private void DeleteSelected()

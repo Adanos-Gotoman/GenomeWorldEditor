@@ -1877,6 +1877,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         long pendingMs = 0;
         long collectMs = 0;
         long vertexMs = 0;
+        int drawn = 0;
+        int draws = 0;
+        long mapTicks = 0;
         _gpuFrameUploads = 0;
         _gpuFrameNewGeom = 0;
         _gpuFrameSharedHit = 0;
@@ -2009,20 +2012,28 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             gi.LastUsedFrame = _frameNo;
             if (gi.BornFrame == 0) gi.BornFrame = _frameNo;
             float fade = wireOverlay ? 1f : PropFade(item, gi, eye);
+            drawn++;
+            long mapStart = Stopwatch.GetTimestamp();
             _transform.Write(ctx, item.Transform * eyeShift * relVp);
+            mapTicks += Stopwatch.GetTimestamp() - mapStart;
             for (int j = 0; j < gi.Subs.Count; j++)
             {
                 var g = gi.Subs[j];
                 bool soft = fade < 0.98f;
                 ctx.OMSetBlendState(g.Alpha || soft ? _alphaBlend : null);
                 if (!wireOverlay)
+                {
+                    mapStart = Stopwatch.GetTimestamp();
                     WriteMaterial(ctx, Vector4.Zero, g.Cutoff, g.Alpha, g.Web, fade, g, surfaceTime);
+                    mapTicks += Stopwatch.GetTimestamp() - mapStart;
+                }
                 var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                 ctx.PSSetShaderResource(0, srv);
                 ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                 ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                 ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
                 DrawSurface(ctx, g, wireOverlay);
+                draws++;
             }
         }
 
@@ -2141,6 +2152,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 + " collect=" + collectMs
                 + " pass=" + passMs
                 + " tint=" + tintMs
+                + " drawn=" + drawn
+                + " draws=" + draws
+                + " mapMs=" + (mapTicks * 1000 / Stopwatch.Frequency)
                 + " items=" + (_currentScene?.Items.Count ?? 0)
                 + " gpu=" + _sceneGpu.Count
                 + " visible=" + _visibleIdx.Count

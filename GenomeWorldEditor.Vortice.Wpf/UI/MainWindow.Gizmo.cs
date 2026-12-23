@@ -131,7 +131,9 @@ public partial class MainWindow
         var extra = new System.Collections.Generic.List<LoadedScene.Item>();
         var extraM = new System.Collections.Generic.List<System.Numerics.Matrix4x4>();
         var extraC = new System.Collections.Generic.List<System.Numerics.Vector3>();
-        CarryNpcRoots(_dragGroup, extra, extraM, extraC);
+        var born = new System.Collections.Generic.List<LoadedScene.Item>();
+        var bornIndex = new System.Collections.Generic.List<int>();
+        CarryNpcRoots(_dragGroup, extra, extraM, extraC, born, bornIndex);
         if (_partFollow != null && _partBeforeM != null && _partBeforeC != null)
         {
             for (int i = 0; i < _partFollow.Length; i++)
@@ -178,7 +180,9 @@ public partial class MainWindow
             BeforeM = beforeM,
             AfterM = afterAll,
             BeforeC = beforeC,
-            AfterC = afterAllC
+            AfterC = afterAllC,
+            Born = born.Count == 0 ? null : born.ToArray(),
+            BornIndex = bornIndex.Count == 0 ? null : bornIndex.ToArray()
         });
         _redo.Clear();
         RefreshTransformState();
