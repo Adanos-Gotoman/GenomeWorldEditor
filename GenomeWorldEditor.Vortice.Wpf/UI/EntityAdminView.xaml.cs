@@ -449,6 +449,127 @@ public partial class EntityAdminView : UserControl
         }
     }
 
+    private async void ResolveTemplateChain(object sender, RoutedEventArgs e)
+    {
+        if (!_showingTemplates || _selectedTemplateDocument == null ||
+            TemplateResults.SelectedItem is not TemplateRow startRow)
+            return;
+
+        if (_templateCanonicalGuids.Count == 0)
+        {
+            Status.Text = "Run Audit templates first to build an unambiguous GUID index.";
+            return;
+        }
+
+        int version = ++_templateCardVersion;
+        var startDocument = _selectedTemplateDocument;
+        var canonical = _templateCanonicalGuids;
+        LineageButton.IsEnabled = false;
+        Status.Text = "Resolving original template inheritance…";
+
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                var rows = new List<Property>();
+                var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var chain = new List<string>();
+                TemplateRow currentRow = startRow;
+                TemplateFileReader.Document currentDocument = startDocument;
+                string outcome = "";
+                int depth = 0;
+
+                while (depth < 64)
+                {
+                    var header = currentDocument.ReferenceHeader;
+                    if (header == null)
+                    {
+                        outcome = "No canonical reference header in " + currentRow.Name;
+                        break;
+                    }
+
+                    string id = header.Guid ?? "";
+                    if (id.Length == 0 || !id.Any(ch => ch != '0'))
+                    {
+                        outcome = "Template header has no usable GUID: " + currentRow.Name;
+                        break;
+                    }
+                    if (!visited.Add(id))
+                    {
+                        outcome = "Inheritance cycle detected at " + id;
+                        break;
+                    }
+
+                    string group = $"Level {depth} / {currentRow.Name}";
+                    chain.Add(currentRow.Name);
+                    rows.Add(new Property(group, "Template GUID", "bCGuid", id));
+                    rows.Add(new Property(group, "Header name", "bCString", header.Name));
+                    rows.Add(new Property(group, "Reference GUID", "bCGuid", header.RefTemplate ?? "—"));
+                    rows.Add(new Property(group, "Property Sets", "count", header.PropertySets.Length.ToString()));
+                    foreach (var property in header.Properties)
+                    {
+                        string propertyGroup = group + " / " + property.PropertySet;
+                        rows.Add(new Property(propertyGroup, property.Name, property.Type,
+                            property.Value ?? $"raw ({property.DataSize} bytes) | {property.DataPreview}"));
+                    }
+
+                    string? next = header.RefTemplate;
+                    if (string.IsNullOrWhiteSpace(next) || !next.Any(ch => ch != '0'))
+                    {
+                        outcome = "Reached a template with no base-template reference.";
+                        break;
+                    }
+                    if (!canonical.TryGetValue(next, out var matches) || matches.Count == 0)
+                    {
+                        rows.Add(new Property("Resolution", "Unresolved base GUID", "bCGuid", next));
+                        outcome = "Base template is not present in the loose Data catalogue: " + next;
+                        break;
+                    }
+                    if (matches.Count != 1)
+                    {
+                        rows.Add(new Property("Resolution", "Ambiguous base GUID", "bCGuid", next));
+                        foreach (var match in matches)
+                            rows.Add(new Property("Ambiguous candidates", match.Name, "file", match.DiskPath));
+                        outcome = $"Base GUID resolves to {matches.Count} files; inheritance was not guessed.";
+                        break;
+                    }
+
+                    currentRow = matches[0];
+                    currentDocument = TemplateFileReader.Read(currentRow.DiskPath);
+                    depth++;
+                }
+
+                if (depth >= 64)
+                    outcome = "Inheritance chain exceeded the safety limit of 64 templates.";
+                rows.Insert(0, new Property("Inheritance", "Resolved templates", "count", chain.Count.ToString()));
+                rows.Insert(1, new Property("Inheritance", "Chain", "path", string.Join(" → ", chain)));
+                return (Rows: rows, Outcome: outcome, Chain: chain);
+            });
+
+            if (version != _templateCardVersion || !_showingTemplates ||
+                TemplateResults.SelectedItem != startRow)
+                return;
+
+            _templateFields = result.Rows;
+            FieldSearch.Clear();
+            DisplayFields();
+            Detail.Text = result.Outcome;
+            Metadata.Text += Environment.NewLine + "Inheritance chain  " +
+                (result.Chain.Count == 0 ? "(none)" : string.Join(" → ", result.Chain));
+            Status.Text = $"Resolved {result.Chain.Count} template level(s). {result.Outcome}";
+        }
+        catch (Exception ex)
+        {
+            if (version == _templateCardVersion)
+                Status.Text = "Template inheritance failed — " + ex.Message;
+        }
+        finally
+        {
+            if (version == _templateCardVersion)
+                LineageButton.IsEnabled = true;
+        }
+    }
+
     private void FilterSectors(object sender, TextChangedEventArgs e)
     {
         if (_project == null) return;
