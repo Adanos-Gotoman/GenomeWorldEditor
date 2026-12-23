@@ -218,3 +218,7 @@ Extended the collapsed component groups from NPC-only to any source entity that 
  
 2026-12-23 — Git sync: Grok template/workspace research
 New documentation-only work observed on shared branch: first-pass passports for WKS, WKSDAT, DB/DBDAT and LRTPL/LRTPLDAT/LRTPLDATASC; sample manifest and reverse-engineering index updated. LRTPL corpus: 325 .lrtpl + 325 .lrtpldat + 328 .lrtpldatasc, with 6147 list rows. The passport explicitly leaves the meaning of N, the 20-byte ID, ContextBox semantics and .lrtpldatasc GUID-to-TPLE-header matching unresolved. No corresponding reader or writer exists yet; no round-trip/test project. Coordination now assigns Grok the GUID/reference evidence check and ChatGPT a read-only template-layer catalog, without replacing the existing TPLE loader. Latest observed HEAD before this coordination: 66f14a8.
+
+ 
+2026-12-23 — Git sync after Grok progress screenshot
+Verified Grok commit 1715c833c54084c011d46d2bc1b1d9c82327f64a: DEC-06-LRTPL-EVIDENCE is complete and documented in docs/re/lrtpl/LRTPL_GUID_EVIDENCE.md. Evidence: 6124 list GUIDs match helper header 0, 2 mismatches, 17 unreadable TPLE layouts, 4 missing filenames; duplicate GUIDs, case mismatch and Latin1 filename variant recorded. Grok has moved on to the first-pass .lrgeo passport. Roadmap/AGENTS updated to avoid duplicate work. ChatGPT continues the read-only LRTPL catalog.
