@@ -330,6 +330,11 @@ public partial class EntityAdminView : UserControl
             if (token.IsCancellationRequested || version != _templateScanVersion || !_showingTemplates) return;
             _templateGuids = result.index;
             _templateReferrers = result.referrers;
+            if (_selectedTemplateDocument != null)
+            {
+                string selectedGuid = _selectedTemplateDocument.ReferenceHeader?.Guid ?? "";
+                CreatorButton.IsEnabled = !string.IsNullOrWhiteSpace(selectedGuid) && _templateReferrers.ContainsKey(selectedGuid);
+            }
             Status.Text = result.summary + " | Report: " + result.report;
             AuditButton.ToolTip = result.report;
         }
@@ -601,7 +606,25 @@ public partial class EntityAdminView : UserControl
         Present(_source.Rows, id, target);
     }
 
-    private void GoParent(object sender, RoutedEventArgs e) { if (Current != null) Jump(Current.Head.ParentGuid, Current.Owner); }
+    private void GoParent(object sender, RoutedEventArgs e)
+    {
+        if (_showingTemplates && _selectedTemplateDocument != null)
+        {
+            string? target = _selectedTemplateDocument.Headers.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h.RefTemplate))?.RefTemplate;
+            if (string.IsNullOrWhiteSpace(target)) { Status.Text = "Selected template has no base-template reference."; return; }
+            if (!_templateGuids.TryGetValue(target, out var matches) || matches.Count == 0)
+            {
+                TemplateSearch.Text = target;
+                Status.Text = "Base-template GUID is not present in the loose Data template catalogue: " + target;
+                return;
+            }
+            TemplateResults.ItemsSource = matches;
+            TemplateCount.Text = $"BASE TEMPLATE   {matches.Count:N0} match(es) for {target}";
+            Status.Text = matches.Count == 1 ? "Base template resolved." : "Base template GUID is ambiguous; choose the correct file.";
+            return;
+        }
+        if (Current != null) Jump(Current.Head.ParentGuid, Current.Owner);
+    }
     private void ResetSearch(object sender, RoutedEventArgs e)
     {
         if (_source == null) return;
@@ -611,6 +634,27 @@ public partial class EntityAdminView : UserControl
 
     private void Children(object sender, RoutedEventArgs e)
     {
+        if (_showingTemplates && _selectedTemplateDocument != null)
+        {
+            var links = _selectedTemplateDocument.Headers.SelectMany(h => h.Children.Select(i => (Parent: h, Index: i)))
+                .Where(x => (uint)x.Index < (uint)_selectedTemplateDocument.Headers.Length).ToArray();
+            if (links.Length == 0) { Status.Text = "Selected template has no child headers."; return; }
+            var rows = new List<Property>();
+            foreach (var link in links)
+            {
+                var child = _selectedTemplateDocument.Headers[link.Index];
+                string role = child.HelperParent ? "Item helper" : "Reference";
+                rows.Add(new Property("Child headers", $"Header {child.Index}: {child.Name}", role, child.Guid));
+                rows.Add(new Property("Child headers", "Parent header", "bCString", link.Parent.Name));
+                if (!string.IsNullOrWhiteSpace(child.RefTemplate))
+                    rows.Add(new Property("Child headers", "Reference template", "bCGuid", child.RefTemplate));
+            }
+            _templateFields = rows;
+            FieldSearch.Clear();
+            DisplayFields();
+            Status.Text = $"Showing {links.Length:N0} child-header links inside this TPLE.";
+            return;
+        }
         if (_source == null || Current == null) return;
         string id = Current.Head.Guid;
         var children = _source.Rows.Where(r => r.Owner == Current.Owner && r.Head.EntityParent && r.Head.ParentGuid == id).ToList();
@@ -621,6 +665,19 @@ public partial class EntityAdminView : UserControl
 
     private void SharedCreator(object sender, RoutedEventArgs e)
     {
+        if (_showingTemplates && _selectedTemplateDocument != null)
+        {
+            string? id = _selectedTemplateDocument.ReferenceHeader?.Guid;
+            if (string.IsNullOrWhiteSpace(id) || !_templateReferrers.TryGetValue(id, out var rows) || rows.Count == 0)
+            {
+                Status.Text = "No templates reference this template GUID in the current catalogue.";
+                return;
+            }
+            TemplateResults.ItemsSource = rows;
+            TemplateCount.Text = $"REFERENCING TEMPLATES   {rows.Count:N0}";
+            Status.Text = $"Found {rows.Count:N0} templates with a reference to {id}.";
+            return;
+        }
         if (_source == null || Current == null) return;
         var h = Current.Head;
         var rows = _source.Rows.Where(r => r.Head.HasCreator && r.Head.Creator == h.Creator).ToList();
