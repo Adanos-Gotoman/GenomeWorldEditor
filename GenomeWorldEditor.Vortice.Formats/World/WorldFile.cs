@@ -1953,12 +1953,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (!PatchStr(raw, ref p, map)) return false;
                 if (!SkipAt(raw, ref p, 2)) return false;
                 if (!I32At(raw, ref p, out int sz) || sz < 0) return false;
-                bool text = table != null && sz >= 2 && typeName.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (text)
-                {
-                    if (!PatchStr(raw, ref p, map) || !SkipAt(raw, ref p, sz - 2)) return false;
-                }
-                else if (!SkipAt(raw, ref p, sz)) return false;
+                if (!PatchPropertyData(raw, ref p, sz, typeName, map)) return false;
             }
             if (!SkipAt(raw, ref p, 2) || p > end) return false;
             if (className == "eCVegetation_PS")
@@ -1971,6 +1966,39 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
             p = end;
             return SkipAt(raw, ref p, 4);
+        }
+
+        // String arrays use the compact flag/count/index layout decoded by TemplateFileReader.
+        // Remap every element; remapping only the first index would silently corrupt imported arrays.
+        static bool PatchPropertyData(byte[] raw, ref int p, int size, string typeName, Func<int, int> map)
+        {
+            if (size < 0 || p < 0 || p > raw.Length - size) return false;
+            if (string.Equals(typeName, "bTObjArray<class bCString>", StringComparison.Ordinal))
+            {
+                if (size == 0) return true;
+                if (size < 5) return false;
+                byte flag = raw[p];
+                if (flag == 1)
+                {
+                    int count = ReadI32(raw, p + 1);
+                    if (count < 0 || 5L + count * 2L != size) return false;
+                    int item = p + 5;
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (!PatchStr(raw, ref item, map)) return false;
+                    }
+                }
+                else if (flag != 0) return false;
+                return SkipAt(raw, ref p, size);
+            }
+
+            bool text = size >= 2 && typeName.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (text)
+            {
+                if (!PatchStr(raw, ref p, map)) return false;
+                return SkipAt(raw, ref p, size - 2);
+            }
+            return SkipAt(raw, ref p, size);
         }
 
         static string TableAt(IList<string> table, int idx)
@@ -2019,12 +2047,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (!PatchStr(raw, ref q, map)) return false;
                 if (!SkipAt(raw, ref q, 2)) return false;
                 if (!I32At(raw, ref q, out int sz) || sz < 0 || q + sz > mend) return false;
-                bool text = sz >= 2 && typeName.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (text)
-                {
-                    if (!PatchStr(raw, ref q, map) || !SkipAt(raw, ref q, sz - 2)) return false;
-                }
-                else if (!SkipAt(raw, ref q, sz)) return false;
+                if (!PatchPropertyData(raw, ref q, sz, typeName, map)) return false;
             }
             if (!PatchVegDiffuse(raw, q, mend, map)) return false;
             p = mend;
@@ -2084,12 +2107,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (!PatchStr(raw, ref cursor, map)) return false;
                 if (!SkipAt(raw, ref cursor, 2)) return false;
                 if (!I32At(raw, ref cursor, out int sz) || sz < 0 || cursor + sz > shapeEnd) return false;
-                bool text = sz >= 2 && typeName.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (text)
-                {
-                    if (!PatchStr(raw, ref cursor, map) || !SkipAt(raw, ref cursor, sz - 2)) return false;
-                }
-                else if (!SkipAt(raw, ref cursor, sz)) return false;
+                if (!PatchPropertyData(raw, ref cursor, sz, typeName, map)) return false;
             }
             if (cursor + 4 <= shapeEnd)
             {

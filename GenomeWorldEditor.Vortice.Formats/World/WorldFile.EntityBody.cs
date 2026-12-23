@@ -39,6 +39,47 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly List<ClassBody> Classes = new List<ClassBody>();
         }
 
+        /// <summary>
+        /// Convert one original TPLE Property Set block into the class-block layout used by
+        /// .node/.lrentdat. TPLE adds a six-byte wrapper field after the outer version
+        /// (outer size + pre-type string index); the WorldFile class reader does not store it.
+        /// All remaining bytes are retained and every string-table reference is remapped.
+        /// </summary>
+        /// <remarks>
+        /// The caller must pass the TPLE indexed string table and a map from its indices to
+        /// indices in the destination WorldFile string table. Unknown class tails stay opaque;
+        /// the existing class-specific remapper handles the known collision/vegetation tails.
+        /// </remarks>
+        public static bool TryConvertTemplatePropertySet(
+            TemplateFileReader.PropertySetBlob source,
+            IList<string> sourceTable,
+            Func<int, int> mapStringIndex,
+            out byte[] worldClassBlock)
+        {
+            worldClassBlock = Array.Empty<byte>();
+            if (source == null || source.RawData == null || sourceTable == null || mapStringIndex == null)
+                return false;
+
+            byte[] original = source.RawData;
+            // [outerVersion:2][outerSize:4][preTypeIndex:2][subclass marker:6]...
+            // WorldFile.ReadClass expects [classVersion:2][subclass marker:6]...
+            const int wrapperBytes = 6;
+            if (original.Length <= wrapperBytes + 16) return false;
+
+            var converted = new byte[original.Length - wrapperBytes];
+            Buffer.BlockCopy(original, 0, converted, 0, 2);
+            Buffer.BlockCopy(original, 2 + wrapperBytes, converted, 2, original.Length - 2 - wrapperBytes);
+
+            int cursor = 0;
+            if (!PatchClass(converted, ref cursor, sourceTable, mapStringIndex))
+                return false;
+            if (cursor != converted.Length)
+                return false;
+
+            worldClassBlock = converted;
+            return true;
+        }
+
         public EntityBody BodyOf(int index)
         {
             var body = new EntityBody();
