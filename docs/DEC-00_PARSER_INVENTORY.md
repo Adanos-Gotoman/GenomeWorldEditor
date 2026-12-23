@@ -302,3 +302,6 @@ Validation status: source review only; no local .NET build or run against Grok's
 
 
 Additional WorldFile writer preflight (commit 5e611952): when TableChanged, Bytes now also rejects more than 500,000 entries, matching the current reader's declared upper bound. This prevents writing a table that the same parser would later refuse. Source review only; regression/build still pending.
+
+
+Additional WorldFile nested-boundary hardening (commit 5486d126): class property bodies now run under a temporary cursor limit derived with 64-bit offset arithmetic. Property payloads cannot cross the declared class body even when bytes remain later in the file; negative payload sizes and excessive property counts are rejected. The cursor restores its parent limit after the class body, then the existing class-end/sentinel check remains in force. This is source-reviewed only and must be checked against the known-good CPT sample plus the eight truncated samples before being treated as regression-safe.
