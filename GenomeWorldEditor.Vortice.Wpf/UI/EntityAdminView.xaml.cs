@@ -22,6 +22,7 @@ public partial class EntityAdminView : UserControl
     private Dictionary<string, List<TemplateRow>> _templateGuids = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, List<TemplateRow>> _templateReferrers = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, List<TemplateRow>> _templateCanonicalGuids = new(StringComparer.OrdinalIgnoreCase);
+    private TemplateGraphIndex? _templateGraph;
     private TemplateFileReader.Document? _selectedTemplateDocument;
 
     private sealed class TemplateRow
@@ -197,6 +198,7 @@ public partial class EntityAdminView : UserControl
         _templateGuids.Clear();
         _templateReferrers.Clear();
         _templateCanonicalGuids.Clear();
+        _templateGraph = null;
         _selectedTemplateDocument = null;
         int version = ++_templateScanVersion;
         _templates.Clear();
@@ -279,6 +281,7 @@ public partial class EntityAdminView : UserControl
                 var referrers = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
                 var referenceCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var canonical = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var graphDescriptors = new List<TemplateGraphIndex.Descriptor>();
                 var issues = new List<string>();
                 int ok = 0, failed = 0, warned = 0, decoded = 0, raw = 0;
                 int headers = 0, helperHeaders = 0, referenceLinks = 0, resolvedLinks = 0, unresolvedLinks = 0;
@@ -288,6 +291,15 @@ public partial class EntityAdminView : UserControl
                     try
                     {
                         var doc = TemplateFileReader.Read(row.DiskPath);
+                        var catalogHeader = doc.CatalogHeader;
+                        var entityHeader = doc.EntityHeader;
+                        graphDescriptors.Add(new TemplateGraphIndex.Descriptor
+                        {
+                            Path = row.DiskPath,
+                            CatalogGuid = catalogHeader?.Guid ?? "",
+                            EntityGuid = entityHeader?.Guid ?? "",
+                            BaseTemplateGuid = entityHeader?.RefTemplate ?? ""
+                        });
                         foreach (var header in doc.Headers)
                         {
                             headers++;
@@ -332,6 +344,7 @@ public partial class EntityAdminView : UserControl
                         ((IProgress<string>)progress).Report($"Audit {ok + failed:N0}/{snapshot.Length:N0}: {ok:N0} parsed, {failed:N0} errors");
                 }
                 int ambiguous = canonical.Count(x => x.Value.Count > 1);
+                var graph = TemplateGraphIndex.Build(graphDescriptors);
                 foreach (var pair in referrers)
                 {
                     if (canonical.TryGetValue(pair.Key, out var targets))
@@ -345,17 +358,18 @@ public partial class EntityAdminView : UserControl
                         issues.Add("UNRESOLVED REFERENCE " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                     }
                 }
-                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; headers: {headers:N0} (helper: {helperHeaders:N0}); decoded fields: {decoded:N0}; raw fields: {raw:N0}; header GUID keys: {index.Count:N0}; canonical GUID keys: {canonical.Count:N0}; duplicate canonical GUIDs across files: {ambiguous:N0}; reference links: {referenceLinks:N0}; resolved: {resolvedLinks:N0}; unresolved: {unresolvedLinks:N0}";
+                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; headers: {headers:N0} (helper: {helperHeaders:N0}); decoded fields: {decoded:N0}; raw fields: {raw:N0}; header GUID keys: {index.Count:N0}; catalog/helper GUID keys: {graph.CatalogGuidCount:N0}; entity GUID keys: {graph.EntityGuidCount:N0}; canonical GUID keys: {canonical.Count:N0}; duplicate canonical GUIDs across files: {ambiguous:N0}; reference links: {referenceLinks:N0}; resolved: {resolvedLinks:N0}; unresolved: {unresolvedLinks:N0}";
                 foreach (var pair in canonical.Where(x => x.Value.Count > 1))
                     issues.Add("DUPLICATE TEMPLATE GUID " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                 string report = Path.Combine(Path.GetTempPath(), "GWE-template-audit-" + Guid.NewGuid().ToString("N") + ".txt");
                 File.WriteAllLines(report, new[] { summary }.Concat(issues));
-                return (index, referrers, canonical, summary, report);
+                return (index, referrers, canonical, graph, summary, report);
             }, token);
             if (token.IsCancellationRequested || version != _templateScanVersion || !_showingTemplates) return;
             _templateGuids = result.index;
             _templateReferrers = result.referrers;
             _templateCanonicalGuids = result.canonical;
+            _templateGraph = result.graph;
             if (_selectedTemplateDocument != null)
             {
                 string selectedGuid = _selectedTemplateDocument.ReferenceHeader?.Guid ?? "";
@@ -473,56 +487,50 @@ public partial class EntityAdminView : UserControl
             TemplateResults.SelectedItem is not TemplateRow startRow)
             return;
 
-        if (_templateCanonicalGuids.Count == 0)
+        if (_templateGraph == null)
         {
-            Status.Text = "Run Audit templates first to build an unambiguous GUID index.";
+            Status.Text = "Run Audit templates first to build the separate helper/entity GUID indexes.";
             return;
         }
 
         int version = ++_templateCardVersion;
-        var startDocument = _selectedTemplateDocument;
-        var canonical = _templateCanonicalGuids;
+        var graph = _templateGraph;
         LineageButton.IsEnabled = false;
-        Status.Text = "Resolving original template inheritance…";
+        Status.Text = "Resolving verified RefTemplate links…";
 
         try
         {
             var result = await Task.Run(() =>
             {
                 var rows = new List<Property>();
-                var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var chain = new List<string>();
-                TemplateRow currentRow = startRow;
-                TemplateFileReader.Document currentDocument = startDocument;
-                string outcome = "";
-                int depth = 0;
+                var start = graph.Nodes.FirstOrDefault(n =>
+                    string.Equals(n.Path, startRow.DiskPath, StringComparison.OrdinalIgnoreCase));
+                if (start == null)
+                    return (Rows: rows, Outcome: "Selected template is not present in the current audit graph.", Chain: new List<string>());
 
-                while (depth < 64)
+                var chainResult = graph.GetBaseChain(start);
+                var chain = new List<string>();
+                int depth = 0;
+                foreach (var node in chainResult.Nodes)
                 {
-                    var header = currentDocument.ReferenceHeader;
+                    var document = TemplateFileReader.Read(node.Path);
+                    var helper = document.CatalogHeader;
+                    var header = document.EntityHeader;
                     if (header == null)
                     {
-                        outcome = "No canonical reference header in " + currentRow.Name;
+                        rows.Add(new Property("Resolution", "Entity header", "status", "Missing"));
                         break;
                     }
 
-                    string id = header.Guid ?? "";
-                    if (id.Length == 0 || !id.Any(ch => ch != '0'))
-                    {
-                        outcome = "Template header has no usable GUID: " + currentRow.Name;
-                        break;
-                    }
-                    if (!visited.Add(id))
-                    {
-                        outcome = "Inheritance cycle detected at " + id;
-                        break;
-                    }
-
-                    string group = $"Level {depth} / {currentRow.Name}";
-                    chain.Add(currentRow.Name);
-                    rows.Add(new Property(group, "Template GUID", "bCGuid", id));
+                    string group = $"Level {depth} / {Path.GetFileName(node.Path)}";
+                    chain.Add(Path.GetFileName(node.Path));
+                    rows.Add(new Property(group, "Source path", "file", node.Path));
+                    rows.Add(new Property(group, "Catalog/helper GUID", "guid", helper?.Guid ?? "—"));
+                    rows.Add(new Property(group, "Catalog GUID (LRTPL)", "guid", node.CatalogGuid));
+                    rows.Add(new Property(group, "Entity/template GUID", "guid", node.EntityGuid));
                     rows.Add(new Property(group, "Header name", "bCString", header.Name));
-                    rows.Add(new Property(group, "Reference GUID", "bCGuid", header.RefTemplate ?? "—"));
+                    rows.Add(new Property(group, "RefTemplate GUID", "guid", node.BaseTemplateGuid.Length == 0 ? "—" : node.BaseTemplateGuid));
+                    rows.Add(new Property(group, "Reference status", "status", node.BaseStatus.ToString()));
                     rows.Add(new Property(group, "Property Sets", "count", header.PropertySets.Length.ToString()));
                     foreach (var property in header.Properties)
                     {
@@ -530,38 +538,17 @@ public partial class EntityAdminView : UserControl
                         rows.Add(new Property(propertyGroup, property.Name, property.Type,
                             property.Value ?? $"raw ({property.DataSize} bytes) | {property.DataPreview}"));
                     }
-
-                    string? next = header.RefTemplate;
-                    if (string.IsNullOrWhiteSpace(next) || !next.Any(ch => ch != '0'))
-                    {
-                        outcome = "Reached a template with no base-template reference.";
-                        break;
-                    }
-                    if (!canonical.TryGetValue(next, out var matches) || matches.Count == 0)
-                    {
-                        rows.Add(new Property("Resolution", "Unresolved base GUID", "bCGuid", next));
-                        outcome = "Base template is not present in the loose Data catalogue: " + next;
-                        break;
-                    }
-                    if (matches.Count != 1)
-                    {
-                        rows.Add(new Property("Resolution", "Ambiguous base GUID", "bCGuid", next));
-                        foreach (var match in matches)
-                            rows.Add(new Property("Ambiguous candidates", match.Name, "file", match.DiskPath));
-                        outcome = $"Base GUID resolves to {matches.Count} files; inheritance was not guessed.";
-                        break;
-                    }
-
-                    currentRow = matches[0];
-                    currentDocument = TemplateFileReader.Read(currentRow.DiskPath);
                     depth++;
                 }
 
-                if (depth >= 64)
-                    outcome = "Inheritance chain exceeded the safety limit of 64 templates.";
-                rows.Insert(0, new Property("Inheritance", "Resolved templates", "count", chain.Count.ToString()));
-                rows.Insert(1, new Property("Inheritance", "Chain", "path", string.Join(" → ", chain)));
-                return (Rows: rows, Outcome: outcome, Chain: chain);
+                foreach (var candidate in chainResult.Nodes.LastOrDefault()?.BaseCandidates ?? Array.Empty<TemplateGraphIndex.Node>())
+                {
+                    rows.Add(new Property("Ambiguous base candidates", Path.GetFileName(candidate.Path), "file", candidate.Path));
+                }
+
+                rows.Insert(0, new Property("RefTemplate graph", "Resolved templates", "count", chain.Count.ToString()));
+                rows.Insert(1, new Property("RefTemplate graph", "Chain", "path", string.Join(" → ", chain)));
+                return (Rows: rows, Outcome: chainResult.Outcome, Chain: chain);
             });
 
             if (version != _templateCardVersion || !_showingTemplates ||
@@ -572,14 +559,14 @@ public partial class EntityAdminView : UserControl
             FieldSearch.Clear();
             DisplayFields();
             Detail.Text = result.Outcome;
-            Metadata.Text += Environment.NewLine + "Inheritance chain  " +
+            Metadata.Text += Environment.NewLine + "RefTemplate chain  " +
                 (result.Chain.Count == 0 ? "(none)" : string.Join(" → ", result.Chain));
             Status.Text = $"Resolved {result.Chain.Count} template level(s). {result.Outcome}";
         }
         catch (Exception ex)
         {
             if (version == _templateCardVersion)
-                Status.Text = "Template inheritance failed — " + ex.Message;
+                Status.Text = "Template graph inspection failed — " + ex.Message;
         }
         finally
         {
