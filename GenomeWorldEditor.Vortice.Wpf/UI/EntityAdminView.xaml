@@ -85,11 +85,11 @@
      <Button Content="Entities" Padding="10,5" Click="ShowEntities"/>
      <Button Content="Templates" Padding="10,5" Margin="5,0" Click="ShowTemplates"/>
     </WrapPanel>
-    <StackPanel x:Name="TemplatePanel" Visibility="Collapsed">
+    <StackPanel DockPanel.Dock="Top" x:Name="TemplatePanel" Visibility="Collapsed">
      <TextBlock Text="ORIGINAL TEMPLATES (.tple)" Margin="10,9" FontWeight="SemiBold"/>
      <TextBox x:Name="TemplateSearch" Margin="8,0,8,6" Style="{StaticResource Entry}" TextChanged="FilterTemplates" ToolTip="Filter template path or PAK"/>
      <TextBlock x:Name="TemplateCount" Margin="10,2" Foreground="{DynamicResource ChromeMuted}"/>
-     <ListBox x:Name="TemplateResults" SelectionChanged="SelectedTemplate">
+     <ListBox x:Name="TemplateResults" Height="220" SelectionChanged="SelectedTemplate">
       <ListBox.ItemTemplate>
        <DataTemplate>
         <StackPanel>
