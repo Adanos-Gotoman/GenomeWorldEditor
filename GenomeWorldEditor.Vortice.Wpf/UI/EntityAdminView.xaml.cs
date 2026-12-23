@@ -20,6 +20,8 @@ public partial class EntityAdminView : UserControl
     private int _templateHeaderCount;
     private CancellationTokenSource? _templateAudit;
     private Dictionary<string, List<TemplateRow>> _templateGuids = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<TemplateRow>> _templateReferrers = new(StringComparer.OrdinalIgnoreCase);
+    private TemplateFileReader.Document? _selectedTemplateDocument;
 
     private sealed class TemplateRow
     {
@@ -171,6 +173,8 @@ public partial class EntityAdminView : UserControl
     {
         _templateAudit?.Cancel();
         _templateGuids.Clear();
+        _templateReferrers.Clear();
+        _selectedTemplateDocument = null;
         int version = ++_templateScanVersion;
         _templates.Clear();
         TemplateResults.ItemsSource = null;
@@ -182,6 +186,7 @@ public partial class EntityAdminView : UserControl
             var rows = await Task.Run(() =>
             {
                 var found = new List<TemplateRow>();
+                var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (string root in roots)
                 {
                     var options = new EnumerationOptions
@@ -195,6 +200,8 @@ public partial class EntityAdminView : UserControl
                     {
                         try
                         {
+                            string fullPath = Path.GetFullPath(file);
+                            if (!seenFiles.Add(fullPath)) continue;
                             var info = new FileInfo(file);
                             string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
                             found.Add(new TemplateRow
@@ -316,6 +323,7 @@ public partial class EntityAdminView : UserControl
         if (TemplateResults.SelectedItem is not TemplateRow row) return;
         int version = ++_templateCardVersion;
         _templateFields = null;
+        _selectedTemplateDocument = null;
         FieldSearch.Clear();
         Inspector.Visibility = Visibility.Hidden;
         Heading.Text = Path.GetFileNameWithoutExtension(row.Name);
@@ -328,6 +336,14 @@ public partial class EntityAdminView : UserControl
         {
             var document = await Task.Run(() => TemplateFileReader.Read(row.DiskPath));
             if (!_showingTemplates || version != _templateCardVersion || TemplateResults.SelectedItem != row) return;
+            _selectedTemplateDocument = document;
+            ParentButton.Content = "Base template";
+            ChildButton.Content = "Child headers";
+            CreatorButton.Content = "Referenced by";
+            ParentButton.IsEnabled = document.Headers.Any(h => !string.IsNullOrWhiteSpace(h.RefTemplate));
+            ChildButton.IsEnabled = document.Headers.Any(h => h.Children.Length > 0);
+            string selectedGuid = document.ReferenceHeader?.Guid ?? "";
+            CreatorButton.IsEnabled = !string.IsNullOrWhiteSpace(selectedGuid) && _templateReferrers.ContainsKey(selectedGuid);
             var rows = new List<Property>();
             rows.Add(new Property("File", "Format", "magic", "GENOMETP"));
             rows.Add(new Property("File", "Version", "int32", document.FileVersion.ToString()));
