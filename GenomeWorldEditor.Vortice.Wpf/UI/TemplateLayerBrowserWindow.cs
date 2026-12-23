@@ -1,0 +1,189 @@
+using GenomeWorldEditor.Dx11.Formats.World;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+/// <summary>Read-only browser for template layers and their .tple references.</summary>
+internal sealed class TemplateLayerBrowserWindow : Window
+{
+    private readonly WpfResourceResolver _resolver;
+    private readonly List<string> _templatePaths;
+    private readonly List<LayerRow> _layers;
+    private readonly ListBox _layerList;
+    private readonly DataGrid _entries;
+    private readonly TextBox _filter;
+    private readonly TextBlock _status;
+    private readonly TextBlock _details;
+
+    private sealed class LayerRow
+    {
+        public string Path { get; init; } = "";
+        public string DisplayName => Path.GetFileName(Path) + "   —   " + Path;
+    }
+
+    public TemplateLayerBrowserWindow(WpfResourceResolver resolver)
+    {
+        _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
+
+        var all = resolver.EnumerateEntries()
+            .Select(x => x.name.Replace('\\', '/').TrimStart('/'))
+            .Where(x => string.Equals(System.IO.Path.GetExtension(x), ".lrtpldatasc", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        _layers = all.Select(x => new LayerRow { Path = x }).ToList();
+        _templatePaths = resolver.EnumerateEntries()
+            .Select(x => x.name.Replace('\\', '/').TrimStart('/'))
+            .Where(x => string.Equals(System.IO.Path.GetExtension(x), ".tple", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Title = "Template Layers";
+        Width = 1120;
+        Height = 680;
+        MinWidth = 760;
+        MinHeight = 440;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = UiTheme.Window;
+        Foreground = UiTheme.Text;
+        FontFamily = new FontFamily("Segoe UI");
+        FontSize = 13;
+
+        _filter = new TextBox { MinWidth = 240, Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        _filter.TextChanged += (_, _) => ApplyLayerFilter();
+        _status = new TextBlock { Foreground = UiTheme.Dim, VerticalAlignment = VerticalAlignment.Center };
+        var top = new DockPanel { LastChildFill = true, Margin = new Thickness(10, 10, 10, 8) };
+        DockPanel.SetDock(_status, Dock.Right);
+        top.Children.Add(_status);
+        top.Children.Add(_filter);
+
+        _layerList = new ListBox
+        {
+            MinWidth = 300,
+            Background = UiTheme.Panel,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.BorderSoft,
+            DisplayMemberPath = nameof(LayerRow.DisplayName),
+            ItemsSource = _layers
+        };
+        _layerList.SelectionChanged += LayerList_SelectionChanged;
+
+        _entries = new DataGrid
+        {
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            Background = UiTheme.Panel,
+            Foreground = UiTheme.Text,
+            RowBackground = UiTheme.Window,
+            AlternatingRowBackground = UiTheme.Panel,
+            GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            BorderBrush = UiTheme.BorderSoft
+        };
+        AddColumn("File", nameof(LrtplTemplateCatalog.Entry.FileName), 230);
+        AddColumn("N", nameof(LrtplTemplateCatalog.Entry.NRaw), 70);
+        AddColumn("Status", nameof(LrtplTemplateCatalog.Entry.Status), 170);
+        AddColumn("GUID", nameof(LrtplTemplateCatalog.Entry.Guid), 280);
+        AddColumn("Diagnostic", nameof(LrtplTemplateCatalog.Entry.Diagnostic), 360);
+
+        _details = new TextBlock
+        {
+            Foreground = UiTheme.Dim,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(10, 8, 10, 10),
+            MinHeight = 34
+        };
+
+        var split = new Grid { Margin = new Thickness(10, 0, 10, 0) };
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 400 });
+        Grid.SetColumn(_layerList, 0);
+        Grid.SetColumn(_entries, 1);
+        split.Children.Add(_layerList);
+        split.Children.Add(_entries);
+
+        var root = new DockPanel();
+        DockPanel.SetDock(top, Dock.Top);
+        DockPanel.SetDock(_details, Dock.Bottom);
+        root.Children.Add(top);
+        root.Children.Add(_details);
+        root.Children.Add(split);
+        Content = root;
+
+        _status.Text = $"Layers: {_layers.Count}   Templates: {_templatePaths.Count}";
+        if (_layers.Count > 0) _layerList.SelectedIndex = 0;
+    }
+
+    private void AddColumn(string header, string binding, double width)
+    {
+        _entries.Columns.Add(new DataGridTextColumn
+        {
+            Header = header,
+            Binding = new Binding(binding),
+            Width = new DataGridLength(width)
+        });
+    }
+
+    private void ApplyLayerFilter()
+    {
+        string filter = _filter.Text?.Trim() ?? "";
+        var rows = string.IsNullOrEmpty(filter)
+            ? _layers
+            : _layers.Where(x => x.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+        _layerList.ItemsSource = rows;
+        if (_layerList.Items.Count > 0) _layerList.SelectedIndex = 0;
+        else
+        {
+            _entries.ItemsSource = null;
+            _details.Text = "No template layers match the filter.";
+        }
+    }
+
+    private void LayerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_layerList.SelectedItem is not LayerRow layer) return;
+        try
+        {
+            byte[]? listBytes = _resolver.ReadBytesByName(layer.Path);
+            if (listBytes == null)
+            {
+                _entries.ItemsSource = null;
+                _details.Text = "Could not read the selected .lrtpldatasc from the current Data/PAK sources.";
+                return;
+            }
+
+            string folder = System.IO.Path.GetDirectoryName(layer.Path.Replace('/', System.IO.Path.DirectorySeparatorChar)) ?? "";
+            var siblings = _templatePaths.Where(p =>
+            {
+                string pFolder = System.IO.Path.GetDirectoryName(p.Replace('/', System.IO.Path.DirectorySeparatorChar)) ?? "";
+                return string.Equals(folder, pFolder, StringComparison.OrdinalIgnoreCase);
+            }).ToArray();
+
+            var document = LrtplTemplateCatalog.Read(
+                listBytes,
+                layer.Path,
+                siblings,
+                path => _resolver.ReadBytesByName(path));
+
+            _entries.ItemsSource = document.Entries;
+            _details.Text = $"{document.Path}   |   {document.EncodingName}   |   Entries: {document.Entries.Length}   |   Resolved: {document.ResolvedCount}   |   Problems: {document.ProblemCount}   |   Parse warnings: {document.Warnings.Length}";
+            _status.Text = $"Layers: {_layers.Count}   Templates: {_templatePaths.Count}";
+        }
+        catch (Exception ex)
+        {
+            _entries.ItemsSource = null;
+            _details.Text = "Template layer read failed: " + ex.Message;
+        }
+    }
+}
