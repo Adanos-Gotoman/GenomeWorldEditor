@@ -84,6 +84,7 @@ internal sealed class EntityProxyCatalog
                 .Where(x => x.name.EndsWith(".tple", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
             var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenDiskPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < entries.Length; i++)
             {
                 token.ThrowIfCancellationRequested();
@@ -91,6 +92,11 @@ internal sealed class EntityProxyCatalog
                 // EnumerateEntries yields loose files before PAK entries. The first exact
                 // virtual path is authoritative; same-name PAK copies are not double-counted.
                 if (!seenNames.Add(entry.name.Replace('\\', '/').TrimStart('/'))) continue;
+                if (entry.source == "disk")
+                {
+                    string physicalPath = Path.GetFullPath(entry.location);
+                    if (!seenDiskPaths.Add(physicalPath)) continue;
+                }
                 try
                 {
                     byte[]? bytes = resources.ReadEntryBytes(entry.name, entry.source);
