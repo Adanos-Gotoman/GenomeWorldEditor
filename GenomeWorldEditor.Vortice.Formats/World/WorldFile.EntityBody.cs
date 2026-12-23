@@ -376,23 +376,6 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 || t.IndexOf("Sphere", StringComparison.Ordinal) >= 0;
         }
 
-        static string FloatList(byte[] raw, int p, int n)
-        {
-            var sb = new StringBuilder();
-            for (int i = 0; i < n; i++)
-            {
-                if (i > 0) sb.Append(' ');
-                sb.Append(F3(BitConverter.ToSingle(raw, p + i * 4)));
-            }
-            return sb.ToString();
-        }
-
-        static string F3(float v)
-        {
-            if (!float.IsFinite(v)) return "0";
-            return v.ToString("0.######", CultureInfo.InvariantCulture);
-        }
-
         static string HexBytes(byte[] raw, int p, int n)
         {
             var sb = new StringBuilder(n * 2);
