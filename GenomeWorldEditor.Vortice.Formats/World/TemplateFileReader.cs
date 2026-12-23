@@ -47,6 +47,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string Type { get; init; } = "";
             public int DataSize { get; init; }
             public string DataPreview { get; init; } = "";
+            public string? Value { get; init; }
         }
 
         public sealed class Document
@@ -262,6 +263,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                             Name = propertyName,
                             Type = propertyType,
                             DataSize = dataSize,
+                            Value = DecodeValue(propertyType, r, dataSize, strings),
                             DataPreview = preview + (dataSize > 32 ? "…" : "")
                         });
                         r.Skip(dataSize);
@@ -288,6 +290,68 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 WorldMatrix = world, LocalMatrix = local, PropertySets = propertySets.ToArray(),
                 Properties = properties.ToArray()
             };
+        }
+
+        // Same scalar layouts as WorldFile.FormatValue, but require exact sizes.
+        // Unknown layouts remain raw rather than guessing from payload length.
+        private static string? DecodeValue(string type, Reader r, int size, List<string> strings)
+        {
+            int start = r.Position;
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            try
+            {
+                if (size == 1 && (type == "bool" || type == "bCBool"))
+                {
+                    int value = r.U8();
+                    return value == 0 ? "False" : value == 1 ? "True" : null;
+                }
+                if (size == 2 && (type == "bCString" || type == "bCUnicodeString" || type == "class bCString" || type == "class bCUnicodeString"))
+                {
+                    int index = r.U16();
+                    return index < strings.Count ? strings[index] : null;
+                }
+                if (size == 4 && (type == "int" || type == "long" || type == "bCInt"))
+                    return r.I32().ToString(culture);
+                if (size == 4 && (type == "unsigned int" || type == "unsigned long"))
+                    return r.U32().ToString(culture);
+                if (size == 2 && type == "short")
+                    return unchecked((short)r.U16()).ToString(culture);
+                if (size == 2 && type == "unsigned short")
+                    return r.U16().ToString(culture);
+                if (size == 4 && (type == "float" || type == "bCFloat"))
+                    return r.F32().ToString("G9", culture);
+                if (size == 6 && (type.Contains("enum", StringComparison.OrdinalIgnoreCase) || type.Contains("PropertyContainer", StringComparison.Ordinal)))
+                {
+                    _ = r.U16();
+                    return r.I32().ToString(culture);
+                }
+                string t = type.StartsWith("class ", StringComparison.Ordinal) ? type.Substring(6) : type;
+                if ((t == "bCVector" && size == 12) || (t == "bCQuaternion" && size == 16) || (t == "bCMatrix" && size == 64))
+                    return string.Join(", ", r.Floats(size / 4).Select(v => v.ToString("G9", culture)));
+                if (t == "bCPropertyID" && size == 20)
+                    return r.Hex(20);
+                int stride = type == "bTValArray<class bCPropertyID>" ? 20 : type == "bTObjArray<class bCString>" ? 2 : 0;
+                if (stride != 0 && size >= 5 && r.U8() == 1)
+                {
+                    int count = r.I32();
+                    if (count < 0 || count * (long)stride != size - 5) return null;
+                    var values = new List<string>();
+                    for (int i = 0; i < Math.Min(count, 128); i++)
+                    {
+                        if (stride == 20) values.Add(r.Hex(20));
+                        else
+                        {
+                            int index = r.U16();
+                            if (index >= strings.Count) return null;
+                            values.Add(strings[index]);
+                        }
+                    }
+                    if (count > values.Count) values.Add("…");
+                    return $"[{count}] " + string.Join(", ", values);
+                }
+                return null;
+            }
+            finally { r.Seek(start); }
         }
 
         private static string Entry(Reader r, List<string> strings)
