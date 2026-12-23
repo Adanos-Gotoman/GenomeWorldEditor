@@ -113,3 +113,8 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - DEC-06-LRTPL-EVIDENCE завершён Grok: commit `1715c83`, отчёт `docs/re/lrtpl/LRTPL_GUID_EVIDENCE.md`. Не назначать повторную сверку GUID.
 - Grok сейчас выполняет первый проход `.lrgeo` (DEC-07-LRGEO). Не редактировать его исследовательские файлы параллельно; дождаться паспорта, затем назначать узкие задачи интеграции.
 - ChatGPT продолжает DEC-06-LRTPL-CATALOG: read-only каталог записей `.lrtpldatasc` с точным сохранением исходных данных и диагностикой ambiguous/missing/mismatch/unreadable. Не интерпретировать N, не менять writer и не выбирать произвольный файл при duplicate GUID.
+
+
+## LRTPL catalog implementation status (2026-12-23)
+- `LrtplTemplateCatalog.Read` is implemented (commit `8cf22ba`) as a read-only Formats API. Build/corpus/malformed regression remains pending.
+- Do not wire it into the existing template loader yet. First review the API and validate it against the Grok evidence corpus; UI/browser integration is a separate follow-up.
