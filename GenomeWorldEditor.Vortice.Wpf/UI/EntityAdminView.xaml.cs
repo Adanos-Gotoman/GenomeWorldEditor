@@ -740,7 +740,11 @@ public partial class EntityAdminView : UserControl
 
     private void SelectedField(object sender, SelectionChangedEventArgs e)
     {
-        if (Fields.SelectedItem is Property p) Detail.Text = $"{p.Set}  /  {p.Name}  [{p.Type}]\n{p.Value}";
+        if (Fields.SelectedItem is Property p)
+        {
+            Detail.Text = $"{p.Set}  /  {p.Name}  [{p.Type}]\n{p.Value}" +
+                (string.IsNullOrEmpty(p.Raw) ? "" : "\nRAW: " + p.Raw);
+        }
     }
 
     private void Jump(string id, WorldFile? owner = null)
