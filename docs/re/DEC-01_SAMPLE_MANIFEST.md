@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -34,6 +34,11 @@
 | Projects_compiled/G3_World_01/Myrtana/Kap_Dun_City/KapDun_Pr_asentation/KapDun_Pr_asentation.secdat | .secdat | 86 | B6E2A2C37EA4661E53FCE18F190E0762DC4E42BEC37AD6DC7B248F3CD6C60FA3 | GENOMFLE inner 0x1B | SecDat | Latin1 U+00E4 stems |
 | Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.sec | .sec | 365 | 389D71B408CFD967CB89A31FF3500AE690DD887CB4BB2AA68EAA5586E7C41D31 | GENOMFLE tableOff=144 | SecDat reject | sibling header, not layer list |
 | Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.lrgeodat | .lrgeodat | 197 | BA62797333DECE9B440768311342BD83BAC665162E221E52EE3C9C69170F00E6 | GENOMFLE tableOff=131 | SectorDoor/ContextBox | sector door box |
+| Projects_compiled/G3_World_01/Myrtana/Ardea_City/G3_Myrtana_01_Ardea_NPC_01/G3_Myrtana_01_Ardea_NPC_01_SHyb.lrgeodat | .lrgeodat | 197 | 07E7AF1EEDF94E3C368FA768860CD673991136BC59E44652347B7C481C088FCC | GENOMFLE tableOff=131 | SectorDoor | finite SHyb door |
+| Projects_compiled/G3_World_01/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}/G3_World_01_x-105000y0z-35000_CStat.lrgeodat | .lrgeodat | 197 | A41BB198A77498EBDB0A428F0776F863FAB23FD5D1E5019D6D6EC820CA169BD6 | GENOMFLE tableOff=131 | SectorDoor null | infinite ContextBox |
+| Projects_compiled/G3_World_01/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}_Spat.lrgeodat | .lrgeodat | 197 | F77126E0561563968C3A29809C80043D541476A468B08594059AFDD4BD4AAC29 | GENOMFLE tableOff=131 | SectorDoor null | zero ContextBox |
+| Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_VFX/G3_Myrtana_01_Faring_VFX_Spat.lrgeodat | .lrgeodat | 209 | 89EFECB7D21DD669F0B8D160785891FE22699FB489CC899F0C1625961910A59D | no GENOMFLE | SectorDoor null | unwrapped spatial context |
+| Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.lrgeo | .lrgeo | 264 | B7FED56DB61219C1B8D210DEF18648FFE8EB4765FB20C652D1C3C5C034D9EE76 | GENOMFLE | none dedicated | layer header, no ContextBox string |
 | Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.node | .node | 22097 | E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C | GENOMFLE version 0x53 tableOff=20605 | WorldFile/NodeFile | static layer with embedded table |
 | Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrentdat | .lrentdat | 15476 | 4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557 | GENOMEDL 0x53 tableOff=7000 | WorldFile | working dynamic layer |
 | Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrent | .lrent | 217 | 13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8 | GENOMFLE tableOff=78 | n/a stub | companion stub |
@@ -80,11 +85,12 @@
 - Loose `D:\Data\Data\Projects_compiled`: 2421 `.node`. `WorldFile.Open`: 2408 Success, 13 файлов без ведущего `GENOMFLE`. Все 2177 `*_CStat.node` имеют retail tree. Подробности: [node/README.md](node/README.md).
 - Loose `D:\Data\Data`: 6295 `.tple`. `TemplateFileReader.Parse`: 6244 Success, 51 Failure. 6129 wrapped Success, 1 wrapped table desync, 115 unwrapped `GENOMETP` Success с trailing `-1`, 50 файлов с началом `02 00 00 00`. Подробности: [tple/README.md](tple/README.md).
 - Loose `D:\Data\Data\Projects_compiled`: 297 `.secdat` и 297 `.sec`. `SecDat.Read`: 297 Success на `.secdat`, 0 Success на `.sec`. 294 wrapped `.secdat`, 3 raw. Подробности: [secdat/README.md](secdat/README.md).
+- Loose `D:\Data\Data\Projects_compiled`: 2432 `.lrgeodat` и 2424 `.lrgeo`. `SectorDoor.TryRead`: 2297 finite door, 135 `null`. 2409 wrapped size 197. Подробности: [lrgeodat/README.md](lrgeodat/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` более ранний `G3PakArchive.Read` отвергал заголовок, потому что magic `G3V0` стоит на offset 4. Поздние коммиты `51920ef` / `4d39592` выровняли streamed header; повторный pak listing в этот manifest не входил.
 
 ## Что ещё не сделано
 
-- Паспорта LRGEODAT / PRJ.
+- Паспорт PRJ.
 - Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.

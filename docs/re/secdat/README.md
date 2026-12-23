@@ -13,7 +13,7 @@
 
 `.secdat` — список имён слоёв сектора: сначала `.lrentdat`, затем `.node`. Payload сущностей, ContextBox и mesh здесь не хранятся. Файл в секторе потому, что его stem записан в этом списке.
 
-`gwe_gameformats.txt` называет `.secdat` сектором с зоной. Измерения оставляют зону в `.lrgeodat`; `.secdat` хранит только имена.
+Текущая справка `gwe_gameformats.txt` описывает `.secdat` как список имён слоёв. Измерения оставляют ContextBox в `.lrgeodat`.
 
 Наблюдавшиеся варианты loose `D:\Data\Data\Projects_compiled` (297 файлов):
 
