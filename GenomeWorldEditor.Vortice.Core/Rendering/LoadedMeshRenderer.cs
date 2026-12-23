@@ -100,6 +100,26 @@ public static class MeshViewport
     public static Vector3[] NavEdges { get; private set; } = Array.Empty<Vector3>();
     public static Vector3[] NavPaths { get; private set; } = Array.Empty<Vector3>();
     public static Vector3[] NavMarks { get; private set; } = Array.Empty<Vector3>();
+    public static Vector3[] NavSelectedEdges { get; private set; } = Array.Empty<Vector3>();
+
+    public static void SetNavSelection(Vector3[]? polygon)
+    {
+        if (polygon == null || polygon.Length < 3)
+        {
+            NavSelectedEdges = Array.Empty<Vector3>();
+        }
+        else
+        {
+            var edges = new Vector3[polygon.Length * 2];
+            for (int i = 0; i < polygon.Length; i++)
+            {
+                edges[i * 2] = polygon[i];
+                edges[i * 2 + 1] = polygon[(i + 1) % polygon.Length];
+            }
+            NavSelectedEdges = edges;
+        }
+        NavEpoch++;
+    }
 
     public static void SetNav(Vector3[]? fill, Vector3[]? edges, Vector3[]? paths, Vector3[]? marks)
     {
