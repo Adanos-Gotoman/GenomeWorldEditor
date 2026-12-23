@@ -231,6 +231,7 @@
                 <MenuItem Header="Proxy sector list" Tag="proxysectors" Click="ToolsOpen_Click" />
                 <MenuItem Header="Log" Tag="log" Click="ToolsOpen_Click" />
                 <MenuItem Header="Data Browser" Tag="data" Click="ToolsOpen_Click" />
+                <MenuItem Header="Template Layers..." Click="TemplateLayers_Click" ToolTip="Read-only view of .lrtpldatasc layers and verified .tple references from loose Data and loaded PAK sources." />
             </MenuItem>
             <MenuItem x:Name="MenuLightTheme" Header="Light" IsCheckable="True" Click="LightTheme_Click" ToolTip="Light theme for windows, menus, and lists." />
         </Menu>
