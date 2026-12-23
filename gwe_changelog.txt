@@ -175,3 +175,7 @@ The eight tableOff=0 LRENTDAT files in Grok's DEC-01 corpus are confirmed trunca
 
 2026-12-23 — WorldFile class-property boundary hardening (ChatGPT)
 PropsBodyEnd now computes class-body end with 64-bit arithmetic and temporarily constrains the WorldFile cursor to that declared boundary while reading property rows. Property payloads cannot bleed into following blocks; negative sizes and excessive property counts are rejected. Parent limit is restored before the existing class-end/sentinel check. Commit 5486d126. No local build or fixture regression run yet.
+
+
+2026-12-23 — G3V0 stream-header consistency (ChatGPT)
+Read(string)/Read(Stream) previously rejected retail PAKs whose G3V0 signature is at offset 4 because ValidateHeader expected a magic DWORD at offset 0. Read(Stream) also used offset 48 as its end bound although Read(byte[]) uses volumeSize at offset 40. Stream validation and bounds now match the byte-array reader; impossible/smaller-than-header volume sizes are rejected. Commit 51920efd. Not yet validated against local retail PAK; directory parser and Pack writer remain unresolved.
