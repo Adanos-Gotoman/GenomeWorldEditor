@@ -64,46 +64,22 @@ public partial class MainWindow
                 scene.SelectedIndex != selected)
                 return;
 
-            ObjectParamsList.Items.Add("");
-            ObjectParamsList.Items.Add(
-                "===== ENTITY =====");
-
-            ObjectParamsList.Items.Add(
-                $"Name: {row.Head.Name}");
-
-            ObjectParamsList.Items.Add(
-                $"Entity GUID: {row.Head.Guid}");
-
+            var identity = CreateInspectorGroup("Entity", true);
+            AddInspectorField(identity, "Name", row.Head.Name);
+            AddInspectorField(identity, "Entity GUID", row.Head.Guid);
             if (row.Head.Guid != id)
+                AddInspectorField(identity, "Picked component GUID", id);
+            AddInspectorField(identity, "Parent", row.Head.ParentName);
+            AddInspectorField(identity, "Parent GUID", row.Head.ParentGuid);
+            AddInspectorField(identity, "Creator", row.Head.Creator);
+            AddInspectorField(identity, "Source file", path);
+            AddInspectorField(identity, "Property Sets", card.Classes.Length.ToString());
+
+            foreach (var group in card.Fields.GroupBy(p => p.Set))
             {
-                ObjectParamsList.Items.Add(
-                    $"Picked component GUID: {id}");
-            }
-
-            ObjectParamsList.Items.Add(
-                $"Parent: {row.Head.ParentName}");
-
-            ObjectParamsList.Items.Add(
-                $"Parent GUID: {row.Head.ParentGuid}");
-
-            ObjectParamsList.Items.Add(
-                $"Creator: {row.Head.Creator}");
-
-            ObjectParamsList.Items.Add(
-                $"Property Sets: {card.Classes.Length}");
-
-            foreach (var group in
-                card.Fields.GroupBy(p => p.Set))
-            {
-                ObjectParamsList.Items.Add("");
-                ObjectParamsList.Items.Add(
-                    $"===== {group.Key} =====");
-
+                var panel = CreateInspectorGroup(group.Key, false);
                 foreach (var field in group)
-                {
-                    ObjectParamsList.Items.Add(
-                        $"{field.Name}: {field.Value}");
-                }
+                    AddInspectorField(panel, field.Name, field.Value);
             }
         }
         catch (Exception ex)
@@ -114,4 +90,56 @@ public partial class MainWindow
             Log("Native Entity Inspector: " + ex.Message);
         }
     }
+
+    private System.Windows.Controls.StackPanel CreateInspectorGroup(string title, bool expanded)
+    {
+        var panel = new System.Windows.Controls.StackPanel();
+        var expander = new System.Windows.Controls.Expander
+        {
+            Header = title,
+            IsExpanded = expanded,
+            Content = panel,
+            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
+            Margin = new System.Windows.Thickness(0, 3, 0, 3)
+        };
+        expander.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "ChromeInk");
+        ObjectParamsList.Items.Add(expander);
+        return panel;
+    }
+
+    private static void AddInspectorField(System.Windows.Controls.StackPanel panel, string name, object? value)
+    {
+        var grid = new System.Windows.Controls.Grid { Margin = new System.Windows.Thickness(8, 1, 2, 1) };
+        grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+        {
+            Width = new System.Windows.GridLength(2, System.Windows.GridUnitType.Star)
+        });
+        grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+        {
+            Width = new System.Windows.GridLength(3, System.Windows.GridUnitType.Star)
+        });
+        var label = new System.Windows.Controls.TextBlock
+        {
+            Text = name,
+            TextWrapping = System.Windows.TextWrapping.Wrap,
+            Margin = new System.Windows.Thickness(0, 2, 6, 2),
+            ToolTip = name
+        };
+        label.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "ChromeInk");
+        var editor = new System.Windows.Controls.TextBox
+        {
+            Text = value?.ToString() ?? string.Empty,
+            IsReadOnly = true,
+            TextWrapping = System.Windows.TextWrapping.Wrap,
+            BorderThickness = new System.Windows.Thickness(0),
+            Background = System.Windows.Media.Brushes.Transparent,
+            Padding = new System.Windows.Thickness(2)
+        };
+        editor.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "ChromeInk");
+        System.Windows.Controls.Grid.SetColumn(editor, 1);
+        grid.Children.Add(label);
+        grid.Children.Add(editor);
+        panel.Children.Add(grid);
+    }
+
 }
