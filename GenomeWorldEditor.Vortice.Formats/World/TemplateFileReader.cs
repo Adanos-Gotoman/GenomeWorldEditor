@@ -61,18 +61,60 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
             var r = new Reader(data);
-            if (!r.BytesEqual(Magic)) throw new InvalidDataException("Not a GENOMETP template file.");
-            int fileVersion = r.I32();
             var warnings = new List<string>();
             var strings = new List<string>();
-            bool hasStringTable = r.Bool();
-            if (hasStringTable)
+            int fileVersion;
+            bool wrappedGenomeFile = r.PeekEquals(Encoding.ASCII.GetBytes("GENOMFILE"));
+
+            if (wrappedGenomeFile)
             {
-                int stringCount = r.Count("string table", 1_000_000);
-                for (int i = 0; i < stringCount; i++)
+                // Standard GenomeFile envelope: GENOMFILE, wrapper version, absolute
+                // DEADBEEF offset. The string table is stored after the DEADBEEF marker.
+                r.Skip(8);
+                fileVersion = r.U16();
+                int deadbeefOffset = r.I32();
+                if (deadbeefOffset < 14 || deadbeefOffset > data.Length - 5)
+                    throw new InvalidDataException($"Invalid GenomeFile string-table offset: 0x{deadbeefOffset:X}.");
+                r.Seek(deadbeefOffset + 4);
+                if (r.Bool())
                 {
-                    int length = r.U16();
-                    strings.Add(r.String(length));
+                    int stringCount = r.Count("GenomeFile string table", 1_000_000);
+                    for (int i = 0; i < stringCount; i++)
+                        strings.Add(r.String(r.U16()));
+                }
+                r.Seek(14);
+                if (!r.BytesEqual(Magic))
+                    throw new InvalidDataException("GenomeFile envelope does not contain a GENOMETP payload at offset 0x0E.");
+                _ = r.U16(); // TPLE format version (low word)
+                _ = r.U16(); // TPLE format version (high word)
+
+                // The indexed table maps local TPLE string indices to the outer GenomeFile table.
+                if (r.Bool())
+                {
+                    int indexCount = r.Count("indexed string table", 1_000_000);
+                    var indexed = new List<string>(indexCount);
+                    for (int i = 0; i < indexCount; i++)
+                    {
+                        int sourceIndex = r.U16();
+                        if ((uint)sourceIndex >= (uint)strings.Count)
+                            throw new InvalidDataException($"TPLE string-table source index {sourceIndex} is outside {strings.Count} entries.");
+                        indexed.Add(strings[sourceIndex]);
+                    }
+                    strings = indexed;
+                }
+            }
+            else
+            {
+                // Legacy unwrapped TPLE stores its string table in place after the 4-byte version.
+                if (!r.BytesEqual(Magic)) throw new InvalidDataException(
+                    $"Not a Genome TPLE file. First bytes: {r.HexAt(0, Math.Min(16, data.Length))}");
+                fileVersion = r.I32();
+                bool hasStringTable = r.Bool();
+                if (hasStringTable)
+                {
+                    int stringCount = r.Count("string table", 1_000_000);
+                    for (int i = 0; i < stringCount; i++)
+                        strings.Add(r.String(r.U16()));
                 }
             }
 
@@ -211,6 +253,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 for (int i = 0; i < value.Length; i++) if (_data[Position + i] != value[i]) return false;
                 Position += value.Length;
                 return true;
+            }
+            public bool PeekEquals(byte[] value)
+            {
+                Need(value.Length);
+                for (int i = 0; i < value.Length; i++) if (_data[Position + i] != value[i]) return false;
+                return true;
+            }
+            public string HexAt(int position, int count)
+            {
+                if (position < 0 || count < 0 || position > _data.Length - count)
+                    throw new InvalidDataException("Hex preview outside file.");
+                return Convert.ToHexString(_data.AsSpan(position, count));
             }
             public byte U8() { Need(1); return _data[Position++]; }
             public bool Bool() => U8() == 1;
