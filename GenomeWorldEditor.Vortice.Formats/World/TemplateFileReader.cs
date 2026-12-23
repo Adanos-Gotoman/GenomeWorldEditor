@@ -102,6 +102,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
             for (int i = 0; i < headers.Length; i++) headers[i].Children = children[i].ToArray();
 
+            // The original writer emits a second -1 after the terminating parent index.
+            if (r.Remaining == 4 && r.I32() == -1) { }
             if (r.Remaining > 0)
                 warnings.Add($"Unparsed trailing data: {r.Remaining} bytes at 0x{r.Position:X}.");
 
