@@ -25,6 +25,7 @@
 - **SPT passport** — первый проход `.spt`. См. [spt/README.md](spt/README.md).
 - **DDS passport** — первый проход `.dds`. См. [dds/README.md](dds/README.md).
 - **FX/FXGE/FXC passport** — первый проход `.fx` / `.fxge` / `.fxc`. См. [fx/README.md](fx/README.md).
+- **TGA passport** — первый проход `.tga`. См. [tga/README.md](tga/README.md).
 - **PROXY evidence** — payload `eCEntityProxy` / `eCTemplateEntityProxy` в NODE/LRENTDAT/TPLE. См. [proxy/README.md](proxy/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
@@ -42,7 +43,7 @@
 - **LRGEO passport** — первый проход `.lrgeo`. См. [lrgeo/README.md](lrgeo/README.md).
 - **SEC passport** — первый проход `.sec` / `gCSector`. См. [sec/README.md](sec/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
-- Статус A не ставится: нет test project.
+- Статус A не ставится без покрытия тестами. В решении есть `tests/GenomeWorldEditor.Vortice.Formats.Tests`; Windows build/run harness остаются pending.
 
 ## Правила
 

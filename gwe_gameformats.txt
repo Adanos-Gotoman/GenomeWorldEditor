@@ -64,6 +64,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/ximg/README.md
 - .dds — Microsoft DirectDraw Surface, не GENOMFLE. На корпусе 1984 файла: magic DDS , header 124, payload с offset 128. FourCC DXT1/DXT3/DXT5 плюс 4 RGB32 и 2 cubemap. Текущий XimgParser.Parse принимает raw DDS и возвращает исходные байты на всех 1984. gui.pak совпал с loose кроме трёх GUI файлов 2024 года.
   - Паспорт первого прохода: docs/re/dds/README.md
+- .tga — Truevision TGA, не GENOMFLE. На корпусе 33 файла: type 2 uncompressed, header 18, payload с offset 18. Depth 24/32. Materials.pak 29 и _compiledImage.pak 4 совпали с loose. Отдельного Formats reader нет; XimgParser эти файлы отвергает.
+  - Паспорт первого прохода: docs/re/tga/README.md
 - .xnav — compiled navigation map. Локальный контроль NavigationMap.xnav имеет GENOMFLE, magic GE3-NAV-MAP и таблицу gCNavZone_PS / gCNavPath_PS / gCInteraction_PS. Payload на первом проходе оставлен RAW. Авторские зоны и пути живут в .node.
   - Паспорт первого прохода: docs/re/xnav/README.md
 - stringtable.bin — compiled localization. Loose контроль имеет GENOMFLE, 10 языковых блоков и таблицу ключей. p00_33 хранит другой вариант того же каркаса. Читаемая соседняя форма — UTF-16 stringtable.ini. Это не таблица классов .lrentdat.
@@ -112,6 +114,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/quest/README.md — паспорт .quest.
 - docs/re/ximg/README.md — паспорт packed .ximg.
 - docs/re/dds/README.md — паспорт .dds.
+- docs/re/tga/README.md — паспорт .tga. Loose 33 файла, type 2. Pak hash совпал. Это не GENOMFLE.
 - docs/re/fx/README.md — паспорт .fx / .fxge / .fxc. Loose editor tree: 8 .fx, 12 .fxge, 36 .fxc. Materials.pak: 16 .fx, без .fxge/.fxc. Все 8 общих ge_* отличаются от loose. Это не GENOMFLE.
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
 - docs/re/xnav/README.md — паспорт .xnav.

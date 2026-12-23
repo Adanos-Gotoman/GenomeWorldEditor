@@ -7,7 +7,7 @@
 **Reader эталона:** `XimgParser.Parse` принимает raw `DDS ` и возвращает исходные байты. Отдельного DDS decoder в решении нет.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
-Связанные документы: packed сосед [../ximg/README.md](../ximg/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), контейнер [../genomfle/README.md](../genomfle/README.md).
+Связанные документы: packed сосед [../ximg/README.md](../ximg/README.md), loose TGA [../tga/README.md](../tga/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), контейнер [../genomfle/README.md](../genomfle/README.md).
 
 ## 1. Scope и варианты
 
