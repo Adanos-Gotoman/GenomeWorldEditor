@@ -1462,6 +1462,17 @@ public partial class MainWindow
         if (file.Length == 0) return;
         _sectorFocusFile = file;
         _sectorFocusGuid = SceneIds.Norm(it.Guid);
+        bool componentMode = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) != 0;
+        if (!componentMode && IsActorFamily(it) && _sectorFocusGuid.Length == 32)
+        {
+            var layer = OpenNpcFile(raw);
+            if (layer != null && layer.Index.TryGetValue(_sectorFocusGuid, out int at) && at >= 0)
+            {
+                int owner = layer.LogicalIndex(at);
+                if (layer.IsNpc(owner))
+                    _sectorFocusGuid = SceneIds.Norm(Hex16(layer.File.Ents[owner].Guid));
+            }
+        }
         ShowSectorDataTab();
         bool entity = _sectorFocusGuid.Length == 32 && CanExpandSectorFile(file);
         RevealSectorFile(file, select: !entity);
