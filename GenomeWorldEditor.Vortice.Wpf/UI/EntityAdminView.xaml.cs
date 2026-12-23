@@ -253,8 +253,11 @@ public partial class EntityAdminView : UserControl
             var result = await Task.Run(() =>
             {
                 var index = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var referrers = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var canonical = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
                 var issues = new List<string>();
                 int ok = 0, failed = 0, warned = 0, decoded = 0, raw = 0;
+                int headers = 0, helperHeaders = 0, referenceLinks = 0, resolvedLinks = 0, unresolvedLinks = 0;
                 foreach (var row in snapshot)
                 {
                     token.ThrowIfCancellationRequested();
@@ -263,12 +266,27 @@ public partial class EntityAdminView : UserControl
                         var doc = TemplateFileReader.Read(row.DiskPath);
                         foreach (var header in doc.Headers)
                         {
+                            headers++;
                             string id = header.Guid;
                             if (!string.IsNullOrWhiteSpace(id) && id.Any(c => c != '0'))
                             {
                                 if (!index.TryGetValue(id, out var matches))
                                     index[id] = matches = new List<TemplateRow>();
-                                if (!matches.Contains(row)) matches.Add(row);
+                                if (!matches.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) matches.Add(row);
+                                if (header.HelperParent) helperHeaders++;
+                                else
+                                {
+                                    if (!canonical.TryGetValue(id, out var definitions))
+                                        canonical[id] = definitions = new List<TemplateRow>();
+                                    if (!definitions.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) definitions.Add(row);
+                                }
+                            }
+                            if (!string.IsNullOrWhiteSpace(header.RefTemplate) && header.RefTemplate.Any(c => c != '0'))
+                            {
+                                referenceLinks++;
+                                if (!referrers.TryGetValue(header.RefTemplate, out var sources))
+                                    referrers[header.RefTemplate] = sources = new List<TemplateRow>();
+                                if (!sources.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) sources.Add(row);
                             }
                             foreach (var p in header.Properties)
                                 if (p.Value != null) decoded++; else raw++;
@@ -288,16 +306,30 @@ public partial class EntityAdminView : UserControl
                     if ((ok + failed) % 100 == 0)
                         ((IProgress<string>)progress).Report($"Audit {ok + failed:N0}/{snapshot.Length:N0}: {ok:N0} parsed, {failed:N0} errors");
                 }
-                int ambiguous = index.Count(x => x.Value.Count > 1);
-                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; decoded fields: {decoded:N0}; raw fields: {raw:N0}; GUID keys: {index.Count:N0}; ambiguous across files: {ambiguous:N0}";
-                foreach (var pair in index.Where(x => x.Value.Count > 1))
-                    issues.Add("AMBIGUOUS " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
+                int ambiguous = canonical.Count(x => x.Value.Count > 1);
+                foreach (var pair in referrers)
+                {
+                    if (canonical.TryGetValue(pair.Key, out var targets))
+                    {
+                        resolvedLinks += pair.Value.Count;
+                        if (targets.Count > 1) issues.Add("AMBIGUOUS REFERENCE " + pair.Key + " | sources: " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)) + " | targets: " + string.Join(" | ", targets.Select(x => x.DiskPath)));
+                    }
+                    else
+                    {
+                        unresolvedLinks += pair.Value.Count;
+                        issues.Add("UNRESOLVED REFERENCE " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
+                    }
+                }
+                string summary = $"Templates: {snapshot.Length:N0}; parsed: {ok:N0}; errors: {failed:N0}; warnings: {warned:N0}; headers: {headers:N0} (helper: {helperHeaders:N0}); decoded fields: {decoded:N0}; raw fields: {raw:N0}; header GUID keys: {index.Count:N0}; canonical GUID keys: {canonical.Count:N0}; duplicate canonical GUIDs across files: {ambiguous:N0}; reference links: {referenceLinks:N0}; resolved: {resolvedLinks:N0}; unresolved: {unresolvedLinks:N0}";
+                foreach (var pair in canonical.Where(x => x.Value.Count > 1))
+                    issues.Add("DUPLICATE TEMPLATE GUID " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                 string report = Path.Combine(Path.GetTempPath(), "GWE-template-audit-" + Guid.NewGuid().ToString("N") + ".txt");
                 File.WriteAllLines(report, new[] { summary }.Concat(issues));
-                return (index, summary, report);
+                return (index, referrers, summary, report);
             }, token);
             if (token.IsCancellationRequested || version != _templateScanVersion || !_showingTemplates) return;
             _templateGuids = result.index;
+            _templateReferrers = result.referrers;
             Status.Text = result.summary + " | Report: " + result.report;
             AuditButton.ToolTip = result.report;
         }
