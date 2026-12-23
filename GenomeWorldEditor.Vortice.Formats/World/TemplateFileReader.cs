@@ -64,6 +64,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             var warnings = new List<string>();
             var strings = new List<string>();
             int fileVersion;
+            int genomeDeadbeefOffset = -1;
             bool wrappedGenomeFile = r.PeekEquals(Encoding.ASCII.GetBytes("GENOMFILE"));
 
             if (wrappedGenomeFile)
@@ -72,10 +73,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 // DEADBEEF offset. The string table is stored after the DEADBEEF marker.
                 r.Skip(8);
                 fileVersion = r.U16();
-                int deadbeefOffset = r.I32();
-                if (deadbeefOffset < 14 || deadbeefOffset > data.Length - 5)
-                    throw new InvalidDataException($"Invalid GenomeFile string-table offset: 0x{deadbeefOffset:X}.");
-                r.Seek(deadbeefOffset + 4);
+                genomeDeadbeefOffset = r.I32();
+                if (genomeDeadbeefOffset < 14 || genomeDeadbeefOffset > data.Length - 5)
+                    throw new InvalidDataException($"Invalid GenomeFile string-table offset: 0x{genomeDeadbeefOffset:X}.");
+                r.Seek(genomeDeadbeefOffset + 4);
                 if (r.Bool())
                 {
                     int stringCount = r.Count("GenomeFile string table", 1_000_000);
@@ -144,9 +145,20 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
             for (int i = 0; i < headers.Length; i++) headers[i].Children = children[i].ToArray();
 
-            // The original writer emits a second -1 after the terminating parent index.
-            if (r.Remaining == 4 && r.I32() == -1) { }
-            if (r.Remaining > 0)
+            // The original TPLE writer emits a pair of -1 values after the sub-entity links.
+            // TemplateFile's reader stops after the first one; consume the second here.
+            if (wrappedGenomeFile && r.Remaining >= 4 && r.PeekI32() == -1)
+                _ = r.I32();
+
+            if (wrappedGenomeFile)
+            {
+                if (r.Position != genomeDeadbeefOffset)
+                    warnings.Add($"Expected DEADBEEF at 0x{genomeDeadbeefOffset:X}, parser stopped at 0x{r.Position:X}.");
+                if (r.Remaining >= 4 && r.U32() != 0xDEADBEEF)
+                    warnings.Add("GenomeFile DEADBEEF marker is invalid.");
+                // The outer string table was already read from the absolute offset above.
+            }
+            else if (r.Remaining > 0)
                 warnings.Add($"Unparsed trailing data: {r.Remaining} bytes at 0x{r.Position:X}.");
 
             return new Document
@@ -270,6 +282,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public bool Bool() => U8() == 1;
             public int U16() { Need(2); int v = _data[Position] | (_data[Position + 1] << 8); Position += 2; return v; }
             public int I32() { Need(4); int v = BitConverter.ToInt32(_data, Position); Position += 4; return v; }
+            public int PeekI32()
+            {
+                Need(4);
+                return BitConverter.ToInt32(_data, Position);
+            }
             public uint U32() { Need(4); uint v = BitConverter.ToUInt32(_data, Position); Position += 4; return v; }
             public float F32() { Need(4); float v = BitConverter.ToSingle(_data, Position); Position += 4; return v; }
             public int Count(string label, int maximum)
