@@ -27,8 +27,15 @@ arrayRaw[0] = 1; arrayRaw[1] = 1;
 Buffer.BlockCopy(payload, 0, arrayRaw, 5, 23);
 Check(EntityProxyArray.TryParse(EntityProxyKind.Entity, arrayRaw, out var array), "one-element array parse");
 Check(array.Items.Length == 1 && array.Items[0].GuidHex == Convert.ToHexString(guid), "array item");
-Check(!EntityProxyArray.TryParse(EntityProxyKind.Entity, new byte[] { 1, 0, 0, 0, 0 }, out var emptyArray) ||
+Check(EntityProxyArray.TryParse(EntityProxyKind.Entity, new byte[] { 1, 0, 0, 0, 0 }, out var emptyArray) &&
       emptyArray.Items.Length == 0, "empty array");
+Check(!EntityProxyArray.TryParse(EntityProxyKind.Entity, new byte[] { 1, 2, 0, 0, 0, 0 }, out _),
+      "array count/length mismatch rejected");
+var nullElementArray = new byte[28];
+nullElementArray[0] = 1; nullElementArray[1] = 1;
+nullElementArray[5] = 1; // 23-byte element with the measured null scalar prefix is not a valid array item.
+Check(!EntityProxyArray.TryParse(EntityProxyKind.Entity, nullElementArray, out _),
+      "null scalar element rejected in object array");
 
 var duplicateGuid = Convert.FromHexString("FFEEDDCCBBAA99887766554433221100");
 var resolver = new EntityProxyResolver(
@@ -46,6 +53,11 @@ var resolver = new EntityProxyResolver(
 
 Check(resolver.Resolve(entityRef) == EntityProxyResolutionStatus.Unique, "unique entity resolution");
 Check(entityRef.ResolvedName == "Entity A", "entity target");
+Check(resolver.Resolve(null) == EntityProxyResolutionStatus.Invalid, "null reference is invalid");
+var missingPayload = (byte[])payload.Clone();
+Buffer.BlockCopy(Convert.FromHexString("1234567890ABCDEF1234567890ABCDEF"), 0, missingPayload, 3, 16);
+EntityProxyReference.TryParseScalar(EntityProxyKind.Entity, missingPayload, out var missingRef);
+Check(resolver.Resolve(missingRef) == EntityProxyResolutionStatus.Missing, "missing entity remains missing");
 Check(resolver.Resolve(array.Items[0]) == EntityProxyResolutionStatus.Unique, "array resolution");
 
 var duplicatePayload = (byte[])payload.Clone();
@@ -55,6 +67,9 @@ Check(resolver.Resolve(ambiguous) == EntityProxyResolutionStatus.Ambiguous, "amb
 
 EntityProxyReference.TryParseScalar(EntityProxyKind.Template, duplicatePayload, out var template);
 Check(resolver.Resolve(template) == EntityProxyResolutionStatus.Unique, "template uses template index");
+EntityProxyReference.TryParseScalar(EntityProxyKind.Entity, duplicatePayload, out var entityOnly);
+Check(resolver.Resolve(entityOnly) == EntityProxyResolutionStatus.Ambiguous,
+      "same GUID remains ambiguous in entity index");
 EntityProxyReference.TryParseScalar(EntityProxyKind.Template, payload, out var helperOnly);
 Check(resolver.Resolve(helperOnly) == EntityProxyResolutionStatus.Missing, "helper template excluded");
 
