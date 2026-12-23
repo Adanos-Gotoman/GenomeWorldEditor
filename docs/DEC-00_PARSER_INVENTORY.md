@@ -212,3 +212,34 @@ Caller map перечисляет подтверждённые основные 
 | MainWindow.Animation.cs | XmotParser.Parse, XactActor | Загрузка/просмотр анимаций и actor data |
 
 UI-код преимущественно делегирует parsing в Formats/services, но не все сценарии проходят один общий ProjectContext. Несколько путей (Project Admin, Sector Data, direct Data Browser/import) самостоятельно открывают одни и те же файлы разными adapters. Это объясняет необходимость отдельного DEC-04 World Graph, но не является основанием немедленно сводить все пути в один pipeline.
+
+
+### 8.10 Method-level parser audit — second pass
+
+This pass checked bounds, count limits, cursor semantics, catch/continue paths and partial reads in the principal world/template/mesh readers. Findings below are source-level; no parser behavior was changed.
+
+| Reader | Confirmed safeguards | Remaining concrete risk / required follow-up |
+|---|---|---|
+| BinCursor | None centrally; primitive readers directly index the byte array | Skip/Seek accept arbitrary positions; U8/U16/I32/U32/F32 and Latin1 have no bounds checks. Any caller using this base directly must prove bounds locally. This is a shared high-priority risk. |
+| GenomeReader | Has PayloadStart/PayloadEnd; Need/Skip/Seek validate against payload end; ArrayCount validates count and payload size | ReadObject catches property parse errors and advances to object end; ReadProperties catches and breaks. This preserves a usable partial object but silently drops diagnostic detail. Need return ParseResult/opaque spans rather than swallowing. |
+| NodeFile | Bounded inner reader; entity/class count guards; class property size checks; wrapped exceptions include entity/class position | Vegetation helpers have independent raw-array indexing. They mostly return false on failed pattern match, but need fuzz/truncation coverage. |
+| SecDat | Validates minimum length, counts, rough remaining bytes and entry lengths; writer emits normalized container | String table parser returns empty table on invalid offsets/entries and can silently degrade name resolution. Record a diagnostic rather than treating invalid table as valid empty table. |
+| TemplateFileReader | Strong Need/Count checks; codeSize validation; G3Class objectEnd validation; property data sizes constrained to object end; seeks to declared object end | Header count/relationship validation and string table envelope assumptions need corpus tests. Unknown property payloads are retained/skipped, which is correct for non-destructive inspection. |
+| XMSH | Element/stream counts capped at 10,000; payload end tracked; stream byte count checked; vertex indices validated | Products such as count*3/count*2 are passed to array readers as int; prove no overflow at extreme values and ensure unknown stream types are safely skipped only within payload. |
+| XACT | Searches FXA chunk only when candidate end is within file; inner section end checked; individual malformed material parse can be skipped | Broad catch/continue paths can silently omit materials/sections; section parser must prove every read remains within the chunk end, not just file end. Candidate scanning can accept false-positive FXA signatures; expose candidate/selection diagnostics. |
+| XACT geometry | File-level seeks clamp to file; declared section end is used to seek past unknown section tails | Skip(n) permits negative values and clamps at file boundaries. BinaryReader.ReadBytes(n) may return fewer bytes without throwing. Several uint counts loop without a configured maximum; validate count × stride against section remaining bytes before allocating/looping. Section-end arithmetic uses int and must be checked for overflow. |
+| XMOT | G3 LMA and chunk sizes checked against parent end; exact end-position equality for parsed chunks; string lengths capped at 4096 | Reader uses BinaryReader without an explicit bounded stream per chunk; legacy reader and ReadBytes can accept truncated text as shorter strings. Validate all declared sizes against stream length and parent chunk end; report unknown chunk as partial rather than generic failure where safe. |
+| XIMG | Minimum header size, dimensions capped at 8192, payload length checked before decode, at least one mip required | Legacy offset/length parsing uses int arithmetic (dataOffset + dataLength) that should be promoted to long/checked. DDS/G3IMG branches need fixture coverage for malformed mip chains and unsupported compression. |
+| XNVMESH | Header bounds, vertex/triangle payload byte calculation and triangle index range checks | Index width/offset detection is heuristic; ReadIndex assumes caller has already proven bounds. Add explicit stride and multiplication overflow checks at the helper boundary. |
+| XSHMAT | Top-level parse catches selected malformed-data exceptions and retains hints from byte scanning | Catch-all around GenomeReader and string scanning intentionally degrades to hints but currently has no diagnostic severity/source offset. Keep best-effort hints but distinguish parse failure from valid sparse material. |
+| SPT | Token/count checks for branch, leaf, tex-map structures; bounded string length in the main reader | Main reader R has no Need checks on primitive reads; PeekI32/I32/F32/U8 directly index. Some later block parsing catches and continues, potentially losing a branch/light/LOD. BuildPreview catches all and returns null, hiding root cause. Needs diagnostics and malformed fixture suite. |
+
+### 8.11 Priority ordering from the second pass
+
+1. P0 shared primitive safety: do not make BinCursor globally strict without parity tests; introduce bounded readers at format boundaries and migrate call sites incrementally.
+2. P0 partial parse visibility: replace silent catch/break/return-null paths in GenomeReader, XACT, XSHMAT and SPT with structured diagnostics while retaining current best-effort output.
+3. P1 chunk-boundary correctness: XACT geometry, XMOT and XMSH must use child readers bounded to the declared chunk/element, not merely the whole file.
+4. P1 count and arithmetic safety: validate uint counts, count × stride, offset + length and end-position arithmetic using checked/long operations before loops, allocation or seeks.
+5. P2 evidence-driven validation: introduce test project and malformed/valid fixture corpus before behavior-changing refactors. Preserve hashes and parse summaries for the known eight failing LRENTDAT files.
+
+No production parser was modified in this pass. These findings do not establish that valid game assets fail; they identify cases where malformed input, truncation or unknown versions may be misread or silently degraded.
