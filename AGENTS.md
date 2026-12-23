@@ -132,3 +132,5 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - UI terminology: call traversal `RefTemplate chain`, not semantic inheritance, until inherited/overridden property behavior is independently proven. TPLE detail panes must display helper/catalog GUID separately from non-helper entity-definition GUID.
 
 - Template audit reports graph-level RefTemplate states (resolved/missing/ambiguous/invalid) separately from legacy header counters. Only display candidate lists for `Ambiguous` edges; a uniquely resolved edge is not an ambiguous candidate set.
+
+- DEC-06 cross-layer catalog graph: `TemplateLayerGraphIndex` joins `.lrtpldatasc` entries to TPLE definitions only by both the catalog/helper GUID and the resolved source path. Keep unresolved rows unresolved. `Audit all layers` is opt-in and scans current loose Data plus loaded PAK sources. It does not prove a placed NODE/LRENTDAT entity's template origin; do not map `CreatorGuid` to TPLE without separate evidence.
