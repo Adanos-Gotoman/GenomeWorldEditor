@@ -266,3 +266,8 @@ User reran the corrected audit: 328 layers, 6,295 TPLE, 6,244 parsed, 51 parse f
 
 2026-12-23 — Template Layers audit detail output
 Audit now retains per-row catalog diagnostics, groups unresolved rows by status, prints every unresolved row and duplicate GUID provenance, and splits 02 00 00 00 parser failures from other failures. Follow-up tuple fix f3a7e86. User Windows rebuild/rerun pending.
+
+2026-12-23 — NODE creator GUID preservation
+NodeFile no longer discards the two 16-byte GUID fields associated with entity-level and outer creator flags. EntityPose exposes them separately as raw hex, together with presence flags and DisablePatch. No template identity semantics inferred. Commit 1232fcc. Windows build and representative source-byte validation pending.
+
+- Follow-up `f14b515`: `EntityPose` also retains the NODE entity ordinal and name, and distinguishes the outer creator flag from whether an outer 16-byte GUID is actually present (`disablePatch` can suppress the GUID read). This prevents conflating flag presence with GUID presence.

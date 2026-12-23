@@ -381,3 +381,11 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 
 - Audit diagnostic follow-up: graph references now retain the catalog parser's original diagnostic; the browser lists all unresolved rows grouped by catalog status, reports repeated-GUID source paths, and separates the 50 `02 00 00 00` parse failures from the single other failure (`5132bf5`, `75a0ed2`). Tuple declaration corrected for the expanded result (`f3a7e86`). Awaiting user Windows rebuild and rerun.
+
+### DEC-08-NODE-CREATOR-EVIDENCE — preserve instance-side GUID fields (2026-12-23)
+- `NodeFile.Entity.Read` previously consumed and discarded the 16-byte GUID following its entity-level creator flag; the outer NODE record also consumed and discarded a 16-byte GUID when `hasOuterCreator && !disablePatch`.
+- `NodeFile.EntityPose` now preserves both fields independently as uppercase raw hex (`EntityCreatorGuid`, `OuterCreatorGuid`), their presence flags, and `DisablePatch` (`1232fcc`). The names describe byte positions/flags only; their semantic role is intentionally not inferred.
+- Existing entity GUID and matrix-offset behavior is unchanged. No `CreatorGuid` is equated with TPLE `CatalogGuid`, TPLE `EntityGuid`, or `RefTemplate`; instance-to-template mapping remains unproven.
+- Acceptance still required: Windows build, representative `.node` parse comparison against source bytes, and corpus census of the two GUID fields before any join rule is proposed.
+
+- Follow-up `f14b515`: `EntityPose` also retains the NODE entity ordinal and name, and distinguishes the outer creator flag from whether an outer 16-byte GUID is actually present (`disablePatch` can suppress the GUID read). This prevents conflating flag presence with GUID presence.

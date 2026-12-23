@@ -44,8 +44,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         /// <summary>Every entity, including ones with no mesh. Save matches these by GUID.</summary>
         public sealed class EntityPose
         {
+            public int Index = -1;
+            public string Name = "";
             public string Guid = "";
             public int MatrixOffset = -1;
+            /// <summary>Raw GUID bytes following the entity-level creator flag; semantics are not inferred.</summary>
+            public bool HasEntityCreatorGuid;
+            public string EntityCreatorGuid = "";
+            /// <summary>Raw GUID bytes following the outer record creator flag when disablePatch is false.</summary>
+            public bool HasOuterCreatorFlag;
+            public bool HasOuterCreatorGuid;
+            public string OuterCreatorGuid = "";
+            public bool DisablePatch;
         }
         public readonly List<EntityPose> EntityPoses = new List<EntityPose>();
 
@@ -72,11 +82,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             int start = r.Pos;
             try
             {
-                bool hasCreator = r.Bool();
+                bool hasOuterCreator = r.Bool();
                 bool disablePatch = r.Bool();
                 Entity e = new Entity();
                 e.Read(r);
-                if (hasCreator && !disablePatch) r.Guid();
+                string outerCreatorGuid = hasOuterCreator && !disablePatch ? r.ReadGuid() : "";
                 for (int ci = 0; ci < e.Classes.Count; ci++)
                 {
                     ClassBlock c = e.Classes[ci];
@@ -98,7 +108,19 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         ReadVegMeshes(nf, c);
                 }
                 if (!string.IsNullOrEmpty(e.Guid) && e.WorldMatrixOffset >= 0)
-                    nf.EntityPoses.Add(new EntityPose { Guid = e.Guid, MatrixOffset = e.WorldMatrixOffset });
+                    nf.EntityPoses.Add(new EntityPose
+                    {
+                        Index = idx,
+                        Name = e.Name,
+                        Guid = e.Guid,
+                        MatrixOffset = e.WorldMatrixOffset,
+                        HasEntityCreatorGuid = e.HasEntityCreatorGuid,
+                        EntityCreatorGuid = e.EntityCreatorGuid,
+                        HasOuterCreatorFlag = hasOuterCreator,
+                        HasOuterCreatorGuid = outerCreatorGuid.Length != 0,
+                        OuterCreatorGuid = outerCreatorGuid,
+                        DisablePatch = disablePatch
+                    });
             }
             catch (Exception ex)
             {
@@ -371,6 +393,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             public string Name = "";
             public string Guid = "";
+            public bool HasEntityCreatorGuid;
+            public string EntityCreatorGuid = "";
             public float[] WorldMatrix = new float[16];
             public int WorldMatrixOffset = -1;
             public readonly List<ClassBlock> Classes = new List<ClassBlock>();
@@ -378,8 +402,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public void Read(R r)
             {
                 int spatialVer = r.U16(); // 0x23
-                bool hasCreator = r.Bool();
-                if (hasCreator) r.Guid();
+                HasEntityCreatorGuid = r.Bool();
+                if (HasEntityCreatorGuid) EntityCreatorGuid = r.ReadGuid();
                 r.Skip(24);
                 r.Skip(60);
                 int eVer = r.U16();
