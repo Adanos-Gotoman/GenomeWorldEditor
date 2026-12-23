@@ -242,7 +242,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return true;
         }
 
-        static Field CreateField(string name, string type, byte[] raw, int offset, int size)
+        Field CreateField(string name, string type, byte[] raw, int offset, int size)
         {
             var field = new Field
             {
@@ -328,7 +328,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             else if (t.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0 && size == 2)
             {
                 field.ValueKind = FieldValueKind.StringTableReference;
-                field.UnsignedValue = ReadU16(raw, offset);
+                field.UnsignedValue = (ulong)ReadU16(raw, offset);
                 field.Text = StrAtValue(raw, offset);
             }
             else if (LooksLikeFloats(t) && size >= 4 && size <= 64 && (size % 4) == 0)
