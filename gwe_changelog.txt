@@ -121,3 +121,15 @@ INS-04 FIX (2026-12-23): причина Invalid property count установл�
 INS-04 TPLE → WorldFile bridge (2026-12-23): сравнены реальные структуры сериализации в TemplateFileReader и WorldFile.ReadClass/PatchNodeStrings. В TPLE перед стандартным class block находится дополнительная 6-байтовая обёртка (outerSize + preType string index); после её снятия порядок полей совпадает с class block .node/.lrentdat. Добавлен WorldFile.TryConvertTemplatePropertySet: сохраняет остальной блок, проверяет его существующей логикой PatchClass и переназначает индексы на таблицу целевого WorldFile. PatchPropertyData дополнен полным remap элементов bTObjArray<class bCString>; обработаны обычные строковые свойства и известные collision/vegetation tails через существующие remapper-ы. Это только мост сериализации Property Set, не создание Entity и не запись в игровой мир. Не проверено сборкой и импортом на реальных TPLE; тикет остаётся открытым. Следующий шаг: собрать локально, прогнать на реальном шаблоне с несколькими Property Sets/строковыми массивами и сравнить результат после повторного чтения WorldFile.
 
 TPL-04 partial (2026-12-23): добавлена команда "Inheritance chain" в Template Browser. Она проходит цепочку RefTemplate по canonical GUID индексу аудита, показывает Property Sets и декодированные/RAW поля каждого уровня с указанием исходного TPLE. При отсутствующем или неоднозначном GUID не выбирает шаблон наугад; обнаруживает циклы и ограничивает глубину 64 уровнями. Это просмотр фактической цепочки ссылок, не доказательство семантики наследования значений и не merge эффективных свойств. Ожидает локальной сборки и проверки на реальных TPLE (NPC, статический, динамический); до подтверждения не отмечать [+].
+
+
+2026-12-23 — DECOMPILER ARCHITECTURE RESET
+Основной архитектурный план вынесен в docs/DECOMPILATION_ROADMAP.md. Он имеет приоритет над прежними локальными формулировками плана декомпиляции; исторические записи и уже выполненные тикеты сохраняются.
+Новая модель качества: отдельно Coverage, Structural correctness, Semantic coverage, Lossless round-trip и Game validation. Единый процент «готовности декомпиляции» не использовать.
+Статусы доказанности: A (независимо подтверждено + тест), B (подтверждено реальными образцами + тест), C (гипотеза), R (opaque/RAW), U (неизвестно). Структура и семантика полей оцениваются отдельно.
+Роли обновлены в AGENTS.md:
+- ChatGPT — архитектура декомпилятора, reader/writer contracts, интеграция, Entity/Project Admin.
+- Grok — reverse engineering и реализация согласованных форматов с паспортом формата и тестами.
+- Пользователь — локальные сборки, реальные игровые проверки и acceptance.
+Следующий рабочий пакет: DEC-00 Inventory, DEC-01 Corpus, DEC-02 Parse diagnostics, DEC-03 Binary contracts, DEC-04 World graph, DEC-05 Entity schema, DEC-06 TPLE validation, DEC-07 Round-trip pilot, DEC-08 Admin integration.
+До подтверждения тестами прежние реализации не объявлять полностью достоверными; неизвестные блоки сохранять, ошибки частичного разбора не скрывать.
