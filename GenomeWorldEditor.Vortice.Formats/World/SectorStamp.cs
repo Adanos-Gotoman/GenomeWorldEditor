@@ -328,6 +328,13 @@ public static class SectorStamp
     }
 
     /// <summary>The two ContextBox copies, each minEast, minUp, minNorth, maxEast, maxUp, maxNorth.</summary>
+    // Observed prefixes for the second ContextBox copy across the retail LRGEODAT corpus.
+    // Keep this list evidence-driven; the four-byte prefix precedes the 24-byte bCBox payload.
+    static bool IsDoorCopyPrefix(byte[] data, int i) =>
+        data[i] == 0x53 && data[i + 1] == 0x00 &&
+        ((data[i + 2] == 0x01 && (data[i + 3] == 0x00 || data[i + 3] == 0x01)) ||
+         (data[i + 2] == 0x00 && data[i + 3] == 0x01));
+
     public static bool TryDoorCopies(byte[] data, out float[] first, out float[] second)
     {
         first = null;
@@ -337,7 +344,7 @@ public static class SectorStamp
         for (int i = 0; i + 28 <= data.Length; i++)
         {
             bool size = data[i] == 0x18 && data[i + 1] == 0 && data[i + 2] == 0 && data[i + 3] == 0;
-            bool copy = data[i] == 0x53 && data[i + 1] == 0x00 && data[i + 2] == 0x01 && data[i + 3] == 0x01;
+            bool copy = IsDoorCopyPrefix(data, i);
             if (!size && !copy) continue;
             var box = new float[6];
             for (int k = 0; k < 6; k++)
@@ -366,7 +373,7 @@ public static class SectorStamp
         for (int i = 0; i + 28 <= d.Length; i++)
         {
             bool size = d[i] == 0x18 && d[i + 1] == 0 && d[i + 2] == 0 && d[i + 3] == 0;
-            bool copy = d[i] == 0x53 && d[i + 1] == 0x00 && d[i + 2] == 0x01 && d[i + 3] == 0x01;
+            bool copy = IsDoorCopyPrefix(d, i);
             if (!size && !copy) continue;
             Buffer.BlockCopy(box, 0, d, i + 4, 24);
             hits++;
