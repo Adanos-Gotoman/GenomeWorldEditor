@@ -64,6 +64,7 @@ public partial class MainWindow
 
     private void PasteSceneClip()
     {
+        var perf = System.Diagnostics.Stopwatch.StartNew();
         if (_activeTab != "world" || _sceneClip.Count == 0)
         {
             if (_sceneClip.Count == 0) Log("Paste: nothing copied");
@@ -122,6 +123,7 @@ public partial class MainWindow
         string sector = System.IO.Path.GetFileName(made[0].SourceFile ?? "");
         Log("Pasted " + made.Length + " into " + (string.IsNullOrEmpty(sector) ? "the same source" : sector)
             + ", new GUID, shifted " + (200 * _pasteGen) + " cm east. Save world copies that entity into the same file.");
+        Log("[PERF] Paste items=" + made.Length + " total=" + perf.ElapsedMilliseconds + " ms");
     }
 
     private static LoadedScene.Item SnapshotItem(LoadedScene.Item src)
