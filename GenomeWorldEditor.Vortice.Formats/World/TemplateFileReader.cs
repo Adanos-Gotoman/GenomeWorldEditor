@@ -36,7 +36,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public float[] WorldMatrix { get; init; } = Array.Empty<float>();
             public float[] LocalMatrix { get; init; } = Array.Empty<float>();
             public string[] PropertySets { get; init; } = Array.Empty<string>();
+            public PropertyRow[] Properties { get; init; } = Array.Empty<PropertyRow>();
             public int[] Children { get; set; } = Array.Empty<int>();
+        }
+
+        public sealed class PropertyRow
+        {
+            public string PropertySet { get; init; } = "";
+            public string Name { get; init; } = "";
+            public string Type { get; init; } = "";
+            public int DataSize { get; init; }
+            public string DataPreview { get; init; } = "";
+        }
         }
 
         public sealed class Document
@@ -206,26 +217,62 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (version >= 62) { _ = r.Bool(); _ = r.Bool(); }
 
             var propertySets = new List<string>();
+            var properties = new List<PropertyRow>();
             if (reference == null)
             {
                 int count = r.Count("template property set", 100_000);
                 for (int i = 0; i < count; i++)
                 {
                     int classStart = r.Position;
-                    _ = r.U16(); // class version
-                    int declaredSize = r.I32();
+                    _ = r.U16(); // outer class version
+                    int outerSize = r.I32();
                     string preType = Entry(r, strings);
                     r.Skip(6); // subclass marker
                     string className = Entry(r, strings);
                     r.Skip(5); // type/version filler
                     if (!string.IsNullOrEmpty(className)) propertySets.Add(className);
-                    int end = checked(classStart + 8 + declaredSize);
-                    if (declaredSize < 0 || end < r.Position || end > r.Length - 4)
-                        throw new InvalidDataException($"Invalid property-set size in header {index}, class {i} ({preType}).");
-                    r.Seek(end);
-                    uint marker = r.U32();
-                    if (marker != DeadCode)
-                        throw new InvalidDataException($"Invalid DEADC0DE marker after {className} in header {index}.");
+
+                    // G3Class payload. Its own size is authoritative for unknown class-specific tails.
+                    _ = r.U16(); // property object version (normally 0x53)
+                    int objectSize = r.I32();
+                    int objectEnd = checked(r.Position + objectSize);
+                    if (objectSize < 6 || objectEnd < r.Position || objectEnd > r.Length - 4)
+                        throw new InvalidDataException($"Invalid G3Class payload size in header {index}, class {i} ({className}): {objectSize}.");
+
+                    _ = r.U16(); // property class version
+                    int propertyCount = r.Count("property", 1_000_000);
+                    for (int p = 0; p < propertyCount; p++)
+                    {
+                        string propertyName = Entry(r, strings);
+                        string propertyType = Entry(r, strings);
+                        _ = r.U16(); // property magic/version
+                        int dataSize = r.I32();
+                        if (dataSize < 0 || dataSize > objectEnd - r.Position)
+                            throw new InvalidDataException($"Invalid property payload size in {className}.{propertyName}: {dataSize}.");
+                        string preview = r.HexAt(r.Position, Math.Min(dataSize, 32));
+                        properties.Add(new PropertyRow
+                        {
+                            PropertySet = className,
+                            Name = propertyName,
+                            Type = propertyType,
+                            DataSize = dataSize,
+                            DataPreview = preview + (dataSize > 32 ? "…" : "")
+                        });
+                        r.Skip(dataSize);
+                    }
+
+                    // Some known property sets have class-specific fields after the generic property array.
+                    // Preserve parse alignment by skipping that opaque tail using the G3Class size.
+                    if (r.Position > objectEnd)
+                        throw new InvalidDataException($"Property list overruns G3Class payload in {className}.");
+                    r.Seek(objectEnd);
+                    uint innerMarker = r.U32();
+                    if (innerMarker != DeadCode)
+                        throw new InvalidDataException($"Invalid DEADC0DE marker after G3Class {className} in header {index}.");
+
+                    uint outerMarker = r.U32();
+                    if (outerMarker != DeadCode)
+                        throw new InvalidDataException($"Invalid DEADC0DE marker after template class {className} in header {index} (outer size {outerSize}, pretype {preType}).");
                 }
             }
 
@@ -236,7 +283,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 RenderingEnabled = rendering, ProcessingDisabled = processingDisabled,
                 DeactivationEnabled = deactivation, Pickable = pickable, CollisionEnabled = collision,
                 RenderAlpha = alpha, InsertType = insertType, LastRenderPriority = priority,
-                WorldMatrix = world, LocalMatrix = local, PropertySets = propertySets.ToArray()
+                WorldMatrix = world, LocalMatrix = local, PropertySets = propertySets.ToArray(),
+                Properties = properties.ToArray()
             };
         }
 
