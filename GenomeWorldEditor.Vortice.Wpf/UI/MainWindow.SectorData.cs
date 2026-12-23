@@ -1894,11 +1894,13 @@ public partial class MainWindow
 
     private void AddSectorStatItem(LoadedScene.Item item)
     {
+        NoteViewportStatAdded(item);
         if (SectorStatsCacheMatchesCurrentScene()) AddSectorStatItemCore(item);
     }
 
     private void RemoveSectorStatItem(LoadedScene.Item item)
     {
+        NoteViewportStatRemoved(item);
         if (SectorStatsCacheMatchesCurrentScene()) RemoveSectorStatItemCore(item);
     }
 

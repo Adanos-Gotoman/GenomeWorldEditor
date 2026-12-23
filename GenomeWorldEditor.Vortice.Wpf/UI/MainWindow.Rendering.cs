@@ -113,13 +113,55 @@ public partial class MainWindow
     private LoadedScene? _statScene;
     private readonly Dictionary<LoadedScene.Item, (int verts, int tris)> _statCache = new();
 
+    private static (int verts, int tris) MeshStat(LoadedScene.Item item)
+    {
+        int verts = 0, tris = 0;
+        var mesh = item.Mesh;
+        if (mesh?.SubMeshes != null)
+        {
+            foreach (var sm in mesh.SubMeshes)
+            {
+                verts += sm.Vertices?.Length ?? 0;
+                tris += (sm.Indices?.Length ?? 0) / 3;
+            }
+        }
+        return (verts, tris);
+    }
+
+    private bool ViewportStatsLive()
+    {
+        var sc = MeshViewport.CurrentScene;
+        return sc != null && ReferenceEquals(sc, _statScene) && _statItems >= 0;
+    }
+
+    private void NoteViewportStatAdded(LoadedScene.Item item)
+    {
+        if (item == null || !ViewportStatsLive() || _statCache.ContainsKey(item)) return;
+        var cached = MeshStat(item);
+        _statCache[item] = cached;
+        _statVerts += cached.verts;
+        _statTris += cached.tris;
+        _statItems++;
+    }
+
+    private void NoteViewportStatRemoved(LoadedScene.Item item)
+    {
+        if (item == null || !ViewportStatsLive()) return;
+        if (!_statCache.TryGetValue(item, out var cached)) return;
+        _statCache.Remove(item);
+        _statVerts -= cached.verts;
+        _statTris -= cached.tris;
+        if (_statItems > 0) _statItems--;
+    }
+
     private void UpdateViewportStats()
     {
         try
         {
             var sc = MeshViewport.CurrentScene;
             int count = sc?.Items.Count ?? 0;
-            // The overlay counts every item. Those totals change only when the scene or the item count changes.
+            // Insert, delete, and Undo already move the totals. Walk the scene only when the scene itself changes,
+            // or when the count no longer matches because some other path added or removed items.
             if (!ReferenceEquals(sc, _statScene) || count != _statItems)
             {
                 if (!ReferenceEquals(sc, _statScene)) _statCache.Clear();
@@ -135,17 +177,7 @@ public partial class MainWindow
                         if (it == null) continue;
                         if (!_statCache.TryGetValue(it, out var cached))
                         {
-                            int verts = 0, tris = 0;
-                            var mesh = it.Mesh;
-                            if (mesh?.SubMeshes != null)
-                            {
-                                foreach (var sm in mesh.SubMeshes)
-                                {
-                                    verts += sm.Vertices?.Length ?? 0;
-                                    tris += (sm.Indices?.Length ?? 0) / 3;
-                                }
-                            }
-                            cached = (verts, tris);
+                            cached = MeshStat(it);
                             _statCache[it] = cached;
                         }
                         _statVerts += cached.verts;
