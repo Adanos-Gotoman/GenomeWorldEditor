@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder `.wrl` / `.wrldat` нет. `.wrldatasc` читает `ProjectChain.Open` как текст.  
 **Правило:** известный текстовый разбор `ProjectChain` заново не переписывался. Паспорт сводит байты контролей, варианты и отказы.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), проект [../prj/README.md](../prj/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), проект [../prj/README.md](../prj/README.md), папка `Ini` [../ini/README.md](../ini/README.md).
 
 ## 1. Scope и варианты
 
