@@ -15,7 +15,7 @@ internal sealed class EntityAdminSource
         public bool Dynamic => Head.Home.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase);
     }
 
-    internal sealed record Property(string Set, string Name, string Type, string Value);
+    internal sealed record Property(string Set, string Name, string Type, string Value, string Raw = "");
     internal sealed record Card(string[] Classes, Property[] Fields, float[]? Matrix);
     internal readonly List<Row> Rows = new();
     internal readonly string PathName;
@@ -134,10 +134,18 @@ internal sealed class EntityAdminSource
         {
             if (set.Fields.Count == 0) fields.Add(new Property(set.Name, "—", "", ""));
             foreach (var field in set.Fields)
-                fields.Add(new Property(set.Name, field.Name, field.Type, DisplayValue(row, field)));
+                fields.Add(new Property(set.Name, field.Name, field.Type, DisplayValue(row, field), RawPreview(field.RawData)));
         }
         return new Card(classes.Select(c => c.Name).ToArray(), fields.ToArray(),
             row.Owner.Ents[row.Index].World);
+    }
+
+    private static string RawPreview(byte[]? raw)
+    {
+        if (raw == null || raw.Length == 0) return "(empty)";
+        int count = Math.Min(raw.Length, 64);
+        string hex = Convert.ToHexString(raw, 0, count);
+        return raw.Length > count ? hex + $" … ({raw.Length} bytes total)" : hex;
     }
 
     // Decode only complete arrays for display. Keep the native field text for other layouts.
