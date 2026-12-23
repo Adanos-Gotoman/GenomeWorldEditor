@@ -343,7 +343,8 @@ internal sealed class GizmoRenderer : ISceneLayer
         var edges = MeshViewport.NavEdges;
         var paths = MeshViewport.NavPaths;
         var marks = MeshViewport.NavMarks;
-        if (fill.Length < 3 && edges.Length < 2 && paths.Length < 2 && marks.Length < 3) return;
+        var selectedEdges = MeshViewport.NavSelectedEdges;
+        if (fill.Length < 3 && edges.Length < 2 && paths.Length < 2 && marks.Length < 3 && selectedEdges.Length < 2) return;
         if (_navEpoch != MeshViewport.NavEpoch || _navTriVb == null && fill.Length >= 3)
         {
             _navEpoch = MeshViewport.NavEpoch;
@@ -388,7 +389,7 @@ internal sealed class GizmoRenderer : ISceneLayer
                 _navMarkVb = _device.CreateBuffer(markTris, BindFlags.VertexBuffer);
                 _navMarkCount = (uint)markN;
             }
-            var selected = MeshViewport.NavSelectedEdges;
+            var selected = selectedEdges;
             if (selected.Length >= 2)
             {
                 var selectedColor = new Vortice.Mathematics.Color4(1f, 0.18f, 0.12f, 1f);
