@@ -130,3 +130,5 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - DEC-06 Template Graph now has `TemplateGraphIndex`: keep `.lrtpldatasc` helper/catalog GUID (first 16 bytes) distinct from non-helper entity GUID (full 20 bytes) used by `RefTemplate`. Resolve RefTemplate only against a unique entity GUID; preserve missing/ambiguous/invalid/cycle outcomes. Never merge properties or claim inheritance semantics from links alone. Entity Admin audit uses this graph; validate on full local template corpus before acceptance.
 
 - UI terminology: call traversal `RefTemplate chain`, not semantic inheritance, until inherited/overridden property behavior is independently proven. TPLE detail panes must display helper/catalog GUID separately from non-helper entity-definition GUID.
+
+- Template audit reports graph-level RefTemplate states (resolved/missing/ambiguous/invalid) separately from legacy header counters. Only display candidate lists for `Ambiguous` edges; a uniquely resolved edge is not an ambiguous candidate set.
