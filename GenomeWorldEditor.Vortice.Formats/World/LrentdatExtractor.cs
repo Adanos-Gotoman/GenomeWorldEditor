@@ -149,6 +149,9 @@ public sealed class LrentdatExtractor
         {
             WorldFile.Entity source = world.Ents[i];
             WorldFile.EntityBody body = world.BodyOf(i);
+            if (body.Classes.Count != source.Classes.Count)
+                throw new InvalidDataException("WorldFile property-body count mismatch for entity " + i +
+                    ": headers=" + source.Classes.Count + " bodies=" + body.Classes.Count);
             var entity = new EntityMesh
             {
                 Index = source.Index,
