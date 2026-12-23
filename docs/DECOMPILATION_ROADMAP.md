@@ -405,3 +405,12 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Follow-up guards `3398a12` / `7a23dbb`: if `WorldFile.BodyOf` does not yield one property-body per parsed class header, the adapters throw into the legacy recovery reader instead of silently returning incomplete resource references. This is a structural parity guard, not a full property-value parity test.
 
 - Compile-review follow-up `a1c6f09`: added the LINQ import required by the NODE adapter's string-table snapshot. No local Windows build is available from the GitHub editing session; compile and corpus acceptance remain explicitly pending.
+
+### DEC-09 — typed Property Set values and raw payload preservation (2026-12-23)
+- WorldFile.Field now retains the exact property payload in RawData, together with DataOffset, DataSize, source type/name, a conservative FieldValueKind, and typed scalar slots (BooleanValue, FloatValue, SignedValue, EnumValue). Commits 2c93884, b666d91.
+- Exact primitive decoding is limited to known widths: bool/bCBool (first byte), float/bCFloat (4-byte IEEE-754), short (2-byte signed), int/bCInt (4-byte signed), long (8-byte signed). Float text uses invariant G9 notation and explicitly preserves NaN/infinities rather than coercing non-finite values to zero.
+- Enum-like bTPropertyContainer<enum ...> values are retained as their numeric 32-bit payload at offset +2 and tagged Enumeration; symbolic enum names are not guessed.
+- eCEntityProxy and eCTemplateEntityProxy are explicitly tagged as proxy kinds but remain raw hex payloads. Their internal structure / target resolution is still OPEN; no GUID or template identity is inferred.
+- Vector/struct-like fields retain exact raw bytes and current numeric preview. Unknown types remain OpaqueBytes. No source bytes are rewritten.
+- This improves Entity Admin display (bool values as true/false; large finite floats in scientific notation) and lays groundwork for reference resolution. It does not yet resolve proxy values or inherit missing values from TPLE.
+- Acceptance pending: Windows build, compare displayed values with raw bytes for representative bool/float/int/enum fields, confirm no regressions in all 96 rows of the sample entity, and add an automated test project before broad refactoring.
