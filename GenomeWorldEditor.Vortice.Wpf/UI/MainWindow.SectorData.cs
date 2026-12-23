@@ -2349,6 +2349,7 @@ public partial class MainWindow
         public string AltGuid = "";
         public float X, Y, Z;
         public bool HasPos;
+        public int Depth;
     }
 
     private void ToggleSectorPayload(string key)
@@ -2467,15 +2468,81 @@ public partial class MainWindow
     {
         var items = SceneItemsForSource(key);
         if (items.Count == 0) return System.Array.Empty<PayloadRow>();
+
+        // The scene contains renderable pieces, not necessarily logical entities.
+        // Resolve each piece through the source file's parent links so NPC parts
+        // appear under their owning gCNPC_PS record instead of as peer objects.
+        ProjectContext.Layer? layer = null;
+        try { layer = _projectContext.Get(key); }
+        catch (Exception ex) { Log("Sector entity hierarchy: " + ex.Message); }
+
         var list = new System.Collections.Generic.List<PayloadRow>(items.Count);
+        if (layer == null)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
+                string leaf = System.IO.Path.GetFileName(it.Mesh?.SourceName ?? "");
+                if (leaf.Length == 0) leaf = it.Name ?? "";
+                if (leaf.Length == 0) leaf = "(object)";
+                list.Add(new PayloadRow { Label = leaf, Guid = SceneIds.Norm(it.Guid) });
+            }
+            return list.ToArray();
+        }
+
+        var logicalByItem = new int[items.Count];
+        var groups = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<LoadedScene.Item>>();
+        for (int i = 0; i < items.Count; i++)
+        {
+            logicalByItem[i] = -1;
+            var it = items[i];
+            if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
+            string guid = SceneIds.Norm(it.Guid);
+            if (guid.Length != 32 || !layer.Index.TryGetValue(guid, out int entityIndex) || entityIndex < 0)
+                continue;
+            int logical = layer.LogicalIndex(entityIndex);
+            if (logical < 0 || !layer.IsNpc(logical)) continue;
+            logicalByItem[i] = logical;
+            if (!groups.TryGetValue(logical, out var parts))
+                groups.Add(logical, parts = new System.Collections.Generic.List<LoadedScene.Item>());
+            parts.Add(it);
+        }
+
+        var emitted = new System.Collections.Generic.HashSet<int>();
         for (int i = 0; i < items.Count; i++)
         {
             var it = items[i];
             if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
-            string leaf = System.IO.Path.GetFileName(it.Mesh?.SourceName ?? "");
-            if (leaf.Length == 0) leaf = it.Name ?? "";
-            if (leaf.Length == 0) leaf = "(object)";
-            list.Add(new PayloadRow { Label = leaf, Guid = SceneIds.Norm(it.Guid) });
+            int logical = logicalByItem[i];
+            if (logical >= 0)
+            {
+                if (!emitted.Add(logical)) continue;
+                var entity = layer.File.Ents[logical];
+                string guid = EntityCatalog.Hex(entity.Guid);
+                string name = string.IsNullOrWhiteSpace(entity.Name) ? "NPC " + (guid.Length >= 8 ? guid.Substring(0, 8) : logical.ToString()) : entity.Name;
+                var parts = groups[logical];
+                var root = new PayloadRow { Label = name + " (" + parts.Count + " components)", Guid = guid };
+                if (TryRenderOrigin(entity.World, out float x, out float y, out float z))
+                {
+                    root.X = x; root.Y = y; root.Z = z; root.HasPos = true;
+                }
+                list.Add(root);
+
+                foreach (var part in parts)
+                {
+                    string leaf = System.IO.Path.GetFileName(part.Mesh?.SourceName ?? "");
+                    if (leaf.Length == 0) leaf = part.Name ?? "";
+                    if (leaf.Length == 0) leaf = "(component)";
+                    list.Add(new PayloadRow { Label = leaf, Guid = SceneIds.Norm(part.Guid), Depth = 1 });
+                }
+                continue;
+            }
+
+            string ordinary = System.IO.Path.GetFileName(it.Mesh?.SourceName ?? "");
+            if (ordinary.Length == 0) ordinary = it.Name ?? "";
+            if (ordinary.Length == 0) ordinary = "(object)";
+            list.Add(new PayloadRow { Label = ordinary, Guid = SceneIds.Norm(it.Guid) });
         }
         return list.ToArray();
     }
@@ -2545,7 +2612,7 @@ public partial class MainWindow
             PayloadRow rec = rows[cursor + i];
             string label = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             string rowKey = key + "\u001f" + (cursor + i).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, false, rec.Guid));
+            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth + Math.Max(0, rec.Depth), label, false, false, rec.Guid));
         }
         ReindexSectorRows();
         TryFocusSectorEntity();
