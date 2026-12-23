@@ -282,3 +282,5 @@ Reader и writer используют согласованные схемы. С�
 | DEC-04-WORLD | ChatGPT + Grok | OPEN | WRL/WRLDAT/WRLDATASC: сверить существующие паспорта перед назначением gaps; интегрировать подтвержденные связи в World Graph. |
 
 PRJ-02 не требует повторного исследования PRJ-01. До acceptance сохранять ограничения первого прохода и не менять writer по догадкам.
+
+DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning with bounded structural reading for the measured compiled variant. Status: implemented, acceptance pending (build, real control pair, malformed cases). Unknown variants fail explicitly. Writer unchanged.
