@@ -265,13 +265,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     // Preserve parse alignment by skipping that opaque tail using the G3Class size.
                     if (r.Position > objectEnd)
                         throw new InvalidDataException($"Property list overruns G3Class payload in {className}.");
+                    if (classStart + 6L + outerSize != objectEnd)
+                        warnings.Add($"Template class size mismatch for {className}: outer end 0x{classStart + 6L + outerSize:X}, G3Class end 0x{objectEnd:X}.");
                     r.Seek(objectEnd);
-                    uint innerMarker = r.U32();
-                    if (innerMarker != DeadCode)
-                        throw new InvalidDataException($"Invalid DEADC0DE marker after G3Class {className} in header {index}.");
-
-                    uint outerMarker = r.U32();
-                    if (outerMarker != DeadCode)
+                    uint marker = r.U32();
+                    if (marker != DeadCode)
                         throw new InvalidDataException($"Invalid DEADC0DE marker after template class {className} in header {index} (outer size {outerSize}, pretype {preType}).");
                 }
             }
