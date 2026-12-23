@@ -2832,8 +2832,19 @@ public partial class MainWindow
                 }
                 catch { }
             }
-            MeshViewport.Select(hit);
-            try { SceneMeshesList.SelectedIndex = hit; SceneMeshesList.ScrollIntoView(SceneMeshesList.SelectedItem); } catch { }
+            // A logical NPC row may resolve to a visual component for camera focus.
+            // Keep the entire NPC selected; explicit component rows remain single selections.
+            bool logicalNpc = false;
+            var layer = OpenNpcFile(it.SourceFile ?? "");
+            string rowGuid = SceneIds.Norm(row.Tag);
+            if (layer != null && layer.Index.TryGetValue(rowGuid, out int entityIndex) && entityIndex >= 0)
+                logicalNpc = layer.IsNpc(entityIndex);
+            if (!logicalNpc || !TrySelectLogicalEntity(scene, hit)) MeshViewport.Select(hit);
+            bool wasSyncing = _syncingListSelection;
+            _syncingListSelection = true;
+            try { SceneMeshesList.SelectedIndex = hit; SceneMeshesList.ScrollIntoView(SceneMeshesList.SelectedItem); }
+            finally { _syncingListSelection = wasSyncing; }
+            RefreshObjectParams();
             MeshViewport.FocusSelected(_camera);
             Log("Entity view: " + row.Label);
             return;
