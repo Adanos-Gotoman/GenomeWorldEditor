@@ -459,3 +459,13 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - User confirmed the dependency-free harness passes and `dotnet build GenomeWorldEditor.Vortice.sln` succeeds with 0 errors (46 existing warnings). This closes the local compile/test gate for the decoder foundation; full corpus parity remains open.
 - Project-wide index and Entity Admin integration are implemented: project `.secdat` manifests enumerate NODE/LRENTDAT layers; the VFS exposes exact disk/PAK entry reads; all non-helper TPLE headers are indexed by the first 16 bytes of their measured 20-byte GUID; duplicate paths/GUIDs are retained for Ambiguous; Entity Admin displays status and unique target while preserving RAW (`6e804e9`, `62b8cdf`, `08d2a1c`, `d887a40`, `3ea6229`, `c26ab7d`, `2e45c5b`, `c3d870c`).
 - Next acceptance: build locally, open a real `.prj`, wait for the proxy index summary, and compare the Ardea, KapDun, missing entity, template proxy and TeachSkills results with `docs/re/proxy/README.md`. Full corpus parity and the 13 NODE / 18 LRENTDAT / 51 TPLE parser failures remain explicit coverage gaps.
+
+
+### NAVZONE-SELECTION-01 — selectable logical NavZones (ChatGPT implementation pass)
+- NavExtract retains per-zone identity (entity GUID/name/source NODE) and transformed polygon vertices in ZoneRecords while keeping aggregate NavMap buffers intact.
+- Sector Data double-click resolves a row GUID to its NavZone, requests a background NODE scan when needed, focuses that polygon's own bounds, and publishes a distinct selected-zone outline. Selection can draw without enabling the full NavMap.
+- Commits: ad8ab71, 395f061, 901e1a0, 5743cd5, 98e6cf2, 6d6109b, f4b0881.
+- Status: implementation pass complete; local build and in-editor acceptance still required. Test first-click lazy indexing, per-zone focus/highlight, switching between zones, and unchanged ordinary entity/file focus. Do not mark accepted until verified on the user's full project.
+
+### Optional media scope — BIK
+- BIK/Bink is a media playback concern, not a dependency of world decompilation, Entity/Property Set reconstruction, World Graph or world serialization. Keep it outside critical path; revisit only for a dedicated media browser/cutscene workflow.
