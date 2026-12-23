@@ -401,3 +401,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Standard `GENOMFLE` input in `LrentdatExtractor.Extract` now uses the same `WorldFile.Open` + `BodyOf` path for entity framing and resource references. The previous lightweight reader remains a recovery fallback for malformed/tableless variants (`647726b`).
 - Architecture target is therefore separate file/container entry points with one shared `WorldFile` entity core; format-specific outer headers and NODE vegetation payload handling remain specialized. Do not remove fallback readers until corpus parity is measured.
 - Status: code integration present; Windows build, full-corpus count parity, per-entity GUID/matrix/resource-ref parity and malformed/tableless fallback tests are pending. Not yet accepted.
+
+- Follow-up guards `3398a12` / `7a23dbb`: if `WorldFile.BodyOf` does not yield one property-body per parsed class header, the adapters throw into the legacy recovery reader instead of silently returning incomplete resource references. This is a structural parity guard, not a full property-value parity test.
