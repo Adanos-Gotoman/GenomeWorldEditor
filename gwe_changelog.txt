@@ -182,3 +182,7 @@ Read(string)/Read(Stream) previously rejected retail PAKs whose G3V0 signature i
 
 
 INS-01 native inspector hardening (2026-12-23, ChatGPT): guarded the selected scene index before and after the asynchronous entity read, preventing stale/invalid selection from indexing Scene.Items. Clarified that the displayed Position is in scene coordinates, added the source layer alongside source file, and now displays each property field's declared type beside its name. Commit 3508ef0. Source-reviewed only; requires local build and selection regression on a real NPC and a non-NPC entity. INS-01 remains open.
+
+
+2026-12-23 — gwe_gameformats correction (ChatGPT; user explicitly authorized editing this file)
+Replaced the outdated sector description with a corpus-grounded model. Corrected the key conflation: .secdat is a list of .lrentdat/.node layer stems, not the spatial sector volume; neighboring .sec is a distinct gCSector/sector-metadata container and is not parsed as SecDat. .lrgeodat contains the observed ContextBox bCBox; precise runtime activation, HybridContext/save semantics and zone-vs-ContextBox relationship remain explicitly unproven. Clarified .node / .lrentdat roles and WorldFile vs lightweight NodeFile responsibilities. Commit cc8ba70e.
