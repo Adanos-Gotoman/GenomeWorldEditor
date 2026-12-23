@@ -68,7 +68,11 @@ public sealed class SecDat
             nodeIndex.Add(names.Count);
             names.Add(name ?? "");
         }
-        int dead = 24 + names.Count * 2;
+        // References are serialized as UInt16 indices (0..65535).
+        // Reject an oversized table instead of silently wrapping indices.
+        if (names.Count > (int)ushort.MaxValue + 1)
+            throw new InvalidOperationException("sector string table exceeds the UInt16 index range");
+        int dead = checked(24 + names.Count * 2);
         using var ms = new MemoryStream();
         using var bw = new BinaryWriter(ms);
         bw.Write(Encoding.ASCII.GetBytes("GENOMFLE"));
