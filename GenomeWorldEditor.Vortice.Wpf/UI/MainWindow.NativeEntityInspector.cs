@@ -64,6 +64,36 @@ public partial class MainWindow
                 scene.SelectedIndex != selected)
                 return;
 
+            var selectedItem = scene.Items[selected];
+            var transform = CreateInspectorGroup("Transform", true);
+            AddInspectorField(transform, "Position", FormatVector(selectedItem.Transform.Translation));
+            if (System.Numerics.Matrix4x4.Decompose(selectedItem.Transform, out var scale, out var rotation, out var translation))
+            {
+                AddInspectorField(transform, "Scale", FormatVector(scale));
+                AddInspectorField(transform, "Rotation (quaternion)", $"{rotation.X:0.######}, {rotation.Y:0.######}, {rotation.Z:0.######}, {rotation.W:0.######}");
+            }
+            else
+                AddInspectorField(transform, "Decomposition", "Unavailable (non-decomposable matrix)");
+            AddInspectorField(transform, "World center", FormatVector(selectedItem.WorldCenter));
+            AddInspectorField(transform, "World radius", selectedItem.WorldRadius.ToString("0.###"));
+            AddInspectorField(transform, "Local bounds min", FormatVector(selectedItem.LocalMin));
+            AddInspectorField(transform, "Local bounds max", FormatVector(selectedItem.LocalMax));
+            AddInspectorField(transform, "World matrix", FormatMatrix(selectedItem.Transform));
+
+            var visual = CreateInspectorGroup("Visual", true);
+            AddInspectorField(visual, "Kind", selectedItem.Kind.ToString());
+            AddInspectorField(visual, "Template", selectedItem.Template);
+            AddInspectorField(visual, "Mesh", selectedItem.Mesh?.SourceName ?? "");
+            AddInspectorField(visual, "Submeshes", selectedItem.Mesh?.SubMeshes?.Length ?? 0);
+            if (selectedItem.Mesh?.SubMeshes != null)
+            {
+                for (int i = 0; i < selectedItem.Mesh.SubMeshes.Length; i++)
+                {
+                    var sub = selectedItem.Mesh.SubMeshes[i];
+                    AddInspectorField(visual, $"Submesh {i}", $"{sub.MaterialName} | vertices={sub.Vertices?.Length ?? 0} | triangles={(sub.Indices?.Length ?? 0) / 3} | texture={(sub.TextureDds != null ? "yes" : "no")}");
+                }
+            }
+
             var identity = CreateInspectorGroup("Entity", true);
             AddInspectorField(identity, "Name", row.Head.Name);
             AddInspectorField(identity, "Entity GUID", row.Head.Guid);
@@ -90,6 +120,15 @@ public partial class MainWindow
             Log("Native Entity Inspector: " + ex.Message);
         }
     }
+
+    private static string FormatVector(System.Numerics.Vector3 value) =>
+        $"{value.X:0.###}, {value.Y:0.###}, {value.Z:0.###}";
+
+    private static string FormatMatrix(System.Numerics.Matrix4x4 m) =>
+        $"{m.M11:0.######}, {m.M12:0.######}, {m.M13:0.######}, {m.M14:0.######}\n" +
+        $"{m.M21:0.######}, {m.M22:0.######}, {m.M23:0.######}, {m.M24:0.######}\n" +
+        $"{m.M31:0.######}, {m.M32:0.######}, {m.M33:0.######}, {m.M34:0.######}\n" +
+        $"{m.M41:0.######}, {m.M42:0.######}, {m.M43:0.######}, {m.M44:0.######}";
 
     private System.Windows.Controls.StackPanel CreateInspectorGroup(string title, bool expanded)
     {
