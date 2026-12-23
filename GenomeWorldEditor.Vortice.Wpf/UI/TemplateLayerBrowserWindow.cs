@@ -24,7 +24,9 @@ internal sealed class TemplateLayerBrowserWindow : Window
     private readonly TextBlock _status;
     private readonly TextBlock _details;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
+    private readonly Dictionary<string, TemplateFileReader.Document> _templateCache = new(StringComparer.OrdinalIgnoreCase);
     private int _loadGeneration;
+    private int _detailGeneration;
 
     private sealed class LayerRow
     {
@@ -100,6 +102,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
         AddColumn("Status", nameof(LrtplTemplateCatalog.Entry.Status), 170);
         AddColumn("GUID", nameof(LrtplTemplateCatalog.Entry.Guid), 280);
         AddColumn("Diagnostic", nameof(LrtplTemplateCatalog.Entry.Diagnostic), 360);
+        _entries.SelectionChanged += Entry_SelectionChanged;
 
         _details = new TextBlock
         {
@@ -158,6 +161,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
     {
         if (_layerList.SelectedItem is not LayerRow layer) return;
         int generation = Interlocked.Increment(ref _loadGeneration);
+        Interlocked.Increment(ref _detailGeneration);
         _entries.ItemsSource = null;
         _details.Text = "Loading template references...";
         _status.Text = "Loading...";
@@ -187,6 +191,70 @@ internal sealed class TemplateLayerBrowserWindow : Window
             _entries.ItemsSource = null;
             _details.Text = "Template layer read failed: " + ex.Message;
             _status.Text = "Load failed";
+        }
+    }
+
+    private async void Entry_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_entries.SelectedItem is not LrtplTemplateCatalog.Entry entry) return;
+        int generation = Interlocked.Increment(ref _detailGeneration);
+        if (entry.Status != LrtplTemplateCatalog.EntryStatus.Resolved ||
+            string.IsNullOrWhiteSpace(entry.ResolvedPath))
+        {
+            _details.Text = $"Reference is not verified: {entry.Status}. {entry.Diagnostic}\nCandidates: {string.Join("; ", entry.Candidates)}";
+            return;
+        }
+
+        _details.Text = "Reading verified TPLE header and property sets...";
+        try
+        {
+            await _loadGate.WaitAsync();
+            TemplateFileReader.Document document;
+            try
+            {
+                if (generation != Volatile.Read(ref _detailGeneration)) return;
+                if (!_templateCache.TryGetValue(entry.ResolvedPath, out document!))
+                {
+                    document = await Task.Run(() =>
+                    {
+                        byte[]? bytes = _resolver.ReadBytesByName(entry.ResolvedPath);
+                        if (bytes == null) throw new FileNotFoundException("Verified TPLE could not be read.", entry.ResolvedPath);
+                        return TemplateFileReader.Parse(bytes, entry.ResolvedPath);
+                    });
+                    _templateCache[entry.ResolvedPath] = document;
+                }
+            }
+            finally
+            {
+                _loadGate.Release();
+            }
+
+            if (generation != Volatile.Read(ref _detailGeneration)) return;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"TPLE: {document.Path}");
+            sb.AppendLine($"File version: {document.FileVersion} | Headers: {document.Headers.Length} | Warnings: {document.Warnings.Length}");
+            foreach (var header in document.Headers)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"Header #{header.Index}: {header.Name} | {header.FileName}");
+                sb.AppendLine($"GUID: {header.Guid} | HelperParent: {header.HelperParent} | RefTemplate: {header.RefTemplate ?? "(none)"}");
+                sb.AppendLine($"Enabled: {header.Enabled} | Render: {header.RenderingEnabled} | Collision: {header.CollisionEnabled} | Children: {header.Children.Length}");
+                sb.AppendLine($"Property sets ({header.PropertySets.Length}): {string.Join(", ", header.PropertySets)}");
+                foreach (var property in header.Properties.Take(50))
+                    sb.AppendLine($"  {property.PropertySet}.{property.Name} [{property.Type}] = {property.Value ?? property.DataPreview} (raw {property.DataSize} B)");
+                if (header.Properties.Length > 50)
+                    sb.AppendLine($"  ... {header.Properties.Length - 50} more properties");
+            }
+            foreach (string warning in document.Warnings.Take(12))
+                sb.AppendLine("WARNING: " + warning);
+            _details.Text = sb.ToString();
+            _status.Text = $"TPLE headers: {document.Headers.Length}   Warnings: {document.Warnings.Length}";
+        }
+        catch (Exception ex)
+        {
+            if (generation != Volatile.Read(ref _detailGeneration)) return;
+            _details.Text = "TPLE inspection failed: " + ex.Message;
+            _status.Text = "TPLE read failed";
         }
     }
 
