@@ -269,6 +269,12 @@ public partial class EntityAdminView : UserControl
                 rows.Add(new Property(role, "Child headers", "count", header.Children.Length.ToString()));
                 foreach (string set in header.PropertySets)
                     rows.Add(new Property(role, "Property Set", "class", set));
+                foreach (var property in header.Properties)
+                {
+                    string propertyRole = role + " / " + property.PropertySet;
+                    rows.Add(new Property(propertyRole, property.Name, property.Type,
+                        $"payload={property.DataSize} bytes | {property.DataPreview}"));
+                }
             }
             foreach (string warning in document.Warnings)
                 rows.Add(new Property("Warnings", "Parser", "warning", warning));
