@@ -7,7 +7,7 @@
 **Reader эталона:** единого reader нет. ContextBox читают `SectorDoor.TryRead`, `WorldProxyImportService.TryReadContextBox` и `SectorSaveService.FindContextBox`.  
 **Правило:** известный поиск ContextBox заново не разбирался. Паспорт сводит offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), список слоёв [../secdat/README.md](../secdat/README.md). Соседний `.lrgeo` — короткий заголовок слоя, не эта коробка.
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), список слоёв [../secdat/README.md](../secdat/README.md). Соседний `.lrgeo` — короткий заголовок слоя `gCGeometryLayer`, не эта коробка. См. [../lrgeo/README.md](../lrgeo/README.md).
 
 ## 1. Scope и варианты
 
@@ -25,7 +25,7 @@
 
 Суффиксы: 2177 `*_CStat`, 210 `*_SHyb`, 20 `*_Spat`, 17 `*_SpG`, 8 GUID-имён.
 
-Соседний `.lrgeo`: 2424 файла. 2409 `GENOMFLE`, из них 2405 size 264. 15 файлов без `GENOMFLE`. Ни один `.lrgeo` не содержит строк `ContextBox` / `HybridContext`.
+Соседний `.lrgeo`: 2424 файла. 2409 `GENOMFLE`, из них 2405 size 264. 15 файлов без `GENOMFLE`. Ни один `.lrgeo` не содержит строк `ContextBox` / `HybridContext`. Раскладка: [../lrgeo/README.md](../lrgeo/README.md).
 
 ## 2. Источники знаний
 
@@ -119,7 +119,7 @@
 - Payload `ID`.
 - Смысл байта после `53 00` во второй копии.
 - Раскладка 8 файлов `tableOff=0` и 15 файлов без `GENOMFLE`.
-- Раскладка `.lrgeo`.
+- Раскладка `.lrgeo` вынесена в [../lrgeo/README.md](../lrgeo/README.md).
 - Утверждение, что игровые триггеры чуть больше ContextBox: в файле отдельной большей коробки нет; игровой runtime в этом проходе не измерялся.
 
 ## 10. Tests and round-trip
@@ -138,3 +138,4 @@
 ## 12. История
 
 - 2026-12-23: census 2432 `.lrgeodat` / 2424 `.lrgeo`, паспорт первого прохода.
+- 2026-12-23: паспорт соседнего `.lrgeo` записан в [../lrgeo/README.md](../lrgeo/README.md).

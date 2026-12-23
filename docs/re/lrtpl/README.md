@@ -194,7 +194,7 @@ Wrapped `.lrtpl` / `.lrtpldat` хранят имена класса и свой�
 - Читает ли Genome Editor `.lrtpldatasc` как основной список слоя.
 - Почему две строки TimeBubble хранят GUID, которых нет в текущем `.tple`.
 - Почему `Potions_Story` ссылается на два отсутствующих `.tple`; этих GUID нет и среди loose `.tple`.
-- Паспорт `.lrgeo`.
+- Паспорт `.lrgeo` записан: [../lrgeo/README.md](../lrgeo/README.md).
 
 ## 13. История
 

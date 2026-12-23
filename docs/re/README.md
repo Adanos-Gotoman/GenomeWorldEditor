@@ -22,6 +22,7 @@
 - **DB passport** — первый проход `.db` / `.dbdat`. См. [db/README.md](db/README.md).
 - **LRTPL passport** — первый проход `.lrtpl` / `.lrtpldat` / `.lrtpldatasc`. См. [lrtpl/README.md](lrtpl/README.md).
 - **LRTPL GUID evidence** — сверка `{guid}` `.lrtpldatasc` с helper header `.tple`. См. [lrtpl/LRTPL_GUID_EVIDENCE.md](lrtpl/LRTPL_GUID_EVIDENCE.md).
+- **LRGEO passport** — первый проход `.lrgeo`. См. [lrgeo/README.md](lrgeo/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
 - Статус A не ставится: нет test project.
 

@@ -83,6 +83,7 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Projects_compiled.pak33` / `.../CPT_Quest_NPC_01.secdat` | 53 | `B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A` | совпадает |
 | `Projects_compiled.pak33` / `.../CPT_Quest_NPC_01.lrentdat` | 15476 | `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557` | совпадает |
 | `Projects_compiled.pak33` / `..._SHyb.lrgeodat` Montera | 197 | `BA62797333DECE9B440768311342BD83BAC665162E221E52EE3C9C69170F00E6` | совпадает |
+| `Projects_compiled.pak33` / `..._SHyb.lrgeo` Montera | 264 | `B7FED56DB61219C1B8D210DEF18648FFE8EB4765FB20C652D1C3C5C034D9EE76` | совпадает |
 | `Projects_compiled.pak33` / `..._SHyb.node` Montera | 22097 | `E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C` | совпадает |
 | `Templates.pak` / `Editor/Editor/Editor_Editor_Lineal_01.tple` | 3316 | `6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7` | совпадает |
 | `Templates.pak` / `NPC/_Monster/Goblin_Goblin.tple` | 15705 | `DFF9DC686154E3CBA093BE6159C27884B692AC63B25DE8B981AC737720EE6A84` | совпадает |
@@ -157,3 +158,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: текущий `G3PakArchive` открыл тома, включая `Projects_compiled.pak33`; записаны listing counts и sample hashes.
 - 2026-12-23: hash-census `Projects_compiled.pak33`, `Templates.pak` и `Workspace.pak` против loose; измерены отличия `Database.db` / `Database.dbdat` и пяти `.tple`.
 - 2026-12-23: зафиксировано, что `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Listing и census относятся к байтам исходного архива; текущая игра эти тома не монтирует.
+- 2026-12-23: hash-census 2424 `.lrgeo` внутри `Projects_compiled.pak33`: 2423 совпали с loose, KapDun отличается только encoding пути. См. [../lrgeo/README.md](../lrgeo/README.md).
