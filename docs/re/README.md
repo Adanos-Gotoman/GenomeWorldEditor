@@ -18,6 +18,7 @@
 - **PRJ passport** — первый проход `.prj` / `.prjdat`. См. [prj/README.md](prj/README.md).
 - **WRL passport** — первый проход `.wrl` / `.wrldat` / `.wrldatasc`. См. [wrl/README.md](wrl/README.md).
 - **WKS passport** — первый проход `.wks`. См. [wks/README.md](wks/README.md).
+- **WKSDAT passport** — первый проход `.wksdat`. См. [wksdat/README.md](wksdat/README.md).
 - **DB passport** — первый проход `.db` / `.dbdat`. См. [db/README.md](db/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
 - Статус A не ставится: нет test project.

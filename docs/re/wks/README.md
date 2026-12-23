@@ -5,9 +5,9 @@
 **Владелец:** Grok  
 **Статус тикета:** паспорт первого прохода. На машине найден один `.wks`: `Workspace\Data.wks`. Раскладка этого контроля измерена. Статус B для общего формата не ставится: второго образца нет, test project нет.  
 **Reader эталона:** отдельного decoder нет.  
-**Правило:** соседний `Data.wksdat` в этот паспорт как полная раскладка не входит. `Database.db` / `Database.dbdat` описаны отдельно.
+**Правило:** `Data.wksdat` описан отдельно. `Database.db` / `Database.dbdat` описаны отдельно.
 
-Связанные документы: проект [../prj/README.md](../prj/README.md), база шаблонов [../db/README.md](../db/README.md).
+Связанные документы: проект [../prj/README.md](../prj/README.md), список workspace [../wksdat/README.md](../wksdat/README.md), база шаблонов [../db/README.md](../db/README.md).
 
 ## 1. Scope и варианты
 
@@ -38,7 +38,7 @@
 | Relative path | Size | SHA-256 | Результат |
 |---|---:|---|---|
 | `Workspace/Data.wks` | 298 | `526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70` | без GENOMFLE, `gCWorkspace` |
-| `Workspace/Data.wksdat` | 30 | `352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D` | сосед, строки `Database` и `Projects` |
+| `Workspace/Data.wksdat` | 30 | `352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D` | сосед, паспорт [../wksdat/README.md](../wksdat/README.md) |
 | `Workspace/Database.db` | 230 | `64D571E55D9E795827FA58D1CA50E464063E20974E00738B56F544ED93D78684` | сосед, GENOMFLE `gCDatabase` |
 | `Workspace/Database.dbdat` | 5793 | `CDA034811D48CCCEB7A5B4B6876ADE57E4A2A146B85407472CE663302AC4F029` | сосед, GENOMFLE, строки template headers |
 | `GAME/Data/Workspace.pak::Database.db` | 222 | `560988EC024F32389D60D4F36D7CC21BE0ED8EAEBA51F8E94EC1757D1822C993` | pak variant, тип `TemplateLayers` без `__ptr64` |
@@ -87,7 +87,7 @@
 
 ## 7. Соседний `Data.wksdat`
 
-30 байт, без `GENOMFLE`. В файле две length-prefixed строки: `Database`, затем `Projects`. Полная раскладка заголовка не разбиралась.
+30 байт, без `GENOMFLE`. Раскладка контроля: `U16 1`, два `U32 1`, затем length-prefixed `Database` и `Projects`. Pak-копия совпала с loose. Подробности: [../wksdat/README.md](../wksdat/README.md).
 
 ## 8. Failure cases
 
@@ -97,7 +97,6 @@
 
 - Смысл 20 байт после имени объекта.
 - Почему массивы `Projects` и `Databases` имеют size 0.
-- Полная раскладка `Data.wksdat`.
 - `.wks` внутри `Workspace.pak` совпал с loose контролем. См. [../pak/README.md](../pak/README.md).
 
 ## 10. Tests and round-trip
@@ -115,3 +114,4 @@
 - 2026-12-23: `Workspace.pak` содержит тот же `Data.wks`; `Database.db` / `Database.dbdat` внутри pak отличаются от loose.
 - 2026-12-23: измерено отличие pak/loose `Database.db` (`__ptr64`) и `Database.dbdat` (`World_Spawn_Points`).
 - 2026-12-23: паспорт `Database.db` / `Database.dbdat` вынесен в [../db/README.md](../db/README.md).
+- 2026-12-23: паспорт `Data.wksdat` вынесен в [../wksdat/README.md](../wksdat/README.md).

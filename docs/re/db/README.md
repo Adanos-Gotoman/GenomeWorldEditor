@@ -133,9 +133,9 @@ GUID в контрольных `.db` / `.dbdat` нет.
 
 - Читает ли compiled игра `Workspace.pak` / `Database.dbdat`, или только loose Templates.
 - Почему pak `Database.dbdat` не содержит `World_Spawn_Points`, хотя `Templates.pak` этот слой содержит.
-- Паспорт `Data.wksdat`.
 - Паспорт `.lrtpl`.
 
 ## 12. История
 
 - 2026-12-23: измерены loose и pak комплекты `Database.db` / `Database.dbdat`, паспорт первого прохода.
+- 2026-12-23: паспорт соседнего `Data.wksdat` записан в [../wksdat/README.md](../wksdat/README.md).

@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md), [db/README.md](db/README.md). Листинг pak: [pak/README.md](pak/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md), [wksdat/README.md](wksdat/README.md), [db/README.md](db/README.md). Листинг pak: [pak/README.md](pak/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -61,7 +61,7 @@
 | _compiledAnimation/Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot | .xmot | 11644 | 2F010E02E9650F749D53312E9D1E04832874E1420E88507B737A4889B242A3B3 | GENOMFLE tableOff=11635 | XmotParser | motion |
 | _compiledMaterial/!FH_GRADIENTHELPERBLUE_MATERIAL.xshmat | .xshmat | 2013 | F4250916AFBF7601FBE8CCD4065D13FEC55F82F557A7439F2438AF536F6325B3 | no GENOMFLE | XshmatParser | material |
 | Workspace/Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE gCWorkspace | none | ActiveProject=Projects |
-| Workspace/Data.wksdat | .wksdat | 30 | 352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D | no GENOMFLE | none | sibling strings Database, Projects |
+| Workspace/Data.wksdat | .wksdat | 30 | 352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D | no GENOMFLE | none | Database then Projects |
 | Workspace/Database.db | .db | 230 | 64D571E55D9E795827FA58D1CA50E464063E20974E00738B56F544ED93D78684 | GENOMFLE tableOff=72 gCDatabase | none | workspace database header |
 | Workspace/Database.dbdat | .dbdat | 5793 | CDA034811D48CCCEB7A5B4B6876ADE57E4A2A146B85407472CE663302AC4F029 | GENOMFLE tableOff=670 | none | 325 template layer names |
 | GAME/Data/Workspace.pak::Database.db | .db | 222 | 560988EC024F32389D60D4F36D7CC21BE0ED8EAEBA51F8E94EC1757D1822C993 | GENOMFLE tableOff=72 gCDatabase | none | pak variant; TemplateLayers type without __ptr64 |
@@ -109,6 +109,7 @@
 - Локальные `.prj` / `.prjdat`: 4 одинаковые копии одного комплекта 269 / 58 байт. `ProjectChain.Open` на всех четырёх даёт `ActiveWorld=G3_World_01`. Подробности: [prj/README.md](prj/README.md).
 - Локальные `.wrl` / `.wrldat` / `.wrldatasc`: compiled `G3_World_01.wrl` — `gCWorld` + `IsPersistable`; `.wrldat` хранит путь к `.wrldatasc`. Подробности: [wrl/README.md](wrl/README.md).
 - Локальный `.wks`: один файл `Workspace/Data.wks`, класс `gCWorkspace`, `ActiveProject=Projects`, `ActiveDatabase=Database`. Подробности: [wks/README.md](wks/README.md).
+- Локальный `.wksdat`: один файл `Workspace/Data.wksdat`, 30 байт, без `GENOMFLE`, имена `Database` и `Projects`. Pak-копия совпала. Подробности: [wksdat/README.md](wksdat/README.md).
 - Локальные `.db` / `.dbdat`: loose `gCDatabase` 230 байт и 325 имён слоёв; pak вариант 222 / 5771 без `World_Spawn_Points`. Подробности: [db/README.md](db/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Pak listing 2026-12-23: текущий `G3PakArchive.Read` открыл `Projects_compiled.pak33` (8100 entries), `p00_33` (2), `cp33` (1), `Templates.pak` (7273), `Workspace.pak` (5), `_compiledMesh.pak` (6282), `_compiledMesh.p00` (59), `_compiledImage.pak` (1902). `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Подробности: [pak/README.md](pak/README.md).

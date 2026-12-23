@@ -9,6 +9,8 @@ Gothic 3 — структура проекта и секторных файло�
 ---------------
 - Workspace/Data.wks — workspace редактора. На единственном локальном файле это property-object класса gCWorkspace без GENOMFLE: ActiveProject=Projects, ActiveDatabase=Database. Compiled world chain этот файл не читает.
   - Паспорт первого прохода: docs/re/wks/README.md
+- Workspace/Data.wksdat — соседний список workspace. На единственном локальном файле 30 байт без GENOMFLE: U16 1, два U32 1, затем имена Database и Projects. Pak-копия совпала с loose.
+  - Паспорт первого прохода: docs/re/wksdat/README.md
 - Workspace/Database.db — заголовок базы шаблонов класса gCDatabase. На loose контроле GENOMFLE, TemplateLayers size 0, IsPersistable=true. Соседний Database.dbdat хранит список имён template layers.
   - Loose комплект: 230 / 5793, 325 имён. Pak комплект: 222 / 5771, 324 имени без World_Spawn_Points.
   - Паспорт первого прохода: docs/re/db/README.md
