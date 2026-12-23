@@ -118,3 +118,5 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 ## LRTPL catalog implementation status (2026-12-23)
 - `LrtplTemplateCatalog.Read` is implemented (commit `8cf22ba`) as a read-only Formats API. Build/corpus/malformed regression remains pending.
 - Do not wire it into the existing template loader yet. First review the API and validate it against the Grok evidence corpus; UI/browser integration is a separate follow-up.
+
+- DEC-06-LRTPL-CATALOG now also has a source-agnostic overload (list bytes + sibling path keys + lazy byte reader) for loose/PAK/VFS integration; commits `dedfeec` / `a7f8ce9`. The filesystem overload remains available. WPF resolver/PakStore wiring and all build/corpus acceptance are still pending; do not mark the catalog fully accepted.
