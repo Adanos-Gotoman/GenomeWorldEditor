@@ -40,18 +40,25 @@ internal sealed class TemplateLayerBrowserWindow : Window
     {
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
 
-        var all = resolver.EnumerateEntries()
-            .Select(x => x.name.Replace('\\', '/').TrimStart('/'))
-            .Where(x => string.Equals(System.IO.Path.GetExtension(x), ".lrtpldatasc", StringComparison.OrdinalIgnoreCase))
+        // Resolver enumeration may expose the same retail resource through nested
+        // Data roots (for example Data/Templates/... and Templates/...). Collapse
+        // only that known root alias. Disk entries are enumerated before PAK entries,
+        // so the loose Data copy remains authoritative when both are present.
+        var resources = resolver.EnumerateEntries()
+            .Select(x => CanonicalTemplateResourcePath(x.name))
+            .Where(x => x.Length != 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var all = resources
+            .Where(x => string.Equals(System.IO.Path.GetExtension(x), ".lrtpldatasc", StringComparison.OrdinalIgnoreCase))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         _layers = all.Select(x => new LayerRow { Path = x }).ToList();
-        _templatePaths = resolver.EnumerateEntries()
-            .Select(x => x.name.Replace('\\', '/').TrimStart('/'))
+        _templatePaths = resources
             .Where(x => string.Equals(System.IO.Path.GetExtension(x), ".tple", StringComparison.OrdinalIgnoreCase))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         Title = "Template Layers";
@@ -145,6 +152,16 @@ internal sealed class TemplateLayerBrowserWindow : Window
 
         _status.Text = $"Layers: {_layers.Count}   Templates: {_templatePaths.Count}";
         if (_layers.Count > 0) _layerList.SelectedIndex = 0;
+    }
+
+    private static string CanonicalTemplateResourcePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        string normalized = path.Replace('\\\\', '/').TrimStart('/');
+        const string duplicateRootPrefix = "Data/Templates/";
+        if (normalized.StartsWith(duplicateRootPrefix, StringComparison.OrdinalIgnoreCase))
+            normalized = normalized.Substring("Data/".Length);
+        return normalized;
     }
 
     private void AddColumn(string header, string binding, double width)
