@@ -113,7 +113,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 ## 11. Open questions
 
 - Почему 8 `.lrgeodat` и 8 `.lrentdat` имеют `tableOff=0`.
-- Почему таблица `sfx_env_water_waterfall_03.tple` не сходится с общей схемой.
+- Почему первая длина таблицы `sfx_env_water_waterfall_03.tple` равна 39 при 31-байтном имени файла. Измерение: [../tple/README.md](../tple/README.md).
 - Розничные GENOMFLE-файлы внутри pak после обработки заголовка `Projects_compiled.pak33`.
 
 ## 12. История

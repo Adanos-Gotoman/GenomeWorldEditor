@@ -12,7 +12,8 @@
 - **LRENTDAT passport** — первый проход `.lrentdat`. См. [lrentdat/README.md](lrentdat/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
-- Паспорта `.tple` / `.secdat` / `.lrgeodat` / `.prj` ещё не закрыты. Статус A не ставится: нет test project.
+- **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
+- Паспорта `.secdat` / `.lrgeodat` / `.prj` ещё не закрыты. Статус A не ставится: нет test project.
 
 ## Правила
 

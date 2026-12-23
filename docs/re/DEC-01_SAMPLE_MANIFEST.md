@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -32,6 +32,12 @@
 | Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrentdat | .lrentdat | 15476 | 4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557 | GENOMEDL 0x53 tableOff=7000 | WorldFile | working dynamic layer |
 | Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrent | .lrent | 217 | 13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8 | GENOMFLE tableOff=78 | n/a stub | companion stub |
 | Templates/Editor/Editor/Editor_Editor_Lineal_01.tple | .tple | 3316 | 6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7 | GENOMFLE + GENOMETP tableOff=1990 | TemplateFileReader | template sample |
+| Templates/Editor/Editor/Editor_Henkel.tple | .tple | 696 | 46436FEEB929E533D9C2DE15D24B8C480E7AAA0D98E73D6C249F4E2E5363C543 | GENOMFLE + GENOMETP tableOff=634 | TemplateFileReader | previously user-verified sample |
+| Templates/NPC/_Monster/Goblin_Goblin.tple | .tple | 15705 | DFF9DC686154E3CBA093BE6159C27884B692AC63B25DE8B981AC737720EE6A84 | GENOMFLE + GENOMETP tableOff=7469 | TemplateFileReader | NPC template |
+| Templates/Objects/Nature/Nature_Misc_G3_Object_Crystal_01.tple | .tple | 3523 | 4FB747ECBE54A7BB492B51383373E19C1EBD0CBA1E9D7C9906443537A1016814 | GENOMFLE + GENOMETP tableOff=1870 | TemplateFileReader | object template |
+| Templates/Editor/Editor/Editor_MapMarker_Editor_MapMarker_01.tple | .tple | 753 | A0682AEE996DAFF168543D9326DD197F5253B2F096642679C5866CF1F02C54C3 | unwrapped GENOMETP | TemplateFileReader | trailing -1 warning |
+| Templates/SFX/SFX_Foley_Animation/SFX_Environment/sfx_env_water_waterfall_03.tple | .tple | 1249 | 3D8042D21DD77BF56DF9455F1362C9229A9B4D3D961254E3208C4D85A0B152BB | GENOMFLE tableOff=853 | TemplateFileReader | table desync |
+| Templates/Editor/EditorTest/EditorTest_ForceFieldTest.tple | .tple | 3105 | 4BBC70454573AB0153D6AB3969977B9FE65C40512B7F5400AE593F9963E23CC4 | starts 02 00 00 00 | TemplateFileReader reject | no GENOMETP |
 | _compiledMesh/G3_Nordmar_Landscape_01/lod/G3_Nordmar_Landscape_Cell_4.xcmsh | .xcmsh | 2772 | DCE2814D59D7B0745CE730626CF99A86CDC96F7195B7A88512447B6FB651021E | GENOMFLE tableOff=2617 | XmshParser | landscape cell |
 | _compiledMesh/G3_Objects_Myrtana_Misc_01/G3_Object_Crystal_01.xcmsh | .xcmsh | 49212 | DCD70B18A9B9F540158E70385DD722C0D7FE247DB070A7BEB7BBAA08FBB579F0 | no GENOMFLE, starts 01 00 01 01 | XmshParser | static mesh variant |
 | _compiledPhysic/G3_Architecture_Arena_Manege_01_COL.xnvmsh | .xnvmsh | 51599 | 1BA0F927FB89ABFF8D68CA7E2FEB7665EE18CF1213E6823B9C360702A02214A9 | GENOMFLE tableOff=51537 | XnvmshParser | editor physic tree; do not mix with retail pak cook |
@@ -66,11 +72,12 @@
 
 - Loose `D:\Data\Data\Projects_compiled`: 115 `.lrentdat`. `WorldFile.Open` на `1a09984`: 97 Success, 8 truncated `tableOff=0`, 7 stubs `file too small`, 3 файла без ведущего `GENOMFLE`.
 - Loose `D:\Data\Data\Projects_compiled`: 2421 `.node`. `WorldFile.Open`: 2408 Success, 13 файлов без ведущего `GENOMFLE`. Все 2177 `*_CStat.node` имеют retail tree. Подробности: [node/README.md](node/README.md).
+- Loose `D:\Data\Data`: 6295 `.tple`. `TemplateFileReader.Parse`: 6244 Success, 51 Failure. 6129 wrapped Success, 1 wrapped table desync, 115 unwrapped `GENOMETP` Success с trailing `-1`, 50 файлов с началом `02 00 00 00`. Подробности: [tple/README.md](tple/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` более ранний `G3PakArchive.Read` отвергал заголовок, потому что magic `G3V0` стоит на offset 4. Поздние коммиты `51920ef` / `4d39592` выровняли streamed header; повторный pak listing в этот manifest не входил.
 
 ## Что ещё не сделано
 
-- Паспорта TPLE / SECDAT / LRGEODAT / PRJ.
+- Паспорта SECDAT / LRGEODAT / PRJ.
 - Выборка розничных файлов из pak после согласования pak header.
 - Регрессионный test project: в решении его по-прежнему нет.
