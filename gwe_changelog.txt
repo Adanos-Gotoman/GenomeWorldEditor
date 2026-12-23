@@ -186,3 +186,7 @@ INS-01 native inspector hardening (2026-12-23, ChatGPT): guarded the selected sc
 
 2026-12-23 — gwe_gameformats correction (ChatGPT; user explicitly authorized editing this file)
 Replaced the outdated sector description with a corpus-grounded model. Corrected the key conflation: .secdat is a list of .lrentdat/.node layer stems, not the spatial sector volume; neighboring .sec is a distinct gCSector/sector-metadata container and is not parsed as SecDat. .lrgeodat contains the observed ContextBox bCBox; precise runtime activation, HybridContext/save semantics and zone-vs-ContextBox relationship remain explicitly unproven. Clarified .node / .lrentdat roles and WorldFile vs lightweight NodeFile responsibilities. Commit cc8ba70e.
+
+
+2026-12-23 — LRGEODAT ContextBox copy-prefix fix (ChatGPT)
+Grok's corpus passport found three observed prefixes for the second 24-byte ContextBox copy: 53 00 01 00, 53 00 01 01 and 53 00 00 01. SectorStamp.TryDoorCopies and WriteDoor previously recognized only 53 00 01 01 (plus the primary 18 00 00 00 marker), so CStat and some SHyb sector-boundary edits could leave the second copy unchanged. Added a shared evidence-based prefix check to both paths. Commit fe7b7da. Source-reviewed only; local build and regression on CStat/SHyb samples remain required.
