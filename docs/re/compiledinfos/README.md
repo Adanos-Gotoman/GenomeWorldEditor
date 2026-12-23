@@ -5,9 +5,9 @@
 **Владелец:** Grok  
 **Статус тикета:** паспорт первого прохода `compiledinfos_*.bin`. Раскладка рабочего файла `G3_World_01` измерена на 4591 записи `gCInfo_PS`. Статус A не ставится: нет test project.  
 **Reader эталона:** отдельного decoder нет. `WorldFile.Open` этот файл отвергает.  
-**Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось. Раскладка `.info` как INI заново не специфицировалась; `.info` использован только как соседний читаемый корпус.
+**Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось. Раскладка `.info` как INI описана отдельно в [../info/README.md](../info/README.md); этот паспорт использует `.info` как соседний читаемый корпус.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), соседний `.info` [../info/README.md](../info/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md).
 
 ## 1. Scope и варианты
 
@@ -216,7 +216,7 @@ Payload `InfoScript` не начинается с обычного 6-байтн�
 Сверка скаляров 4591: missing 0. `ConditionType` / `InfoType` совпали с U16 payload на всех 4591. Расхождения ключей:
 
 - 95 `.info` без ключа `Permanent`; compiled на всех 95 хранит `00`
-- 37 `.info` с пустым `GoldCost=`; compiled на всех 37 хранит `0`
+- 37 `.info` с голым ключом `GoldCost` без `=`; compiled на всех 37 хранит `0`
 - `SuppressLog` есть только в `NEWM1003_info_G3_World_01.info` как `true`; compiled `NEWM1003` хранит `01`
 - файл `FILLER47_info_G3_World_01.info` начинается с `y[Info]`; compiled запись `FILLER47` при этом читается
 
@@ -234,7 +234,7 @@ Decoded `compiledinfos_G3_World_01.bin` из `cp33`: тот же size 4432595, t
 
 `Parent`: `FILLERX224` loose/info `FILLERX219`, cp33 `FILLERX226`; `FILLERX229` loose/info `FILLERX226`, cp33 `FILLERX219`; `FILLERX266` loose/info `FILLERX270`, cp33 `FILLERX277`; `FILLERX271` loose/info `FILLERX277`, cp33 `FILLERX270`.
 
-`KALVERAMX229`: один байт `InfoScript`, индекс `Entity1` `52`=`player` в loose против `11`=пустая строка в cp33. `.info` `InfoScript_Entities1` пуст, то есть совпал с cp33, не с loose.
+`KALVERAMX229`: один байт `InfoScript`, индекс `Entity1` `52`=`player` в loose против `11`=пустая строка в cp33. Текущий loose `.info` и `Infos.pak` хранят `InfoScript_Entities1=player` и совпали с loose compiledinfos. `Infos.cpt` хранит голое `InfoScript_Entities1` и совпал с пустым значением cp33. Ранее записанное утверждение, что `.info` `InfoScript_Entities1` пуст, текущими байтами loose/`Infos.pak` не подтверждается.
 
 Почему cp33 отличается от p00/loose, этот проход не устанавливает.
 
@@ -281,3 +281,4 @@ Decoded `compiledinfos_G3_World_01.bin` из `cp33`: тот же size 4432595, t
 ## 14. История
 
 - 2026-12-23: измерен локальный корпус stub / world / cp33, паспорт первого прохода. `WorldFile.Open` отверг оба контроля как node version `0x1`.
+- 2026-12-23: сверка с текущими `.info` / `Infos.pak` / `Infos.cpt` исправила запись `KALVERAMX229` и уточнила, что 37 файлов хранят голое `GoldCost`, а не `GoldCost=`. См. [../info/README.md](../info/README.md).

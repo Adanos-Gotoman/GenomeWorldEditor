@@ -21,6 +21,8 @@
 - `_compiledMesh.pak`, `_compiledMesh.p00`
 - `_compiledImage.pak`
 - `Lightmaps.pak`
+- `Infos.pak`, `Infos.cpt`
+- `Quests.pak`
 
 ## 1.1 Живые имена Projects_compiled
 
@@ -46,7 +48,7 @@
 
 ## 2. Header
 
-На всех девяти томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
+На всех двенадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
 
 `G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak` и `_compiledImage.pak` `Read(byte[])` в этом проходе не гонялся.
 
@@ -65,10 +67,15 @@
 | `_compiledMesh.pak` | 469926307 | 6282 | 5392 `.xcmsh`, 108 `.xlmsh`, 782 `.xnvmsh` |
 | `_compiledImage.pak` | 611808737 | 1902 | 1897 `.ximg`, 1 `.dds`, 4 `.tga` |
 | `Lightmaps.pak` | 138313391 | 11233 | 11233 `.xlmp` |
+| `Infos.pak` | 3827280 | 4591 | 4591 `.info` |
+| `Infos.cpt` | 52014 | 62 | 62 `.info` |
+| `Quests.pak` | 402553 | 570 | 570 `.quest` |
 
 `Projects_compiled.pak33` не содержит `.wks`. Счётчики `.lrentdat` / `.lrent` / `.node` / `.secdat` / `.sec` / `.lrgeodat` / `.lrgeo` совпали с loose census `D:\Data\Data\Projects_compiled`. Счётчик `.tple` в `Templates.pak` совпал с loose census 6295.
 
 `_compiledMesh.p00` не содержит `G3_Varant_Landscape_Cell_4.xcmsh` и `New_Landscape_Cell_00.xcmsh`. `_compiledImage.pak` не содержит loose `DotTex.dds`.
+
+`Infos.pak` счётчик 4591 совпал с loose `D:\Data\Data\Infos\G3_World_01`. `Infos.cpt` — overlay из 62 `.info`. `Quests.pak` счётчик 570 совпал с loose `D:\Data\Data\Quests\G3_World_01`. `Quests.cpt` нет.
 
 ## 4. Внутренние образцы
 
@@ -103,6 +110,10 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Projects_compiled.p00_33` / `compiledinfos_G3_World_01.bin` | 4432595 | `B4BDA449835C61D5A300BD54FEFD6D52A35EB9D2CCC1011FCEB9762763913310` | совпадает с `D:\Data\Data\Projects_compiled` |
 | `Projects_compiled.p00_33` / `stringtable.bin` | 17498823 | `B8B8139CEE20594B9F5E624A81A707B5F84A937BEFF39D54E0A7B63727024F96` | loose 17513408, другой hash |
 | `Projects_compiled.cp33` / `compiledinfos_G3_World_01.bin` | 4432595 | `87215F9948F39C728A8797B68FA6F4E5F322E5E3018D06B88776CC23AE80BAC8` | тот же size, другой hash, чем p00 и loose Data |
+| `Infos.pak` / `G3_World_01/BPANKRATZ30_info_G3_World_01.info` | 455 | `35952A46085765F5DF53669F3E1E87E8B9FAFDE76426B78ABC3A439F56153060` | совпадает |
+| `Infos.cpt` / `G3_World_01/FILLER433_info_G3_World_01.info` | 594 | `D1E3521E16F3CABAAD102CD00001A818605F6E19A6D285F4368B82716383CB28` | loose `GoldCost=5000`, cpt `7500` |
+| `Infos.cpt` / `G3_World_01/SKALVERAM31111_info_G3_World_01.info` | 672 | `3C664DC70E0BB3AA82B7A692E6AAEF6F47567FDC117FD2D4E48FC688241249DF` | совпадает |
+| `Quests.pak` / `G3_World_01/Abbas_Artefakt_quest_G3_World_01.quest` | 456 | `5C0F75717155AF4EEC059639096AC2CE6AB392FEC82A243845E1A0DC41C1451B` | loose 560, другой hash |
 
 Восемь tableless `.lrentdat` внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Полных замен этих слоёв переименованный оригинал pak не дал.
 
@@ -126,6 +137,9 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Projects_compiled.pak33` vs `D:\Data\Data\Projects_compiled` | 8100 | 8103 | 8099 | 1: `Projects.prj` | pak `KapDun_Präasentation` vs loose `KapDun_Prдasentation` |
 | `Templates.pak` vs `D:\Data\Data\Templates` | 7273 | 7273 | 7264 | 5 `.tple` | pak `Küstenregion*` vs loose `Kьstenregion*` |
 | `Workspace.pak` vs `D:\Data\Data\Workspace` | 5 | 5 | 3 | 2: `Database.db`, `Database.dbdat` | нет |
+| `Infos.pak` vs `D:\Data\Data\Infos` | 4591 | 4591 | 4591 | 0 | нет |
+| `Infos.cpt` vs `D:\Data\Data\Infos` | 62 | 4591 | 1: `SKALVERAM31111` | 61 | нет |
+| `Quests.pak` vs `D:\Data\Data\Quests` | 570 | 570 | 0 | 570 | нет |
 
 Loose `Projects_compiled` сверх pak держит `compiledinfos_G3_World_01.bin`, `stringtable.bin` и `G3_World_01/New_Landscape_Cell_00.xcmsh`. `compiledinfos` и `stringtable` лежат в `Projects_compiled.p00_33`.
 
@@ -154,7 +168,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 ## 8. Что этот проход не закрывает
 
 - Полный inventory путей `_compiledMesh.pak` / `_compiledImage.pak` против loose.
-- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md).
+- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -171,3 +185,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: `Projects_compiled.pak33` содержит `G3_World_01/NavigationMap.xnav`, hash совпал с loose Data. См. [../xnav/README.md](../xnav/README.md).
 - 2026-12-23: `Projects_compiled.p00_33` содержит `stringtable.bin` 17498823 байт, hash не совпал с loose Data. `Strings.pak` содержит `stringtable.ini`, не `.bin`. См. [../stringtable/README.md](../stringtable/README.md).
 - 2026-12-23: `Lightmaps.pak` открыт текущим `G3PakArchive`: 11233 `.xlmp`, hash совпал с loose `D:\Data\Data\Lightmaps`. См. [../xlmp/README.md](../xlmp/README.md).
+- 2026-12-23: `Infos.pak` 4591 `.info`, hash совпал с loose. `Infos.cpt` 62 `.info`, совпал 1, отличаются 61. `Quests.pak` 570 `.quest`, все 570 отличаются от loose. См. [../info/README.md](../info/README.md) и [../quest/README.md](../quest/README.md).

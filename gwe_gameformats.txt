@@ -54,6 +54,10 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/lrgeo/README.md
 - compiledinfos_*.bin — compiled store диалогов/info. Рабочий G3_World_01 имеет GENOMFLE, prefix U16 1 + U32 count 4591, затем 4591 записи gCInfo_PS и таблицу строк. Пустой stub имеет размер 29 байт и count 0. Читаемая соседняя форма — INI .info.
   - Паспорт первого прохода: docs/re/compiledinfos/README.md
+- .info — текстовый INI диалогового узла, не GENOMFLE. На корпусе 4591 файл UTF-8 без BOM, CRLF, имя {Name}_info_G3_World_01.info. Infos.pak совпал с loose. Infos.cpt — overlay 62 файлов, 61 отличается. Смысл чисел ConditionType / InfoType не назначался.
+  - Паспорт первого прохода: docs/re/info/README.md
+- .quest — текстовый INI квеста, не GENOMFLE. На корпусе 570 файлов UTF-8 без BOM, CRLF, имя {Name}_quest_G3_World_01.quest. Quests.pak хранит те же 570 имён, но все 570 файлов отличаются: pak не содержит хвостовые ключи PoliticalFailure / EnclaveFailure. Смысл чисел Type не назначался.
+  - Паспорт первого прохода: docs/re/quest/README.md
 - .ximg — compiled texture. Loose .ximg в D:\Data\Data нет. Retail _compiledImage.pak содержит 1897 .ximg: GENOMFLE, U16 32, G3IMG на offset 38, pixel payload с offset 87. Текущий XimgParser эти packed файлы отвергает. Соседняя loose форма редактора — .dds.
   - Паспорт первого прохода: docs/re/ximg/README.md
 - .xnav — compiled navigation map. Локальный контроль NavigationMap.xnav имеет GENOMFLE, magic GE3-NAV-MAP и таблицу gCNavZone_PS / gCNavPath_PS / gCInteraction_PS. Payload на первом проходе оставлен RAW. Авторские зоны и пути живут в .node.
@@ -88,6 +92,8 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/lrentdat/README.md — паспорт .lrentdat.
 - docs/re/lrent/README.md — паспорт .lrent / gCDynamicLayer.
 - docs/re/compiledinfos/README.md — паспорт compiledinfos_*.bin.
+- docs/re/info/README.md — паспорт .info.
+- docs/re/quest/README.md — паспорт .quest.
 - docs/re/ximg/README.md — паспорт packed .ximg.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
