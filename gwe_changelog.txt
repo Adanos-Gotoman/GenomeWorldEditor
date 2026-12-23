@@ -229,3 +229,6 @@ Added read-only `LrtplTemplateCatalog.Read` in `GenomeWorldEditor.Vortice.Format
 
 2026-12-23 — LRTPL catalog diagnostics refinement (ChatGPT)
 Catalog entries now explicitly expose filename case mismatch and append duplicate GUID / duplicate filename diagnostics while preserving the original row. Commit 1749269. Build and corpus acceptance remain pending.
+
+2026-12-23 — LRTPL catalog performance refinement (ChatGPT)
+Changed helper-GUID fallback indexing to lazy construction: ordinary list entries parse only their named sibling TPLE; the full folder TPLE corpus is scanned only if a listed filename is absent and GUID fallback is required. This avoids eagerly parsing unrelated and _deleted templates for every layer. Commit 8d6b0ba. Build/corpus acceptance pending.
