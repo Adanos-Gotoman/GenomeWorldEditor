@@ -1946,7 +1946,15 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             }
             if (_currentScene != null && (structure != null || pendingGrid || moved != null))
             {
-                if (!StreamGridMatchesScene(_currentScene))
+                bool streamOk = StreamGridCoversScene(_currentScene);
+                if (streamOk && moved != null)
+                {
+                    for (int m = 0; m < moved.Count; m++)
+                    {
+                        if (!StreamItemPlaced(_currentScene, moved[m])) { streamOk = false; break; }
+                    }
+                }
+                if (!streamOk)
                 {
                     BuildGrid(_currentScene);
                     RenderPerf.Write("StreamGrid fallback=index-mismatch items=" + _currentScene.Items.Count);
@@ -2401,7 +2409,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
 
     private static bool PickGridReady(LoadedScene scene)
-        => ReferenceEquals(_pickScene, scene) && _pickCount == scene.Items.Count && _pickBuiltEpoch == _pickEpoch;
+        => ReferenceEquals(_pickScene, scene) && _pickBuiltEpoch == _pickEpoch;
 
     private static void DropPickGrid()
     {
@@ -2420,7 +2428,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
         _pickCount = scene.Items.Count;
         _terrCount = -1;
-        if (!PickGridMatchesScene(scene)) DropPickGrid();
+        if (!PickGridCoversScene(scene.Items.Count)) DropPickGrid();
     }
 
     private static void ApplyPickStructure(LoadedScene scene, ViewportContext.StructureEdit edit)
@@ -2441,9 +2449,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             ShiftPickIndices(edit.Index, false);
         }
         _pickCount = scene.Items.Count;
-        _pickStamp = new int[scene.Items.Count];
+        if (_pickStamp.Length < scene.Items.Count) _pickStamp = new int[scene.Items.Count];
         _terrCount = -1;
-        if (!PickIndicesValid(scene.Items.Count) || !PickGridMatchesScene(scene)) DropPickGrid();
+        var cover = Stopwatch.StartNew();
+        bool placed = !edit.Insert || PickItemPlaced(scene, edit.Index);
+        bool coverOk = placed && PickGridCoversScene(scene.Items.Count);
+        if (!coverOk) DropPickGrid();
+        if (cover.ElapsedMilliseconds >= 1)
+            RenderPerf.Write("PickCover insert=" + edit.Insert + " ok=" + coverOk + " ms=" + cover.ElapsedMilliseconds);
     }
 
     private static void ShiftPickIndices(int index, bool insert)
@@ -2523,7 +2536,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             }
             _gridItemCount = expect;
         }
-        bool ok = expect == scene.Items.Count && StreamGridMatchesScene(scene);
+        bool ok = expect == scene.Items.Count && StreamGridCoversScene(scene);
         RenderPerf.Write("ApplyStructureGrid edits=" + structure.Count
             + " items=" + scene.Items.Count
             + " ok=" + ok
@@ -2626,6 +2639,85 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         foreach (var bucket in _grid.Values)
             if (!IndexListValid(bucket.Items, count)) return false;
         return true;
+    }
+    private static bool MarkIndexList(List<int> list, byte[] seen, int count, bool unique)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            int idx = list[i];
+            if ((uint)idx >= (uint)count) return false;
+            if (unique)
+            {
+                if (seen[idx] != 0) return false;
+                seen[idx] = 1;
+            }
+            else seen[idx] = 1;
+        }
+        return true;
+    }
+
+    private static bool PickGridCoversScene(int count)
+    {
+        if (_pickCount != count || count < 0) return false;
+        var seen = new byte[count];
+        if (!MarkIndexList(_pickLoose, seen, count, false) || !MarkIndexList(_pickGround, seen, count, false)) return false;
+        foreach (var pair in _pickGrid)
+            if (!MarkIndexList(pair.Value, seen, count, false)) return false;
+        for (int i = 0; i < count; i++)
+            if (seen[i] == 0) return false;
+        return true;
+    }
+
+    private static bool PickItemPlaced(LoadedScene scene, int index)
+    {
+        if ((uint)index >= (uint)scene.Items.Count) return false;
+        var it = scene.Items[index];
+        if (it.Terrain || it.Water)
+            return _pickGround.Contains(index) && !_pickLoose.Contains(index);
+        const float cell = 8000f;
+        float r = it.WorldRadius;
+        if (r > cell)
+            return _pickLoose.Contains(index) && !_pickGround.Contains(index);
+        if (_pickGround.Contains(index) || _pickLoose.Contains(index)) return false;
+        var c = it.WorldCenter;
+        int x0 = (int)MathF.Floor((c.X - r) / cell);
+        int x1 = (int)MathF.Floor((c.X + r) / cell);
+        int z0 = (int)MathF.Floor((c.Z - r) / cell);
+        int z1 = (int)MathF.Floor((c.Z + r) / cell);
+        for (int gx = x0; gx <= x1; gx++)
+        {
+            for (int gz = z0; gz <= z1; gz++)
+            {
+                long key = ((long)gx << 32) ^ (uint)gz;
+                if (!_pickGrid.TryGetValue(key, out var list) || !list.Contains(index)) return false;
+            }
+        }
+        return true;
+    }
+
+    private bool StreamGridCoversScene(LoadedScene scene)
+    {
+        int count = scene.Items.Count;
+        if (_gridItemCount != count) return false;
+        if (_terrain.Count != _terrainMin.Count || _terrain.Count != _terrainMax.Count) return false;
+        var seen = new byte[count];
+        if (!MarkIndexList(_terrain, seen, count, true) || !MarkIndexList(_water, seen, count, true)) return false;
+        foreach (var pair in _grid)
+            if (!MarkIndexList(pair.Value.Items, seen, count, true)) return false;
+        for (int i = 0; i < count; i++)
+            if (seen[i] == 0) return false;
+        return IndexListValid(_loose, count) && IndexListValid(_oversized, count);
+    }
+
+    private bool StreamItemPlaced(LoadedScene scene, int index)
+    {
+        if ((uint)index >= (uint)scene.Items.Count) return false;
+        var item = scene.Items[index];
+        if (item.Terrain) return _terrain.Contains(index);
+        if (item.Water) return _water.Contains(index);
+        int ix = (int)MathF.Floor(item.WorldCenter.X / GridCell);
+        int iz = (int)MathF.Floor(item.WorldCenter.Z / GridCell);
+        return _grid.TryGetValue(GridKey(ix, iz), out var bucket) && bucket.Items.Contains(index);
     }
     private static bool PickGridMatchesScene(LoadedScene scene)
     {

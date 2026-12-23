@@ -104,6 +104,8 @@ public partial class MainWindow
                     int i = order[k];
                     AttachItem(op.Group[i], op.GroupIndex[i], refreshLists: false);
                 }
+                // AttachItem leaves only the last restored part selected. Put the whole group back.
+                MeshViewport.SelectSet(op.GroupIndex);
             }
             else
             {
