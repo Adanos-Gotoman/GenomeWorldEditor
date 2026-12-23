@@ -208,3 +208,6 @@ ProjectChain previously overwrote ActiveWorld for every .prjdat string found as 
 
 2026-12-23 — Sector Data logical NPC grouping (ChatGPT)
 The expanded .node/.lrentdat payload tree previously listed renderable scene items as peers (for example separate XACT body/head assets), obscuring the logical NPC that owns them. ScenePayload now resolves each render item's GUID through ProjectContext.Layer, follows the existing parent-link chain to the nearest gCNPC_PS record, emits one logical NPC row with its source transform and nests its render components one level below. Non-NPC items retain the previous flat presentation; unresolved/ambiguous GUIDs are not guessed and remain flat. Commit b0e892e. Build and visual regression are pending.
+
+2026-12-23 — Collapsible logical NPC rows (ChatGPT)
+NPC component groups in Sector Data are now collapsed by default. Logical NPC rows show the same disclosure triangle as folders; expanding inserts their render components beneath the NPC, collapsing removes only those visible child rows. Component records remain in the cached payload, so toggling does not reread or reparse the world file. Commit 7869337. Build and visual acceptance pending.
