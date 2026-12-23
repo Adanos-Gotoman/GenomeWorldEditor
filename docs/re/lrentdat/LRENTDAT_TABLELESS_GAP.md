@@ -117,4 +117,4 @@ Entity layout совпадает с контролем: первая сущно�
 
 - Где originally хранилась таблица строк этих 8 файлов: не записалась, была отдельным sidecar, или файлы скопированы обрезанными.
 - Почему payload `ID` в tableless stub отличается от контрольного ASCII layout.
-- Полных розничных копий этих 8 слоёв внутри `Projects_compiled.pak33` нет: все 8 записей совпали с loose обрезанными файлами, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Листинг: [../pak/README.md](../pak/README.md).
+- Полных копий этих 8 слоёв внутри переименованного оригинала `Projects_compiled.pak33` нет: все 8 записей совпали с loose обрезанными файлами, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Листинг: [../pak/README.md](../pak/README.md).

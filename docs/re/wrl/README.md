@@ -169,7 +169,7 @@ Compiled `.wrl` хранит имена класса и свойства как 
 - Смысл U32/U16 `0x24` в `.wrldat`.
 - 20 байт после имени объекта в `G3_StartUp.wrl`.
 - Почему compiled и StartUp `.wrl` имеют разные object/property system versions.
-- Розничные `G3_World_01.wrl` / `.wrldat` / `.wrldatasc` внутри `Projects_compiled.pak33` совпали с loose контролем. См. [../pak/README.md](../pak/README.md).
+- `G3_World_01.wrl` / `.wrldat` / `.wrldatasc` внутри переименованного оригинала `Projects_compiled.pak33` совпали с loose контролем. См. [../pak/README.md](../pak/README.md).
 
 ## 12. Tests and round-trip
 

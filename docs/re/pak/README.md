@@ -1,9 +1,9 @@
-# PAK — retail listing
+# PAK — listing томов
 
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** листинг розничных томов текущим `G3PakArchive`. Известная схема G3V0 заново не разбиралась. Статус A не ставится: test project нет.  
+**Статус тикета:** листинг томов текущим `G3PakArchive`. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Известная схема G3V0 заново не разбиралась. Статус A не ставится: test project нет.  
 **Reader эталона:** `G3PakArchive.Read` / `ReadEntry` / `Find`.  
 **Правило:** содержимое pak в git не копировалось. Парсер не менялся.
 
@@ -11,7 +11,7 @@
 
 ## 1. Scope
 
-Этот проход закрывает открытый пункт DEC-01: открыть розничные тома после выравнивания streamed header и записать SHA-256 внутренних образцов уже описанных форматов.
+Этот проход закрывает открытый пункт DEC-01: открыть тома после выравнивания streamed header и записать SHA-256 внутренних образцов уже описанных форматов.
 
 Проверены тома `D:\Gothic 3\Data\`:
 
@@ -20,6 +20,28 @@
 - `Workspace.pak`
 - `_compiledMesh.pak`, `_compiledMesh.p00`
 - `_compiledImage.pak`
+
+## 1.1 Живые имена Projects_compiled
+
+На диске нет `Projects_compiled.pak`, `Projects_compiled.p00` и `Projects_compiled.cpt`. Поиск 2026-12-23 по `D:\Gothic 3`, `D:\Data`, `D:\GWE`, Documents, Desktop и Downloads нашёл только переименованные файлы.
+
+| Живое имя | Исходное имя | Size | SHA-256 | LastWriteTime |
+|---|---|---:|---|---|
+| `Projects_compiled.pak33` | `Projects_compiled.pak` | 180390899 | `8FE5E3F5810F3648E527FE275A5FF45089B8FA91E1A90ED4B019FA97FFFD2307` | 15.12.2026 16:22:35 |
+| `Projects_compiled.p00_33` | `Projects_compiled.p00` | 6477811 | `232FDC71107DBC9C52C0CFE9001E0EC2AD3E08D5998A94C203593D42C2BED751` | 15.12.2026 16:21:53 |
+| `Projects_compiled.cp33` | `Projects_compiled.cpt` | 333715 | `1D3863E8008F3133EA21F9859A5D6DCCCDD85F3759A126AA48343DC519F62737` | 15.12.2026 16:21:53 |
+
+Размеры совпадают с ранее записанными оригиналами. Даты остались датами установки GOG 15.12.2026. Соседние розничные тома сохранили исходные расширения: `Templates.pak` / `Templates.cpt`, `Infos.pak` / `Infos.cpt`, `_compiledMesh.pak` / `_compiledMesh.p00`.
+
+Переименование меняет только имя файла. `G3PakArchive.Read` открывает том по пути и расширение не проверяет. В `Engine.dll` есть `.pak`, `%s/%s.p0%i` и `.cpt`; строки `.pak33` нет.
+
+Логи монтирования:
+
+- `ge3log0.log` 16.12.2026 13:48 монтировал `Projects_compiled.p00` и `Projects_compiled.cpt`.
+- `ge3log2.log` и `ge3log3.log` 16.12.2026 ещё монтировали `Projects_compiled.cpt`.
+- `Lastlog_GE3.log` 22.12.2026 23:15 монтирует `Data/Projects` -> `Data/Projects_compiled` и не монтирует `Projects_compiled.cpt` / `.p00`. `Templates.cpt` и `_compiledMesh.p00` монтируются.
+
+Листинг и hash-census читают байты переименованного оригинала. Это содержимое исходного архива. Текущая игра этот том не монтирует. Первый проход листинга записал живые имена как розничные и переименование не отметил.
 
 ## 2. Header
 
@@ -76,7 +98,7 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Projects_compiled.p00_33` / `stringtable.bin` | 17498823 | `B8B8139CEE20594B9F5E624A81A707B5F84A937BEFF39D54E0A7B63727024F96` | loose 17513408, другой hash |
 | `Projects_compiled.cp33` / `compiledinfos_G3_World_01.bin` | 4432595 | `87215F9948F39C728A8797B68FA6F4E5F322E5E3018D06B88776CC23AE80BAC8` | тот же size, другой hash, чем p00 и loose Data |
 
-Восемь tableless `.lrentdat` внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Полных розничных замен этих слоёв pak не дал.
+Восемь tableless `.lrentdat` внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Полных замен этих слоёв переименованный оригинал pak не дал.
 
 ## 5. PRJ внутри pak
 
@@ -132,5 +154,6 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 
 ## 9. История
 
-- 2026-12-23: текущий `G3PakArchive` открыл розничные тома, включая `Projects_compiled.pak33`; записаны listing counts и sample hashes.
+- 2026-12-23: текущий `G3PakArchive` открыл тома, включая `Projects_compiled.pak33`; записаны listing counts и sample hashes.
 - 2026-12-23: hash-census `Projects_compiled.pak33`, `Templates.pak` и `Workspace.pak` против loose; измерены отличия `Database.db` / `Database.dbdat` и пяти `.tple`.
+- 2026-12-23: зафиксировано, что `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Listing и census относятся к байтам исходного архива; текущая игра эти тома не монтирует.

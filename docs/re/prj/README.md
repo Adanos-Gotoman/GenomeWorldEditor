@@ -3,7 +3,7 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода плюс розничный вариант из pak. Loose контроль — 269 байт. Внутри `Projects_compiled.pak33` лежит второй compiled `.prj` на 261 байт. Статус B для общего формата не ставится: test project нет.  
+**Статус тикета:** паспорт первого прохода плюс packed-вариант из переименованного оригинала `Projects_compiled.pak`. Loose контроль — 269 байт. Внутри `Projects_compiled.pak33` лежит второй compiled `.prj` на 261 байт. Статус B для общего формата не ставится: test project нет.  
 **Reader эталона:** `ProjectChain.Open` читает `ActiveWorld` и список миров структурно.  
 **Правило:** парсер в этом проходе не менялся. Паспорт сводит байты контроля, pak-вариант и отказы reader.
 
@@ -24,7 +24,7 @@
 | `D:\Data\testLevel\Projects_compiled` | 269 / 58 | да |
 | `D:\Data\Partial_decompildes` | 269 / 58 | да |
 
-Других loose `.prj` / `.prjdat` под `D:\Data`, `D:\Gothic 3` и `D:\GWE` нет. Четыре loose-копии — один и тот же байтовый комплект. Отдельный compiled вариант лежит внутри `D:\Gothic 3\Data\Projects_compiled.pak33`.
+Других loose `.prj` / `.prjdat` под `D:\Data`, `D:\Gothic 3` и `D:\GWE` нет. Четыре loose-копии — один и тот же байтовый комплект. Отдельный compiled вариант лежит внутри `D:\Gothic 3\Data\Projects_compiled.pak33`, переименованного оригинала `Projects_compiled.pak`.
 
 `ProjectChain.Open` на этих копиях возвращает `ActiveWorld=G3_World_01`. Число секторов берётся из соседнего `.wrldatasc`, не из `.prj`:
 
@@ -146,4 +146,4 @@ GUID в контрольных `.prj` / `.prjdat` нет. Связь с миро
 ## 12. История
 
 - 2026-12-23: найден один уникальный комплект `.prj` / `.prjdat`, паспорт первого прохода.
-- 2026-12-23: внутри `Projects_compiled.pak33` измерен второй compiled `.prj` на 261 байт.
+- 2026-12-23: внутри `Projects_compiled.pak33` измерен второй compiled `.prj` на 261 байт. Живое имя тома — переименованный оригинал `Projects_compiled.pak`.
