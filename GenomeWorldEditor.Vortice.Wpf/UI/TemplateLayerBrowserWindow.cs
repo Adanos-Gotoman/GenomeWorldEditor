@@ -22,6 +22,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
     private readonly DataGrid _entries;
     private readonly TextBox _filter;
     private readonly TextBlock _status;
+    private readonly Button _auditAllButton;
     private readonly TextBlock _details;
     private readonly ScrollViewer _detailsScroll;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
@@ -67,9 +68,13 @@ internal sealed class TemplateLayerBrowserWindow : Window
         _filter = new TextBox { MinWidth = 240, Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
         _filter.TextChanged += (_, _) => ApplyLayerFilter();
         _status = new TextBlock { Foreground = UiTheme.Dim, VerticalAlignment = VerticalAlignment.Center };
+        _auditAllButton = new Button { Content = "Audit all layers", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 4, 10, 4), VerticalAlignment = VerticalAlignment.Center };
+        _auditAllButton.Click += AuditAllLayers_Click;
         var top = new DockPanel { LastChildFill = true, Margin = new Thickness(10, 10, 10, 8) };
         DockPanel.SetDock(_status, Dock.Right);
+        DockPanel.SetDock(_auditAllButton, Dock.Right);
         top.Children.Add(_status);
+        top.Children.Add(_auditAllButton);
         top.Children.Add(_filter);
 
         _layerList = new ListBox
@@ -269,6 +274,96 @@ internal sealed class TemplateLayerBrowserWindow : Window
             if (generation != Volatile.Read(ref _detailGeneration)) return;
             _details.Text = "TPLE inspection failed: " + ex.Message;
             _status.Text = "TPLE read failed";
+        }
+    }
+
+    private async void AuditAllLayers_Click(object sender, RoutedEventArgs e)
+    {
+        if (_layers.Count == 0 || _templatePaths.Count == 0) return;
+
+        _auditAllButton.IsEnabled = false;
+        _status.Text = "Auditing all template layers and TPLE definitions...";
+        _details.Text = "Building cross-layer catalog graph. This scans the current loose Data and loaded PAK sources.";
+        try
+        {
+            await _loadGate.WaitAsync();
+            (TemplateLayerGraphIndex graph, int parsed, int failed, int layerErrors, string[] failures) result;
+            try
+            {
+                result = await Task.Run(() =>
+                {
+                    var descriptors = new List<TemplateGraphIndex.Descriptor>(_templatePaths.Count);
+                    var failures = new List<string>();
+                    int parsed = 0;
+                    int failed = 0;
+
+                    foreach (string path in _templatePaths)
+                    {
+                        try
+                        {
+                            byte[]? bytes = _resolver.ReadBytesByName(path);
+                            if (bytes == null) throw new FileNotFoundException("TPLE bytes not found.", path);
+                            var document = TemplateFileReader.Parse(bytes, path);
+                            descriptors.Add(new TemplateGraphIndex.Descriptor
+                            {
+                                Path = path,
+                                CatalogGuid = document.CatalogHeader?.Guid ?? "",
+                                EntityGuid = document.EntityHeader?.Guid ?? "",
+                                BaseTemplateGuid = document.EntityHeader?.RefTemplate ?? ""
+                            });
+                            parsed++;
+                        }
+                        catch (Exception ex)
+                        {
+                            failed++;
+                            if (failures.Count < 40) failures.Add(path + " | " + ex.Message);
+                        }
+                    }
+
+                    var templateGraph = TemplateGraphIndex.Build(descriptors);
+                    var layerDocuments = new List<LrtplTemplateCatalog.Document>(_layers.Count);
+                    int layerErrors = 0;
+                    foreach (var layer in _layers)
+                    {
+                        try { layerDocuments.Add(LoadLayer(layer)); }
+                        catch (Exception ex)
+                        {
+                            layerErrors++;
+                            if (failures.Count < 40) failures.Add(layer.Path + " | " + ex.Message);
+                        }
+                    }
+
+                    var graph = TemplateLayerGraphIndex.Build(layerDocuments, templateGraph);
+                    return (graph, parsed, failed, layerErrors, failures.ToArray());
+                });
+            }
+            finally
+            {
+                _loadGate.Release();
+            }
+
+            _details.Text =
+                "Cross-layer template graph audit\n" +
+                $"TPLE definitions parsed: {result.parsed:N0} / {_templatePaths.Count:N0}\n" +
+                $"TPLE parse failures: {result.failed:N0}\n" +
+                $"LRTPLDATASC layers parsed: {_layers.Count - result.layerErrors:N0} / {_layers.Count:N0}\n" +
+                $"Layer read failures: {result.layerErrors:N0}\n" +
+                $"Catalog references: {result.graph.References.Count:N0}\n" +
+                $"Joined to verified TPLE definitions: {result.graph.ResolvedCount:N0}\n" +
+                $"Unresolved/problem references: {result.graph.ProblemCount:N0}\n" +
+                $"Catalog GUIDs referenced more than once: {result.graph.DuplicateCatalogGuidCount:N0}\n" +
+                $"TPLE definitions referenced by multiple layers: {result.graph.TemplatesUsedByMultipleLayersCount:N0}\n\n" +
+                (result.failures.Length == 0 ? "No read failures recorded." : "First read failures:\n" + string.Join("\n", result.failures));
+            _status.Text = $"Graph audit complete: {result.graph.ResolvedCount:N0}/{result.graph.References.Count:N0} references joined.";
+        }
+        catch (Exception ex)
+        {
+            _details.Text = "Cross-layer graph audit failed: " + ex.Message;
+            _status.Text = "Graph audit failed";
+        }
+        finally
+        {
+            _auditAllButton.IsEnabled = true;
         }
     }
 
