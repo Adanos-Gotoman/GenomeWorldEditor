@@ -196,3 +196,7 @@ Grok's corpus passport found three observed prefixes for the second 24-byte Cont
 - ProjectChain previously indexed duplicate .secdat stems by choosing whichever path string had greater character length (`file.Length` here was the path string length, not file size). It now preserves all matches and refuses to choose when a sector stem resolves to multiple .secdat files; the sector carries an explicit ambiguity note. Commit efc4cb0.
 - EntityAdminSource sector labels now show the ProjectChain diagnostic (including ambiguous matches and parse errors) instead of collapsing every unresolved case to '(missing)'. Commit 96e5bf8.
 - Local build and a real project with duplicate/missing sector files still need regression testing.
+
+
+2026-12-23 — ProjectChain active-world ambiguity guard (ChatGPT)
+ProjectChain previously overwrote ActiveWorld for every .prjdat string found as a substring in .prj, silently selecting the last match. It now requires exactly one candidate and fails with an explicit ambiguity diagnostic otherwise. This is a safety guard around the existing provisional heuristic, not proof of the .prj/.prjdat field layout; the PRJ passport and local corpus validation remain open. Commit 9bfa6f6.
