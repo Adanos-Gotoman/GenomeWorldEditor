@@ -243,3 +243,21 @@ This pass checked bounds, count limits, cursor semantics, catch/continue paths a
 5. P2 evidence-driven validation: introduce test project and malformed/valid fixture corpus before behavior-changing refactors. Preserve hashes and parse summaries for the known eight failing LRENTDAT files.
 
 No production parser was modified in this pass. These findings do not establish that valid game assets fail; they identify cases where malformed input, truncation or unknown versions may be misread or silently degraded.
+
+
+### 8.12 Writer / compile pipeline audit — concrete findings
+
+| Writer / pipeline | Source-level observation | Risk / required action |
+|---|---|---|
+| G3PakArchive.Pack | Directory entry name length is emitted with BinaryWriter.Write((ulong)nameBytes.Length), while the same file's Cursor.ReadString reads a 32-bit length followed by name bytes and a NUL byte. | **Potential self-incompatibility confirmed from the paired writer/reader code.** Before changing, build a tiny one-file archive and run it through this exact reader plus a known game archive/tool. This is a high-priority writer regression candidate. Also Pack currently emits uncompressed entries and no split-volume support; it must not be presented as a retail-compatible general writer until verified. |
+| SecDat.Write | Entry references are serialized as ushort string-table indices, but names.Count is not capped to 65,535 before indices are cast to ushort. | More than 65,536 names wraps indices and corrupts references. Add an explicit count guard and tests; preserve the current output for valid counts. |
+| WorldFile.Bytes | When rebuilding the string table, each Latin1 byte length is cast to ushort without checking; header/table offsets and output length are int/uint conversions. | A string over 65,535 bytes can be silently truncated in the length field while all bytes are written. Add a preflight validation and checked offset conversions. Also verify Raw/Deleted/Ents/Links cardinality invariants before serialization. |
+| SectorStamp.Create | Template paths for .sec/.lrent/.lrentdat/.lrgeo/.lrgeodat are hard-coded to D:\\Data\\Data\\Projects_compiled\\... | The feature is machine- and installation-specific. Templates must be resolved from project/game configuration or explicit template source; do not silently substitute another game version. It also creates the destination directory and writes multiple files before enabling the world list, so failure midway can leave a partial sector; add transactional staging/rollback. |
+| WorldCompile.Run | Per-source static compile catches generic exceptions, logs “Compile skip” and continues; InvalidDataException/InvalidOperationException are rethrown. | Output can be partial while pipeline still completes. Report must expose skipped source files and final status must distinguish complete from partial. Ensure no partial result can be mistaken for successful complete compilation. |
+| UncompiledProject / EntityCatalog | GWEU/GWEI are derived project artifacts, not original game formats. | Keep provenance/version/schema explicit; never use their presence as proof of retail decompilation fidelity. |
+
+### 8.13 Writer audit implications
+
+- Writer existence is not evidence of format correctness. The PAK writer/read-back mismatch is a concrete reason to require round-trip gates.
+- Before any destructive writer changes, establish fixtures and define invariants: byte-identical where possible; semantic equality where normalization is expected; retail tool/game acceptance as a separate gate.
+- Writer fixes should be isolated from parser hardening. Do not mix PAK/SECDAT/WorldFile output changes into the first bounded-reader migration.
