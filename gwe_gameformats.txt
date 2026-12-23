@@ -54,6 +54,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/lrgeo/README.md
 - compiledinfos_*.bin — compiled store диалогов/info. Рабочий G3_World_01 имеет GENOMFLE, prefix U16 1 + U32 count 4591, затем 4591 записи gCInfo_PS и таблицу строк. Пустой stub имеет размер 29 байт и count 0. Читаемая соседняя форма — INI .info.
   - Паспорт первого прохода: docs/re/compiledinfos/README.md
+- .ximg — compiled texture. Loose .ximg в D:\Data\Data нет. Retail _compiledImage.pak содержит 1897 .ximg: GENOMFLE, U16 32, G3IMG на offset 38, pixel payload с offset 87. Текущий XimgParser эти packed файлы отвергает. Соседняя loose форма редактора — .dds.
+  - Паспорт первого прохода: docs/re/ximg/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------
@@ -80,6 +82,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/lrentdat/README.md — паспорт .lrentdat.
 - docs/re/lrent/README.md — паспорт .lrent / gCDynamicLayer.
 - docs/re/compiledinfos/README.md — паспорт compiledinfos_*.bin.
+- docs/re/ximg/README.md — паспорт packed .ximg.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.
 - docs/DECOMPILATION_ROADMAP.md — общий план и критерии достоверности.
 

@@ -12,7 +12,7 @@
 
 Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
 
-Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md), [wksdat/README.md](wksdat/README.md), [db/README.md](db/README.md), [lrtpl/README.md](lrtpl/README.md). GUID evidence: [lrtpl/LRTPL_GUID_EVIDENCE.md](lrtpl/LRTPL_GUID_EVIDENCE.md). [lrgeo/README.md](lrgeo/README.md). [sec/README.md](sec/README.md). [lrent/README.md](lrent/README.md). [compiledinfos/README.md](compiledinfos/README.md). Листинг pak: [pak/README.md](pak/README.md).
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Первые паспорта: [genomfle/README.md](genomfle/README.md), [lrentdat/README.md](lrentdat/README.md), [node/README.md](node/README.md), [tple/README.md](tple/README.md), [secdat/README.md](secdat/README.md), [lrgeodat/README.md](lrgeodat/README.md), [prj/README.md](prj/README.md), [wrl/README.md](wrl/README.md), [wks/README.md](wks/README.md), [wksdat/README.md](wksdat/README.md), [db/README.md](db/README.md), [lrtpl/README.md](lrtpl/README.md). GUID evidence: [lrtpl/LRTPL_GUID_EVIDENCE.md](lrtpl/LRTPL_GUID_EVIDENCE.md). [lrgeo/README.md](lrgeo/README.md). [sec/README.md](sec/README.md). [lrent/README.md](lrent/README.md). [compiledinfos/README.md](compiledinfos/README.md). [ximg/README.md](ximg/README.md). Листинг pak: [pak/README.md](pak/README.md).
 
 Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 
@@ -124,7 +124,12 @@
 | GAME/Data/Templates.pak::Editor/Editor/Editor_Editor_Lineal_01.tple | .tple | 3316 | 6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7 | GENOMFLE + GENOMETP tableOff=1990 | TemplateFileReader | byte-identical loose control |
 | GAME/Data/Workspace.pak::Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE gCWorkspace | none | byte-identical loose control |
 | GAME/Data/_compiledMesh.pak::G3_Nordmar_Landscape_01/lod/G3_Nordmar_Landscape_Cell_4.xcmsh | .xcmsh | 2772 | DCE2814D59D7B0745CE730626CF99A86CDC96F7195B7A88512447B6FB651021E | GENOMFLE tableOff=2617 | XmshParser | byte-identical loose control |
-| GAME/Data/_compiledImage.pak::animation/G3_Animationen_Human_Babe_Cloth_Diffuse_S1.ximg | .ximg | 43800 | A23726721204C3217F6C42ED2A627D00497EBB414218B5C4CBA0D7832AFABE08 | GENOMFLE tableOff=43791 | XimgParser | first packed .ximg sample |
+| GAME/Data/_compiledImage.pak::animation/G3_Animationen_Human_Babe_Cloth_Diffuse_S1.ximg | .ximg | 43800 | A23726721204C3217F6C42ED2A627D00497EBB414218B5C4CBA0D7832AFABE08 | GENOMFLE tableOff=43791 G3IMG@38 | XimgParser fail | first packed .ximg sample |
+| _compiledImage/animation/G3_Animationen_Human_Babe_Cloth_Diffuse_S1.dds | .dds | 43832 | 0C1BF5BFB743E36EB6F3D87B9E6ED55557009D2B77A03BB3CF85291D212AFF81 | DDS 256x256 DXT1 mips=9 | texture bind | loose sibling of packed control |
+| GAME/Data/_compiledImage.pak::_Intern/blue.ximg | .ximg | 120 | 0F92C68F2F6F4F7C91642F866928E3D932F41626600300387605672C8155DC83 | GENOMFLE G3IMG@38 4x4 DXT1 | XimgParser fail | smallest packed .ximg |
+| GAME/Data/_compiledImage.pak::animation/G3_Human_Gorn__Hair_Diffuse_01.ximg | .ximg | 5592528 | 4BEB23118248485D478FFD5FEBA6D5A4ACCD04D89B145AEB0C9E3C6612FDAC10 | GENOMFLE G3IMG@38 2048x2048 DXT3 | XimgParser fail | largest packed .ximg |
+| GAME/Data/_compiledImage.pak::_Intern/Vegetaion_AlphaDisolve.ximg | .ximg | 262240 | A81B11540E1C112F825ACD9D073220C164A6921746E2953DCDC535CAA2279289 | GENOMFLE format I32 21 | XimgParser fail | uncompressed packed .ximg |
+| GAME/Data/_compiledImage.pak::level/G3_Misc_Cubemap_01.ximg | .ximg | 65712 | C973B2A0CFAD82A32AACD2B51F1C77C18121E98F6FD877FBFA6B9146A05CBB53 | GENOMFLE payload=6 chains | XimgParser fail | cubemap packed .ximg |
 
 ## Census notes
 
@@ -145,6 +150,7 @@
 - `Projects_compiled.pak33` содержит 2424 `.lrgeo`; 2423 пути совпали с loose, KapDun отличается только encoding. Подробности: [lrgeo/README.md](lrgeo/README.md).
 - `Projects_compiled.pak33` содержит 100 `.lrent`; 99 путей совпали с loose, KapDun отличается только encoding. Подробности: [lrent/README.md](lrent/README.md).
 - Локальные `compiledinfos_*.bin`: stub 29 байт и рабочий `G3_World_01` 4432595 байт, 4591 `gCInfo_PS`. Живая игра держит stub. `p00_33` совпал с loose Data; `cp33` отличается на 61 записи. Подробности: [compiledinfos/README.md](compiledinfos/README.md).
+- Packed `.ximg`: `_compiledImage.pak` содержит 1897 файлов, все GENOMFLE, `G3IMG` на offset 38. Loose `.ximg` остаётся 0. `XimgParser.Parse` отверг все 1897. Подробности: [ximg/README.md](ximg/README.md).
 - SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
 - Pak listing 2026-12-23: текущий `G3PakArchive.Read` открыл `Projects_compiled.pak33` (8100 entries), `p00_33` (2), `cp33` (1), `Templates.pak` (7273), `Workspace.pak` (5), `_compiledMesh.pak` (6282), `_compiledMesh.p00` (59), `_compiledImage.pak` (1902). `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Подробности: [pak/README.md](pak/README.md).
 - `Projects.prj` внутри переименованного оригинала pak — 261 байт, SHA `9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0`. Loose контроль остаётся 269 байт. `.prjdat` совпадает.
