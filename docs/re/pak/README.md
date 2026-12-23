@@ -19,6 +19,7 @@
 - `Templates.pak`
 - `Workspace.pak`
 - `_compiledMesh.pak`, `_compiledMesh.p00`
+- `_compiledPhysic.pak`
 - `_compiledImage.pak`
 - `Lightmaps.pak`
 - `Infos.pak`, `Infos.cpt`
@@ -48,7 +49,7 @@
 
 ## 2. Header
 
-На всех двенадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
+На всех тринадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
 
 `G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak` и `_compiledImage.pak` `Read(byte[])` в этом проходе не гонялся.
 
@@ -65,6 +66,7 @@
 | `Workspace.pak` | 6820 | 5 | `Data.wks`, `Data.wksdat`, `Database.db`, `Database.dbdat`, `skilladmin.txt` |
 | `_compiledMesh.p00` | 4762562 | 59 | 58 `.xcmsh`, 1 `.xlmsh` |
 | `_compiledMesh.pak` | 469926307 | 6282 | 5392 `.xcmsh`, 108 `.xlmsh`, 782 `.xnvmsh` |
+| `_compiledPhysic.pak` | 112217479 | 6735 | 6735 `.xnvmsh` |
 | `_compiledImage.pak` | 611808737 | 1902 | 1897 `.ximg`, 1 `.dds`, 4 `.tga` |
 | `Lightmaps.pak` | 138313391 | 11233 | 11233 `.xlmp` |
 | `Infos.pak` | 3827280 | 4591 | 4591 `.info` |
@@ -169,8 +171,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 
 ## 8. Что этот проход не закрывает
 
-- Hash-census `.xnvmsh` внутри `_compiledMesh.pak` / `_compiledPhysic.pak` против loose. `.xcmsh` / `.xlmsh` сверены: [../xcmsh/README.md](../xcmsh/README.md).
-- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md). Первый проход `.xcmsh` / `.xlmsh`: [../xcmsh/README.md](../xcmsh/README.md).
+- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md). Первый проход `.xcmsh` / `.xlmsh`: [../xcmsh/README.md](../xcmsh/README.md). Первый проход `.xnvmsh`: [../xnvmsh/README.md](../xnvmsh/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -189,3 +190,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: `Lightmaps.pak` открыт текущим `G3PakArchive`: 11233 `.xlmp`, hash совпал с loose `D:\Data\Data\Lightmaps`. См. [../xlmp/README.md](../xlmp/README.md).
 - 2026-12-23: `Infos.pak` 4591 `.info`, hash совпал с loose. `Infos.cpt` 62 `.info`, совпал 1, отличаются 61. `Quests.pak` 570 `.quest`, все 570 отличаются от loose. См. [../info/README.md](../info/README.md) и [../quest/README.md](../quest/README.md).
 - 2026-12-23: `_compiledMesh.pak` hash `.xcmsh`/`.xlmsh` совпал с loose на 5500 файлах. `_compiledMesh.p00` совпал на 30 из 59, 29 отличаются. См. [../xcmsh/README.md](../xcmsh/README.md).
+- 2026-12-23: `_compiledPhysic.pak` открыт текущим `G3PakArchive`: 6735 `.xnvmsh`. Hash против loose `D:\Data\Data\_compiledPhysic` не совпал ни на одном файле. Landscape `.xnvmsh` внутри `_compiledMesh.pak` тоже отличаются от loose. См. [../xnvmsh/README.md](../xnvmsh/README.md).
