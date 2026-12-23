@@ -23,6 +23,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string Text = "";
             public FieldValueKind ValueKind;
             public byte[] RawData = Array.Empty<byte>();
+            public EntityProxyReference ProxyReference;
+            public EntityProxyArray ProxyArray;
             public long? SignedValue;
             public ulong? UnsignedValue;
             public float? FloatValue;
@@ -319,11 +321,23 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             {
                 field.ValueKind = FieldValueKind.EntityProxy;
                 field.Text = HexBytes(raw, offset, size);
+                EntityProxyReference.TryParseScalar(EntityProxyKind.Entity, field.RawData, out field.ProxyReference);
             }
             else if (t == "eCTemplateEntityProxy" || t == "eCTemplateEntityProxy_PS")
             {
                 field.ValueKind = FieldValueKind.TemplateEntityProxy;
                 field.Text = HexBytes(raw, offset, size);
+                EntityProxyReference.TryParseScalar(EntityProxyKind.Template, field.RawData, out field.ProxyReference);
+            }
+            else if (t == "bTObjArray<class eCEntityProxy>" ||
+                     t == "bTObjArray<class eCTemplateEntityProxy>")
+            {
+                field.ValueKind = t.Contains("eCTemplateEntityProxy", StringComparison.Ordinal)
+                    ? FieldValueKind.TemplateEntityProxy : FieldValueKind.EntityProxy;
+                field.Text = HexBytes(raw, offset, size);
+                EntityProxyArray.TryParse(
+                    field.ValueKind == FieldValueKind.TemplateEntityProxy ? EntityProxyKind.Template : EntityProxyKind.Entity,
+                    field.RawData, out field.ProxyArray);
             }
             else if (t.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0 && size == 2)
             {
