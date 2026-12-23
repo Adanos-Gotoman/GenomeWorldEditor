@@ -89,6 +89,7 @@
      <TextBlock Text="ORIGINAL TEMPLATES (.tple)" Margin="10,9" FontWeight="SemiBold"/>
      <TextBox x:Name="TemplateSearch" Margin="8,0,8,6" Style="{StaticResource Entry}" TextChanged="FilterTemplates" ToolTip="Filter template path, name or GUID"/>
      <Button x:Name="AuditButton" Content="Audit templates" Click="AuditTemplates" Margin="8,0,8,4" Padding="8,5"/>
+     <Button Content="Browse template layers (.lrtpldatasc)" Click="BrowseTemplateLayers" Margin="8,0,8,4" Padding="8,5" ToolTip="Inspect layer lists and verified TPLE references from loose Data and loaded PAK sources."/>
      <TextBlock x:Name="TemplateCount" Margin="10,2" Foreground="{DynamicResource ChromeMuted}"/>
      <ListBox x:Name="TemplateResults" Height="220" SelectionChanged="SelectedTemplate">
       <ListBox.ItemTemplate>
