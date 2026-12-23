@@ -244,6 +244,8 @@ internal sealed class TemplateLayerBrowserWindow : Window
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"TPLE: {document.Path}");
             sb.AppendLine($"File version: {document.FileVersion} | Headers: {document.Headers.Length} | Warnings: {document.Warnings.Length}");
+            sb.AppendLine($"Catalog/helper header GUID (first 16 bytes → .lrtpldatasc): {document.CatalogHeader?.Guid ?? "(missing)"}");
+            sb.AppendLine($"Entity definition header GUID (20 bytes → RefTemplate target): {document.EntityHeader?.Guid ?? "(missing)"}");
             foreach (var header in document.Headers)
             {
                 sb.AppendLine();
