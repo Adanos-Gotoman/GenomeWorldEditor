@@ -5,9 +5,9 @@
 **Владелец:** Grok  
 **Статус тикета:** паспорт первого прохода. На машине найден один `.wks`: `Workspace\Data.wks`. Раскладка этого контроля измерена. Статус B для общего формата не ставится: второго образца нет, test project нет.  
 **Reader эталона:** отдельного decoder нет.  
-**Правило:** соседние `Data.wksdat` / `Database.db` / `Database.dbdat` в этот паспорт как полная раскладка не входят.
+**Правило:** соседний `Data.wksdat` в этот паспорт как полная раскладка не входит. `Database.db` / `Database.dbdat` описаны отдельно.
 
-Связанные документы: проект [../prj/README.md](../prj/README.md).
+Связанные документы: проект [../prj/README.md](../prj/README.md), база шаблонов [../db/README.md](../db/README.md).
 
 ## 1. Scope и варианты
 
@@ -97,7 +97,7 @@
 
 - Смысл 20 байт после имени объекта.
 - Почему массивы `Projects` и `Databases` имеют size 0.
-- Полная раскладка `Data.wksdat`, `Database.db`, `Database.dbdat`.
+- Полная раскладка `Data.wksdat`.
 - `.wks` внутри `Workspace.pak` совпал с loose контролем. См. [../pak/README.md](../pak/README.md).
 
 ## 10. Tests and round-trip
@@ -107,11 +107,11 @@
 ## 11. Open questions
 
 - Читает ли Genome Editor `Data.wks` при старте, или compiled игра обходится без него.
-- Паспорта `Database.db` / `Database.dbdat`.
-- Pak `Database.db` отличается от loose только суффиксом `__ptr64`. Pak `Database.dbdat` не содержит header `World_Spawn_Points`. См. [../pak/README.md](../pak/README.md).
+- Pak `Database.db` отличается от loose только суффиксом `__ptr64`. Pak `Database.dbdat` не содержит header `World_Spawn_Points`. См. [../db/README.md](../db/README.md).
 
 ## 12. История
 
 - 2026-12-23: измерен единственный локальный `Data.wks`, паспорт первого прохода.
 - 2026-12-23: `Workspace.pak` содержит тот же `Data.wks`; `Database.db` / `Database.dbdat` внутри pak отличаются от loose.
 - 2026-12-23: измерено отличие pak/loose `Database.db` (`__ptr64`) и `Database.dbdat` (`World_Spawn_Points`).
+- 2026-12-23: паспорт `Database.db` / `Database.dbdat` вынесен в [../db/README.md](../db/README.md).

@@ -141,7 +141,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 
 `Database.db` pak 222 / loose 230. Оба GENOMFLE, tableOff 72, класс `gCDatabase`, свойства `WorkspacePtr` size 0, `TemplateLayers` size 0, `IsPersistable=true`. Отличие только в строке типа `TemplateLayers`: pak `bTRefPtrArray<class bCPropertyObjectBase *>`, loose `bTRefPtrArray<class bCPropertyObjectBase * __ptr64>`.
 
-`Database.dbdat` pak 5771 / loose 5793. Оба GENOMFLE: U16 `1`, U32 count, затем U16-индексы, таблица до EOF. Pak count 324, tableOff 668. Loose count 325, tableOff 670. Единственное имя только в loose: `World_Spawn_Points`. В loose `Templates/Navigation/Navigation/` этот header есть.
+`Database.dbdat` pak 5771 / loose 5793. Оба GENOMFLE: U16 `1`, U32 count, затем U16-индексы, таблица до EOF. Pak count 324, tableOff 668. Loose count 325, tableOff 670. Единственное имя только в loose: `World_Spawn_Points`. В loose `Templates/Navigation/Navigation/` и в `Templates.pak` этот слой есть. Паспорт: [../db/README.md](../db/README.md).
 
 `skilladmin.txt` внутри pak совпал с loose, 2534 байт, SHA `6DD4646438D94CB53102DB77D6C58F2C6D74A71C68A726F8152A0DAB632F101D`.
 
