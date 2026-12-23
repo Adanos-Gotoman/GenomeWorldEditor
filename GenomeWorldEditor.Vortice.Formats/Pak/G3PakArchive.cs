@@ -40,15 +40,20 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
 
         public static G3PakArchive Read(Stream stream, List<string> log)
         {
-            // Read header first (0x60 bytes is enough for G3V0 offsets)
+            // The G3V0 signature follows a 4-byte version field; keep this path
+            // consistent with Read(byte[]), including the volume-size offset.
             int headerLen = (int)Math.Min(stream.Length, 0x60);
             stream.Seek(0, SeekOrigin.Begin);
             byte[] header = ReadExactly(stream, headerLen);
             ValidateHeader(header, log ?? new List<string>());
 
-            ulong dirOff = BitConverter.ToUInt64(header, 32);
-            ulong dirEnd = BitConverter.ToUInt64(header, 48);
-            long end = (long)Math.Max(dirEnd, 0x60);
+            ulong dirOff = ReadU64(header, 32);
+            ulong volumeSize = ReadU64(header, 40);
+            if (volumeSize > long.MaxValue)
+                throw new InvalidDataException("PAK volume size exceeds supported stream range");
+            long end = (long)volumeSize;
+            if (end < header.Length)
+                throw new InvalidDataException("PAK volume size is smaller than its header");
             if (end > stream.Length) end = stream.Length;
             byte[] buf = new byte[end];
             Buffer.BlockCopy(header, 0, buf, 0, header.Length);
@@ -74,10 +79,10 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
         private static void ValidateHeader(byte[] data, List<string> outLog)
         {
             if (data == null || data.Length < 48) throw new ArgumentException("truncated PAK header");
-            uint magic = BitConverter.ToUInt32(data, 0);
+            uint version = ReadU32(data, 0);
             string magicText = Encoding.ASCII.GetString(data, 4, 4);
-            if (magic != 305419896u || magicText != "G3V0") throw new InvalidDataException("not a G3V0 PAK");
-            outLog.Add("magic=0x" + magic.ToString("X8") + " text='" + magicText + "'");
+            if (magicText != "G3V0") throw new InvalidDataException("not a G3V0 PAK (expected signature at offset 4)");
+            outLog.Add("version=" + version + " signature='" + magicText + "'");
         }
 
         public static G3PakArchive Read(byte[] data, List<string> log)
