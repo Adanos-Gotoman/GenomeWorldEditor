@@ -347,3 +347,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Added `Browse template layers (.lrtpldatasc)` inside the existing Entity Admin → Templates panel (commits `745ad96`, `0eab3ca`). It opens the same read-only `TemplateLayerBrowserWindow` with the already attached project `WpfResourceResolver`; no second parser or separate resource index is introduced.
 - Existing `Audit templates` remains unchanged and continues to audit loose `.tple` files. The new browser covers layer lists and verified TPLE references from the resolver's loose Data / loaded PAK sources. These are complementary views, not yet a unified Template Engine.
 - Status: UI entry point implemented; local Windows build and loose/PAK interaction acceptance pending.
+
+### DEC-06-TEMPLATE-GRAPH — separate TPLE identities and RefTemplate links (2026-12-23)
+- Added `TemplateGraphIndex` (`7ad8036`, `c596592`): compact read-only descriptors keep two GUID namespaces separate. `CatalogGuid` is derived from the helper header's first 16 bytes (the identity matched by `.lrtpldatasc`); `EntityGuid` preserves the full non-helper 20-byte header GUID; `BaseTemplateGuid` preserves the non-helper header's `RefTemplate` link.
+- `RefTemplate` resolves only against unique non-helper entity GUID definitions. Missing, invalid and ambiguous references remain explicit; duplicate catalog/helper GUIDs are reported separately. Chain traversal detects cycles and enforces a depth limit. No property inheritance/merge or writer is implemented.
+- `TemplateFileReader.Document` now exposes `CatalogHeader` and `EntityHeader`; `ReferenceHeader` remains a compatibility alias for `EntityHeader` (`3dbfab8`).
+- Entity Admin's template audit builds and uses this graph for RefTemplate chain inspection, displays both identities and reports duplicate catalog/helper GUIDs (`0cd4765`, `3d01ab5`). Existing per-header audit and raw property display remain.
+- Status: implementation present; Windows build, full 6k-template audit and representative loose/PAK cross-check remain acceptance gates. Do not treat the graph as proof of value inheritance semantics.
