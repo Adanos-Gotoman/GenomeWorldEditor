@@ -297,3 +297,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-23 — Added required future deliverables: creator-facing documentation and a complete beginner's zero-to-world Gothic 3 guide; final representative test world must cover each supported entity family, including start/freepoint, PFX preview, custom barrier/collision and user-created visuals. See TEST-WORLD-CATALOG-01 and DOCS-USER-01 in roadmap.
 
 2026-12-23 — Proxy decoder foundation: exact scalar/array parsing, opaque tail preservation, separate entity/template GUID indexes and Unique/Missing/Ambiguous/Invalid resolution; dependency-free test harness added. Not built/run in GitHub environment; Windows build and corpus integration remain pending. Human guide and full test-world catalog tickets added.
+
+
+2026-12-24 — DEC-09 proxy decoder local acceptance and Entity Admin integration (ChatGPT)
+- User confirmed the dependency-free harness passes and `dotnet build GenomeWorldEditor.Vortice.sln` succeeds with 0 errors / 46 existing warnings. The null-overload compile fix is `577dc35`.
+- Added a project-wide read-only entity target index over NODE/LRENTDAT files referenced by .secdat manifests. Ambiguous source paths are not guessed; duplicate GUIDs remain available for Ambiguous resolution (`62b8cdf`, `08d2a1c`).
+- Added exact VFS entry reads and a TPLE target index across loose Data and loaded PAKs. Indexes every non-helper header, using the first 16 bytes of the measured 20-byte TPLE header GUID; same virtual path prefers loose disk over PAK, while distinct-path duplicate GUIDs remain ambiguous (`6e804e9`, `2e45c5b`, `c3d870c`).
+- Entity Admin now resolves scalar and measured bTObjArray proxy references and displays Unique/Missing/Ambiguous/Invalid plus unique target name/path. RAW payload preview remains available; unknown layouts stay RAW (`d887a40`, `3ea6229`, `c26ab7d`).
+- Pending local acceptance: build; open real .prj; wait for index summary; verify Ardea NavZone Owner → #541:Ardea, KapDun duplicates remain Ambiguous, 28 entity misses remain Missing, and template/TeachSkills references resolve. Compare index/census totals with docs/re/proxy/README.md. Full corpus acceptance is not yet closed.
