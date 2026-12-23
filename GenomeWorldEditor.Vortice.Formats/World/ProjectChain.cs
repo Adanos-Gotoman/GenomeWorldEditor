@@ -52,13 +52,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (name == "GENOMFLE" || name.Length < 2) continue;
                 chain.Worlds.Add(name);
             }
+            var worldMatches = new List<string>();
             foreach (string name in chain.Worlds)
             {
                 if (prjText.IndexOf(name, StringComparison.Ordinal) >= 0)
-                    chain.ActiveWorld = name;
+                    worldMatches.Add(name);
             }
-            if (chain.ActiveWorld.Length == 0)
+            if (worldMatches.Count == 0)
                 throw new InvalidDataException("prj does not name a world from prjdat");
+            if (worldMatches.Count != 1)
+                throw new InvalidDataException(
+                    $"prj world reference is ambiguous: {worldMatches.Count} names from prjdat occur in the project file");
+            chain.ActiveWorld = worldMatches[0];
 
             chain.WorldDirectory = Path.Combine(dir, chain.ActiveWorld);
             chain.SectorListPath = Path.Combine(chain.WorldDirectory, chain.ActiveWorld + ".wrldatasc");
