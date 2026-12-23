@@ -107,3 +107,9 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - ChatGPT: DEC-06-LRTPL-CATALOG — спроектировать и реализовать read-only каталог template layers по `.lrtpldatasc` с сохранением исходного GUID, N, имени файла, source path и диагностик missing/duplicate/ambiguous. Не менять template writer и не подменять текущую загрузку `.tple` до проверки совместимости.
 - Grok может продолжать иные паспорта только после записи evidence и проверки, что соответствующего reader/паспорта ещё нет. ChatGPT не дублирует его локальный реверс.
 - PRJ structural reader уже реализован; его acceptance остаётся открытым до локального build и regression. Не выдавать его за полностью принятый формат.
+
+ 
+## Координация после синхронизации Grok (2026-12-23)
+- DEC-06-LRTPL-EVIDENCE завершён Grok: commit `1715c83`, отчёт `docs/re/lrtpl/LRTPL_GUID_EVIDENCE.md`. Не назначать повторную сверку GUID.
+- Grok сейчас выполняет первый проход `.lrgeo` (DEC-07-LRGEO). Не редактировать его исследовательские файлы параллельно; дождаться паспорта, затем назначать узкие задачи интеграции.
+- ChatGPT продолжает DEC-06-LRTPL-CATALOG: read-only каталог записей `.lrtpldatasc` с точным сохранением исходных данных и диагностикой ambiguous/missing/mismatch/unreadable. Не интерпретировать N, не менять writer и не выбирать произвольный файл при duplicate GUID.
