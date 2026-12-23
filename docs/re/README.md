@@ -11,6 +11,7 @@
 - **GENOMFLE passport** — первый проход контейнера. См. [genomfle/README.md](genomfle/README.md).
 - **LRENTDAT passport** — первый проход `.lrentdat`. См. [lrentdat/README.md](lrentdat/README.md).
 - **LRENT passport** — первый проход `.lrent` / `gCDynamicLayer`. См. [lrent/README.md](lrent/README.md).
+- **COMPILEDINFOS passport** — первый проход `compiledinfos_*.bin`. См. [compiledinfos/README.md](compiledinfos/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).

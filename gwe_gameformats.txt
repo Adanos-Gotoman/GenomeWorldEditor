@@ -52,6 +52,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/lrent/README.md
 - .lrgeo — соседний заголовок слоя класса gCGeometryLayer. На локальном корпусе 2424 файла. Рабочий wrapped файл имеет размер 264 байта, tableOff=90 и свойства OriginImportName, GeometryType, SectorPtr, IsPersistable. Строк ContextBox и HybridContext в .lrgeo нет; коробка лежит в соседнем .lrgeodat.
   - Паспорт первого прохода: docs/re/lrgeo/README.md
+- compiledinfos_*.bin — compiled store диалогов/info. Рабочий G3_World_01 имеет GENOMFLE, prefix U16 1 + U32 count 4591, затем 4591 записи gCInfo_PS и таблицу строк. Пустой stub имеет размер 29 байт и count 0. Читаемая соседняя форма — INI .info.
+  - Паспорт первого прохода: docs/re/compiledinfos/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------
@@ -77,6 +79,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/node/README.md — паспорт .node.
 - docs/re/lrentdat/README.md — паспорт .lrentdat.
 - docs/re/lrent/README.md — паспорт .lrent / gCDynamicLayer.
+- docs/re/compiledinfos/README.md — паспорт compiledinfos_*.bin.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.
 - docs/DECOMPILATION_ROADMAP.md — общий план и критерии достоверности.
 

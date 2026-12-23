@@ -152,7 +152,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 ## 8. Что этот проход не закрывает
 
 - Полный inventory путей `_compiledMesh.pak` / `_compiledImage.pak` против loose.
-- Раскладка `compiledinfos_*.bin` и `.ximg`.
+- Раскладка `.ximg`. Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -164,3 +164,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: hash-census 2424 `.lrgeo` внутри `Projects_compiled.pak33`: 2423 совпали с loose, KapDun отличается только encoding пути. См. [../lrgeo/README.md](../lrgeo/README.md).
 - 2026-12-23: hash-census 297 `.sec` внутри `Projects_compiled.pak33`: 296 совпали с loose, KapDun отличается только encoding пути. См. [../sec/README.md](../sec/README.md).
 - 2026-12-23: hash-census 100 `.lrent` внутри `Projects_compiled.pak33`: 99 совпали с loose, KapDun отличается только encoding пути. См. [../lrent/README.md](../lrent/README.md).
+- 2026-12-23: `compiledinfos` внутри `p00_33` совпал с loose Data; `cp33` тот же size, другой hash, 61 запись отличается. `pak33` содержит stub StartUp. См. [../compiledinfos/README.md](../compiledinfos/README.md).

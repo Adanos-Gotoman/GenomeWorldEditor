@@ -19,6 +19,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `0x53` | `.node` |
 | U16 `0x1B` | `.secdat` |
 | property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
+| U16 `1` + U32 count | `compiledinfos_*.bin` |
 
 Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh`, `.xshmat`.
 
@@ -45,6 +46,8 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.secdat` | 53 | `B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A` | inner `0x1B` tableOff=26 |
 | `Templates/SFX/SFX_Foley_Animation/SFX_Environment/sfx_env_water_waterfall_03.tple` | 1249 | `3D8042D21DD77BF56DF9455F1362C9229A9B4D3D961254E3208C4D85A0B152BB` | таблица не доходит до EOF |
 | `Projects_compiled/G3_World_01/Myrtana/Vangard_City/G3_Myrtana_01_Vangard_Levelmesh_01/{4480D80B-1874-43A3-A14D-9E1EFF4D7916}.lrgeodat` | 107 | `F8A8B86BCA016701B3B1E674C1175B16640F7DCD26BFC396D6E3ADA40A4F463B` | `tableOff=0` |
+| `Projects_compiled/compiledinfos_G3_World_01.bin` | 4432595 | `B4BDA449835C61D5A300BD54FEFD6D52A35EB9D2CCC1011FCEB9762763913310` | prefix count=4591 tableOff=3962915 |
+| `Projects_compiled/compiledinfos_G3_StartUp.bin` | 29 | `DAEDE07204AD8E34EF792F3502AD7DC63390E4B404CB46A26D19D8EAAAE5DEB9` | prefix count=0 tableOff=20 |
 
 ## 4. Структура контейнера
 
@@ -122,3 +125,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: первый паспорт по DEC-00R и локальному скану корпуса.
 - 2026-12-23: wrapped `.sec` измерен как property-object `gCSector`, не как inner `0x1B`. См. [../sec/README.md](../sec/README.md).
 - 2026-12-23: wrapped `.lrent` измерен как property-object `gCDynamicLayer`, tableOff=78. См. [../lrent/README.md](../lrent/README.md).
+- 2026-12-23: `compiledinfos_*.bin` измерен как GENOMFLE со списком `gCInfo_PS` после prefix U16 `1` + U32 count. См. [../compiledinfos/README.md](../compiledinfos/README.md).
