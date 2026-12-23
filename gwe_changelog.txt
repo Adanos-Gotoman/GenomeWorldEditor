@@ -328,3 +328,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-24 — BIK scope decision
 - BIK/Bink is optional video/media support, not a dependency for world decompilation, Entity/Property Set reconstruction, World Graph or world serialization. Grok's BIK notes may remain optional research; do not block core milestones on a BIK reader or playback UI.
 - Follow-up renderer fix `f4b0881`: allow selected-zone outline to render when aggregate NavMap buffers are empty; standalone selection now participates in the early-out condition.
+
+
+## SECTOR-LOGICAL-PAYLOAD-01 (2026-12-24)
+- User screenshot shows Ardea NavZones SHyb.node as (empty) despite visible NavMap. Confirmed BeginPayload bypassed ReadPayloadRows for NODE/LRENTDAT and used ScenePayload exclusively. Commit 63ba6f4 restores asynchronous original-file enumeration and MergeAssigned for session inserts; parser exceptions now appear as read-error rows. Lazy NavZone scan is restricted to names containing NavZone rather than intercepting all entity clicks. Name detection is provisional, not a verified property-set classifier.
+- Pending local build and batched acceptance: expand Ardea SHyb NODE and CStat NODE, verify logical rows and GUIDs, NavZone focus, NPC grouping/visual selection and inserted entities. Original-file flat rows replace scene-derived grouping; hierarchy and live edits need regression review. No corpus parity claimed.
