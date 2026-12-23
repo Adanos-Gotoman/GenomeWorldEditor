@@ -30,6 +30,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string FileName { get; internal set; } = "";
             public string NRaw { get; internal set; } = "";
             public LrtplTemplateCatalog.EntryStatus CatalogStatus { get; internal set; }
+            public string CatalogDiagnostic { get; internal set; } = "";
             public JoinStatus Status { get; internal set; }
             public bool DuplicateGuidInLayer { get; internal set; }
             public bool SameGuidReferencedByOtherLayers { get; internal set; }
@@ -100,6 +101,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         FileName = entry.FileName,
                         NRaw = entry.NRaw,
                         CatalogStatus = entry.Status,
+                        CatalogDiagnostic = entry.Diagnostic,
                         Status = JoinStatus.CatalogEntryNotResolved
                     };
 
