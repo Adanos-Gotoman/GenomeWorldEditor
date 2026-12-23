@@ -424,3 +424,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-09-PROXY-EVIDENCE — next corpus task (Grok)
 - Measure eCEntityProxy and eCTemplateEntityProxy payloads separately in NODE/LRENTDAT and TPLE, including versions, flags, exact lengths, null candidates and non-null candidates. Preserve unknown bytes. Verify candidate GUID offsets against actual entity and template GUID indexes, report ambiguous and unresolved cases, and provide reproducible samples and counts before enabling a decoder. UI screenshots show 01 00 00 and a longer Owner payload, but these alone do not establish the layout.
 - ChatGPT owns decoder and UI integration after evidence; do not introduce a second parser. NPC selection fixes 7cc002c and 6629885 await the next combined user acceptance build; RAW and bool display were confirmed by user screenshot.
+
+### Batched acceptance / small test world
+- Accumulate manual acceptance tickets in the roadmap; do not request full world rebuild for isolated UI changes. Close only after user confirmation.
+- Pending batch: NPC single/double LMB on head/body, logical NPC selection in Sector Data, explicit component selection (Alt/tree), gizmo and selection synchronization (7cc002c, 6629885); DEC-09 typed field/raw display regression and corpus parity.
+- Prioritize a minimal native-format test project: empty world with PRJ/sector/layer chain, create static Entity and dynamic Entity, instantiate TPLE with unique GUID, edit transform/properties, save and reopen original formats. Validate in editor and game separately. No invented persistent format. Use this small project for fast regression tests before full-world acceptance.
