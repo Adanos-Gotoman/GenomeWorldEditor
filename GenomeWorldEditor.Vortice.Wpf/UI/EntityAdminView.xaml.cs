@@ -159,7 +159,9 @@ public partial class EntityAdminView : UserControl
 
     private void ShowTemplates(object sender, RoutedEventArgs e)
     {
+        ++_templateCardVersion;
         LineageButton.Visibility = Visibility.Visible;
+        LineageButton.IsEnabled = true;
         _showingTemplates = true;
         ++_cardVersion;
         _templateFields = null;
