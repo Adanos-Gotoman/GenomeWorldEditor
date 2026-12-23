@@ -241,3 +241,6 @@ Added a read-only Template Layers window reachable from Tools → Template Layer
 
 2026-12-23 — Template Layers → TPLE inspection
 Selecting a verified LRTPL entry now loads its TPLE in a serialized background task, caches the parsed document, and displays header identity/reference/flags, property-set names, property values or previews, raw payload sizes, parent/child header links and parser warnings. Unverified references are not opened automatically. TemplateFileReader now preserves incoming parent header indices alongside child indices. Read-only only; no Entity factory/writer. Build and corpus acceptance pending. Commits a4d64fa, ca7ddf6, d427ddd, 6d1b83e, eecfbc3.
+
+2026-12-23 — Entity Admin template layer entry point
+Added Browse template layers (.lrtpldatasc) to the existing Entity Admin → Templates panel. It opens the shared read-only TemplateLayerBrowserWindow using the attached project resource resolver; no duplicate parser/index was added and the existing Audit templates workflow is unchanged. Commits 745ad96, 0eab3ca. Build and loose/PAK UI acceptance pending.
