@@ -231,23 +231,30 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     r.Skip(5); // type/version filler
                     if (!string.IsNullOrEmpty(className)) propertySets.Add(className);
 
-                    // G3Class payload. Its own size is authoritative for unknown class-specific tails.
-                    _ = r.U16(); // property object version (normally 0x53)
+                    // Exact G3Class.Read layout (g3dit ClassUtil/G3Class):
+                    // object version, relative size, optional entry/GUID, property-class version,
+                    // property count + entries, class-specific pre-version, class version and post-version.
+                    int objectVersion = r.U16();
                     int objectSize = r.I32();
                     int objectEnd = checked(r.Position + objectSize);
-                    if (objectSize < 6 || objectEnd < r.Position || objectEnd > r.Length - 4)
-                        throw new InvalidDataException($"Invalid G3Class payload size in header {index}, class {i} ({className}): {objectSize}.");
+                    if (objectSize < 2 || objectEnd < r.Position || objectEnd > r.Length - 4)
+                        throw new InvalidDataException($"Invalid G3Class payload size in header {index}, class {i} ({className}): version={objectVersion}, size={objectSize}.");
 
-                    _ = r.U16(); // property class version
+                    if (objectVersion == 1)
+                        _ = Entry(r, strings); // legacy property-object class name
+                    if (objectVersion <= 0x51)
+                        _ = r.Hex(20); // legacy property-object GUID
+
+                    int propertyClassVersion = r.U16();
                     int propertyCount = r.Count("property", 1_000_000);
                     for (int p = 0; p < propertyCount; p++)
                     {
                         string propertyName = Entry(r, strings);
                         string propertyType = Entry(r, strings);
-                        _ = r.U16(); // property magic/version
+                        _ = r.U16(); // ClassProperty magic/version
                         int dataSize = r.I32();
                         if (dataSize < 0 || dataSize > objectEnd - r.Position)
-                            throw new InvalidDataException($"Invalid property payload size in {className}.{propertyName}: {dataSize}.");
+                            throw new InvalidDataException($"Invalid property payload size in {className}.{propertyName}: {dataSize} (class end 0x{objectEnd:X}, position 0x{r.Position:X}).");
                         string preview = r.HexAt(r.Position, Math.Min(dataSize, 32));
                         properties.Add(new PropertyRow
                         {
@@ -260,16 +267,14 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         r.Skip(dataSize);
                     }
 
-                    // Some known property sets have class-specific fields after the generic property array.
-                    // Preserve parse alignment by skipping that opaque tail using the G3Class size.
+                    // Class-specific fields (including classVersion and post-version data) are
+                    // opaque for now. Skip to the exact G3Class end declared by its own size.
                     if (r.Position > objectEnd)
                         throw new InvalidDataException($"Property list overruns G3Class payload in {className}.");
-                    if (classStart + 6L + outerSize != objectEnd)
-                        warnings.Add($"Template class size mismatch for {className}: outer end 0x{classStart + 6L + outerSize:X}, G3Class end 0x{objectEnd:X}.");
                     r.Seek(objectEnd);
                     uint marker = r.U32();
                     if (marker != DeadCode)
-                        throw new InvalidDataException($"Invalid DEADC0DE marker after template class {className} in header {index} (outer size {outerSize}, pretype {preType}).");
+                        throw new InvalidDataException($"Invalid DEADC0DE marker after template class {className} in header {index} (G3Class version {objectVersion}, outer size {outerSize}, pretype {preType}, property class version {propertyClassVersion}).");
                 }
             }
 
