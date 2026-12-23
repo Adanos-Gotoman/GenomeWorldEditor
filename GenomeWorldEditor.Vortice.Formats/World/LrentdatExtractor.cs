@@ -108,7 +108,12 @@ public sealed class LrentdatExtractor
         var output = new List<EntityMesh>(Math.Min(entityCount, 10000));
         for (int i = 0; i < entityCount; i++)
         {
-            try { output.Add(ReadEntity(r, isLrentdat, isNode)); }
+            try
+            {
+                EntityMesh entity = ReadEntity(r, isLrentdat, isNode);
+                entity.Index = i;
+                output.Add(entity);
+            }
             catch { break; }
         }
         try
@@ -357,6 +362,12 @@ public sealed class LrentdatExtractor
         {
             int idx = U16();
             return St != null && idx >= 0 && idx < St.Length && St[idx] != null ? St[idx] : "";
+        }
+        public string ReadHexBytes(int count)
+        {
+            var sb = new StringBuilder(count * 2);
+            for (int i = 0; i < count; i++) sb.Append(U8().ToString("X2", CultureInfo.InvariantCulture));
+            return sb.ToString();
         }
     }
 }
