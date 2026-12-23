@@ -295,3 +295,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-23 — Grok completed proxy evidence passport (`ed08428`): 494,207 proxy records measured; scalar payloads and GUID target indexes documented; decoder/writer/round-trip not implemented. Next: conservative decoder + explicit resolver states + fixture tests. SPT first-pass passport (`4e9b95b`): 98/98 BuildPreview and pak hashes; token 12000 remains opaque.
 
 2026-12-23 — Added required future deliverables: creator-facing documentation and a complete beginner's zero-to-world Gothic 3 guide; final representative test world must cover each supported entity family, including start/freepoint, PFX preview, custom barrier/collision and user-created visuals. See TEST-WORLD-CATALOG-01 and DOCS-USER-01 in roadmap.
+
+2026-12-23 — Proxy decoder foundation: exact scalar/array parsing, opaque tail preservation, separate entity/template GUID indexes and Unique/Missing/Ambiguous/Invalid resolution; dependency-free test harness added. Not built/run in GitHub environment; Windows build and corpus integration remain pending. Human guide and full test-world catalog tickets added.
