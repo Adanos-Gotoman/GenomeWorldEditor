@@ -387,3 +387,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - `NodeFile.EntityPose` now preserves both fields independently as uppercase raw hex (`EntityCreatorGuid`, `OuterCreatorGuid`), their presence flags, and `DisablePatch` (`1232fcc`). The names describe byte positions/flags only; their semantic role is intentionally not inferred.
 - Existing entity GUID and matrix-offset behavior is unchanged. No `CreatorGuid` is equated with TPLE `CatalogGuid`, TPLE `EntityGuid`, or `RefTemplate`; instance-to-template mapping remains unproven.
 - Acceptance still required: Windows build, representative `.node` parse comparison against source bytes, and corpus census of the two GUID fields before any join rule is proposed.
+
+- Follow-up `f14b515`: `EntityPose` also retains the NODE entity ordinal and name, and distinguishes the outer creator flag from whether an outer 16-byte GUID is actually present (`disablePatch` can suppress the GUID read). This prevents conflating flag presence with GUID presence.
