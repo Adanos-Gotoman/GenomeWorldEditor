@@ -305,3 +305,12 @@ Additional WorldFile writer preflight (commit 5e611952): when TableChanged, Byte
 
 
 Additional WorldFile nested-boundary hardening (commit 5486d126): class property bodies now run under a temporary cursor limit derived with 64-bit offset arithmetic. Property payloads cannot cross the declared class body even when bytes remain later in the file; negative payload sizes and excessive property counts are rejected. The cursor restores its parent limit after the class body, then the existing class-end/sentinel check remains in force. This is source-reviewed only and must be checked against the known-good CPT sample plus the eight truncated samples before being treated as regression-safe.
+
+
+### 8.17 G3V0 streamed-header consistency fix (2026-12-23)
+
+DEC-01 records a retail PAK volume whose signature is at byte offset 4 (the first four bytes are the version field). The byte-array reader already expects this layout, but the path used by Read(string)/Read(Stream) called ValidateHeader with the opposite interpretation: it treated the first four bytes as the magic and rejected the retail sample. The stream path also read its directory-end bound from offset 48, while Read(byte[]) defines volumeSize at offset 40.
+
+Commit `51920efd` aligns ValidateHeader with the existing byte-array reader (signature at offset 4) and makes Read(Stream) use the same UInt64 volumeSize at offset 40. It also rejects volume sizes outside the supported signed stream range or smaller than the bytes already read for the header. No directory record parsing or PAK writer behavior was changed.
+
+Validation status: source-level consistency check only. The retail Projects_compiled.pak33 and a known-good smaller PAK must be opened through both Read(path) and Read(byte[]) and produce matching entry counts/logs before this is considered validated. The recursive ReadDir format and Pack writer remain separate unresolved audit items.
