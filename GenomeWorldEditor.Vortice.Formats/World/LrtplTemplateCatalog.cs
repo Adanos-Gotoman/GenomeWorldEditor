@@ -38,6 +38,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string[] Candidates { get; internal set; } = Array.Empty<string>();
             public bool DuplicateGuidInList { get; internal set; }
             public bool DuplicateFileNameInList { get; internal set; }
+            public bool FileNameCaseMismatch { get; internal set; }
         }
 
         public sealed class Document
@@ -244,7 +245,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     {
                         entry.Status = EntryStatus.Resolved;
                         entry.ResolvedPath = nameMatches[0];
-                        entry.Diagnostic = "Filename and helper-header GUID match.";
+                        entry.FileNameCaseMismatch = !string.Equals(Path.GetFileName(nameMatches[0]), entry.FileName, StringComparison.Ordinal);
+                        entry.Diagnostic = entry.FileNameCaseMismatch
+                            ? "Filename and helper-header GUID match; filename case differs from disk."
+                            : "Filename and helper-header GUID match.";
                     }
                     else
                     {
@@ -274,7 +278,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     entry.Diagnostic = "Neither the listed filename nor a folder-local helper GUID candidate was found.";
                 }
             }
+
+            foreach (var entry in entries)
+            {
+                if (entry.DuplicateGuidInList)
+                    entry.Diagnostic = AppendDiagnostic(entry.Diagnostic, "GUID is repeated in this list.");
+                if (entry.DuplicateFileNameInList)
+                    entry.Diagnostic = AppendDiagnostic(entry.Diagnostic, "Filename is repeated in this list.");
+            }
         }
+
+        private static string AppendDiagnostic(string current, string extra) =>
+            string.IsNullOrEmpty(current) ? extra : current + " " + extra;
 
         private static string HeaderHelperGuid(TemplateFileReader.Header header)
         {
