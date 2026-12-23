@@ -253,3 +253,6 @@ Template Layers detail pane now displays helper/catalog GUID separately from ent
 
 2026-12-23 — Template graph diagnostics
 Separated graph-level RefTemplate status counts from legacy per-header counters; ambiguous candidate paths are now shown only when the edge is actually ambiguous. Commits 55fb60b, ec2223e.
+
+2026-12-23 — DEC-06 LRTPL cross-layer graph
+Added TemplateLayerGraphIndex joining parsed LRTPLDATASC rows to TPLE helper/catalog identities using both GUID and resolved source path. Template Layers browser now offers opt-in Audit all layers across discovered loose Data and loaded PAK sources; it reports joined/problem references, repeated catalog GUIDs and templates used by multiple layers. Does not map placed world instances to templates or interpret N. Commits 530e779, 86e9b5e, 8e56fd3. Build and local corpus acceptance pending.
