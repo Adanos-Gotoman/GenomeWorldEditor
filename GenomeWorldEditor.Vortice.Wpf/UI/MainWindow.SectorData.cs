@@ -2364,6 +2364,7 @@ public partial class MainWindow
         public float X, Y, Z;
         public bool HasPos;
         public bool IsNavZone;
+        public int PropertySetCount;
         public int SourceIndex = -1;
         public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
@@ -2617,6 +2618,9 @@ public partial class MainWindow
                 _payloadLoading.Remove(key);
                 rows = MergeAssigned(key, rows);
                 _payloadCache[key] = rows;
+                if (System.IO.Path.GetExtension(key).Equals(".node", StringComparison.OrdinalIgnoreCase)
+                    || System.IO.Path.GetExtension(key).Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
+                    Log(System.IO.Path.GetFileName(key) + ": " + DescribePayloadRead(rows));
                 if (!_sectorExpanded.Contains(key)) return;
                 PumpPayload(key, 0);
             }));
@@ -2703,6 +2707,7 @@ public partial class MainWindow
                 {
                     Label = string.IsNullOrWhiteSpace(e.Name) ? "(unnamed)" : e.Name,
                     IsNavZone = e.Classes != null && e.Classes.Contains("gCNavZone_PS"),
+                    PropertySetCount = e.Classes?.Count ?? 0,
                     Guid = guid,
                     SourceGuid = wfGuid,
                     SourceIndex = i,
@@ -2781,6 +2786,31 @@ public partial class MainWindow
             return roots.ToArray();
         }
         catch (Exception ex) { return new[] { new PayloadRow { Label = "(read error: " + ex.Message + ")" } }; }
+    }
+
+    private static string DescribePayloadRead(PayloadRow[] roots)
+    {
+        int entities = 0, nested = 0, propertySets = 0, navZones = 0;
+        var stack = new System.Collections.Generic.Stack<PayloadRow>();
+        if (roots != null)
+            for (int i = 0; i < roots.Length; i++) stack.Push(roots[i]);
+        while (stack.Count > 0)
+        {
+            var row = stack.Pop();
+            if (row.SourceIndex >= 0)
+            {
+                entities++;
+                if (row.PropertySetCount > 0) propertySets += row.PropertySetCount;
+                if (row.IsNavZone) navZones++;
+                if (row.Children.Count > 0) nested++;
+            }
+            for (int i = 0; i < row.Children.Count; i++) stack.Push(row.Children[i]);
+        }
+        return "Sector file index: entities=" + entities.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ", roots=" + (entities - nested).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ", nested=" + nested.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ", propertySets=" + propertySets.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ", NavZones=" + navZones.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static PayloadRow? FindPayloadRow(PayloadRow[] roots, int sourceIndex)
