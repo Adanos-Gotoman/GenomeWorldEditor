@@ -57,7 +57,9 @@ public partial class EntityAdminView : UserControl
         if (_source == null || !_source.Rows.Any(r =>
             string.Equals(r.Head.Home, path, StringComparison.OrdinalIgnoreCase))) return;
         BeginLoad(_source.PathName);
-        Status.Text = "Layer saved. Reopen to refresh.";
+        _proxyCatalog = null;
+        if (_project != null) BuildProxyCatalog(_project);
+        Status.Text = "Layer saved. Rebuilding proxy index.";
     }
 
     private EntityAdminSource? _source;
@@ -154,6 +156,10 @@ public partial class EntityAdminView : UserControl
         int version = BeginLoad(path);
         if (project == null)
         {
+            _proxyCatalogRequest?.Cancel();
+            _proxyCatalogRequest = null;
+            _proxyCatalog = null;
+            _proxyCatalogVersion++;
             _project = null;
             SectorList.ItemsSource = null;
             SectorPanel.Visibility = Visibility.Collapsed;
