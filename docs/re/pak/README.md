@@ -219,3 +219,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: OGG hash-census: `Music.pak` 102 и `Music.p00` 2 совпали с loose; `Speech_English.pak` 24238 `.ogg` совпали с loose; `Speech_English.p00` 12 MATCH / 4 DIFF; `Sound.pak` 1611 `.ogg` без loose копий. См. [../ogg/README.md](../ogg/README.md).
 - 2026-12-24: XLIP hash-census: `Speech_English.pak` 24238 `.xlip` совпали с loose; `Speech_English.p00` 12 `.xlip` совпали с loose и отсутствуют в pak. Остальные просмотренные тома содержат 0 `.xlip`. См. [../xlip/README.md](../xlip/README.md).
 - 2026-12-24: FSB census: `Sound.pak` содержит 0 `.fsb`; stem `.ogg`/`.wav` совпал с loose `.fsb` 1880/1880. Остальные просмотренные тома содержат 0 `.fsb`. См. [../fsb/README.md](../fsb/README.md).
+- 2026-12-24: Library hash-census: `Library.pak` 6 entries совпали с loose `D:\Data\Data\Library`. Остальные просмотренные тома содержат 0 Library names. См. [../library/README.md](../library/README.md).

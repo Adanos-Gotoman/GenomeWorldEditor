@@ -26,8 +26,12 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `54` | `.xact` |
 | U16 `5` | `.xmot` |
 | U16 `1` + U32 count + 8-byte records, пустая таблица | `.xlip` |
+| U16 `2` + counted property-object lists | `.ams`, `.mul` |
+| U16 `2` + U16 `595` effect records | `.efm` |
+| U32 `13` + 13 group indices | `.igl` |
+| `GEWS` + 8 `eCWeatherStates` | `.g3ws` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.dds`, `.tga`, `.ogg`, `.fsb`, `.fx`, `.fxge`, `.fxc`, `.info`, `.quest`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.dds`, `.tga`, `.ogg`, `.fsb`, `.fx`, `.fxge`, `.fxc`, `.info`, `.quest`, `g3.emf`.
 
 ## 2. Источники знаний
 
@@ -149,3 +153,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: `.ogg` измерен без `GENOMFLE`: magic `OggS`, Vorbis ident/comment/setup. См. [../ogg/README.md](../ogg/README.md).
 - 2026-12-24: `.xlip` измерен как GENOMFLE: wrap `1`, U16 `1`, U32 count, 8-byte lipsync records, пустая таблица строк. См. [../xlip/README.md](../xlip/README.md).
 - 2026-12-24: `.fsb` измерен без `GENOMFLE`: magic `FSB5`, version 1, один sample, пустая name table. См. [../fsb/README.md](../fsb/README.md).
+- 2026-12-24: Library измерен: пять GENOMFLE файлов и `g3.emf` без обёртки. См. [../library/README.md](../library/README.md).

@@ -24,7 +24,7 @@
 
 Все 24250 файла лежат в `D:\Data\Data\Speech_English\English_LipSyncData`. Stem совпал с speech `.ogg` 24250/24250.
 
-Соседний `.fsb` 1878 в `D:\Data\Data\Sound` разобран отдельно: [../fsb/README.md](../fsb/README.md). Leftover без паспорта: `.bik` 9 в `D:\Data\Data\Video`.
+Соседний `.fsb` 1878 в `D:\Data\Data\Sound` разобран отдельно: [../fsb/README.md](../fsb/README.md). Соседние `.bik` / `.wav` пропущены по указанию пользователя. Library разобран отдельно: [../library/README.md](../library/README.md).
 
 На loose корпусе один контейнерный вариант: `GENOMFLE`, wrap `1`, U16 `1` на offset 14, U32 count на offset 16, затем `count` записей по 8 байт, затем пустая таблица строк.
 

@@ -36,7 +36,7 @@
 | `event` | 3 |
 | root `nosound.fsb` | 1 |
 
-Соседний leftover без паспорта: `.bik` 9 в `D:\Data\Data\Video`.
+Соседние `.bik` / `.wav` пропущены по указанию пользователя. Library разобран отдельно: [../library/README.md](../library/README.md). Следующий leftover: `g3.gui.res` / `theme_g3.thm`.
 
 На loose корпусе один контейнерный вариант: magic `FSB5`, version `1`, один sample, name table size `0`, mode `2`.
 
@@ -209,7 +209,7 @@ GUID внутри `.fsb` нет. Связь с retail SFX — одинаковы
 - Должен ли Formats получить отдельный FSB reader, или preview остаётся на внешнем decoder.
 - Как editor/runtime резолвит SFX `.fsb` против retail `.ogg`/`.wav`.
 - Нужен ли отдельный паспорт pak-only `.wav`.
-- Какой следующий leftover: `.bik`.
+- Какой следующий leftover: `g3.gui.res` / `theme_g3.thm`.
 
 ## 14. История
 

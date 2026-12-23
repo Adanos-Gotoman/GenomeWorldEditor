@@ -29,6 +29,7 @@
 - **OGG passport** — первый проход `.ogg`. См. [ogg/README.md](ogg/README.md).
 - **XLIP passport** — первый проход `.xlip`. См. [xlip/README.md](xlip/README.md).
 - **FSB passport** — первый проход `.fsb`. См. [fsb/README.md](fsb/README.md).
+- **Library passport** — первый проход editor `Library`. См. [library/README.md](library/README.md).
 - **PROXY evidence** — payload `eCEntityProxy` / `eCTemplateEntityProxy` в NODE/LRENTDAT/TPLE. См. [proxy/README.md](proxy/README.md).
 - **LRENTDAT tableless/truncated gap** — разобраны 8 файлов с `tableOff=0`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
