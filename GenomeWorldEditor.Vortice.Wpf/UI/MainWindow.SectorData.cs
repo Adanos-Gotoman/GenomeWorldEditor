@@ -3254,12 +3254,20 @@ public partial class MainWindow
         if (FreeColumn() == null) return;
         var scene = MeshViewport.CurrentScene ?? new LoadedScene();
         bool fresh = MeshViewport.CurrentScene == null;
+        // The previous per-point duplicate check scanned the growing scene list,
+        // making a full NavMap/freepoint reveal quadratic on large worlds.
+        var knownGuids = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            string guid = SceneIds.Norm(scene.Items[i]?.Guid);
+            if (guid.Length == 32) knownGuids.Add(guid);
+        }
         int added = 0;
         for (int i = 0; i < _navPoints.Length; i++)
         {
             if (!NavPointInView(_navPoints[i])) continue;
             int before = scene.Items.Count;
-            int idx = AddFreePoint(scene, _navPoints[i]);
+            int idx = AddFreePoint(scene, _navPoints[i], knownGuids);
             if (idx >= 0 && scene.Items.Count > before) added++;
         }
         if (added == 0 && fresh) return;
@@ -3276,15 +3284,23 @@ public partial class MainWindow
         return NavBoxHas(at);
     }
 
-    private int AddFreePoint(LoadedScene scene, GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint? fp)
+    private int AddFreePoint(LoadedScene scene, GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint? fp,
+        System.Collections.Generic.HashSet<string>? knownGuids = null)
     {
         if (fp == null || fp.Matrix == null || fp.Matrix.Length < 16) return -1;
         string g = SceneIds.Norm(fp.Guid);
         if (g.Length != 32) return -1;
-        for (int i = 0; i < scene.Items.Count; i++)
+        if (knownGuids != null)
         {
-            var it = scene.Items[i];
-            if (it != null && SceneIds.Norm(it.Guid) == g) return i;
+            if (!knownGuids.Add(g)) return -1;
+        }
+        else
+        {
+            for (int i = 0; i < scene.Items.Count; i++)
+            {
+                var it = scene.Items[i];
+                if (it != null && SceneIds.Norm(it.Guid) == g) return i;
+            }
         }
         var mesh = FreeColumn();
         if (mesh == null) return -1;
