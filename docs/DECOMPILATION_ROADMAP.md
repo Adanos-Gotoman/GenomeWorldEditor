@@ -414,3 +414,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Vector/struct-like fields retain exact raw bytes and current numeric preview. Unknown types remain OpaqueBytes. No source bytes are rewritten.
 - This improves Entity Admin display (bool values as true/false; large finite floats in scientific notation) and lays groundwork for reference resolution. It does not yet resolve proxy values or inherit missing values from TPLE.
 - Acceptance pending: Windows build, compare displayed values with raw bytes for representative bool/float/int/enum fields, confirm no regressions in all 96 rows of the sample entity, and add an automated test project before broad refactoring.
+
+- DEC-09 follow-up `c606184` removes the obsolete duplicate FloatList/F3 formatter left by the initial refactor; `29c98d1` restricts scalar float decoding to exactly four bytes. Other sizes stay raw rather than being partially interpreted. Entity Admin already displays Field.Text, so the safer bool/float formatting flows through without a UI-specific decoder change.
