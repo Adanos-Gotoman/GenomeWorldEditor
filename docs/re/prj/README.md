@@ -24,7 +24,7 @@
 | `D:\Data\testLevel\Projects_compiled` | 269 / 58 | да |
 | `D:\Data\Partial_decompildes` | 269 / 58 | да |
 
-Других loose `.prj` / `.prjdat` под `D:\Data`, `D:\Gothic 3` и `D:\GWE` нет. Четыре loose-копии — один и тот же байтовый комплект. Отдельный compiled вариант лежит внутри `D:\Gothic 3\Data\Projects_compiled.pak33`, переименованного оригинала `Projects_compiled.pak`.
+Повторный поиск 2026-12-23 по `D:\Data`, `D:\Gothic 3`, `D:\GWE`, Documents, Desktop и Downloads не нашёл другого compiled loose комплекта. Четыре loose-копии — один и тот же байтовый комплект. Отдельный compiled вариант лежит внутри `D:\Gothic 3\Data\Projects_compiled.pak33`, переименованного оригинала `Projects_compiled.pak`. Учебный `Study.prj` из GenomeLab в этот compiled корпус не входит. См. [PRJ-03_INDEPENDENT_VARIANTS.md](PRJ-03_INDEPENDENT_VARIANTS.md).
 
 `ProjectChain.Open` на этих копиях возвращает `ActiveWorld=G3_World_01`. Число секторов берётся из соседнего `.wrldatasc`, не из `.prj`:
 
@@ -141,9 +141,10 @@ GUID в контрольных `.prj` / `.prjdat` нет. Связь с миро
 
 - Как editor/runtime читает пустые `WorkspacePtr` и `Worlds` в compiled `.prj`.
 - Паспорта `.wrl` / `.wrldat` / `.wrldatasc`.
-- Есть ли ещё compiled варианты `.prj` кроме loose 269 и pak 261.
+- Есть ли ещё compiled варианты `.prj` кроме loose 269 и pak 261. Поиск PRJ-03 другого compiled комплекта не нашёл; учебный GenomeLab fixture имеет другую раскладку.
 
 ## 12. История
 
 - 2026-12-23: найден один уникальный комплект `.prj` / `.prjdat`, паспорт первого прохода.
 - 2026-12-23: внутри `Projects_compiled.pak33` измерен второй compiled `.prj` на 261 байт. Живое имя тома — переименованный оригинал `Projects_compiled.pak`.
+- 2026-12-23: DEC-04-PRJ-03 повторил поиск loose копий и просканировал открытые PAK. Нового compiled варианта нет. Учебный `Study.prj` отвергнут текущим reader. См. [PRJ-03_INDEPENDENT_VARIANTS.md](PRJ-03_INDEPENDENT_VARIANTS.md).

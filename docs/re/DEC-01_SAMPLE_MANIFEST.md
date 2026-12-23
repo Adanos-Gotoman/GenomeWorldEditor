@@ -146,6 +146,8 @@
 | GAME/Data/_compiledImage.pak | .pak | 611808737 | 73EC30209F6DDA901986257F0BCB8BEC61259CB0E4C05B2A0460BCC9D2DB4D8A | 4 zero bytes then G3V0 | G3PakArchive | retail images; Read() entries=1902, .ximg=1897 |
 | GAME/Data/Projects_compiled.pak33::Projects.prj | .prj | 261 | 9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0 | GENOMFLE tableOff=84 gCProject | ProjectChain | original packed variant; Worlds type without __ptr64 |
 | GAME/Data/Projects_compiled.pak33::Projects.prjdat | .prjdat | 58 | 7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66 | GENOMFLE tableOff=24 | ProjectChain | byte-identical loose control |
+| DOWNLOADS/Genome-Lab-Sources/GenomeLab/Data/Study.prj | .prj | 13 | 1ADB2B110B5A76BF11422DEABE2E05472FDF902E405A5D78A6F59B46B14CD789 | text `World=Valley` + NUL | ProjectChain reject | teaching fixture, not retail |
+| DOWNLOADS/Genome-Lab-Sources/GenomeLab/Data/Study.prjdat | .prjdat | 35 | 7CD2C6494391F7EFB81B24FDBE8CF663DDBD4D6D29E5B7D6F717F28E8690FD1F | GENOMFLE tableOff=18 body U32 36 | ProjectChain reject | teaching fixture, not retail |
 | GAME/Data/Projects_compiled.pak33::G3_World_01/G3_World_01.wrl | .wrl | 91 | DA352D050CE5C1B67954010D743BA4F8F6A2B4F4043F08C81C8D9480511892C2 | GENOMFLE tableOff=52 gCWorld | none dedicated | byte-identical loose control |
 | GAME/Data/Templates.pak::Editor/Editor/Editor_Editor_Lineal_01.tple | .tple | 3316 | 6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7 | GENOMFLE + GENOMETP tableOff=1990 | TemplateFileReader | byte-identical loose control |
 | GAME/Data/Workspace.pak::Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE gCWorkspace | none | byte-identical loose control |
@@ -167,6 +169,7 @@
 - Loose `D:\Data\Data\Projects_compiled`: 2424 `.lrgeo`. 2405 wrapped size 264 byte-identical. 4 wrapped файла хранят путь в `OriginImportName`. 15 файлов без `GENOMFLE`. Подробности: [lrgeo/README.md](lrgeo/README.md).
 - Loose `D:\Data\Data\Projects_compiled`: 100 `.lrent`. 97 wrapped size 217 byte-identical. 3 файла без `GENOMFLE`. Каждый `.lrent` имеет соседний `.lrentdat`. 15 GUID-`.lrentdat` соседнего `.lrent` не имеют. Подробности: [lrent/README.md](lrent/README.md).
 - Локальные `.prj` / `.prjdat`: 4 одинаковые копии одного комплекта 269 / 58 байт. `ProjectChain.Open` на всех четырёх даёт `ActiveWorld=G3_World_01`. Подробности: [prj/README.md](prj/README.md).
+- PRJ-03: другого compiled loose/PAK комплекта нет. Учебный GenomeLab `Study.prj` 13 байт и `Study.prjdat` 35 байт текущий reader отвергает. Подробности: [prj/PRJ-03_INDEPENDENT_VARIANTS.md](prj/PRJ-03_INDEPENDENT_VARIANTS.md).
 - Локальные `.wrl` / `.wrldat` / `.wrldatasc`: compiled `G3_World_01.wrl` — `gCWorld` + `IsPersistable`; `.wrldat` хранит путь к `.wrldatasc`. Подробности: [wrl/README.md](wrl/README.md).
 - Локальный `.wks`: один файл `Workspace/Data.wks`, класс `gCWorkspace`, `ActiveProject=Projects`, `ActiveDatabase=Database`. Подробности: [wks/README.md](wks/README.md).
 - Локальный `.wksdat`: один файл `Workspace/Data.wksdat`, 30 байт, без `GENOMFLE`, имена `Database` и `Projects`. Pak-копия совпала. Подробности: [wksdat/README.md](wksdat/README.md).

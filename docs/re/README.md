@@ -24,6 +24,7 @@
 - **SECDAT passport** — первый проход `.secdat`. См. [secdat/README.md](secdat/README.md).
 - **LRGEODAT passport** — первый проход `.lrgeodat`. См. [lrgeodat/README.md](lrgeodat/README.md).
 - **PRJ passport** — первый проход `.prj` / `.prjdat`. См. [prj/README.md](prj/README.md).
+- **PRJ-03 independent variants** — поиск других compiled `.prj` и retail PAK. См. [prj/PRJ-03_INDEPENDENT_VARIANTS.md](prj/PRJ-03_INDEPENDENT_VARIANTS.md).
 - **WRL passport** — первый проход `.wrl` / `.wrldat` / `.wrldatasc`. См. [wrl/README.md](wrl/README.md).
 - **WKS passport** — первый проход `.wks`. См. [wks/README.md](wks/README.md).
 - **WKSDAT passport** — первый проход `.wksdat`. См. [wksdat/README.md](wksdat/README.md).
