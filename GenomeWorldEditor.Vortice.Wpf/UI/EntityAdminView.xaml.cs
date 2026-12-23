@@ -177,6 +177,20 @@ public partial class EntityAdminView : UserControl
         LoadTemplateIndex();
     }
 
+    private void BrowseTemplateLayers(object sender, RoutedEventArgs e)
+    {
+        if (_resolver == null)
+        {
+            Status.Text = "Template layer browser requires an attached project resource resolver.";
+            return;
+        }
+
+        var browser = new TemplateLayerBrowserWindow(_resolver);
+        var owner = Window.GetWindow(this);
+        if (owner != null) browser.Owner = owner;
+        browser.Show();
+    }
+
     private async void LoadTemplateIndex()
     {
         _templateAudit?.Cancel();
