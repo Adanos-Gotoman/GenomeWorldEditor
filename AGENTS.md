@@ -165,3 +165,8 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Entity Admin now exposes the selected property's exact raw payload (up to 64 bytes, with total length) in the bottom detail pane; the property model carries a RAW preview alongside the formatted value (`a8d17a5`, `b0b69cf`). This is diagnostic display only and does not change file bytes.
 
 - Build feedback follow-up: commit f9e3707 fixes two compile errors in typed field decoding: CreateField is now an instance method so it can resolve string-table references through StrAtValue, and the 16-bit string-table index is explicitly widened to ulong. RawData remains declared on WorldFile.Field and is used by EntityAdminSource; if a local build still reports CS1061 for RawData after pulling this commit, check that the working tree is on gwe_projectStruct and rebuild the Formats project to eliminate stale binaries.
+
+### Batched acceptance / small test world
+- Accumulate manual acceptance tickets in the roadmap; do not request full world rebuild for isolated UI changes. Close only after user confirmation.
+- Pending batch: NPC single/double LMB on head/body, logical NPC selection in Sector Data, explicit component selection (Alt/tree), gizmo and selection synchronization (7cc002c, 6629885); DEC-09 typed field/raw display regression and corpus parity.
+- Prioritize a minimal native-format test project: empty world with PRJ/sector/layer chain, create static Entity and dynamic Entity, instantiate TPLE with unique GUID, edit transform/properties, save and reopen original formats. Validate in editor and game separately. No invented persistent format. Use this small project for fast regression tests before full-world acceptance.
