@@ -212,6 +212,7 @@ public partial class MainWindow
             finally { _syncingListSelection = false; }
             if (sc.SelectedIndex < 0) MeshViewport.Select(-1);
             SyncSelectionPanels(sc.SelectedIndex);
+            Log("[PERF] Detach index=" + i + " refresh=" + refreshLists + " fast total=" + perf.ElapsedMilliseconds + " ms");
             return;
         }
         NoteSectorTouch(item.SourceFile);
@@ -243,6 +244,7 @@ public partial class MainWindow
             CurrentTabState.SceneRows.Insert(index, new EyeRow(SceneRowLabel(index, item), item.SourceFile ?? "", index, EyeRow.Kind.SceneItem, item.Hidden));
             AdjustSectorRow(item.SourceFile, 1);
             SyncSelectionPanels(index);
+            Log("[PERF] Attach index=" + index + " refresh=" + refreshLists + " fast total=" + perf.ElapsedMilliseconds + " ms");
             return;
         }
         NoteSectorTouch(item.SourceFile);
