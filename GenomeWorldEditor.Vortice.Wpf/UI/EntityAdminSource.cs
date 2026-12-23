@@ -24,7 +24,9 @@ internal sealed class EntityAdminSource
     internal sealed record Sector(ProjectChain.Sector Entry)
     {
         public string Label => (Entry.Enabled ? "" : "[off] ") + Entry.Name +
-            (Entry.SecDatPath.Length == 0 ? "  (missing)" : $"  ({Entry.NodeCount} + {Entry.LrentCount})");
+            (Entry.SecDatPath.Length == 0
+                ? $"  ({(string.IsNullOrWhiteSpace(Entry.Note) ? "missing" : Entry.Note)})"
+                : $"  ({Entry.NodeCount} + {Entry.LrentCount})");
     }
 
     internal sealed class Project
