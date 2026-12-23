@@ -25,6 +25,8 @@ internal sealed class GizmoRenderer : ISceneLayer
     private ID3D11Buffer? _navTriVb;
     private ID3D11Buffer? _navLineVb;
     private ID3D11Buffer? _navMarkVb;
+    private ID3D11Buffer? _navSelectedVb;
+    private uint _navSelectedCount;
     private uint _navTriCount;
     private uint _navLineCount;
     private uint _navMarkCount;
@@ -354,6 +356,9 @@ internal sealed class GizmoRenderer : ISceneLayer
             _navMarkVb?.Dispose();
             _navMarkVb = null;
             _navMarkCount = 0;
+            _navSelectedVb?.Dispose();
+            _navSelectedVb = null;
+            _navSelectedCount = 0;
             if (fill.Length >= 3)
             {
                 var wash = new Vortice.Mathematics.Color4(0.20f, 0.62f, 0.55f, 0.38f);
@@ -382,6 +387,16 @@ internal sealed class GizmoRenderer : ISceneLayer
                 for (int i = 0; i < markN; i++) markTris[i] = new VertexPositionColor(marks[i], markCol);
                 _navMarkVb = _device.CreateBuffer(markTris, BindFlags.VertexBuffer);
                 _navMarkCount = (uint)markN;
+            }
+            var selected = MeshViewport.NavSelectedEdges;
+            if (selected.Length >= 2)
+            {
+                var selectedColor = new Vortice.Mathematics.Color4(1f, 0.18f, 0.12f, 1f);
+                var selectedLines = new VertexPositionColor[selected.Length];
+                for (int i = 0; i < selected.Length; i++)
+                    selectedLines[i] = new VertexPositionColor(selected[i], selectedColor);
+                _navSelectedVb = _device.CreateBuffer(selectedLines, BindFlags.VertexBuffer);
+                _navSelectedCount = (uint)selectedLines.Length;
             }
         }
         _pipeline.Bind(frame.Context);
@@ -424,6 +439,12 @@ internal sealed class GizmoRenderer : ISceneLayer
             frame.Context.IASetPrimitiveTopology(PrimitiveTopology.LineList);
             frame.Context.IASetVertexBuffer(0, _navLineVb, (uint)VertexPositionColor.SizeInBytes);
             frame.Context.Draw(_navLineCount, 0);
+        }
+        if (_navSelectedVb != null && _navSelectedCount >= 2)
+        {
+            frame.Context.IASetPrimitiveTopology(PrimitiveTopology.LineList);
+            frame.Context.IASetVertexBuffer(0, _navSelectedVb, (uint)VertexPositionColor.SizeInBytes);
+            frame.Context.Draw(_navSelectedCount, 0);
         }
         frame.Context.RSSetState(oldRs);
         oldRs?.Dispose();
@@ -913,6 +934,7 @@ internal sealed class GizmoRenderer : ISceneLayer
         _navLineVb?.Dispose();
         _navTriVb?.Dispose();
         _navMarkVb?.Dispose();
+        _navSelectedVb?.Dispose();
         _depthRead?.Dispose();
         _rsNav?.Dispose();
         _noDepth?.Dispose();
