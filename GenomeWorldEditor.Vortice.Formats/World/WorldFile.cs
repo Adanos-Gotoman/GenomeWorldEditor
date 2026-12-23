@@ -17,8 +17,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             public string Name = "";
             public byte[] Guid = new byte[16];
+            // Legacy LRENTDAT creator field retained for existing callers.
             public byte[] CreatorGuid = new byte[20];
             public bool HasCreatorGuid;
+            // Normalized framing evidence shared by NODE and LRENTDAT.
+            public byte[] EntityCreatorStamp = new byte[20];
+            public bool HasEntityCreatorStamp;
+            public byte[] OuterCreatorStamp = new byte[20];
+            public bool HasOuterCreatorFlag;
+            public bool HasOuterCreatorStamp;
+            public bool DisablePatch;
             public float[] World = new float[16];
             public string Mesh;
             public string Source = "";
@@ -154,10 +162,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             r.U16(); r.U16();
             bool creator = r.U8() != 0;
+            e.HasEntityCreatorStamp = creator;
             if (creator)
             {
-                r.Require(20, "LRENTDAT creator GUID");
-                for (int i = 0; i < 20; i++) e.CreatorGuid[i] = r.D[r.Pos + i];
+                r.Require(20, "LRENTDAT creator stamp");
+                for (int i = 0; i < 20; i++)
+                {
+                    byte value = r.D[r.Pos + i];
+                    e.CreatorGuid[i] = value;
+                    e.EntityCreatorStamp[i] = value;
+                }
                 r.Skip(20);
                 e.HasCreatorGuid = true;
             }
@@ -166,15 +180,26 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         private static void ReadNodeEntity(R r, Entity e)
         {
-            int hc = r.U8();
-            int dp = r.U8();
-            r.U16();
-            bool hasCreator = r.U8() != 0;
-            if (hasCreator) r.Skip(20);
+            e.HasOuterCreatorFlag = r.U8() != 0;
+            e.DisablePatch = r.U8() != 0;
+            r.U16(); // spatial record version
+            e.HasEntityCreatorStamp = r.U8() != 0;
+            if (e.HasEntityCreatorStamp)
+            {
+                r.Require(20, "NODE entity creator stamp");
+                for (int i = 0; i < 20; i++) e.EntityCreatorStamp[i] = r.D[r.Pos + i];
+                r.Skip(20);
+            }
             e.Span.Vis = r.Pos;
             r.Skip(24 + 60);
             ReadEntityCommon(r, e);
-            if (hc != 0 && dp == 0) r.Skip(20);
+            if (e.HasOuterCreatorFlag && !e.DisablePatch)
+            {
+                r.Require(20, "NODE outer creator stamp");
+                for (int i = 0; i < 20; i++) e.OuterCreatorStamp[i] = r.D[r.Pos + i];
+                r.Skip(20);
+                e.HasOuterCreatorStamp = true;
+            }
         }
 
         private static void ReadEntityCommon(R r, Entity e)
