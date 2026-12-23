@@ -151,6 +151,7 @@ Unwrapped `GENOMETP` хранит length-prefixed Latin1 строки сразу
 - `RefTemplate`: optional 20 байт. На успешном корпусе 5690 headers несут ссылку.
 - Parent/child: пары индексов headers.
 - Resource refs живут внутри Property Sets.
+- Payload `eCEntityProxy` / `eCTemplateEntityProxy` измерен отдельно. См. [../proxy/README.md](../proxy/README.md).
 
 Цепочка `RefTemplate` показывает ссылки. Семантика inherited/overridden этим паспортом не доказана. Неоднозначный GUID reader не разрешает.
 
@@ -202,4 +203,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - 2026-12-23: hash-census `Templates.pak` нашёл 5 `.tple` с другим содержимым, чем loose editor tree.
 - 2026-12-23: паспорт соседнего слоя `.lrtpl` записан в [../lrtpl/README.md](../lrtpl/README.md).
 - 2026-12-23: GUID строк `.lrtpldatasc` сверен с helper header 0. См. [../lrtpl/LRTPL_GUID_EVIDENCE.md](../lrtpl/LRTPL_GUID_EVIDENCE.md).
+- 2026-12-23: proxy payload `.tple` измерен в [../proxy/README.md](../proxy/README.md). Непустой `eCTemplateEntityProxy` указывает на non-helper header GUID.
 

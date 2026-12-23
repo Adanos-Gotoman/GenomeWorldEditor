@@ -144,6 +144,7 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 - Creator stamp на этом корпусе не включён: flag всегда 0.
 - Parent/child: список индексов сущностей после массива.
 - Resource refs живут внутри Property Sets и этим паспортом как семантика не закрыты.
+- Payload `eCEntityProxy` / `eCTemplateEntityProxy` измерен отдельно. См. [../proxy/README.md](../proxy/README.md).
 - `gCNavZone_PS` / `gCNavPath_PS` / freepoint живут в `.node`; раскладка Point уже описана в накопленных заметках и здесь не пересматривалась.
 
 Неоднозначный GUID этот reader не разрешает: он только читает байты.
@@ -198,3 +199,4 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 ## 11. История
 
 - 2026-12-23: census 2421 `.node`, паспорт первого прохода.
+- 2026-12-23: proxy payload `.node` измерен в [../proxy/README.md](../proxy/README.md). Раскладка `.node` не пересматривалась.

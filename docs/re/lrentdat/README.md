@@ -115,6 +115,7 @@
 - Creator stamp: 20 байт при flag ≠ 0; смысл последних 4 байт на контроле `00 00 00 00` не доказан.
 - Parent/child: список индексов сущностей после массива.
 - Resource refs живут внутри Property Sets и этим паспортом как семантика не закрыты.
+- Payload `eCEntityProxy` / `eCTemplateEntityProxy` измерен отдельно. См. [../proxy/README.md](../proxy/README.md).
 
 Неоднозначный GUID этот reader не разрешает: он только читает байты.
 
@@ -163,3 +164,4 @@
 - 2026-12-23: ChatGPT ограничил чтения `WorldFile`; локальный повторный прогон записал новые diagnostics.
 - 2026-12-23: первый паспорт `.lrentdat`.
 - 2026-12-23: соседний `.lrent` измерен как property-object `gCDynamicLayer`. См. [../lrent/README.md](../lrent/README.md).
+- 2026-12-23: proxy payload `.lrentdat` измерен в [../proxy/README.md](../proxy/README.md). Раскладка `.lrentdat` не пересматривалась.
