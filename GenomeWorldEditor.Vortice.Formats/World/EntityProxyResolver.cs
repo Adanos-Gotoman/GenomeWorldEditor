@@ -70,7 +70,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (raw == null || raw.Length < 5 || raw[0] != 1) return false;
             uint count = (uint)(raw[1] | (raw[2] << 8) | (raw[3] << 16) | (raw[4] << 24));
             if (count > 1_000_000 || 5L + 23L * count != raw.Length) return false;
-            var items = new EntityProxyReference[count];
+            var items = new EntityProxyReference[(int)count];
             for (int i = 0; i < items.Length; i++)
             {
                 var item = new byte[23];
