@@ -378,3 +378,6 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - The single repeated catalog GUID group is `{11255c8b-9617-49d5-9df0-1db2ec019bae}` shared by the two byte-identical Küstenregion encoding-copy lists; there are no repeated GUIDs within one list. It must not be reported as a duplicate template definition.
 - Follow-up commits `5132bf5` and `75a0ed2` preserve each row's original catalog diagnostic in `TemplateLayerGraphIndex` and expand the UI audit with failure-signature counts, status breakdown, every unresolved row, and repeated-GUID provenance. Windows rebuild/audit of this diagnostic enhancement is pending.
 - Acceptance: catalog-to-TPLE join and source de-duplication PASS on user's retail corpus. TPLE parser completeness and instance-to-template mapping remain OPEN.
+
+
+- Audit diagnostic follow-up: graph references now retain the catalog parser's original diagnostic; the browser lists all unresolved rows grouped by catalog status, reports repeated-GUID source paths, and separates the 50 `02 00 00 00` parse failures from the single other failure (`5132bf5`, `75a0ed2`). Tuple declaration corrected for the expanded result (`f3a7e86`). Awaiting user Windows rebuild and rerun.
