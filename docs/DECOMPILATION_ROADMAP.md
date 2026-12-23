@@ -356,3 +356,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Status: implementation present; Windows build, full 6k-template audit and representative loose/PAK cross-check remain acceptance gates. Do not treat the graph as proof of value inheritance semantics.
 
 - Template Layers TPLE detail pane now explicitly labels the helper/catalog GUID (the `.lrtpldatasc` key) separately from the non-helper entity-definition GUID (the `RefTemplate` target identity); commit `e0420dc`. The Entity Admin action is labelled `RefTemplate chain`, avoiding an unsupported claim that the link itself proves value inheritance (`9fbcae4`).
+
+- Audit summary now reports graph-level `RefTemplate` resolved/missing/ambiguous/invalid counts separately from the legacy per-header reference counters; ambiguous candidate paths are shown only for genuinely ambiguous edges (`55fb60b`, `ec2223e`).
