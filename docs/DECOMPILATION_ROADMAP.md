@@ -342,3 +342,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 - Follow-up `Template Layers → TPLE` inspection, commits `a4d64fa` / `ca7ddf6` / `d427ddd`: selecting a verified list entry now parses and caches its TPLE off the UI thread, then displays each header, GUID/reference, flags, property-set names, decoded property values/previews, raw payload sizes and parser warnings. Unverified/mismatched/missing entries remain non-openable and show advisory candidates only. Details are scrollable.
 - `TemplateFileReader.Header` now preserves incoming sub-entity parent indices as well as outgoing child indices (commit `6d1b83e`); browser shows both link directions (`eecfbc3`). Multiple parents are preserved rather than normalized. This is still a read-only template inspection surface, not an Entity factory or writer. Build/corpus acceptance remains open.
+
+### DEC-06-LRTPL-CATALOG — Entity Admin entry point (2026-12-23)
+- Added `Browse template layers (.lrtpldatasc)` inside the existing Entity Admin → Templates panel (commits `745ad96`, `0eab3ca`). It opens the same read-only `TemplateLayerBrowserWindow` with the already attached project `WpfResourceResolver`; no second parser or separate resource index is introduced.
+- Existing `Audit templates` remains unchanged and continues to audit loose `.tple` files. The new browser covers layer lists and verified TPLE references from the resolver's loose Data / loaded PAK sources. These are complementary views, not yet a unified Template Engine.
+- Status: UI entry point implemented; local Windows build and loose/PAK interaction acceptance pending.
