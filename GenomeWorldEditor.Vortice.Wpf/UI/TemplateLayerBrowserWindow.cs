@@ -23,6 +23,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
     private readonly TextBox _filter;
     private readonly TextBlock _status;
     private readonly TextBlock _details;
+    private readonly ScrollViewer _detailsScroll;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
     private readonly Dictionary<string, TemplateFileReader.Document> _templateCache = new(StringComparer.OrdinalIgnoreCase);
     private int _loadGeneration;
@@ -112,6 +113,15 @@ internal sealed class TemplateLayerBrowserWindow : Window
             MinHeight = 34
         };
 
+        _detailsScroll = new ScrollViewer
+        {
+            Content = _details,
+            MaxHeight = 230,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+
         var split = new Grid { Margin = new Thickness(10, 0, 10, 0) };
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 400 });
@@ -122,9 +132,9 @@ internal sealed class TemplateLayerBrowserWindow : Window
 
         var root = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);
-        DockPanel.SetDock(_details, Dock.Bottom);
+        DockPanel.SetDock(_detailsScroll, Dock.Bottom);
         root.Children.Add(top);
-        root.Children.Add(_details);
+        root.Children.Add(_detailsScroll);
         root.Children.Add(split);
         Content = root;
 
@@ -213,7 +223,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
             try
             {
                 if (generation != Volatile.Read(ref _detailGeneration)) return;
-                if (!_templateCache.TryGetValue(entry.ResolvedPath, out document!))
+                        if (!_templateCache.TryGetValue(entry.ResolvedPath, out var cached))
                 {
                     document = await Task.Run(() =>
                     {
@@ -223,6 +233,7 @@ internal sealed class TemplateLayerBrowserWindow : Window
                     });
                     _templateCache[entry.ResolvedPath] = document;
                 }
+                else document = cached;
             }
             finally
             {
