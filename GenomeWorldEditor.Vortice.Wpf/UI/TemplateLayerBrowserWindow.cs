@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -21,6 +23,8 @@ internal sealed class TemplateLayerBrowserWindow : Window
     private readonly TextBox _filter;
     private readonly TextBlock _status;
     private readonly TextBlock _details;
+    private readonly SemaphoreSlim _loadGate = new(1, 1);
+    private int _loadGeneration;
 
     private sealed class LayerRow
     {
@@ -150,40 +154,58 @@ internal sealed class TemplateLayerBrowserWindow : Window
         }
     }
 
-    private void LayerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void LayerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_layerList.SelectedItem is not LayerRow layer) return;
+        int generation = Interlocked.Increment(ref _loadGeneration);
+        _entries.ItemsSource = null;
+        _details.Text = "Loading template references...";
+        _status.Text = "Loading...";
+
         try
         {
-            byte[]? listBytes = _resolver.ReadBytesByName(layer.Path);
-            if (listBytes == null)
+            await _loadGate.WaitAsync();
+            LrtplTemplateCatalog.Document document;
+            try
             {
-                _entries.ItemsSource = null;
-                _details.Text = "Could not read the selected .lrtpldatasc from the current Data/PAK sources.";
-                return;
+                if (generation != Volatile.Read(ref _loadGeneration)) return;
+                document = await Task.Run(() => LoadLayer(layer));
+            }
+            finally
+            {
+                _loadGate.Release();
             }
 
-            string folder = System.IO.Path.GetDirectoryName(layer.Path.Replace('/', System.IO.Path.DirectorySeparatorChar)) ?? "";
-            var siblings = _templatePaths.Where(p =>
-            {
-                string pFolder = System.IO.Path.GetDirectoryName(p.Replace('/', System.IO.Path.DirectorySeparatorChar)) ?? "";
-                return string.Equals(folder, pFolder, StringComparison.OrdinalIgnoreCase);
-            }).ToArray();
-
-            var document = LrtplTemplateCatalog.Read(
-                listBytes,
-                layer.Path,
-                siblings,
-                path => _resolver.ReadBytesByName(path));
-
+            if (generation != Volatile.Read(ref _loadGeneration)) return;
             _entries.ItemsSource = document.Entries;
             _details.Text = $"{document.Path}   |   {document.EncodingName}   |   Entries: {document.Entries.Length}   |   Resolved: {document.ResolvedCount}   |   Problems: {document.ProblemCount}   |   Parse warnings: {document.Warnings.Length}";
             _status.Text = $"Layers: {_layers.Count}   Templates: {_templatePaths.Count}";
         }
         catch (Exception ex)
         {
+            if (generation != Volatile.Read(ref _loadGeneration)) return;
             _entries.ItemsSource = null;
             _details.Text = "Template layer read failed: " + ex.Message;
+            _status.Text = "Load failed";
         }
     }
-}
+
+    private LrtplTemplateCatalog.Document LoadLayer(LayerRow layer)
+    {
+        byte[]? listBytes = _resolver.ReadBytesByName(layer.Path);
+        if (listBytes == null)
+            throw new FileNotFoundException("Could not read the selected .lrtpldatasc from the current Data/PAK sources.", layer.Path);
+
+        string folder = System.IO.Path.GetDirectoryName(layer.Path.Replace('/', System.IO.Path.DirectorySeparatorChar)) ?? "";
+        var siblings = _templatePaths.Where(p =>
+        {
+            string pFolder = System.IO.Path.GetDirectoryName(p.Replace('/', System.IO.Path.DirectorySeparatorChar)) ?? "";
+            return string.Equals(folder, pFolder, StringComparison.OrdinalIgnoreCase);
+        }).ToArray();
+
+        return LrtplTemplateCatalog.Read(
+            listBytes,
+            layer.Path,
+            siblings,
+            path => _resolver.ReadBytesByName(path));
+    }}
