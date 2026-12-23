@@ -330,3 +330,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Resolves only when listed filename and helper-header GUID agree. Filename/GUID mismatch, unreadable file, missing name, name-mismatch candidate, ambiguous GUID and duplicate list references are surfaced as diagnostics; no arbitrary candidate is selected.
 - `N` is retained but its meaning is not interpreted. No writer and no existing TPLE loading path was replaced.
 - Status: implementation present; build and corpus/malformed acceptance pending. UI integration is a later task.
+
+- Performance refinement, commit `8d6b0ba`: catalog now parses listed sibling TPLE files first and builds the full folder GUID index lazily only when a listed filename is absent. This avoids eagerly parsing every unrelated / `_deleted` TPLE for normal layers. Build and corpus acceptance remain pending.
