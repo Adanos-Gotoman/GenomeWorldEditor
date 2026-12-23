@@ -133,3 +133,10 @@ TPL-04 partial (2026-12-23): добавлена команда "Inheritance chai
 - Пользователь — локальные сборки, реальные игровые проверки и acceptance.
 Следующий рабочий пакет: DEC-00 Inventory, DEC-01 Corpus, DEC-02 Parse diagnostics, DEC-03 Binary contracts, DEC-04 World graph, DEC-05 Entity schema, DEC-06 TPLE validation, DEC-07 Round-trip pilot, DEC-08 Admin integration.
 До подтверждения тестами прежние реализации не объявлять полностью достоверными; неизвестные блоки сохранять, ошибки частичного разбора не скрывать.
+
+
+2026-12-23 — TEAM / ROADMAP UPDATE
+Полностью пересмотрены docs/DECOMPILATION_ROADMAP.md и AGENTS.md с учётом локального доступа Grok к установленной Gothic 3, Data, PAK, DLL, ресурсам и оригинальным инструментам.
+Ключевое решение: не начинать reverse engineering известных форматов заново. Grok восстанавливает и систематизирует уже выполненные исследования, сопоставляет их с оригинальными DLL/независимыми реализациями и исследует только gaps/противоречия, выявленные аудитом.
+ChatGPT владеет архитектурой, DEC-00 инвентаризацией, общей semantic model, reader/writer contracts, интеграцией и Entity/Project Admin. Grok владеет локальным reverse engineering и согласованными format-specific задачами. Пользователь выполняет сборку и game acceptance.
+Следующий шаг: DEC-00 Parser Inventory (ChatGPT) параллельно с DEC-00R Knowledge Recovery (Grok), без редактирования общих файлов одновременно.
