@@ -214,12 +214,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 foreach (var entry in group) entry.DuplicateFileNameInList = true;
         }
 
-        private static void ResolveEntries(string directory, List<Entry> entries, List<string> warnings)
+        private static void ResolveEntries(
+            IReadOnlyList<string> siblingTemplatePaths,
+            List<Entry> entries,
+            List<string> warnings,
+            Func<string, byte[]?> readTemplateBytes)
         {
-            var files = Directory.Exists(directory)
-                ? Directory.EnumerateFiles(directory, "*.tple", SearchOption.TopDirectoryOnly).ToArray()
-                : Array.Empty<string>();
-            var byName = files.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            var files = siblingTemplatePaths
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .ToArray();
+            var byName = files.GroupBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.OrderBy(p => p, StringComparer.Ordinal).ToArray(), StringComparer.OrdinalIgnoreCase);
 
             var parsed = new Dictionary<string, TemplateInfo>(StringComparer.OrdinalIgnoreCase);
@@ -229,7 +233,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 var info = new TemplateInfo { Path = path };
                 try
                 {
-                    byte[]? templateBytes = readTemplateBytes(path);\n                    if (templateBytes == null) throw new FileNotFoundException("Template bytes could not be read.", path);\n                    var doc = TemplateFileReader.Parse(templateBytes, path);
+                    byte[]? templateBytes = readTemplateBytes(path);
+                    if (templateBytes == null)
+                        throw new FileNotFoundException("Template bytes could not be read.", path);
+
+                    var doc = TemplateFileReader.Parse(templateBytes, path);
                     info.HelperGuids = doc.Headers
                         .Where(h => h.HelperParent)
                         .Select(HeaderHelperGuid)
@@ -289,7 +297,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     {
                         entry.Status = EntryStatus.Resolved;
                         entry.ResolvedPath = nameMatches[0];
-                        entry.FileNameCaseMismatch = !string.Equals(Path.GetFileName(nameMatches[0]), entry.FileName, StringComparison.Ordinal);
+                        entry.FileNameCaseMismatch = !string.Equals(
+                            Path.GetFileName(nameMatches[0]), entry.FileName, StringComparison.Ordinal);
                         entry.Diagnostic = entry.FileNameCaseMismatch
                             ? "Filename and helper-header GUID match; filename case differs from disk."
                             : "Filename and helper-header GUID match.";
