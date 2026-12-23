@@ -166,6 +166,9 @@ public partial class EntityAdminView : UserControl
         Results.Visibility = Visibility.Collapsed;
         Inspector.Visibility = Visibility.Hidden;
         TemplatePanel.Visibility = Visibility.Visible;
+        ParentButton.Content = "Base template";
+        ChildButton.Content = "Child headers";
+        CreatorButton.Content = "Referenced by";
         LoadTemplateIndex();
     }
 
@@ -254,6 +257,7 @@ public partial class EntityAdminView : UserControl
             {
                 var index = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
                 var referrers = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
+                var referenceCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var canonical = new Dictionary<string, List<TemplateRow>>(StringComparer.OrdinalIgnoreCase);
                 var issues = new List<string>();
                 int ok = 0, failed = 0, warned = 0, decoded = 0, raw = 0;
@@ -284,6 +288,7 @@ public partial class EntityAdminView : UserControl
                             if (!string.IsNullOrWhiteSpace(header.RefTemplate) && header.RefTemplate.Any(c => c != '0'))
                             {
                                 referenceLinks++;
+                                referenceCounts[header.RefTemplate] = referenceCounts.TryGetValue(header.RefTemplate, out int count) ? count + 1 : 1;
                                 if (!referrers.TryGetValue(header.RefTemplate, out var sources))
                                     referrers[header.RefTemplate] = sources = new List<TemplateRow>();
                                 if (!sources.Any(x => string.Equals(x.DiskPath, row.DiskPath, StringComparison.OrdinalIgnoreCase))) sources.Add(row);
@@ -311,12 +316,12 @@ public partial class EntityAdminView : UserControl
                 {
                     if (canonical.TryGetValue(pair.Key, out var targets))
                     {
-                        resolvedLinks += pair.Value.Count;
+                        resolvedLinks += referenceCounts.TryGetValue(pair.Key, out int count) ? count : pair.Value.Count;
                         if (targets.Count > 1) issues.Add("AMBIGUOUS REFERENCE " + pair.Key + " | sources: " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)) + " | targets: " + string.Join(" | ", targets.Select(x => x.DiskPath)));
                     }
                     else
                     {
-                        unresolvedLinks += pair.Value.Count;
+                        unresolvedLinks += referenceCounts.TryGetValue(pair.Key, out int count) ? count : pair.Value.Count;
                         issues.Add("UNRESOLVED REFERENCE " + pair.Key + " | " + string.Join(" | ", pair.Value.Select(x => x.DiskPath)));
                     }
                 }
