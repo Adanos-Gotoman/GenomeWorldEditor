@@ -119,8 +119,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
 
             var warnings = new List<string>();
-            var lines = text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n').Split('\\n');
-            if (lines.Length == 0 || !string.Equals(lines[0].TrimStart('\\uFEFF'), "[TemplateList]", StringComparison.Ordinal))
+            var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            if (lines.Length == 0 || !string.Equals(lines[0].TrimStart('\uFEFF'), "[TemplateList]", StringComparison.Ordinal))
                 throw new InvalidDataException("LRTPLDATASC does not start with [TemplateList].");
 
             var entries = new List<Entry>();
