@@ -208,4 +208,5 @@ internal sealed class TemplateLayerBrowserWindow : Window
             layer.Path,
             siblings,
             path => _resolver.ReadBytesByName(path));
-    }}
+    }
+}
