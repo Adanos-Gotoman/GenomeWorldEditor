@@ -335,3 +335,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Pending local build and batched acceptance: expand Ardea SHyb NODE and CStat NODE, verify logical rows and GUIDs, NavZone focus, NPC grouping/visual selection and inserted entities. Original-file flat rows replace scene-derived grouping; hierarchy and live edits need regression review. No corpus parity claimed.
 
 - Follow-up e855847: Sector Data payload records classify NavZone by parsed gCNavZone_PS, not name. Polygon lookup requires exact normalized source path and GUID; duplicate matches return no selection. Missing/ambiguous polygon is logged without generic focus fallback. Pending local compile and corpus acceptance; original-file hierarchy regression remains open.
+
+
+## SECTOR-FILE-HIERARCHY-02 (2026-12-24)
+- Follow-up `4734683`: Sector Data continues to enumerate NODE/LRENTDAT from original file bytes via WorldFile.Open; now it also builds the displayed hierarchy from `WorldFile.BodyOf(i).HasEntityParent/ParentGuid`, not scene items. Parent GUIDs must be unique; duplicate/missing/self references remain roots rather than guessed. Child rows retain their original file entity ordinal in row keys, so focus/NavZone resolution and recursive expansion address the correct file record. Session-inserted scene items are still merged as extras only. Build and corpus acceptance pending; check NODE and LRENTDAT, nested parents, duplicate GUID behavior and assigned session inserts.
