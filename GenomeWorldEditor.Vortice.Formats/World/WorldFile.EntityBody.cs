@@ -7,13 +7,27 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 {
     public sealed partial class WorldFile
     {
-        /// <summary>One property on one property set. Text is the value the file stores, or a byte count when the value is a nested mesh.</summary>
+        public enum FieldValueKind
+        {
+            Unknown, Boolean, Float32, SignedInteger, UnsignedInteger,
+            StringTableReference, Enumeration, EntityProxy, TemplateEntityProxy,
+            VectorOrStruct, OpaqueBytes
+        }
+
+        /// <summary>One property on one property set. RawData is always the exact serialized payload.</summary>
         public sealed class Field
         {
             public int DataOffset, DataSize;
             public string Name = "";
             public string Type = "";
             public string Text = "";
+            public FieldValueKind ValueKind;
+            public byte[] RawData = Array.Empty<byte>();
+            public long? SignedValue;
+            public ulong? UnsignedValue;
+            public float? FloatValue;
+            public bool? BooleanValue;
+            public int? EnumValue;
         }
 
         /// <summary>One property set on eCEntity. The ordered list of these is what the entity is.</summary>
@@ -156,7 +170,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     int sz = ReadI32(raw, p);
                     p += 4;
                     if (sz < 0 || p + sz > end) return;
-                    cls.Fields.Add(new Field { DataOffset = p, DataSize = sz, Name = pn ?? "", Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
+                    cls.Fields.Add(CreateField(pn, tn, raw, p, sz));
                     p += sz;
                 }
                 if (cn == "eCCollisionShape_PS")
@@ -197,7 +211,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     int sz = ReadI32(raw, p);
                     p += 4;
                     if (sz < 0 || p + sz > shapeEnd) { p = mark; return; }
-                    cls.Fields.Add(new Field { Name = prefix + (pn ?? ""), Type = tn ?? "", Text = FormatValue(tn, raw, p, sz) });
+                    cls.Fields.Add(CreateField(prefix + (pn ?? ""), tn, raw, p, sz));
                     p += sz;
                 }
                 p = shapeEnd;
@@ -228,31 +242,109 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return true;
         }
 
-        string FormatValue(string type, byte[] raw, int p, int sz)
+        static Field CreateField(string name, string type, byte[] raw, int offset, int size)
         {
-            if (sz <= 0) return "";
-            string t = type ?? "";
-            if (sz == 2 && (t.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0 || t == "bCString" || t == "bCUnicodeString"))
-                return StrAtValue(raw, p);
-            if ((t == "bool" || t == "bCBool") && sz >= 1)
-                return raw[p] == 0 ? "0" : "1";
-            if (sz == 6 && (t.IndexOf("enum", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("PropertyContainer", StringComparison.Ordinal) >= 0 || t.IndexOf("Type", StringComparison.Ordinal) >= 0))
-                return ReadI32(raw, p + 2).ToString(CultureInfo.InvariantCulture);
-            if ((t == "float" || t == "bCFloat") && sz >= 4)
-                return F3(BitConverter.ToSingle(raw, p));
-            if ((t == "int" || t == "long" || t == "short" || t == "bCInt") && sz >= 4)
-                return ReadI32(raw, p).ToString(CultureInfo.InvariantCulture);
-            if (t == "short" && sz >= 2)
-                return ReadU16(raw, p).ToString(CultureInfo.InvariantCulture);
-            if (LooksLikeFloats(t) && sz >= 4 && sz <= 64 && (sz % 4) == 0)
-                return FloatList(raw, p, sz / 4);
-            if (sz == 2)
+            var field = new Field
             {
-                string s = StrAtValue(raw, p);
-                if (s.Length > 0) return s;
+                DataOffset = offset, DataSize = size, Name = name ?? "", Type = type ?? "",
+                RawData = new byte[size]
+            };
+            if (size > 0) Buffer.BlockCopy(raw, offset, field.RawData, 0, size);
+            string t = field.Type;
+
+            if (t == "bool" || t == "bCBool")
+            {
+                field.ValueKind = FieldValueKind.Boolean;
+                field.BooleanValue = size > 0 && raw[offset] != 0;
+                field.Text = field.BooleanValue.Value ? "true" : "false";
             }
-            if (sz <= 24) return HexBytes(raw, p, sz);
-            return sz.ToString(CultureInfo.InvariantCulture) + " bytes";
+            else if (t == "float" || t == "bCFloat")
+            {
+                field.ValueKind = FieldValueKind.Float32;
+                if (size >= 4)
+                {
+                    float value = BitConverter.ToSingle(raw, offset);
+                    field.FloatValue = value;
+                    field.Text = FormatFloat(value);
+                }
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "int" || t == "bCInt" || t == "long" || t == "short")
+            {
+                field.ValueKind = FieldValueKind.SignedInteger;
+                if (size >= 4)
+                {
+                    int value = ReadI32(raw, offset);
+                    field.SignedValue = value;
+                    field.Text = value.ToString(CultureInfo.InvariantCulture);
+                }
+                else if (size >= 2)
+                {
+                    short value = unchecked((short)ReadU16(raw, offset));
+                    field.SignedValue = value;
+                    field.Text = value.ToString(CultureInfo.InvariantCulture);
+                }
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t.IndexOf("enum", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     t.IndexOf("PropertyContainer", StringComparison.Ordinal) >= 0)
+            {
+                field.ValueKind = FieldValueKind.Enumeration;
+                if (size == 6)
+                {
+                    int value = ReadI32(raw, offset + 2);
+                    field.EnumValue = value;
+                    field.SignedValue = value;
+                    field.Text = value.ToString(CultureInfo.InvariantCulture);
+                }
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "eCEntityProxy" || t == "eCEntityProxy_PS")
+            {
+                field.ValueKind = FieldValueKind.EntityProxy;
+                field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "eCTemplateEntityProxy" || t == "eCTemplateEntityProxy_PS")
+            {
+                field.ValueKind = FieldValueKind.TemplateEntityProxy;
+                field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0 && size == 2)
+            {
+                field.ValueKind = FieldValueKind.StringTableReference;
+                field.UnsignedValue = ReadU16(raw, offset);
+                field.Text = StrAtValue(raw, offset);
+            }
+            else if (LooksLikeFloats(t) && size >= 4 && size <= 64 && (size % 4) == 0)
+            {
+                field.ValueKind = FieldValueKind.VectorOrStruct;
+                field.Text = FloatList(raw, offset, size / 4);
+            }
+            else
+            {
+                field.ValueKind = FieldValueKind.OpaqueBytes;
+                field.Text = size <= 24 ? HexBytes(raw, offset, size) : size.ToString(CultureInfo.InvariantCulture) + " bytes";
+            }
+            return field;
+        }
+
+        static string FormatFloat(float value)
+        {
+            if (float.IsNaN(value)) return "NaN";
+            if (float.IsPositiveInfinity(value)) return "+Infinity";
+            if (float.IsNegativeInfinity(value)) return "-Infinity";
+            return value.ToString("G9", CultureInfo.InvariantCulture);
+        }
+
+        static string FloatList(byte[] raw, int p, int n)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < n; i++)
+            {
+                if (i > 0) sb.Append(' ');
+                sb.Append(FormatFloat(BitConverter.ToSingle(raw, p + i * 4)));
+            }
+            return sb.ToString();
         }
 
         static bool LooksLikeFloats(string t)
