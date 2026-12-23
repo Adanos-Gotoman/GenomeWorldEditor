@@ -327,3 +327,4 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-24 — BIK scope decision
 - BIK/Bink is optional video/media support, not a dependency for world decompilation, Entity/Property Set reconstruction, World Graph or world serialization. Grok's BIK notes may remain optional research; do not block core milestones on a BIK reader or playback UI.
+- Follow-up renderer fix `f4b0881`: allow selected-zone outline to render when aggregate NavMap buffers are empty; standalone selection now participates in the early-out condition.
