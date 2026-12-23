@@ -1154,6 +1154,7 @@ public partial class MainWindow
             if (!row.Twist) return;
             e.Handled = true;
             if (row.Mode == EyeRow.Kind.Folder) ToggleSectorFolder(row.Key);
+            else if (row.Mode == EyeRow.Kind.Entity) TogglePayloadEntityGroup(row);
             else ToggleSectorPayload(row.Key);
         }
         catch (Exception ex) { Log("Sector twist error: " + ex.Message); }
@@ -2349,7 +2350,7 @@ public partial class MainWindow
         public string AltGuid = "";
         public float X, Y, Z;
         public bool HasPos;
-        public int Depth;
+        public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
 
     private void ToggleSectorPayload(string key)
@@ -2527,15 +2528,14 @@ public partial class MainWindow
                 {
                     root.X = x; root.Y = y; root.Z = z; root.HasPos = true;
                 }
-                list.Add(root);
-
                 foreach (var part in parts)
                 {
                     string leaf = System.IO.Path.GetFileName(part.Mesh?.SourceName ?? "");
                     if (leaf.Length == 0) leaf = part.Name ?? "";
                     if (leaf.Length == 0) leaf = "(component)";
-                    list.Add(new PayloadRow { Label = leaf, Guid = SceneIds.Norm(part.Guid), Depth = 1 });
+                    root.Children.Add(new PayloadRow { Label = leaf, Guid = SceneIds.Norm(part.Guid) });
                 }
+                list.Add(root);
                 continue;
             }
 
@@ -2612,7 +2612,7 @@ public partial class MainWindow
             PayloadRow rec = rows[cursor + i];
             string label = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             string rowKey = key + "\u001f" + (cursor + i).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth + Math.Max(0, rec.Depth), label, false, false, rec.Guid));
+            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid));
         }
         ReindexSectorRows();
         TryFocusSectorEntity();
@@ -2679,6 +2679,59 @@ public partial class MainWindow
             return rows;
         }
         catch { return System.Array.Empty<PayloadRow>(); }
+    }
+
+    private void TogglePayloadEntityGroup(EyeRow row)
+    {
+        if (row.Mode != EyeRow.Kind.Entity || !row.Twist) return;
+        int at = SectorDataList.Items.IndexOf(row);
+        if (at < 0) return;
+
+        bool opening = !row.Open;
+        row.SetOpen(opening);
+        if (!opening)
+        {
+            CollapsePayloadEntityChildren(at);
+        }
+        else
+        {
+            int cut = row.Key.IndexOf('\u001f');
+            if (cut <= 0 || !int.TryParse(row.Key.Substring(cut + 1),
+                System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int index))
+                return;
+            string file = NormPath(row.Key.Substring(0, cut));
+            if (!_payloadCache.TryGetValue(file, out var rows) || (uint)index >= (uint)rows.Length)
+                return;
+            var children = rows[index].Children;
+            int insertAt = at + 1;
+            foreach (var child in children)
+            {
+                string childKey = file + "\u001f" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + "\u001f" + insertAt.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                SectorDataList.Items.Insert(insertAt++, new EyeRow(
+                    string.IsNullOrWhiteSpace(child.Label) ? "(unnamed)" : child.Label,
+                    childKey, -1, EyeRow.Kind.Entity, false, row.Depth + 1,
+                    child.Label, false, child.Children.Count > 0, child.Guid));
+            }
+            ReindexSectorRows();
+        }
+
+        SectorDataList.SelectedItem = row;
+        try { SectorDataList.ScrollIntoView(row); } catch { }
+    }
+
+    private void CollapsePayloadEntityChildren(int at)
+    {
+        if (at < 0 || at >= SectorDataList.Items.Count || SectorDataList.Items[at] is not EyeRow parent)
+            return;
+        int depth = parent.Depth;
+        int i = at + 1;
+        while (i < SectorDataList.Items.Count
+            && SectorDataList.Items[i] is EyeRow child
+            && child.Depth > depth)
+            SectorDataList.Items.RemoveAt(i);
+        ReindexSectorRows();
     }
 
     private static string GuidHex(byte[]? guid)
