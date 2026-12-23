@@ -15,6 +15,7 @@
 - **XIMG passport** — первый проход packed `.ximg`. См. [ximg/README.md](ximg/README.md).
 - **XNAV passport** — первый проход `.xnav`. См. [xnav/README.md](xnav/README.md).
 - **STRINGTABLE passport** — первый проход `stringtable.bin`. См. [stringtable/README.md](stringtable/README.md).
+- **STRINGTABLE.INI passport** — первый проход `stringtable.ini`. См. [stringtable-ini/README.md](stringtable-ini/README.md).
 - **XLMP passport** — первый проход `.xlmp`. См. [xlmp/README.md](xlmp/README.md).
 - **INFO passport** — первый проход `.info`. См. [info/README.md](info/README.md).
 - **QUEST passport** — первый проход `.quest`. См. [quest/README.md](quest/README.md).

@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder нет. `WorldFile.Open` этот файл отвергает.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось. `stringtable.bin` — локализация, не таблица классов `.lrentdat`.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), отличие от `.lrentdat` [../lrentdat/README.md](../lrentdat/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), читаемый сосед [../stringtable-ini/README.md](../stringtable-ini/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), отличие от `.lrentdat` [../lrentdat/README.md](../lrentdat/README.md).
 
 ## 1. Scope и варианты
 
@@ -134,6 +134,8 @@ Trailer контроля: U32 `0`, затем дважды U16 `22264` (`English
 
 ## 6. Сверка с `stringtable.ini`
 
+Отдельный паспорт читаемого INI: [../stringtable-ini/README.md](../stringtable-ini/README.md). Ниже — только сверка compiled контроля с loose INI.
+
 Ключи таблицы контроля совпали с 22256 ключами loose INI.
 
 После обычного split по `;;` English совпал на всех 21260 записях. Шесть INI-строк используют `; ;` между Italian и French:
@@ -190,3 +192,4 @@ Trailer контроля: U32 `0`, затем дважды U16 `22264` (`English
 ## 11. История
 
 - 2026-12-23: измерены loose и `p00_33` варианты `stringtable.bin`, паспорт первого прохода. Соседний INI использован только как читаемый корпус.
+- 2026-12-24: добавлена ссылка на отдельный паспорт [../stringtable-ini/README.md](../stringtable-ini/README.md). Раскладка `.bin` не пересматривалась.

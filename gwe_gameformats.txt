@@ -80,6 +80,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/xnav/README.md
 - stringtable.bin — compiled localization. Loose контроль имеет GENOMFLE, 10 языковых блоков и таблицу ключей. p00_33 хранит другой вариант того же каркаса. Читаемая соседняя форма — UTF-16 stringtable.ini. Это не таблица классов .lrentdat.
   - Паспорт первого прохода: docs/re/stringtable/README.md
+- stringtable.ini — читаемая локализация, не GENOMFLE. Loose UTF-16 LE BOM, 10 языков, 22256 ключей. Strings.pak хранит другой вариант, 22255 ключей. World subset G3_World_01_StringTable.ini — UTF-8 German hex, 74 ключа. WorldFile.Open отвергает как need GENOMFLE.
+  - Паспорт первого прохода: docs/re/stringtable-ini/README.md
 - .xlmp — compiled lightmap класса eCResourceLightmap_PS. На корпусе 11233 файла: GENOMFLE, одно свойство ResourcePriority и путь к .xcmsh в таблице строк. Payload после измеренного prefix оставлен RAW. Имя файла: stem меша плюс GUID.
   - Паспорт первого прохода: docs/re/xlmp/README.md
 - .xcmsh — compiled mesh класса eCResourceMeshComplex_PS. На корпусе 5411 файлов: 3360 GENOMFLE, 2043 без обёртки, 8 пустых. Свойства BoundingBox и ResourcePriority. Текущий XmshParser читает 5403 непустых файла.
@@ -134,6 +136,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
+- docs/re/stringtable-ini/README.md — паспорт stringtable.ini. Loose UTF-16, pak отличается. World subset UTF-8 German hex.
 - docs/re/xlmp/README.md — паспорт .xlmp.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.
 - docs/DECOMPILATION_ROADMAP.md — общий план и критерии достоверности.
