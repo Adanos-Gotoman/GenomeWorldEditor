@@ -244,3 +244,6 @@ Selecting a verified LRTPL entry now loads its TPLE in a serialized background t
 
 2026-12-23 — Entity Admin template layer entry point
 Added Browse template layers (.lrtpldatasc) to the existing Entity Admin → Templates panel. It opens the shared read-only TemplateLayerBrowserWindow using the attached project resource resolver; no duplicate parser/index was added and the existing Audit templates workflow is unchanged. Commits 745ad96, 0eab3ca. Build and loose/PAK UI acceptance pending.
+
+2026-12-23 — DEC-06 Template Graph
+Added compact read-only TemplateGraphIndex with separate catalog/helper GUID and entity-definition GUID namespaces. `.lrtpldatasc` identity maps to helper header first 16 GUID bytes; RefTemplate links resolve only against unique non-helper 20-byte entity GUIDs. Missing/invalid/ambiguous links and cycles are explicit; no property merging/writer. Entity Admin audit now builds and uses the graph, displays both identities and reports duplicate helper GUIDs. Commits 7ad8036, c596592, 3dbfab8, 0cd4765, 3d01ab5. Build and corpus acceptance pending.
