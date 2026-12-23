@@ -156,6 +156,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             bool creator = r.U8() != 0;
             if (creator)
             {
+                r.Require(20, "LRENTDAT creator GUID");
                 for (int i = 0; i < 20; i++) e.CreatorGuid[i] = r.D[r.Pos + i];
                 r.Skip(20);
                 e.HasCreatorGuid = true;
@@ -182,6 +183,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (ev != 0x53) throw new InvalidDataException("eCEntity version unsupported: 0x" + ev.ToString("X"));
             r.U16();
             e.Span.Guid = r.Pos;
+            r.Require(16, "entity GUID");
             for (int i = 0; i < 16; i++) e.Guid[i] = r.D[r.Pos + i];
             r.Skip(20);
             r.Skip(7);
@@ -2323,6 +2325,62 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly List<int[]> Links = new List<int[]>();
 
             public R(byte[] d) : base(d) { }
+
+            public void Require(int count, string context)
+            {
+                if (count < 0 || Pos < 0 || (long)Pos + count > D.Length)
+                    throw new InvalidDataException(
+                        "WorldFile truncated at 0x" + Pos.ToString("X") +
+                        " (need " + count + " byte(s), have " + Math.Max(0, D.Length - Pos) +
+                        "; context=" + (context ?? "unknown") + ")");
+            }
+
+            public new int U8()
+            {
+                Require(1, "UInt8");
+                return D[Pos++] & 0xFF;
+            }
+
+            public new int U16()
+            {
+                Require(2, "UInt16");
+                int value = (D[Pos] & 0xFF) | ((D[Pos + 1] & 0xFF) << 8);
+                Pos += 2;
+                return value;
+            }
+
+            public new int I32()
+            {
+                Require(4, "Int32");
+                int value = (D[Pos] & 0xFF) | ((D[Pos + 1] & 0xFF) << 8) |
+                    ((D[Pos + 2] & 0xFF) << 16) | (D[Pos + 3] << 24);
+                Pos += 4;
+                return value;
+            }
+
+            public new uint U32()
+            {
+                Require(4, "UInt32");
+                uint value = (uint)(D[Pos] & 0xFF) | ((uint)(D[Pos + 1] & 0xFF) << 8) |
+                    ((uint)(D[Pos + 2] & 0xFF) << 16) | ((uint)(D[Pos + 3] & 0xFF) << 24);
+                Pos += 4;
+                return value;
+            }
+
+            public new float F32()
+            {
+                Require(4, "Single");
+                float value = BitConverter.ToSingle(D, Pos);
+                Pos += 4;
+                return value;
+            }
+
+            public override void Skip(int count)
+            {
+                Require(count, "Skip");
+                Pos += count;
+            }
+
             public string Str()
             {
                 if (Table != null)
@@ -2332,10 +2390,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     return "";
                 }
                 int len = U16();
-                if (len < 0 || Pos + len > D.Length) { Pos = D.Length; return ""; }
-                string s = Encoding.Latin1.GetString(D, Pos, len);
+                Require(len, "Latin1 string payload");
+                string value = Encoding.Latin1.GetString(D, Pos, len);
                 Pos += len;
-                return s;
+                return value;
             }
         }
     }
