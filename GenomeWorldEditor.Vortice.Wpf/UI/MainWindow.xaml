@@ -384,7 +384,7 @@
                     <TabItem x:Name="TabObjectParams" Header="Object params" Tag="persist">
                         <DockPanel>
                         <Button x:Name="BtnObjectFp" DockPanel.Dock="Top" Content="FP" Margin="6,4,6,2" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource ChromeButton}" Foreground="{DynamicResource ChromeInk}" BorderBrush="{DynamicResource ChromeAccent}" Click="ObjectFp_Click" ToolTip="Select an NPC, press FP, and click the yellow column. Work, Relax, and Sleep use that column. Save world writes them into the file."/>
-                                <ListBox x:Name="ObjectParamsList"
+                                <ListBox x:Name="ObjectParamsList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
          FontFamily="Consolas"
          FontSize="11"
          SelectionMode="Extended"
