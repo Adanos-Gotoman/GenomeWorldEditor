@@ -21,6 +21,8 @@
 - `_compiledMesh.pak`, `_compiledMesh.p00`
 - `_compiledPhysic.pak`
 - `_compiledAnimation.pak`
+- `_compiledMaterial.pak`
+- `Materials.pak`
 - `_compiledImage.pak`
 - `Lightmaps.pak`
 - `Infos.pak`, `Infos.cpt`
@@ -50,9 +52,9 @@
 
 ## 2. Header
 
-На всех четырнадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
+На всех шестнадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
 
-`G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak`, `_compiledImage.pak` и `_compiledAnimation.pak` `Read(byte[])` в этом проходе не гонялся.
+`G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak`, `_compiledImage.pak` и `_compiledAnimation.pak` `Read(byte[])` в этом проходе не гонялся. Для `_compiledMaterial.pak` и `Materials.pak` `Read(byte[])` дал то же число записей.
 
 На всех перечисленных томах `header encryption=0`, записей с `Encryption != 0` нет, записей с выходом за размер файла нет. Сжатие только `0` stored и `2` zlib.
 
@@ -69,6 +71,8 @@
 | `_compiledMesh.pak` | 469926307 | 6282 | 5392 `.xcmsh`, 108 `.xlmsh`, 782 `.xnvmsh` |
 | `_compiledPhysic.pak` | 112217479 | 6735 | 6735 `.xnvmsh` |
 | `_compiledAnimation.pak` | 153211667 | 6324 | 387 `.xact`, 5937 `.xmot` |
+| `_compiledMaterial.pak` | 2671445 | 1151 | 1150 `.xshmat`, 1 `_ShaderCacheMaterialList.ini` |
+| `Materials.pak` | 1087318 | 46 | 16 `.fx`, 29 `.tga`, 1 `.dds` |
 | `_compiledImage.pak` | 611808737 | 1902 | 1897 `.ximg`, 1 `.dds`, 4 `.tga` |
 | `Lightmaps.pak` | 138313391 | 11233 | 11233 `.xlmp` |
 | `Infos.pak` | 3827280 | 4591 | 4591 `.info` |
@@ -118,6 +122,9 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Infos.cpt` / `G3_World_01/FILLER433_info_G3_World_01.info` | 594 | `D1E3521E16F3CABAAD102CD00001A818605F6E19A6D285F4368B82716383CB28` | loose `GoldCost=5000`, cpt `7500` |
 | `Infos.cpt` / `G3_World_01/SKALVERAM31111_info_G3_World_01.info` | 672 | `3C664DC70E0BB3AA82B7A692E6AAEF6F47567FDC117FD2D4E48FC688241249DF` | совпадает |
 | `Quests.pak` / `G3_World_01/Abbas_Artefakt_quest_G3_World_01.quest` | 456 | `5C0F75717155AF4EEC059639096AC2CE6AB392FEC82A243845E1A0DC41C1451B` | loose 560, другой hash |
+| `_compiledMaterial.pak` / `G3_Animation_Monster_Aligator_01.xshmat` | 2214 | `B4310A3C5903D4CFE94567173BD6AC340ADED03B4EC69B192B2545DA6C93E1FB` | совпадает |
+| `_compiledMaterial.pak` / `G3_World_Lowpoly_Nordmar_01_Diffuse_01.xshmat` | 1369 | `E21B8E6E2363647C7972F673C0F157A76A2382EA1D7E8D7E6403BE5B5497BFC9` | loose 2514, другой hash |
+| `Materials.pak` / `ShaderMaterial/Effects/ge_default.fx` | 31173 | `DEF41ADEC3DA6D3567E3E71F25A0229FC44E8AA792FAD9FB6490CC658698F610` | loose `.xshmat` корпуса нет |
 
 Восемь tableless `.lrentdat` внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Полных замен этих слоёв переименованный оригинал pak не дал.
 
@@ -146,6 +153,8 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Quests.pak` vs `D:\Data\Data\Quests` | 570 | 570 | 0 | 570 | нет |
 | `_compiledMesh.pak` `.xcmsh`/`.xlmsh` vs `D:\Data\Data\_compiledMesh` | 5500 | 5518 | 5500 | 0 | нет; 18 loose `G3_Master_Collisions_01` только в `.p00` |
 | `_compiledMesh.p00` vs `D:\Data\Data\_compiledMesh` | 59 | 5518 | 30 | 29 | нет |
+| `_compiledMaterial.pak` vs `D:\Data\Data\_compiledMaterial` | 1151 | 1151 | 1115 | 36: 35 `.xshmat` + ini | нет |
+| `Materials.pak` vs `D:\Data\Data\_compiledMaterial` | 46 | 1151 | 0 | 0 | нет; другой набор файлов |
 
 Loose `Projects_compiled` сверх pak держит `compiledinfos_G3_World_01.bin`, `stringtable.bin` и `G3_World_01/New_Landscape_Cell_00.xcmsh`. `compiledinfos` и `stringtable` лежат в `Projects_compiled.p00_33`.
 
@@ -173,7 +182,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 
 ## 8. Что этот проход не закрывает
 
-- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md). Первый проход `.xcmsh` / `.xlmsh`: [../xcmsh/README.md](../xcmsh/README.md). Первый проход `.xnvmsh`: [../xnvmsh/README.md](../xnvmsh/README.md). Первый проход `.xact` / `.xmot`: [../xact/README.md](../xact/README.md).
+- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md). Первый проход `.xcmsh` / `.xlmsh`: [../xcmsh/README.md](../xcmsh/README.md). Первый проход `.xnvmsh`: [../xnvmsh/README.md](../xnvmsh/README.md). Первый проход `.xact` / `.xmot`: [../xact/README.md](../xact/README.md). Первый проход `.xshmat`: [../xshmat/README.md](../xshmat/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -194,3 +203,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: `_compiledMesh.pak` hash `.xcmsh`/`.xlmsh` совпал с loose на 5500 файлах. `_compiledMesh.p00` совпал на 30 из 59, 29 отличаются. См. [../xcmsh/README.md](../xcmsh/README.md).
 - 2026-12-23: `_compiledPhysic.pak` открыт текущим `G3PakArchive`: 6735 `.xnvmsh`. Hash против loose `D:\Data\Data\_compiledPhysic` не совпал ни на одном файле. Landscape `.xnvmsh` внутри `_compiledMesh.pak` тоже отличаются от loose. См. [../xnvmsh/README.md](../xnvmsh/README.md).
 - 2026-12-23: `_compiledAnimation.pak` открыт текущим `G3PakArchive`: 387 `.xact` + 5937 `.xmot`. Hash совпал с loose `D:\Data\Data\_compiledAnimation` на всех 6324 файлах. См. [../xact/README.md](../xact/README.md).
+- 2026-12-23: `_compiledMaterial.pak` открыт текущим `G3PakArchive`: 1150 `.xshmat` + ini. Hash совпал с loose на 1115 файлах; 35 `.xshmat` 2024 года и ini отличаются. `Materials.pak` содержит 46 `.fx`/`.tga`/`.dds` и не содержит `.xshmat`. См. [../xshmat/README.md](../xshmat/README.md).

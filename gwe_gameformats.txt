@@ -75,6 +75,8 @@ Gothic 3 — структура проекта и секторных файло�
 - .xact — compiled actor класса eCResourceAnimationActor_PS. На корпусе 387 GENOMFLE файлов, version 54, gena 4 и FXA 1.1. Текущий XactParser читает все 387, но Diego heads дают пустую геометрию; XactActor.Read падает на тех же двух файлах.
 - .xmot — compiled motion класса eCResourceAnimationMotion_PS. На корпусе 5937 GENOMFLE файлов, version 5 и LMA 1.1. Текущий XmotParser читает все 5937. _compiledAnimation.pak совпал с loose.
   - Паспорт первого прохода: docs/re/xact/README.md
+- .xshmat — compiled shader material класса eCResourceShaderMaterial_PS. На корпусе 1150 файлов: 678 GENOMFLE и 472 без обёртки. После material object лежит shader eCShaderDefault / Skin / Leaf / Water / LightStreaks / Particle и пути текстур. Текущий XshmatParser читает класс на всех 1150; VertexBlendGraph принимает 115 файлов. _compiledMaterial.pak совпал с loose кроме 35 файлов 2024 года и ini.
+  - Паспорт первого прохода: docs/re/xshmat/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------

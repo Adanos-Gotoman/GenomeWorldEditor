@@ -18,7 +18,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `GENOMETP` | `.tple` |
 | U16 `0x53` | `.node` |
 | U16 `0x1B` | `.secdat` |
-| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, `.xlmp`, часть `.xcmsh` / `.xnvmsh` |
+| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, `.xlmp`, часть `.xcmsh` / `.xnvmsh` / `.xshmat` |
 | U16 `1` + U32 count | `compiledinfos_*.bin` |
 | U16 `32` + `G3IMG` на offset 38 | packed `.ximg` |
 | `GE3-NAV-MAP` | `.xnav` |
@@ -26,7 +26,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `54` | `.xact` |
 | U16 `5` | `.xmot` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh`, `.xshmat`, `.info`, `.quest`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.info`, `.quest`.
 
 ## 2. Источники знаний
 
@@ -140,3 +140,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: `stringtable.bin` измерен как GENOMFLE с U16 `1`, U8 `1` и U32 language count `10`. См. [../stringtable/README.md](../stringtable/README.md).
 - 2026-12-23: `.xlmp` измерен как GENOMFLE property-object `eCResourceLightmap_PS`. См. [../xlmp/README.md](../xlmp/README.md).
 - 2026-12-23: часть `.xcmsh` / `.xlmsh` измерена как GENOMFLE property-object; часть файлов начинается сразу с `01 00 01 01`. См. [../xcmsh/README.md](../xcmsh/README.md).
+- 2026-12-23: часть `.xshmat` измерена как GENOMFLE property-object `eCResourceShaderMaterial_PS`; 472 файла начинаются сразу с `01 00 01 01 00 01 1B 00`. См. [../xshmat/README.md](../xshmat/README.md).
