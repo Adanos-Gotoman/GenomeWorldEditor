@@ -7,8 +7,9 @@
 ## Текущий статус
 
 - **DEC-00R Knowledge Recovery** — собран 2026-12-23. См. [DEC-00R.md](DEC-00R.md).
-- Паспорта форматов по шаблону roadmap ещё не создавались: это выход DEC-01 после корпуса образцов.
-- Повторный reverse engineering известных форматов не начинался.
+- **DEC-01 sample manifest** — локальный корпус SHA-256 без бинарников в git. См. [DEC-01_SAMPLE_MANIFEST.md](DEC-01_SAMPLE_MANIFEST.md).
+- **LRENTDAT tableless/truncated gap** — разобраны 8 файлов, на которых `WorldFile.Open` бросал `IndexOutOfRangeException`. См. [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
+- Полные паспорта форматов по шаблону roadmap ещё не закрыты: текущий DEC-01 даёт корпус и первый gap-отчёт, не статус A/B.
 
 ## Правила
 

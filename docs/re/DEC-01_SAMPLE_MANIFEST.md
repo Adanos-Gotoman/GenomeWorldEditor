@@ -1,0 +1,70 @@
+# DEC-01 — Local sample manifest
+
+**Дата:** 2026-12-23  
+**Ветка:** `gwe_projectStruct`  
+**Владелец:** Grok  
+**Правило:** в git только пути, размеры и SHA-256. Содержимое игровых файлов не копировалось.
+
+Корни:
+
+- Editor/data tree: `D:\Data\Data\`
+- Retail game Data: `D:\Gothic 3\Data\`
+
+Относительные пути ниже даны от `D:\Data\Data\`, кроме строк `GAME/Data/...`.
+
+Это стартовый корпус DEC-01, не полный inventory всех 2422 `.node` / 6295 `.tple`. Рабочие паспорта форматов ещё не закрыты.
+
+Полный разбор 8 tableless `.lrentdat`: [lrentdat/LRENTDAT_TABLELESS_GAP.md](lrentdat/LRENTDAT_TABLELESS_GAP.md).
+
+## Manifest
+
+| Relative path | Format | Size | SHA-256 | Version/class | Expected reader | Notes |
+|---|---|---:|---|---|---|---|
+| Projects_compiled/Projects.prj | .prj | 269 | D809D556959D76B564F8CE9579B2C292B5654B01CE2B9FE139845444C6F13A6D | GENOMFLE tableOff=84 | ProjectChain | compiled project root |
+| Projects_compiled/Projects.prjdat | .prjdat | 58 | 7FA2CCCFFE9190F349489CCD2180F203F05E5832F1D371676249D594847F4F66 | GENOMFLE tableOff=24 | ProjectChain | project sidecar |
+| Projects_compiled/G3_World_01/G3_World_01.wrl | .wrl | 91 | DA352D050CE5C1B67954010D743BA4F8F6A2B4F4043F08C81C8D9480511892C2 | GENOMFLE tableOff=52 | none dedicated | world header |
+| Projects_compiled/G3_World_01/G3_World_01.wrldat | .wrldat | 86 | C64570F7B176B2066EDBF027D57617F6B0C0A3689ABF1215552054761110BD8D | GENOMFLE tableOff=18 | none dedicated | world data |
+| Projects_compiled/G3_World_01/G3_World_01.wrldatasc | .wrldatasc | 18672 | FF675780D706F8E46281EDCF14201882269797E59BC842A1EADC7F2A2477D4FB | text `[Common]` | ProjectChain text | sector enable list |
+| Projects_compiled/G3_StartUp/G3_StartUp.wrl | .wrl | 94 | 580BFEE8F860BA0CEBE3D13E84CAAE6884B420E0778A29E3AD56F79B42870805 | not GENOMFLE | none dedicated | startup world header variant |
+| Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.secdat | .secdat | 53 | B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A | GENOMFLE inner 0x1B | SecDat | layer name list |
+| Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.lrgeodat | .lrgeodat | 197 | BA62797333DECE9B440768311342BD83BAC665162E221E52EE3C9C69170F00E6 | GENOMFLE tableOff=131 | SectorDoor/ContextBox | sector door box |
+| Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.node | .node | 22097 | E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C | GENOMFLE version 0x53 tableOff=20605 | WorldFile/NodeFile | static layer with embedded table |
+| Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrentdat | .lrentdat | 15476 | 4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557 | GENOMEDL 0x53 tableOff=7000 | WorldFile | working dynamic layer |
+| Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrent | .lrent | 217 | 13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8 | GENOMFLE tableOff=78 | n/a stub | companion stub |
+| Templates/Editor/Editor/Editor_Editor_Lineal_01.tple | .tple | 3316 | 6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7 | GENOMFLE + GENOMETP tableOff=1990 | TemplateFileReader | template sample |
+| _compiledMesh/G3_Nordmar_Landscape_01/lod/G3_Nordmar_Landscape_Cell_4.xcmsh | .xcmsh | 2772 | DCE2814D59D7B0745CE730626CF99A86CDC96F7195B7A88512447B6FB651021E | GENOMFLE tableOff=2617 | XmshParser | landscape cell |
+| _compiledMesh/G3_Objects_Myrtana_Misc_01/G3_Object_Crystal_01.xcmsh | .xcmsh | 49212 | DCD70B18A9B9F540158E70385DD722C0D7FE247DB070A7BEB7BBAA08FBB579F0 | no GENOMFLE, starts 01 00 01 01 | XmshParser | static mesh variant |
+| _compiledPhysic/G3_Architecture_Arena_Manege_01_COL.xnvmsh | .xnvmsh | 51599 | 1BA0F927FB89ABFF8D68CA7E2FEB7665EE18CF1213E6823B9C360702A02214A9 | GENOMFLE tableOff=51537 | XnvmshParser | editor physic tree; do not mix with retail pak cook |
+| _compiledAnimation/G3_Alligator_Body_01.xact | .xact | 866571 | BA13D83801CC549F0BCEC26C4E468076A7B2A88B55884A9611603F33A6A76220 | GENOMFLE tableOff=866498 | XactParser | actor |
+| _compiledAnimation/Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot | .xmot | 11644 | 2F010E02E9650F749D53312E9D1E04832874E1420E88507B737A4889B242A3B3 | GENOMFLE tableOff=11635 | XmotParser | motion |
+| _compiledMaterial/!FH_GRADIENTHELPERBLUE_MATERIAL.xshmat | .xshmat | 2013 | F4250916AFBF7601FBE8CCD4065D13FEC55F82F557A7439F2438AF536F6325B3 | no GENOMFLE | XshmatParser | material |
+| Workspace/Data.wks | .wks | 298 | 526B9E4FADEE93AB41DF7AFD730266818147F6B804C2346BA6823387ADA3FB70 | no GENOMFLE | none | workspace |
+| Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_Levelmesh_01/G3_Test_Faring_Dummy_Water_01_SpG.node | .node | 3052 | 86A557CBD0B33D23DDBBAD09385263AD92584CF83210810271DD68AFA462AC4A | not GENOMFLE | WorldFile reject | SpG variant |
+| _compiledImage/DotTex.dds | .dds | 174904 | 5038D29C709E3E08E96CE37EB479B64961BD3F67BFA879E75CF7290814C0B1A4 | DDS | texture bind | loose image; loose .ximg count remains 0 |
+| Projects_compiled/stringtable.bin | stringtable.bin | 17513408 | 28016ACD9E3831DB8A224353A5F735E1D9C80BCEC91F745C9AA4DF13D6C070CB | GENOMFLE tableOff=16871388 | none | localization, not lrentdat class table |
+| Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat | .lrentdat | 6863356 | EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC | GENOMEDL tableOff=0 | WorldFile | truncated tableless layer |
+| Projects_compiled/G3_World_01/Nordmar/_Outdoor/G3_Nordmar_01_Outdoor_NPC_01/{4F32492E-0A06-4A93-9FF7-BA8404F88D1F}.lrentdat | .lrentdat | 124 | 1A99D8F32BE2F6CA6AC948B4835E1474144F82F285FAE2B7B86F96CC9D21E87B | GENOMEDL tableOff=0 | WorldFile | truncated after context |
+| Projects_compiled/G3_World_01/Varant/AlShedim_City/G3_Varant_01_AlShedim_Dynamic_Objects_01/{CF5A236D-8D44-4472-BD78-2E83A4719C76}.lrentdat | .lrentdat | 124 | 34411A46547B370EE10E5FF70F97FD2F3ABD8CF39D009618171AD4EE48032BAC | GENOMEDL tableOff=0 | WorldFile | truncated after context |
+| Projects_compiled/G3_World_01/Varant/MoraSul_Outdoor/G3_Varant_01_Outdoor_MoraSul_NPC_01/{4EBE4FCF-27C6-4835-889F-A61827F963F0}.lrentdat | .lrentdat | 406784 | 24654A8A2604FD3D1697F855FABD88A1D4F556E3E4A79C81051E8A3A7759985E | GENOMEDL tableOff=0 | WorldFile | truncated tableless layer |
+| Projects_compiled/G3_World_01/Varant/MoraSul_Temple/G3_Varant_01_MoraSul_Temple_Dynamic_Objects_01/{ABC69492-2381-454A-8B93-5825E1C4E7D1}.lrentdat | .lrentdat | 124 | 5B9C726301A0E23E469099FA225B8DB17D2F8C8B17BF8B1E99CAD2B49F68ABC0 | GENOMEDL tableOff=0 | WorldFile | truncated after context |
+| Projects_compiled/G3_World_01/Varant/MoraSul_Temple/G3_Varant_01_Outdoor_MoraSul_Temple_Dynamic_Objects_01/{42B3018A-EF8A-4A8D-8CA7-8F28937093C8}.lrentdat | .lrentdat | 124 | 34082177C942FC5ECCF00C8492C279C3BDAE73E11E57889A7E8D1FBC36586BA9 | GENOMEDL tableOff=0 | WorldFile | truncated after context |
+| Projects_compiled/G3_World_01/Varant/_Outdoor/G3_Varant_01_Outdoor_Dynamic_Objects_02/{90976D99-1115-4C3F-A13A-A9B7D5D4B6EB}.lrentdat | .lrentdat | 3185001 | 49BDC8B082242E127E33E8603B0ADAC1D3A143C0834C99C8D9B2086EA18DA14E | GENOMEDL tableOff=0 | WorldFile | truncated tableless layer |
+| Projects_compiled/G3_World_01/Varant/_Outdoor/G3_Varant_01_Ruins_Dynamic_Objects_01/{C051A734-A680-4740-8CFA-D1CD8F243241}.lrentdat | .lrentdat | 124 | 76C70F9411277243E00B55CE75565F0331A863A805C5D5FA2ACB00DD68D284F5 | GENOMEDL tableOff=0 | WorldFile | truncated after context |
+| Projects_compiled/G3_World_01/Myrtana/Ardea_City/G3_Myrtana_01_Ardea_NPC_01/{6D10B5AD-4161-4A78-A308-1450A565D9A7}.lrentdat | .lrentdat | 10 | 0021C548C98F8402975A77F92251FDE5394F8859B36E729FC2BBBF61FE9949B4 | GENOMEDL only | WorldFile reject | one of 7 identical 10-byte stubs |
+| GAME/Data/Projects_compiled.pak33 | .pak | 180390899 | 8FE5E3F5810F3648E527FE275A5FF45089B8FA91E1A90ED4B019FA97FFFD2307 | 4 zero bytes then G3V0 | G3PakArchive | retail volume; current Read() rejected header |
+| GAME/Data/Projects_compiled.p00_33 | .pak | 6477811 | 232FDC71107DBC9C52C0CFE9001E0EC2AD3E08D5998A94C203593D42C2BED751 | 4 zero bytes then G3V0 | G3PakArchive | retail volume |
+| GAME/Data/Templates.pak | .pak | 21930333 | 06D6CBCE8CA5B363E12ED597DD4DD93131712F02CE6E46CBAF9F13DC46406034 | pak | G3PakArchive | retail templates |
+| GAME/Data/_compiledMesh.pak | .pak | 469926307 | 057F969522ACC0863052EB0F0C832E53E626329AF10339352026F0B02BB106FA | pak | G3PakArchive | retail meshes |
+| GAME/Data/_compiledImage.pak | .pak | 611808737 | 73EC30209F6DDA901986257F0BCB8BEC61259CB0E4C05B2A0460BCC9D2DB4D8A | pak | G3PakArchive | retail images; .ximg inside pak not inventoried in this pass |
+
+## Census notes
+
+- Loose `D:\Data\Data\Projects_compiled`: 115 `.lrentdat`, из них 100 с таблицей, 8 с `tableOff=0`, 7 stubs по 10 байт.
+- SHA-256 считался `Get-FileHash -Algorithm SHA256` 2026-12-23.
+- Retail pak listing в этот manifest не входил. Для `Projects_compiled.pak33` текущий `G3PakArchive.Read` вернул `not a G3V0 PAK`, потому что magic `G3V0` стоит на offset 4.
+
+## Что ещё не сделано
+
+- Полные format passports GENOMFLE / NODE / LRENTDAT / TPLE / SECDAT / LRGEODAT / PRJ.
+- Выборка розничных файлов из pak после согласования pak header.
+- Регрессионный test project: в решении его по-прежнему нет.
