@@ -143,6 +143,7 @@ public partial class EntityAdminView : UserControl
 
     private void ShowEntities(object sender, RoutedEventArgs e)
     {
+        LineageButton.Visibility = Visibility.Collapsed;
         _templateAudit?.Cancel();
         _showingTemplates = false;
         ++_templateCardVersion;
@@ -158,6 +159,7 @@ public partial class EntityAdminView : UserControl
 
     private void ShowTemplates(object sender, RoutedEventArgs e)
     {
+        LineageButton.Visibility = Visibility.Visible;
         _showingTemplates = true;
         ++_cardVersion;
         _templateFields = null;
