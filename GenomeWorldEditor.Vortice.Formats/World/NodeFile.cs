@@ -49,12 +49,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string Guid = "";
             public int MatrixOffset = -1;
             /// <summary>Raw 20-byte creator stamp following the entity-level creator flag; semantics are not inferred.</summary>
-            public bool HasEntityCreatorGuid;
-            public string EntityCreatorGuid = "";
+            public bool HasEntityCreatorStamp;
+            public string EntityCreatorStamp = "";
             /// <summary>Raw 20-byte creator stamp following the outer record creator flag when disablePatch is false.</summary>
             public bool HasOuterCreatorFlag;
-            public bool HasOuterCreatorGuid;
-            public string OuterCreatorGuid = "";
+            public bool HasOuterCreatorStamp;
+            public string OuterCreatorStamp = "";
             public bool DisablePatch;
         }
         public readonly List<EntityPose> EntityPoses = new List<EntityPose>();
@@ -114,11 +114,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         Name = e.Name,
                         Guid = e.Guid,
                         MatrixOffset = e.WorldMatrixOffset,
-                        HasEntityCreatorGuid = e.HasEntityCreatorGuid,
-                        EntityCreatorGuid = e.EntityCreatorGuid,
+                        HasEntityCreatorStamp = e.HasEntityCreatorStamp,
+                        EntityCreatorStamp = e.EntityCreatorStamp,
                         HasOuterCreatorFlag = hasOuterCreator,
-                        HasOuterCreatorGuid = outerCreatorGuid.Length != 0,
-                        OuterCreatorGuid = outerCreatorGuid,
+                        HasOuterCreatorStamp = outerCreatorGuid.Length != 0,
+                        OuterCreatorStamp = outerCreatorGuid,
                         DisablePatch = disablePatch
                     });
             }
@@ -393,8 +393,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             public string Name = "";
             public string Guid = "";
-            public bool HasEntityCreatorGuid;
-            public string EntityCreatorGuid = "";
+            public bool HasEntityCreatorStamp;
+            public string EntityCreatorStamp = "";
             public float[] WorldMatrix = new float[16];
             public int WorldMatrixOffset = -1;
             public readonly List<ClassBlock> Classes = new List<ClassBlock>();
@@ -402,8 +402,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public void Read(R r)
             {
                 int spatialVer = r.U16(); // 0x23
-                HasEntityCreatorGuid = r.Bool();
-                if (HasEntityCreatorGuid) EntityCreatorGuid = r.ReadHexBytes(20);
+                HasEntityCreatorStamp = r.Bool();
+                if (HasEntityCreatorStamp) EntityCreatorStamp = r.ReadHexBytes(20);
                 r.Skip(24);
                 r.Skip(60);
                 int eVer = r.U16();
