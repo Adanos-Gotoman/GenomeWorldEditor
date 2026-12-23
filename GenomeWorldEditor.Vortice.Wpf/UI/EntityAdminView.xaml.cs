@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using GenomeWorldEditor.Dx11.Formats.World;
 using GenomeWorldEditor.Dx11.Rendering;
 using static GenomeWorldEditor.Dx11.Wpf.UI.EntityAdminSource;
@@ -15,6 +16,8 @@ public partial class EntityAdminView : UserControl
     private int _templateCardVersion;
     private readonly List<TemplateRow> _templates = new();
     private bool _showingTemplates;
+    private List<Property>? _templateFields;
+    private int _templateHeaderCount;
 
     private sealed class TemplateRow
     {
@@ -136,6 +139,9 @@ public partial class EntityAdminView : UserControl
     private void ShowEntities(object sender, RoutedEventArgs e)
     {
         _showingTemplates = false;
+        ++_templateCardVersion;
+        _templateFields = null;
+        DisplayFields();
         TemplatePanel.Visibility = Visibility.Collapsed;
         SectorPanel.Visibility = _project == null ? Visibility.Collapsed : Visibility.Visible;
         Total.Visibility = Search.Visibility = StaticOnly.Visibility = DynamicOnly.Visibility = Visibility.Visible;
@@ -147,6 +153,9 @@ public partial class EntityAdminView : UserControl
     private void ShowTemplates(object sender, RoutedEventArgs e)
     {
         _showingTemplates = true;
+        ++_cardVersion;
+        _templateFields = null;
+        Fields.ItemsSource = null;
         SectorPanel.Visibility = Visibility.Collapsed;
         Total.Visibility = Search.Visibility = StaticOnly.Visibility = DynamicOnly.Visibility = Visibility.Collapsed;
         Results.Visibility = Visibility.Collapsed;
@@ -228,6 +237,8 @@ public partial class EntityAdminView : UserControl
     {
         if (TemplateResults.SelectedItem is not TemplateRow row) return;
         int version = ++_templateCardVersion;
+        _templateFields = null;
+        FieldSearch.Clear();
         Inspector.Visibility = Visibility.Hidden;
         Heading.Text = Path.GetFileNameWithoutExtension(row.Name);
         Metadata.Text = $"Template path  {row.Name}\nData file      {row.DiskPath}\nFile size      {row.Size:N0} bytes\nSource         Loose Data folder";
@@ -238,7 +249,7 @@ public partial class EntityAdminView : UserControl
         try
         {
             var document = await Task.Run(() => TemplateFileReader.Read(row.DiskPath));
-            if (version != _templateCardVersion || TemplateResults.SelectedItem != row) return;
+            if (!_showingTemplates || version != _templateCardVersion || TemplateResults.SelectedItem != row) return;
             var rows = new List<Property>();
             rows.Add(new Property("File", "Format", "magic", "GENOMETP"));
             rows.Add(new Property("File", "Version", "int32", document.FileVersion.ToString()));
@@ -280,8 +291,9 @@ public partial class EntityAdminView : UserControl
                 rows.Add(new Property("Warnings", "Parser", "warning", warning));
 
             Metadata.Text += $"\nFormat         GENOMETP\nFile version   {document.FileVersion}\nString table   {document.StringTable.Length:N0}\nHeaders        {document.Headers.Length:N0}\nCode section   {document.CodeSectionSize:N0} bytes";
-            Fields.ItemsSource = rows;
-            Sets.Text = $"{document.Headers.Length} headers   /   {rows.Count} structural fields";
+            _templateFields = rows;
+            _templateHeaderCount = document.Headers.Length;
+            DisplayFields();
             Detail.Text = document.Warnings.Length == 0
                 ? "Read-only parse completed. Known property values are decoded; unknown layouts remain raw."
                 : string.Join(Environment.NewLine, document.Warnings);
@@ -290,7 +302,7 @@ public partial class EntityAdminView : UserControl
         }
         catch (Exception ex)
         {
-            if (version != _templateCardVersion) return;
+            if (!_showingTemplates || version != _templateCardVersion) return;
             Detail.Text = ex.ToString();
             Sets.Text = "TPLE parse error";
             Inspector.Visibility = Visibility.Visible;
@@ -431,13 +443,22 @@ public partial class EntityAdminView : UserControl
     private void FilterFields(object sender, TextChangedEventArgs e) => DisplayFields();
     private void DisplayFields()
     {
-        if (_card == null) return;
+        if (Fields == null || FieldSearch == null) return;
+        IEnumerable<Property>? source = _showingTemplates ? _templateFields : _card?.Fields;
+        if (source == null)
+        {
+            Fields.ItemsSource = null;
+            return;
+        }
         var q = FieldSearch.Text.Trim();
-        var rows = _card.Fields.Where(x => Has(x.Set, q) || Has(x.Name, q) || Has(x.Type, q) || Has(x.Value, q)).ToList();
-        Fields.ItemsSource = rows;
-        Sets.Text = $"{_card.Classes.Length} sets   /   {rows.Count} rows";
+        var rows = source.Where(x => Has(x.Set, q) || Has(x.Name, q) || Has(x.Type, q) || Has(x.Value, q)).ToList();
+        var view = new ListCollectionView(rows);
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(Property.Set)));
+        Fields.ItemsSource = view;
+        Sets.Text = _showingTemplates
+            ? $"{_templateHeaderCount} headers   /   {rows.Count} fields"
+            : $"{_card!.Classes.Length} sets   /   {rows.Count} rows";
         Detail.Clear();
-        if (rows.Count > 0) Fields.SelectedIndex = 0;
     }
 
     private void SelectedField(object sender, SelectionChangedEventArgs e)
