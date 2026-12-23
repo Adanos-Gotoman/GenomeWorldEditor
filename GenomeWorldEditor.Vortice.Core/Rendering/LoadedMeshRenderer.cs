@@ -2124,10 +2124,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             ctx.OMSetBlendState(null);
         }
 
+        var passPerf = Stopwatch.StartNew();
         DrawPass(false);
         if (MeshViewport.ShowWireframe || MeshViewport.ShowWireframeAll)
             DrawPass(true);
+        long passMs = passPerf.ElapsedMilliseconds;
+        var tintPerf = Stopwatch.StartNew();
         DrawSelectionTint(ctx, eyeShift, relVp);
+        long tintMs = tintPerf.ElapsedMilliseconds;
         long drawMs = drawPerf.ElapsedMilliseconds;
         if (vertexMs >= 1)
             RenderPerf.Write("Gpu vertexMs=" + vertexMs + " resident=" + _sceneGpu.Count);
@@ -2135,6 +2139,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             RenderPerf.Write("Draw ms=" + drawMs
                 + " pending=" + pendingMs
                 + " collect=" + collectMs
+                + " pass=" + passMs
+                + " tint=" + tintMs
                 + " items=" + (_currentScene?.Items.Count ?? 0)
                 + " gpu=" + _sceneGpu.Count
                 + " visible=" + _visibleIdx.Count

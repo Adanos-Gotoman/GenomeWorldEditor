@@ -23,6 +23,8 @@ public partial class MainWindow
     private void RenderFrame(object? sender, EventArgs e)
     {
         if (_activeTab == "entity") return;
+        var tickPerf = System.Diagnostics.Stopwatch.StartNew();
+        long renderMs = 0;
         try { if (CullRadiusSlider != null) SceneCulling.Radius = (float)CullRadiusSlider.Value; } catch { }
         PollDataDrag();
         if (_flyMode) TickFlyCamera();
@@ -80,8 +82,9 @@ public partial class MainWindow
                 if (_activeTab == "anim") _rendererAnim.OnRender();
                 else if (_activeTab == "viewer") _rendererViewer.OnRender();
                 else _rendererWorld.OnRender();
-                if (framePerf.ElapsedMilliseconds >= 20)
-                    Log("[PERF] Frame ms=" + framePerf.ElapsedMilliseconds + " tab=" + _activeTab);
+                renderMs = framePerf.ElapsedMilliseconds;
+                if (renderMs >= 20)
+                    Log("[PERF] Frame ms=" + renderMs + " tab=" + _activeTab);
             }
             catch { }
         }
@@ -101,10 +104,12 @@ public partial class MainWindow
             }
         } catch { }
         UpdateViewportStats();
+        long tickMs = tickPerf.ElapsedMilliseconds;
+        if (tickMs - renderMs >= 8)
+            Log("[PERF] Tick ms=" + tickMs + " render=" + renderMs + " tab=" + _activeTab);
     }
 
     private int _statVerts, _statTris, _statItems = -1;
-    private DateTime _statTick = DateTime.MinValue;
     private LoadedScene? _statScene;
 
     private void UpdateViewportStats()
@@ -112,12 +117,12 @@ public partial class MainWindow
         try
         {
             var sc = MeshViewport.CurrentScene;
-            var now = DateTime.UtcNow;
-            if (!ReferenceEquals(sc, _statScene) || (now - _statTick).TotalSeconds > 0.5)
+            int count = sc?.Items.Count ?? 0;
+            // The overlay counts every item. Those totals change only when the scene or the item count changes.
+            if (!ReferenceEquals(sc, _statScene) || count != _statItems)
             {
                 _statScene = sc;
-                _statTick = now;
-                _statItems = sc?.Items.Count ?? 0;
+                _statItems = count;
                 _statVerts = 0;
                 _statTris = 0;
                 if (sc != null)

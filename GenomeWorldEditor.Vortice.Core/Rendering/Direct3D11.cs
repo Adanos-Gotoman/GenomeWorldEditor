@@ -105,7 +105,10 @@ internal sealed class Direct3D11(
         foreach (var layer in sceneLayers)
             layer.Draw(in frame, visibility);
 
+        var presentPerf = Stopwatch.StartNew();
         viewport.Present(waitForVBlank);
+        if (presentPerf.ElapsedMilliseconds >= 4)
+            RenderPerf.Write("Present ms=" + presentPerf.ElapsedMilliseconds);
     }
 
     public void Dispose()
