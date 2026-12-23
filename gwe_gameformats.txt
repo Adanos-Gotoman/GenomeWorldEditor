@@ -33,7 +33,9 @@ Gothic 3 — структура проекта и секторных файло�
   - Подтверждённые варианты: GENOMFLE-wrapped и raw. На локальном корпусе 297 .secdat оба варианта читаются SecDat.Read.
 - Рядом часто находится .sec — отдельный файл sector metadata / gCSector, а не список слоёв. Не путать .sec и .secdat.
   - На исследованном корпусе соседние .sec не читаются как SecDat; wrapped payload имеет другую структуру, raw варианты начинаются с property-object gCSector.
-  - Полная раскладка .sec и семантика всех его свойств пока НЕ подтверждены.
+  - Рабочий wrapped файл имеет размер 365 байт, tableOff=144, класс gCSector и девять свойств: WorldPtr, GeometryLayers, EntityLayers, Marked, Freezed, Locked, VisualLoDFactor, ObjectCullFactor, IsPersistable.
+  - После свойств внутри тела остаются байты 1B 00 и ещё один байт 00 или 01. На compiled G3_World_01.wrldatasc этот байт совпал с false/true у секторов, чей .sec есть на диске. Ini\*_local.wrldatasc ставит true тем же секторам, у которых .sec хранит 00. Смысл байта не доказан.
+  - Паспорт первого прохода: docs/re/sec/README.md
 
 Слои сектора
 -------------
@@ -64,6 +66,7 @@ Gothic 3 — структура проекта и секторных файло�
 
 Текущая опора:
 - docs/re/secdat/README.md — паспорт .secdat и отличие от .sec.
+- docs/re/sec/README.md — паспорт .sec / gCSector.
 - docs/re/lrgeodat/README.md — паспорт .lrgeodat и отличие от .lrgeo.
 - docs/re/lrgeo/README.md — паспорт .lrgeo.
 - docs/re/prj/README.md — паспорт .prj / .prjdat.

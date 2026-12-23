@@ -7,7 +7,7 @@
 **Reader эталона:** `SecDat.Read`.  
 **Правило:** известная раскладка `SecDat` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md). Соседний `.sec` в этот паспорт как список слоёв не входит.
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md). Соседний `.sec` — заголовок `gCSector`, не список слоёв. См. [../sec/README.md](../sec/README.md).
 
 ## 1. Scope и варианты
 
@@ -125,7 +125,7 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 | пустые имена после разбора | 0 |
 | `.sec` рядом с тем же stem | 297 |
 
-`SecDat.Read` для `.sec` на всех 297 файлах падает. 294 wrapped `.sec` имеют size 365 и 4 различных SHA-256; payload после GENOMFLE начинается с `01 00 01 01`. Раскладка `.sec` этим паспортом не закрывается.
+`SecDat.Read` для `.sec` на всех 297 файлах падает. 294 wrapped `.sec` имеют size 365 и 4 различных SHA-256; payload после GENOMFLE начинается с `01 00 01 01`. Раскладка `.sec`: [../sec/README.md](../sec/README.md).
 
 ## 8. Failure cases текущего `SecDat.Read`
 
@@ -141,7 +141,7 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 ## 9. Opaque / unknown
 
 - Смысл inner version кроме наблюдаемого `0x1B`.
-- Раскладка соседнего `.sec`.
+- Раскладка соседнего `.sec` вынесена в [../sec/README.md](../sec/README.md).
 - Нужен ли игре raw `.secdat` или это только loose editor variant.
 - `Projects_compiled.pak33` содержит 297 `.secdat`; контроль `CPT_Quest_NPC_01.secdat` совпал с loose. См. [../pak/README.md](../pak/README.md).
 
@@ -153,7 +153,7 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 
 ## 11. Open questions
 
-- Раскладка `.sec` / `gCSector`.
+- Раскладка `.sec` / `gCSector` записана в [../sec/README.md](../sec/README.md).
 - Почему три сектора остались без GENOMFLE.
 - Hash-census `Projects_compiled.pak33`: все pak `.secdat` совпали с loose по содержимому; KapDun в pak назван `Präasentation` (U+00E4), на loose диске `Prдasentation` (U+0434). См. [../pak/README.md](../pak/README.md).
 - Как editor/runtime должен сопоставлять KapDun stem с повреждёнными именами на диске.
@@ -161,3 +161,4 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 ## 12. История
 
 - 2026-12-23: census 297 `.secdat` / 297 `.sec`, паспорт первого прохода.
+- 2026-12-23: паспорт соседнего `.sec` записан в [../sec/README.md](../sec/README.md).

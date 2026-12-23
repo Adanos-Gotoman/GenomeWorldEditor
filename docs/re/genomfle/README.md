@@ -17,10 +17,10 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `GENOMEDL` | `.lrentdat` |
 | `GENOMETP` | `.tple` |
 | U16 `0x53` | `.node` |
-| U16 `0x1B` | `.secdat` / часть `.sec` |
-| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
+| U16 `0x1B` | `.secdat` |
+| property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.xcmsh`, `.xshmat`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.xcmsh`, `.xshmat`.
 
 ## 2. Источники знаний
 
@@ -119,3 +119,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 ## 12. История
 
 - 2026-12-23: первый паспорт по DEC-00R и локальному скану корпуса.
+- 2026-12-23: wrapped `.sec` измерен как property-object `gCSector`, не как inner `0x1B`. См. [../sec/README.md](../sec/README.md).

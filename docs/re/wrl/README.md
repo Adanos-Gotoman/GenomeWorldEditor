@@ -181,6 +181,8 @@ Compiled `.wrldat` совпал с текущим writer GWE. `.wrl` writer в �
 
 - Читает ли runtime путь из `.wrldat` или собирает его из имени мира.
 - Зачем editor держит `Ini\*_local.wrldatasc` отдельно от compiled списка.
+- Байт после `1B 00` в соседнем `.sec` совпал с compiled `false`/`true` на секторах, у которых файл есть, и не совпал с `Ini\*_local.wrldatasc`. См. [../sec/README.md](../sec/README.md).
+
 ## 14. История
 
 - 2026-12-23: census локальных `.wrl` / `.wrldat` / `.wrldatasc`, паспорт первого прохода.
