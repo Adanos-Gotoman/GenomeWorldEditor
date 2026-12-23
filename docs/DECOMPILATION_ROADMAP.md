@@ -429,3 +429,7 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Accumulate manual acceptance tickets in the roadmap; do not request full world rebuild for isolated UI changes. Close only after user confirmation.
 - Pending batch: NPC single/double LMB on head/body, logical NPC selection in Sector Data, explicit component selection (Alt/tree), gizmo and selection synchronization (7cc002c, 6629885); DEC-09 typed field/raw display regression and corpus parity.
 - Prioritize a minimal native-format test project: empty world with PRJ/sector/layer chain, create static Entity and dynamic Entity, instantiate TPLE with unique GUID, edit transform/properties, save and reopen original formats. Validate in editor and game separately. No invented persistent format. Use this small project for fast regression tests before full-world acceptance.
+
+### Test world — user acceptance clarification
+- User confirms new world creation, loading that world in Gothic 3, and adding static objects in GWE already work. Do not reimplement these capabilities.
+- Dynamic entity creation is unavailable to the user. Entity Admin completion and native dynamic entity creation are the blockers for small-world dynamic regression tests. Prioritize these; keep pending manual tests batched until then.
