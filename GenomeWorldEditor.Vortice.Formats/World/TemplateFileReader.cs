@@ -76,8 +76,13 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string[] StringTable { get; init; } = Array.Empty<string>();
             public Header[] Headers { get; init; } = Array.Empty<Header>();
             public string[] Warnings { get; init; } = Array.Empty<string>();
-            public Header? ReferenceHeader => Headers.FirstOrDefault(h => !h.HelperParent);
-            public Header? ItemHeader => Headers.FirstOrDefault(h => h.HelperParent) ?? Headers.FirstOrDefault();
+            /// <summary>Header identity used by .lrtpldatasc; evidence maps its GUID to the helper header.</summary>
+            public Header? CatalogHeader => Headers.FirstOrDefault(h => h.HelperParent);
+            /// <summary>Entity/template definition header used for RefTemplate and property inspection.</summary>
+            public Header? EntityHeader => Headers.FirstOrDefault(h => !h.HelperParent);
+            /// <summary>Compatibility alias for the non-helper entity/template definition header.</summary>
+            public Header? ReferenceHeader => EntityHeader;
+            public Header? ItemHeader => CatalogHeader ?? Headers.FirstOrDefault();
         }
 
         public static Document Read(string path)
