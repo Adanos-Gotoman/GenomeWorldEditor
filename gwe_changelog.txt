@@ -311,3 +311,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - User reports a hard freeze when enabling World NavMap.
 - Found quadratic duplicate detection in PlaceFreePoints: each freepoint rescanned the growing scene item list. Replaced with a single GUID HashSet per placement pass (`52113b6`), reducing duplicate checks to linear time.
 - Not yet locally built or accepted. Polygon triangulation, nav geometry upload and per-point UI bookkeeping remain possible additional bottlenecks. Avoid enabling the main NavMap toggle on a large world until the patched build is tested.
+
+
+2026-12-24 — NAVZONE-SELECTION-01 (diagnosis / pending implementation)
+- User reports that double-clicking a NavZone in Sector Data does not select/focus that zone and instead returns focus to the world.
+- Diagnosis: NavExtract currently flattens gCNavZone_PS polygons into aggregate Fill/Edges arrays and drops per-zone GUID/name/source identity. Sector Data's existing entity focus can only select ordinary scene items; sector/file focus frames all scene objects matching a file. No exact NavZone-to-polygon selection mapping exists yet.
+- Required: retain per-zone identity and polygon bounds, map Sector Data entity GUID to the NavMap polygon, focus and highlight only that polygon; never silently fall back to whole-world framing. See NAVZONE-SELECTION-01 in AGENTS.md.
