@@ -332,3 +332,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Status: implementation present; build and corpus/malformed acceptance pending. UI integration is a later task.
 
 - Performance refinement, commit `8d6b0ba`: catalog now parses listed sibling TPLE files first and builds the full folder GUID index lazily only when a listed filename is absent. This avoids eagerly parsing every unrelated / `_deleted` TPLE for normal layers. Build and corpus acceptance remain pending.
+
+- VFS/PAK source overload added in commit `dedfeec` (resolver correction `a7f8ce9`): callers can supply list bytes, sibling template path keys and an on-demand byte reader. The catalog is no longer restricted to loose filesystem paths; WPF/PakStore wiring is still pending.
