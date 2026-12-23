@@ -36,6 +36,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public bool HasEntityParent;
             public bool HasCreator;
             public byte[] Creator = new byte[20];
+            public bool HasEntityCreatorStamp;
+            public byte[] EntityCreatorStamp = new byte[20];
+            public bool HasOuterCreatorFlag;
+            public bool HasOuterCreatorStamp;
+            public byte[] OuterCreatorStamp = new byte[20];
+            public bool DisablePatch;
             public readonly List<ClassBody> Classes = new List<ClassBody>();
         }
 
@@ -87,10 +93,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             Entity e = Ents[index];
             body.Name = e.Name ?? "";
             if (e.Guid != null && e.Guid.Length >= 16) Buffer.BlockCopy(e.Guid, 0, body.Guid, 0, 16);
-            if (e.HasCreatorGuid && e.CreatorGuid != null && e.CreatorGuid.Length >= 20)
+            body.HasEntityCreatorStamp = e.HasEntityCreatorStamp;
+            body.HasOuterCreatorFlag = e.HasOuterCreatorFlag;
+            body.HasOuterCreatorStamp = e.HasOuterCreatorStamp;
+            body.DisablePatch = e.DisablePatch;
+            if (e.EntityCreatorStamp != null && e.EntityCreatorStamp.Length >= 20)
+                Buffer.BlockCopy(e.EntityCreatorStamp, 0, body.EntityCreatorStamp, 0, 20);
+            if (e.OuterCreatorStamp != null && e.OuterCreatorStamp.Length >= 20)
+                Buffer.BlockCopy(e.OuterCreatorStamp, 0, body.OuterCreatorStamp, 0, 20);
+            if (e.HasEntityCreatorStamp)
             {
                 body.HasCreator = true;
-                Buffer.BlockCopy(e.CreatorGuid, 0, body.Creator, 0, 20);
+                Buffer.BlockCopy(e.EntityCreatorStamp, 0, body.Creator, 0, 20);
             }
             int parent = ParentIndex(index);
             if (parent >= 0)
