@@ -61,6 +61,17 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         public static NodeFile Read(byte[] data)
         {
+            if (data != null && data.Length >= 8 &&
+                Encoding.ASCII.GetString(data, 0, 8) == "GENOMFLE")
+            {
+                try { return ReadWithWorldFile(data); }
+                catch
+                {
+                    // Keep the legacy NODE reader as a recovery path for variants
+                    // that the canonical WorldFile parser does not yet accept.
+                }
+            }
+
             NodeFile nf = new NodeFile();
             R r = new R(data);
             int version = r.U16();
@@ -75,6 +86,110 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 r.I32();
             }
             return nf;
+        }
+
+        private static NodeFile ReadWithWorldFile(byte[] data)
+        {
+            WorldFile world = WorldFile.Open(data, "<memory>");
+            var result = new NodeFile();
+            string[] table = world.Table.ToArray();
+
+            for (int i = 0; i < world.Ents.Count; i++)
+            {
+                WorldFile.Entity source = world.Ents[i];
+                WorldFile.EntityBody body = world.BodyOf(i);
+                string guid = Hex(source.Guid);
+
+                result.EntityPoses.Add(new EntityPose
+                {
+                    Index = source.Index,
+                    Name = source.Name ?? "",
+                    Guid = guid,
+                    MatrixOffset = source.Span != null ? source.Span.Matrix : -1,
+                    HasEntityCreatorStamp = body.HasEntityCreatorStamp,
+                    EntityCreatorStamp = body.HasEntityCreatorStamp ? Hex(body.EntityCreatorStamp) : "",
+                    HasOuterCreatorFlag = body.HasOuterCreatorFlag,
+                    HasOuterCreatorStamp = body.HasOuterCreatorStamp,
+                    OuterCreatorStamp = body.HasOuterCreatorStamp ? Hex(body.OuterCreatorStamp) : "",
+                    DisablePatch = body.DisablePatch
+                });
+
+                foreach (WorldFile.ClassBody classBody in body.Classes)
+                {
+                    if (IsVisualMeshClass(classBody.Name))
+                    {
+                        string mesh = GetStringField(classBody, "ResourceFileName");
+                        if (string.IsNullOrEmpty(mesh)) mesh = GetStringField(classBody, "ResourceFilePath");
+                        if (!string.IsNullOrEmpty(mesh))
+                            result.MeshRefs.Add(new MeshRef
+                            {
+                                EntityName = source.Name ?? "",
+                                Guid = guid,
+                                MeshFileName = mesh,
+                                WorldMatrix = source.World,
+                                MatrixOffset = source.Span.Matrix
+                            });
+                    }
+
+                    if (classBody.Name == "eCSpeedTree_PS")
+                    {
+                        string spt = GetStringField(classBody, "ResourceFilePath");
+                        if (string.IsNullOrEmpty(spt)) spt = GetStringField(classBody, "ResourceFileName");
+                        if (!string.IsNullOrEmpty(spt))
+                            result.SptRefs.Add(new SptRef
+                            {
+                                EntityName = source.Name ?? "",
+                                Guid = guid,
+                                SptFileName = spt,
+                                WorldMatrix = source.World,
+                                MatrixOffset = source.Span.Matrix
+                            });
+                    }
+                }
+
+                // Vegetation embeds nested mesh records in the opaque class tail.
+                // Reuse the existing specialized decoder, but take entity framing,
+                // matrix offset and class start from the shared WorldFile parser.
+                if (i < world.Raw.Count && source.Span != null && source.Span.Valid)
+                {
+                    byte[] raw = world.Raw[i];
+                    int matrixOffset = source.Span.Matrix - source.Span.Start;
+                    int classCountOffset = matrixOffset + 251;
+                    if (classCountOffset >= 0 && classCountOffset + 4 <= raw.Length)
+                    {
+                        int classCount = I32At(raw, classCountOffset);
+                        if (classCount >= 0 && classCount <= 2000)
+                        {
+                            var cursor = new R(raw, table) { Pos = classCountOffset + 4 };
+                            for (int ci = 0; ci < classCount; ci++)
+                            {
+                                ClassBlock block = ReadClass(cursor);
+                                if (block.ClassName == "eCVegetation_PS")
+                                    ReadVegMeshes(result, block);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static string GetStringField(WorldFile.ClassBody body, string name)
+        {
+            foreach (WorldFile.Field field in body.Fields)
+                if (field.Name == name && field.Type != null &&
+                    field.Type.IndexOf("String", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return field.Text ?? "";
+            return "";
+        }
+
+        private static string Hex(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0) return "";
+            var sb = new StringBuilder(bytes.Length * 2);
+            foreach (byte value in bytes) sb.Append(value.ToString("X2", CultureInfo.InvariantCulture));
+            return sb.ToString();
         }
 
         private static void ReadEntity(R r, NodeFile nf, int idx)
@@ -585,9 +700,17 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly int End;
             public readonly string[]? Table;
 
-            public R(byte[] data)
+            public R(byte[] data) : this(data, null) { }
+
+            public R(byte[] data, string[] table)
             {
                 D = data;
+                if (table != null)
+                {
+                    Table = table;
+                    End = data.Length;
+                    return;
+                }
                 string[]? t = null;
                 int pStart = 0;
                 int pEnd = data.Length;
