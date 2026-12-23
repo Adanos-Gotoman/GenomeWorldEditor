@@ -256,3 +256,6 @@ Separated graph-level RefTemplate status counts from legacy per-header counters;
 
 2026-12-23 — DEC-06 LRTPL cross-layer graph
 Added TemplateLayerGraphIndex joining parsed LRTPLDATASC rows to TPLE helper/catalog identities using both GUID and resolved source path. Template Layers browser now offers opt-in Audit all layers across discovered loose Data and loaded PAK sources; it reports joined/problem references, repeated catalog GUIDs and templates used by multiple layers. Does not map placed world instances to templates or interpret N. Commits 530e779, 86e9b5e, 8e56fd3. Build and local corpus acceptance pending.
+
+2026-12-23 — Template Layers audit correction
+First audit counted resources twice through Data/Templates/... and Templates/... aliases (all major totals were exactly 2× the established loose/PAK corpus). Canonicalized the known Data/Templates prefix before browser indexing; loose disk remains first/authoritative. Earlier 6,146 duplicate-GUID-group metric was a source-alias artifact, not game-format evidence. Commit 0c14c02. Re-run Windows audit for acceptance.
