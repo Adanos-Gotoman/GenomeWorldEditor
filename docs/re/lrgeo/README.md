@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder нет. GWE копирует шаблон `SectorStamp.WriteGeometryLayer`.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), spatial context [../lrgeodat/README.md](../lrgeodat/README.md), список слоёв [../secdat/README.md](../secdat/README.md), сектор [../sec/README.md](../sec/README.md), pak census [../pak/README.md](../pak/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), spatial context [../lrgeodat/README.md](../lrgeodat/README.md), список слоёв [../secdat/README.md](../secdat/README.md), сектор [../sec/README.md](../sec/README.md), динамический слой [../lrent/README.md](../lrent/README.md), pak census [../pak/README.md](../pak/README.md).
 
 ## 1. Scope и варианты
 

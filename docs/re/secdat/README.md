@@ -7,7 +7,7 @@
 **Reader эталона:** `SecDat.Read`.  
 **Правило:** известная раскладка `SecDat` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md). Соседний `.sec` — заголовок `gCSector`, не список слоёв. См. [../sec/README.md](../sec/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md). Соседний `.sec` — заголовок `gCSector`, не список слоёв. См. [../sec/README.md](../sec/README.md). Соседний `.lrent` — заголовок `gCDynamicLayer`; список хранит stems `.lrentdat`. См. [../lrent/README.md](../lrent/README.md).
 
 ## 1. Scope и варианты
 

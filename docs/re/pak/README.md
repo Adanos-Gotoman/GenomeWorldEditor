@@ -55,7 +55,7 @@
 
 | Том | Size | Entries | Состав |
 |---|---:|---:|---|
-| `Projects_compiled.pak33` | 180390899 | 8100 | мир: 115 `.lrentdat`, 2421 `.node`, 297 `.secdat`, 297 `.sec`, 2432 `.lrgeodat`, 2424 `.lrgeo`, 2 `.wrl`, 1 `.prj` |
+| `Projects_compiled.pak33` | 180390899 | 8100 | мир: 115 `.lrentdat`, 100 `.lrent`, 2421 `.node`, 297 `.secdat`, 297 `.sec`, 2432 `.lrgeodat`, 2424 `.lrgeo`, 2 `.wrl`, 1 `.prj` |
 | `Projects_compiled.p00_33` | 6477811 | 2 | `compiledinfos_G3_World_01.bin`, `stringtable.bin` |
 | `Projects_compiled.cp33` | 333715 | 1 | `compiledinfos_G3_World_01.bin` |
 | `Templates.pak` | 21930333 | 7273 | 6295 `.tple` |
@@ -64,7 +64,7 @@
 | `_compiledMesh.pak` | 469926307 | 6282 | 5392 `.xcmsh`, 108 `.xlmsh`, 782 `.xnvmsh` |
 | `_compiledImage.pak` | 611808737 | 1902 | 1897 `.ximg`, 1 `.dds`, 4 `.tga` |
 
-`Projects_compiled.pak33` не содержит `.wks`. Счётчики `.lrentdat` / `.node` / `.secdat` / `.sec` / `.lrgeodat` / `.lrgeo` совпали с loose census `D:\Data\Data\Projects_compiled`. Счётчик `.tple` в `Templates.pak` совпал с loose census 6295.
+`Projects_compiled.pak33` не содержит `.wks`. Счётчики `.lrentdat` / `.lrent` / `.node` / `.secdat` / `.sec` / `.lrgeodat` / `.lrgeo` совпали с loose census `D:\Data\Data\Projects_compiled`. Счётчик `.tple` в `Templates.pak` совпал с loose census 6295.
 
 `_compiledMesh.p00` не содержит `G3_Varant_Landscape_Cell_4.xcmsh` и `New_Landscape_Cell_00.xcmsh`. `_compiledImage.pak` не содержит loose `DotTex.dds`.
 
@@ -84,6 +84,7 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `Projects_compiled.pak33` / `.../CPT_Quest_NPC_01.sec` | 365 | `389D71B408CFD967CB89A31FF3500AE690DD887CB4BB2AA68EAA5586E7C41D31` | совпадает |
 | `Projects_compiled.pak33` / `.../CPT_Dynamic_Objects_01.sec` | 365 | `7378B613EFF673484C66685C920D98225F91FDD81D88C8B0F662F9029E1E0001` | совпадает |
 | `Projects_compiled.pak33` / `.../CPT_Quest_NPC_01.lrentdat` | 15476 | `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557` | совпадает |
+| `Projects_compiled.pak33` / `.../CPT_Quest_NPC_01.lrent` | 217 | `13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8` | совпадает |
 | `Projects_compiled.pak33` / `..._SHyb.lrgeodat` Montera | 197 | `BA62797333DECE9B440768311342BD83BAC665162E221E52EE3C9C69170F00E6` | совпадает |
 | `Projects_compiled.pak33` / `..._SHyb.lrgeo` Montera | 264 | `B7FED56DB61219C1B8D210DEF18648FFE8EB4765FB20C652D1C3C5C034D9EE76` | совпадает |
 | `Projects_compiled.pak33` / `..._SHyb.node` Montera | 22097 | `E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C` | совпадает |
@@ -162,3 +163,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: зафиксировано, что `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы `Projects_compiled.pak` / `.p00` / `.cpt`. Listing и census относятся к байтам исходного архива; текущая игра эти тома не монтирует.
 - 2026-12-23: hash-census 2424 `.lrgeo` внутри `Projects_compiled.pak33`: 2423 совпали с loose, KapDun отличается только encoding пути. См. [../lrgeo/README.md](../lrgeo/README.md).
 - 2026-12-23: hash-census 297 `.sec` внутри `Projects_compiled.pak33`: 296 совпали с loose, KapDun отличается только encoding пути. См. [../sec/README.md](../sec/README.md).
+- 2026-12-23: hash-census 100 `.lrent` внутри `Projects_compiled.pak33`: 99 совпали с loose, KapDun отличается только encoding пути. См. [../lrent/README.md](../lrent/README.md).

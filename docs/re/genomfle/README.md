@@ -20,7 +20,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `0x1B` | `.secdat` |
 | property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.xcmsh`, `.xshmat`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh`, `.xshmat`.
 
 ## 2. Источники знаний
 
@@ -39,6 +39,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 |---|---:|---|---|
 | `Projects_compiled/Projects.prj` | 269 | `D809D556959D76B564F8CE9579B2C292B5654B01CE2B9FE139845444C6F13A6D` | wrap=1 tableOff=84 count=10 |
 | `Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrentdat` | 15476 | `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557` | `GENOMEDL` tableOff=7000 count=414 |
+| `Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.lrent` | 217 | `13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8` | property-object tableOff=78 count=7 |
 | `Projects_compiled/G3_World_01/Myrtana/Montera_Outdoor/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03/G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.node` | 22097 | `E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C` | version `0x53` tableOff=20605 count=70 |
 | `Templates/Editor/Editor/Editor_Editor_Lineal_01.tple` | 3316 | `6D27FB92353F4E91FB0037B1C44FC811E5C72EF7040EC753DD0BAF8B2FE4D7C7` | `GENOMETP` tableOff=1990 count=57 |
 | `Projects_compiled/G3_World_01/CPT_Content/CPT_Quest_NPC_01/CPT_Quest_NPC_01.secdat` | 53 | `B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A` | inner `0x1B` tableOff=26 |
@@ -120,3 +121,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 
 - 2026-12-23: первый паспорт по DEC-00R и локальному скану корпуса.
 - 2026-12-23: wrapped `.sec` измерен как property-object `gCSector`, не как inner `0x1B`. См. [../sec/README.md](../sec/README.md).
+- 2026-12-23: wrapped `.lrent` измерен как property-object `gCDynamicLayer`, tableOff=78. См. [../lrent/README.md](../lrent/README.md).

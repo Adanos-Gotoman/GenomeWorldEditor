@@ -7,11 +7,11 @@
 **Reader эталона:** `WorldFile.Open` после коммитов `3ce4095` / `5486d12`.  
 **Правило:** рабочий `.lrentdat` с таблицей заново не разбирался. Паспорт сводит уже используемую раскладку, корпус и failure cases.
 
-Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md).
+Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md).
 
 ## 1. Scope и варианты
 
-`.lrentdat` — слой динамических сущностей сектора. Игра читает assembled `.lrentdat` из `Projects_compiled`. Соседний `.lrent` — короткий GENOMFLE stub, не список сущностей.
+`.lrentdat` — слой динамических сущностей сектора. Игра читает assembled `.lrentdat` из `Projects_compiled`. Соседний `.lrent` — заголовок `gCDynamicLayer`, не список сущностей. См. [../lrent/README.md](../lrent/README.md).
 
 Наблюдавшиеся варианты loose `D:\Data\Data\Projects_compiled` (115 файлов):
 
@@ -162,3 +162,4 @@
 - 2026-12-23: gap-отчёт по 8 отказам, commit `3d34eca`.
 - 2026-12-23: ChatGPT ограничил чтения `WorldFile`; локальный повторный прогон записал новые diagnostics.
 - 2026-12-23: первый паспорт `.lrentdat`.
+- 2026-12-23: соседний `.lrent` измерен как property-object `gCDynamicLayer`. См. [../lrent/README.md](../lrent/README.md).
