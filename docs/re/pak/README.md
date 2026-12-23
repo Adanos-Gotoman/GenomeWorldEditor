@@ -152,7 +152,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 ## 8. Что этот проход не закрывает
 
 - Полный inventory путей `_compiledMesh.pak` / `_compiledImage.pak` против loose.
-- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md).
+- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -166,3 +166,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: hash-census 100 `.lrent` внутри `Projects_compiled.pak33`: 99 совпали с loose, KapDun отличается только encoding пути. См. [../lrent/README.md](../lrent/README.md).
 - 2026-12-23: `compiledinfos` внутри `p00_33` совпал с loose Data; `cp33` тот же size, другой hash, 61 запись отличается. `pak33` содержит stub StartUp. См. [../compiledinfos/README.md](../compiledinfos/README.md).
 - 2026-12-23: pack check `_compiledImage.pak`: 1897 `.ximg`, все GENOMFLE, `G3IMG` на offset 38. См. [../ximg/README.md](../ximg/README.md).
+- 2026-12-23: `Projects_compiled.pak33` содержит `G3_World_01/NavigationMap.xnav`, hash совпал с loose Data. См. [../xnav/README.md](../xnav/README.md).

@@ -21,6 +21,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | property-object `01 00 ...` | `.prj`, `.wrl`, `.lrgeodat`, `.lrgeo`, `.sec`, `.lrent`, `.lrtpl`, `.lrtpldat`, часть `.xcmsh` / `.xnvmsh` |
 | U16 `1` + U32 count | `compiledinfos_*.bin` |
 | U16 `32` + `G3IMG` на offset 38 | packed `.ximg` |
+| `GE3-NAV-MAP` | `.xnav` |
 
 Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh`, `.xshmat`.
 
@@ -50,6 +51,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | `Projects_compiled/compiledinfos_G3_World_01.bin` | 4432595 | `B4BDA449835C61D5A300BD54FEFD6D52A35EB9D2CCC1011FCEB9762763913310` | prefix count=4591 tableOff=3962915 |
 | `Projects_compiled/compiledinfos_G3_StartUp.bin` | 29 | `DAEDE07204AD8E34EF792F3502AD7DC63390E4B404CB46A26D19D8EAAAE5DEB9` | prefix count=0 tableOff=20 |
 | `GAME/Data/_compiledImage.pak::animation/G3_Animationen_Human_Babe_Cloth_Diffuse_S1.ximg` | 43800 | `A23726721204C3217F6C42ED2A627D00497EBB414218B5C4CBA0D7832AFABE08` | U16 32 G3IMG@38 tableOff=43791 |
+| `Projects_compiled/G3_World_01/NavigationMap.xnav` | 17955112 | `F5A45F461AEE5391DD92D7BFDB535EA9A748831CD0ED3B746AB3AD23BFD5BF6C` | GE3-NAV-MAP tableOff=17955057 count=3 |
 
 ## 4. Структура контейнера
 
@@ -129,3 +131,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: wrapped `.lrent` измерен как property-object `gCDynamicLayer`, tableOff=78. См. [../lrent/README.md](../lrent/README.md).
 - 2026-12-23: `compiledinfos_*.bin` измерен как GENOMFLE со списком `gCInfo_PS` после prefix U16 `1` + U32 count. См. [../compiledinfos/README.md](../compiledinfos/README.md).
 - 2026-12-23: packed `.ximg` измерен как GENOMFLE с U16 `32` и `G3IMG` на offset 38. См. [../ximg/README.md](../ximg/README.md).
+- 2026-12-23: `.xnav` измерен как GENOMFLE с magic `GE3-NAV-MAP` на offset 14. См. [../xnav/README.md](../xnav/README.md).
