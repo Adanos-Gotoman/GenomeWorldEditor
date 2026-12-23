@@ -77,6 +77,8 @@ Gothic 3 — структура проекта и секторных файло�
   - Паспорт первого прохода: docs/re/xact/README.md
 - .xshmat — compiled shader material класса eCResourceShaderMaterial_PS. На корпусе 1150 файлов: 678 GENOMFLE и 472 без обёртки. После material object лежит shader eCShaderDefault / Skin / Leaf / Water / LightStreaks / Particle и пути текстур. Текущий XshmatParser читает класс на всех 1150; VertexBlendGraph принимает 115 файлов. _compiledMaterial.pak совпал с loose кроме 35 файлов 2024 года и ini.
   - Паспорт первого прохода: docs/re/xshmat/README.md
+- .spt — генератор SpeedTree RT 1.6, не готовый mesh и не GENOMFLE. На корпусе 98 файлов: BeginFile 1000, header __IdvSpt_02_, EndFile 1001. Текущий SptFile.BuildPreview строит preview на всех 98; leftover после texcoords начинается token 12000 и на первом проходе оставлен RAW. Speedtrees.pak совпал с loose.
+  - Паспорт первого прохода: docs/re/spt/README.md
 
 Сектора, пересечения и загрузка
 -------------------------------

@@ -27,6 +27,7 @@
 - `Lightmaps.pak`
 - `Infos.pak`, `Infos.cpt`
 - `Quests.pak`
+- `Speedtrees.pak`
 
 ## 1.1 Живые имена Projects_compiled
 
@@ -52,9 +53,9 @@
 
 ## 2. Header
 
-На всех шестнадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
+На всех семнадцати томах первые 8 байт — `00 00 00 00` + `G3V0`. Поле `volumeSize` на offset 40 равно размеру файла минус 4. Хвост файла — 4 нулевых байта.
 
-`G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak`, `_compiledImage.pak` и `_compiledAnimation.pak` `Read(byte[])` в этом проходе не гонялся. Для `_compiledMaterial.pak` и `Materials.pak` `Read(byte[])` дал то же число записей.
+`G3PakArchive.Read(path)` открыл каждый том. Для томов не больше 250000000 байт `Read(byte[])` дал то же число записей. Для `_compiledMesh.pak`, `_compiledImage.pak` и `_compiledAnimation.pak` `Read(byte[])` в этом проходе не гонялся. Для `_compiledMaterial.pak`, `Materials.pak` и `Speedtrees.pak` `Read(byte[])` дал то же число записей.
 
 На всех перечисленных томах `header encryption=0`, записей с `Encryption != 0` нет, записей с выходом за размер файла нет. Сжатие только `0` stored и `2` zlib.
 
@@ -78,6 +79,7 @@
 | `Infos.pak` | 3827280 | 4591 | 4591 `.info` |
 | `Infos.cpt` | 52014 | 62 | 62 `.info` |
 | `Quests.pak` | 402553 | 570 | 570 `.quest` |
+| `Speedtrees.pak` | 217278 | 98 | 98 `.spt` |
 
 `Projects_compiled.pak33` не содержит `.wks`. Счётчики `.lrentdat` / `.lrent` / `.node` / `.secdat` / `.sec` / `.lrgeodat` / `.lrgeo` совпали с loose census `D:\Data\Data\Projects_compiled`. Счётчик `.tple` в `Templates.pak` совпал с loose census 6295.
 
@@ -125,6 +127,8 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `_compiledMaterial.pak` / `G3_Animation_Monster_Aligator_01.xshmat` | 2214 | `B4310A3C5903D4CFE94567173BD6AC340ADED03B4EC69B192B2545DA6C93E1FB` | совпадает |
 | `_compiledMaterial.pak` / `G3_World_Lowpoly_Nordmar_01_Diffuse_01.xshmat` | 1369 | `E21B8E6E2363647C7972F673C0F157A76A2382EA1D7E8D7E6403BE5B5497BFC9` | loose 2514, другой hash |
 | `Materials.pak` / `ShaderMaterial/Effects/ge_default.fx` | 31173 | `DEF41ADEC3DA6D3567E3E71F25A0229FC44E8AA792FAD9FB6490CC658698F610` | loose `.xshmat` корпуса нет |
+| `Speedtrees.pak` / `Myrtana/G3_Tree_L_DouglasFir_02.spt` | 5344 | `9FB93F420A7281E3B81ECA99F50A8D3659D1B05F60BB12C360A81EC6674804B3` | совпадает |
+| `Speedtrees.pak` / `Myrtana/G3_Tree_XS_BulfordHolly_01.spt` | 5269 | `F7AA38959F138558FE0AF4F34AD49F0D07ACA0F7195D9EE26DB8092A1B7E1988` | совпадает |
 
 Восемь tableless `.lrentdat` внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями, включая `{B0AB0D87-9642-4E99-B5B4-D07BE69DD078}.lrentdat` SHA `EDFDA75F2A72B8C1FCEE8F86B0045F85D50D60C0CE6C9A19FC85235D280C2FBC`. Полных замен этих слоёв переименованный оригинал pak не дал.
 
@@ -155,6 +159,7 @@ SHA-256 считался по распакованным байтам `ReadEntry
 | `_compiledMesh.p00` vs `D:\Data\Data\_compiledMesh` | 59 | 5518 | 30 | 29 | нет |
 | `_compiledMaterial.pak` vs `D:\Data\Data\_compiledMaterial` | 1151 | 1151 | 1115 | 36: 35 `.xshmat` + ini | нет |
 | `Materials.pak` vs `D:\Data\Data\_compiledMaterial` | 46 | 1151 | 0 | 0 | нет; другой набор файлов |
+| `Speedtrees.pak` vs `D:\Data\Data\Speedtrees` | 98 | 98 | 98 | 0 | нет |
 
 Loose `Projects_compiled` сверх pak держит `compiledinfos_G3_World_01.bin`, `stringtable.bin` и `G3_World_01/New_Landscape_Cell_00.xcmsh`. `compiledinfos` и `stringtable` лежат в `Projects_compiled.p00_33`.
 
@@ -182,7 +187,7 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 
 ## 8. Что этот проход не закрывает
 
-- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md). Первый проход `.xcmsh` / `.xlmsh`: [../xcmsh/README.md](../xcmsh/README.md). Первый проход `.xnvmsh`: [../xnvmsh/README.md](../xnvmsh/README.md). Первый проход `.xact` / `.xmot`: [../xact/README.md](../xact/README.md). Первый проход `.xshmat`: [../xshmat/README.md](../xshmat/README.md).
+- Первый проход packed `.ximg`: [../ximg/README.md](../ximg/README.md). Первый проход `compiledinfos_*.bin`: [../compiledinfos/README.md](../compiledinfos/README.md). Первый проход `.xnav`: [../xnav/README.md](../xnav/README.md). Первый проход `stringtable.bin`: [../stringtable/README.md](../stringtable/README.md). Первый проход `.xlmp`: [../xlmp/README.md](../xlmp/README.md). Первый проход `.info`: [../info/README.md](../info/README.md). Первый проход `.quest`: [../quest/README.md](../quest/README.md). Первый проход `.xcmsh` / `.xlmsh`: [../xcmsh/README.md](../xcmsh/README.md). Первый проход `.xnvmsh`: [../xnvmsh/README.md](../xnvmsh/README.md). Первый проход `.xact` / `.xmot`: [../xact/README.md](../xact/README.md). Первый проход `.xshmat`: [../xshmat/README.md](../xshmat/README.md). Первый проход `.spt`: [../spt/README.md](../spt/README.md).
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
@@ -204,3 +209,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: `_compiledPhysic.pak` открыт текущим `G3PakArchive`: 6735 `.xnvmsh`. Hash против loose `D:\Data\Data\_compiledPhysic` не совпал ни на одном файле. Landscape `.xnvmsh` внутри `_compiledMesh.pak` тоже отличаются от loose. См. [../xnvmsh/README.md](../xnvmsh/README.md).
 - 2026-12-23: `_compiledAnimation.pak` открыт текущим `G3PakArchive`: 387 `.xact` + 5937 `.xmot`. Hash совпал с loose `D:\Data\Data\_compiledAnimation` на всех 6324 файлах. См. [../xact/README.md](../xact/README.md).
 - 2026-12-23: `_compiledMaterial.pak` открыт текущим `G3PakArchive`: 1150 `.xshmat` + ini. Hash совпал с loose на 1115 файлах; 35 `.xshmat` 2024 года и ini отличаются. `Materials.pak` содержит 46 `.fx`/`.tga`/`.dds` и не содержит `.xshmat`. См. [../xshmat/README.md](../xshmat/README.md).
+- 2026-12-23: `Speedtrees.pak` открыт текущим `G3PakArchive`: 98 `.spt`. Hash совпал с loose `D:\Data\Data\Speedtrees` на всех 98 файлах. См. [../spt/README.md](../spt/README.md).

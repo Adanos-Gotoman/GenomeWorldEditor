@@ -26,7 +26,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `54` | `.xact` |
 | U16 `5` | `.xmot` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.info`, `.quest`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.info`, `.quest`.
 
 ## 2. Источники знаний
 
@@ -141,3 +141,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: `.xlmp` измерен как GENOMFLE property-object `eCResourceLightmap_PS`. См. [../xlmp/README.md](../xlmp/README.md).
 - 2026-12-23: часть `.xcmsh` / `.xlmsh` измерена как GENOMFLE property-object; часть файлов начинается сразу с `01 00 01 01`. См. [../xcmsh/README.md](../xcmsh/README.md).
 - 2026-12-23: часть `.xshmat` измерена как GENOMFLE property-object `eCResourceShaderMaterial_PS`; 472 файла начинаются сразу с `01 00 01 01 00 01 1B 00`. См. [../xshmat/README.md](../xshmat/README.md).
+- 2026-12-23: `.spt` измерен без `GENOMFLE`: BeginFile `1000` и header `__IdvSpt_02_`. См. [../spt/README.md](../spt/README.md).
