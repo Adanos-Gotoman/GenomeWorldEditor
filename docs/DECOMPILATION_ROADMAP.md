@@ -313,7 +313,7 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 | DEC-01-DB | Grok | Первый проход готов | `docs/re/db/README.md`; loose/pak DB + DBDAT evidence; различие списков остаётся open. |
 | DEC-06-LRTPL-PASSPORT | Grok | Первый проход готов | `docs/re/lrtpl/README.md`; 325 LRTPL/LRTPLDAT и 328 LRTPLDATASC, без reader и round-trip. |
 | DEC-06-LRTPL-EVIDENCE | Grok | COMPLETE — commit `1715c83` | Независимая сверка: 6124 GUID совпали с helper header 0, 2 mismatch, 17 нечитаемых TPLE, 4 missing filename; duplicate/case/Latin1 варианты задокументированы. См. `docs/re/lrtpl/LRTPL_GUID_EVIDENCE.md`. |
-| DEC-06-LRTPL-CATALOG | ChatGPT | IN PROGRESS | Read-only catalog для LRTPLDATASC: хранить исходные GUID/N/name/path, не выбирать неоднозначный helper GUID, показывать missing/mismatch/unreadable/duplicate/case diagnostics. Интеграцию в template browser — отдельным шагом после API/build review. |
+| DEC-06-LRTPL-CATALOG | ChatGPT | IMPLEMENTED / ACCEPTANCE OPEN | `LrtplTemplateCatalog.Read`: read-only разбор строк, UTF-8/Latin-1, сохранение raw GUID/N/filename/line, проверка имени вместе с helper GUID, диагностика missing/mismatch/unreadable/ambiguous и duplicate list refs. Commit `8cf22ba`. Build + контрольный корпус + malformed regression pending. UI integration remains separate.
 | DEC-04-PRJ-02 | ChatGPT | IMPLEMENTED / ACCEPTANCE OPEN | Структурный reader в `ProjectChain`; build, контрольные PRJ/PRJDAT и malformed regression ещё не подтверждены пользователем. |
 
 Паспорта WKS/WKSDAT/DB/LRTPL — это результаты первого прохода, не завершённые форматные реализации. Для LRTPL GUID evidence завершён, но reader/writer и round-trip отсутствуют; смысл N остаётся неизвестным. Grok после завершения GUID evidence перешёл к первому проходу `.lrgeo`; ChatGPT независимо делает read-only LRTPL catalog. Не блокировать Grok повторным PRJ-реверсом.
@@ -322,3 +322,11 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-07-LRGEO (Grok, active)
 - По синхронизации с пользователем на 2026-12-23 Grok завершил DEC-06-LRTPL-EVIDENCE (commit `1715c83`) и перешёл к первому проходу паспорта `.lrgeo` с локальным корпусом.
 - Не дублировать исследование `.lrgeo`. После появления паспорта проверить его выводы против `SectorDoor` / `SectorStamp` и назначить только конкретные integration gaps.
+
+
+### DEC-06-LRTPL-CATALOG implementation (2026-12-23)
+- Added `GenomeWorldEditor.Vortice.Formats/World/LrtplTemplateCatalog.cs` in commit `8cf22ba`.
+- Read-only parser for `[TemplateList]` / `{guid}:N=file.tple`; strict UTF-8 with Latin-1 fallback; preserves raw line, source line number, GUID, raw and parsed N, filename and source path.
+- Resolves only when listed filename and helper-header GUID agree. Filename/GUID mismatch, unreadable file, missing name, name-mismatch candidate, ambiguous GUID and duplicate list references are surfaced as diagnostics; no arbitrary candidate is selected.
+- `N` is retained but its meaning is not interpreted. No writer and no existing TPLE loading path was replaced.
+- Status: implementation present; build and corpus/malformed acceptance pending. UI integration is a later task.
