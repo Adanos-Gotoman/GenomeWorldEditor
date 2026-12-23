@@ -2222,6 +2222,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             int tabNew = (int)outMs.Length;
             if (TableChanged)
             {
+                if (Table.Count > 500000)
+                    throw new InvalidOperationException("world string table exceeds the reader's 500,000-entry limit");
+
                 // Preflight every length before writing: the on-disk string length is UInt16.
                 // Do not emit a truncated length followed by the full payload.
                 for (int ti = 0; ti < Table.Count; ti++)
