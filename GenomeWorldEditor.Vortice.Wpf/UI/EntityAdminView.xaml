@@ -139,17 +139,39 @@
      <TextBox x:Name="FieldSearch" Style="{StaticResource Entry}" TextChanged="FilterFields" ToolTip="Filter by property set, field, type or value"/>
     </DockPanel>
     <TextBox x:Name="Detail" DockPanel.Dock="Bottom" IsReadOnly="True" Style="{StaticResource Entry}" FontFamily="Consolas" TextWrapping="Wrap" Height="64" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
-    <ListBox x:Name="Fields" SelectionChanged="SelectedField">
+    <ListBox x:Name="Fields" SelectionChanged="SelectedField" VirtualizingPanel.IsVirtualizingWhenGrouping="True" ScrollViewer.CanContentScroll="True">
+     <ListBox.GroupStyle>
+      <GroupStyle>
+       <GroupStyle.ContainerStyle>
+        <Style TargetType="GroupItem">
+         <Setter Property="Template">
+          <Setter.Value>
+           <ControlTemplate TargetType="GroupItem">
+            <Expander IsExpanded="False" Foreground="{DynamicResource ChromeInk}" Margin="0,2">
+             <Expander.Header>
+              <StackPanel Orientation="Horizontal">
+               <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+               <TextBlock Text="{Binding ItemCount, StringFormat='  ({0})'}" Foreground="{DynamicResource ChromeMuted}"/>
+              </StackPanel>
+             </Expander.Header>
+             <ItemsPresenter Margin="12,0,0,0"/>
+            </Expander>
+           </ControlTemplate>
+          </Setter.Value>
+         </Setter>
+        </Style>
+       </GroupStyle.ContainerStyle>
+      </GroupStyle>
+     </ListBox.GroupStyle>
      <ListBox.ItemTemplate>
       <DataTemplate>
        <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
-        <TextBlock Text="{Binding Set}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Set}"/>
-        <StackPanel Grid.Column="1" Margin="8,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="8,0">
          <TextBlock Text="{Binding Name}" Foreground="{DynamicResource ChromeText}" TextTrimming="CharacterEllipsis"/>
          <TextBlock Text="{Binding Type}" Foreground="{DynamicResource ChromeMuted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
-        <TextBlock Grid.Column="2" Text="{Binding Value}" Foreground="{DynamicResource ChromeText}" TextTrimming="CharacterEllipsis" FontFamily="Consolas"/>
+        <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource ChromeText}" TextTrimming="CharacterEllipsis" FontFamily="Consolas"/>
        </Grid>
       </DataTemplate>
      </ListBox.ItemTemplate>
