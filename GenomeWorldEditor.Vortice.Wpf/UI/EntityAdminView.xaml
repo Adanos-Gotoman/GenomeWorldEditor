@@ -130,6 +130,7 @@
     <TextBox x:Name="Metadata" Style="{StaticResource Entry}" DockPanel.Dock="Top" IsReadOnly="True" FontFamily="Consolas" MaxHeight="154" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
     <WrapPanel DockPanel.Dock="Top" Margin="0,6">
      <Button x:Name="ParentButton" Click="GoParent" Content="Parent" Padding="10,4"/>
+     <Button x:Name="LineageButton" Click="ResolveTemplateChain" Content="Inheritance chain" Padding="10,4" Margin="5,0"/>
      <Button x:Name="ChildButton" Click="Children" Content="Children" Margin="5,0" Padding="10,4"/>
      <Button x:Name="CreatorButton" Click="SharedCreator" Content="Same creator" Padding="10,4"/>
      <Button Click="ResetSearch" Content="All entities" Padding="10,4" Margin="5,0"/>
