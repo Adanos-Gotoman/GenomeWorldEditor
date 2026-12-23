@@ -269,18 +269,34 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 }
                 else field.Text = HexBytes(raw, offset, size);
             }
-            else if (t == "int" || t == "bCInt" || t == "long" || t == "short")
+            else if (t == "short")
             {
                 field.ValueKind = FieldValueKind.SignedInteger;
-                if (size >= 4)
+                if (size == 2)
+                {
+                    short value = unchecked((short)ReadU16(raw, offset));
+                    field.SignedValue = value;
+                    field.Text = value.ToString(CultureInfo.InvariantCulture);
+                }
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "int" || t == "bCInt")
+            {
+                field.ValueKind = FieldValueKind.SignedInteger;
+                if (size == 4)
                 {
                     int value = ReadI32(raw, offset);
                     field.SignedValue = value;
                     field.Text = value.ToString(CultureInfo.InvariantCulture);
                 }
-                else if (size >= 2)
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "long")
+            {
+                field.ValueKind = FieldValueKind.SignedInteger;
+                if (size == 8)
                 {
-                    short value = unchecked((short)ReadU16(raw, offset));
+                    long value = BitConverter.ToInt64(raw, offset);
                     field.SignedValue = value;
                     field.Text = value.ToString(CultureInfo.InvariantCulture);
                 }
