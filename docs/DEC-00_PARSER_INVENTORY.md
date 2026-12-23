@@ -171,3 +171,25 @@ Caller map перечисляет подтверждённые основные 
 - DEC-GAP-07: согласовать с Grok format passports и gap-only investigations; не запускать повторный реверс известных структур.
 - DEC-GAP-08: DEC-02 contract создан как additive foundation, но его API/тесты/миграция первого reader ещё не прошли локальную сборку и regression validation.
 - DEC-GAP-09: после закрытия DEC-00 начать DEC-01 corpus и затем DEC-02/03 integration по Roadmap.
+
+
+### 8.7 Project load-chain trace — source-level findings
+
+1. ProjectChain.Open(prjPath) requires a sibling .prjdat, extracts printable strings from it, finds a world-name string that also occurs in the raw .prj bytes, then selects the world directory. This is not a full semantic PRJ/PRJDAT decoder; it is a heuristic string-based resolver.
+2. It constructs the sector-list path as <world>/<world>.wrldatasc and parses it as line-oriented text: name=true/false. Comment/section lines are skipped. This is a text parser, not a binary WRLDATASC reader.
+3. It enumerates *.secdat recursively under the world directory and maps by file stem. Duplicate stems are resolved by comparing path string lengths, not by format identity or an explicit source priority. This behavior needs a deterministic-resolution review.
+4. For each enabled/disabled sector entry, it calls SecDat.Read and populates NodeFiles/LrentdatFiles. Parse exceptions are caught and stored in Sector.Note; caller can continue with an incomplete sector chain. This is a partial-result path but it is not represented by ParseResult diagnostics.
+5. The inspected ProjectChain source does not open LRGEODAT, NODE or LRENTDAT itself. Downstream WorldCompile/UncompiledProject and WorldImportService/SectorSaveService load these files through separate paths. Thus the intended chain exists across services, but is not yet a single provenance-aware graph.
+6. WorldImportService.IndexFolder enumerates all files recursively and independently indexes .node/.lrentdat/.secdat. NODE goes through NodeFile.Read; .lrentdat/.lrent use LrentdatExtractor.ExtractRefs (not WorldFile); SECDAT uses SecDat.Read. The service can therefore produce an index without ProjectChain's active-world/sector enablement semantics.
+7. For .lrentdat full entity editing/serialization, ProjectContext and SectorSaveService use WorldFile.Open. The lightweight index path and full-edit path intentionally have different parser depth; reconciliation of their entity counts and references remains open.
+8. No dedicated reader for .wrl/.wrldat was found in the Formats tree. WRLDATASC is currently treated as text by ProjectChain. LRGEODAT-specific reader is not established by this pass; generated sector geometry helpers are not equivalent to a general reader.
+
+### 8.8 High-priority structural risks (not yet patched)
+
+- ProjectChain chooses the active world by substring presence in PRJ bytes. A coincidental occurrence can select a wrong world; no token/field boundary is validated.
+- ProjectChain's SECDAT duplicate-stem winner uses path length as a proxy for priority. This is not a proven format rule.
+- WorldFile.ReadEntities reads entity count and then a link list until a == -1; it has no explicit maximum link count or terminator pre-scan. Truncated files rely on lower-level exceptions; malformed long files can consume excessive work.
+- WorldFile.ReadLrentEntity copies 20 creator GUID bytes by direct array indexing before calling a guarded Skip. A truncated creator GUID can throw IndexOutOfRangeException rather than a contextual parse exception.
+- WorldFile.ReadClass / PropsBodyEnd calculate class end from a size field and validate it against total file length, but property sub-reads are not bounded to that class end. A malformed property length may move the cursor beyond its declared class body before the final position check.
+- WorldFile.Open's lrentdat header property loop reads names, types, sizes and skips payloads through BinCursor; no per-property upper bound or explicit property-count maximum is visible in the inspected code.
+- These are audit findings, not proof that valid game samples are parsed incorrectly. Fixes must be paired with malformed-input tests and parity on the existing corpus; do not change production parser behavior blindly.
