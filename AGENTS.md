@@ -134,3 +134,5 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Template audit reports graph-level RefTemplate states (resolved/missing/ambiguous/invalid) separately from legacy header counters. Only display candidate lists for `Ambiguous` edges; a uniquely resolved edge is not an ambiguous candidate set.
 
 - DEC-06 cross-layer catalog graph: `TemplateLayerGraphIndex` joins `.lrtpldatasc` entries to TPLE definitions only by both the catalog/helper GUID and the resolved source path. Keep unresolved rows unresolved. `Audit all layers` is opt-in and scans current loose Data plus loaded PAK sources. It does not prove a placed NODE/LRENTDAT entity's template origin; do not map `CreatorGuid` to TPLE without separate evidence.
+
+- Template Layers audit correction: the first local audit counted the same retail resources twice through `Data/Templates/...` and `Templates/...` aliases. The browser now canonicalizes this known prefix before deduplication; disk-first enumeration keeps loose Data authoritative over PAK. Re-run the audit before using its counts. Do not interpret the earlier 6,146 duplicate catalog GUID groups as real format duplicates.
