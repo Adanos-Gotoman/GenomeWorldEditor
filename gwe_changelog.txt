@@ -280,3 +280,5 @@ NodeFile no longer discards the two 20-byte creator stamp fields associated with
 WorldFile.Entity now preserves normalized inner/outer creator stamp metadata for NODE and LRENTDAT; EntityBody exposes both. Standard GENOMFLE NodeFile.Read and LrentdatExtractor.Extract now use WorldFile.Open + BodyOf for entity framing and normal resource refs. NODE vegetation nested payload remains on its specialized decoder; old parsers remain recovery fallbacks. Build/corpus parity and malformed/tableless regression pending. Commits 05f464e, 087e93a, 647726b, c8592c4.
 
 - Follow-up guards `3398a12` / `7a23dbb`: if `WorldFile.BodyOf` does not yield one property-body per parsed class header, the adapters throw into the legacy recovery reader instead of silently returning incomplete resource references. This is a structural parity guard, not a full property-value parity test.
+
+- Compile-review follow-up `a1c6f09`: added the LINQ import required by the NODE adapter's string-table snapshot. No local Windows build is available from the GitHub editing session; compile and corpus acceptance remain explicitly pending.
