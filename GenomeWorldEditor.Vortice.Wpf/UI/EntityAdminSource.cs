@@ -147,7 +147,7 @@ internal sealed class EntityAdminSource
         return new Row(head, file, i, label);
     }
 
-    internal static Card Read(Row row)
+    internal static Card Read(Row row, EntityProxyResolver? proxyResolver = null)
     {
         var classes = row.Owner.BodyOf(row.Index).Classes;
         var fields = new List<Property>();
@@ -155,7 +155,7 @@ internal sealed class EntityAdminSource
         {
             if (set.Fields.Count == 0) fields.Add(new Property(set.Name, "—", "", ""));
             foreach (var field in set.Fields)
-                fields.Add(new Property(set.Name, field.Name, field.Type, DisplayValue(row, field), RawPreview(field.RawData)));
+                fields.Add(new Property(set.Name, field.Name, field.Type, DisplayValue(row, field, proxyResolver), RawPreview(field.RawData)));
         }
         return new Card(classes.Select(c => c.Name).ToArray(), fields.ToArray(),
             row.Owner.Ents[row.Index].World);
@@ -169,9 +169,23 @@ internal sealed class EntityAdminSource
         return raw.Length > count ? hex + $" … ({raw.Length} bytes total)" : hex;
     }
 
-    // Decode only complete arrays for display. Keep the native field text for other layouts.
-    private static string DisplayValue(Row row, WorldFile.Field field)
+    // Resolve only the measured proxy forms. The exact payload remains available in Property.Raw.
+    private static string DisplayValue(Row row, WorldFile.Field field, EntityProxyResolver? proxyResolver)
     {
+        if (field.ValueKind == WorldFile.FieldValueKind.EntityProxy ||
+            field.ValueKind == WorldFile.FieldValueKind.TemplateEntityProxy)
+        {
+            if (field.ProxyReference != null)
+                return DisplayProxy(field.ProxyReference, proxyResolver);
+            if (field.ProxyArray != null)
+            {
+                if (proxyResolver != null) proxyResolver.Resolve(field.ProxyArray);
+                return $"[{field.ProxyArray.Items.Length}] " +
+                    string.Join("; ", field.ProxyArray.Items.Select(x => DisplayProxy(x, null)));
+            }
+            return "RAW (unrecognized proxy layout): " + field.Text;
+        }
+
         int stride = field.Type switch
         {
             "bTValArray<class bCPropertyID>" => 20,
@@ -198,6 +212,16 @@ internal sealed class EntityAdminSource
         }
         if (n > values.Count) values.Add("…");
         return $"[{n}] " + string.Join(", ", values);
+    }
+
+    private static string DisplayProxy(EntityProxyReference reference, EntityProxyResolver? resolver)
+    {
+        var status = resolver?.Resolve(reference) ?? reference.ResolutionStatus;
+        if (reference.IsNull) return "NULL";
+        string target = status == EntityProxyResolutionStatus.Unique
+            ? $" → {reference.ResolvedName} [{reference.ResolvedPath}]"
+            : "";
+        return $"{reference.GuidHex} — {status}{target}";
     }
 
     internal static bool Has(string value, string term) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
