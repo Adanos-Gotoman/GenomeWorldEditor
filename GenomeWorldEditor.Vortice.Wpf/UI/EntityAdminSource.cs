@@ -53,6 +53,27 @@ internal sealed class EntityAdminSource
             var matches = _files[leaf].Take(2).ToArray();
             return matches.Length == 1 ? matches[0] : null;
         }
+
+        // All layer files referenced by the project's .secdat manifests.
+        // Duplicate leaf names are intentionally excluded by Unique().
+        internal string[] EnumerateLayerPaths()
+        {
+            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var sector in Sectors)
+            {
+                foreach (string name in sector.Entry.NodeFiles)
+                {
+                    string? path = Unique(SecDat.Stem(name) + ".node");
+                    if (path != null) paths.Add(path);
+                }
+                foreach (string name in sector.Entry.LrentdatFiles)
+                {
+                    string? path = Unique(SecDat.Stem(name) + ".lrentdat");
+                    if (path != null) paths.Add(path);
+                }
+            }
+            return paths.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
     }
 
     private readonly ProjectContext _context;
