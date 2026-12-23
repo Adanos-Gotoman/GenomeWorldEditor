@@ -140,3 +140,6 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Latest user-confirmed Template Layers audit passed source de-duplication: 328 layers, 6,295 TPLE, 6,244 parsed, 51 parse failures, 6,147 rows, 6,124 joined, 23 unresolved, one cross-list repeated GUID group, zero layer read failures. Interpret 23 as 17 unsupported `02 00 00 00` entries + 2 TimeBubble GUID mismatches + 2 Ortega encoding/name candidates + 2 missing MCMax/SCMax. The one repeated GUID is shared by the two Küstenregion list copies, not duplicated within one list. Do not auto-resolve any of these by filename/GUID guessing.
 - TPLE parser failures are 50 `02 00 00 00` layout files (25 `_deleted`) plus one known waterfall wrapped-table desynchronization. These are unsupported/failed parser cases, not automatically corrupt files.
 - Template audit diagnostics now expose each unresolved catalog row and its preserved source diagnostic; rebuild and rerun after commit `75a0ed2` before treating the expanded breakdown as locally verified.
+
+
+- Expanded Template Layers audit diagnostics retain the catalog parser's per-row message, list unresolved rows and duplicate-GUID provenance, and count `02 00 00 00` TPLE failures separately. The expanded result tuple includes both failure counters; latest fix `f3a7e86`. User Windows rebuild/rerun is still required.
