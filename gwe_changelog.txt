@@ -222,3 +222,7 @@ New documentation-only work observed on shared branch: first-pass passports for 
  
 2026-12-23 — Git sync after Grok progress screenshot
 Verified Grok commit 1715c833c54084c011d46d2bc1b1d9c82327f64a: DEC-06-LRTPL-EVIDENCE is complete and documented in docs/re/lrtpl/LRTPL_GUID_EVIDENCE.md. Evidence: 6124 list GUIDs match helper header 0, 2 mismatches, 17 unreadable TPLE layouts, 4 missing filenames; duplicate GUIDs, case mismatch and Latin1 filename variant recorded. Grok has moved on to the first-pass .lrgeo passport. Roadmap/AGENTS updated to avoid duplicate work. ChatGPT continues the read-only LRTPL catalog.
+
+
+2026-12-23 — DEC-06-LRTPL-CATALOG implementation (ChatGPT)
+Added read-only `LrtplTemplateCatalog.Read` in `GenomeWorldEditor.Vortice.Formats/World/LrtplTemplateCatalog.cs` (commit `8cf22ba`). Parses `[TemplateList]` rows with UTF-8/Latin-1 handling, preserves source line/raw row/GUID/N/filename, and validates the listed filename against helper-header GUIDs from TPLE. Reports missing, mismatch, unreadable, ambiguous and duplicate-list cases without guessing a file. No writer and no existing TPLE load path changed. Build/corpus/malformed acceptance and UI integration remain open.
