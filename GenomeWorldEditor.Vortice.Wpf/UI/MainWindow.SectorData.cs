@@ -2790,7 +2790,7 @@ public partial class MainWindow
 
     private static string DescribePayloadRead(PayloadRow[] roots)
     {
-        int entities = 0, nested = 0, propertySets = 0, navZones = 0;
+        int entities = 0, rootEntities = 0, propertySets = 0, navZones = 0;
         var stack = new System.Collections.Generic.Stack<PayloadRow>();
         if (roots != null)
             for (int i = 0; i < roots.Length; i++) stack.Push(roots[i]);
@@ -2806,8 +2806,12 @@ public partial class MainWindow
             }
             for (int i = 0; i < row.Children.Count; i++) stack.Push(row.Children[i]);
         }
+        if (roots != null)
+            for (int i = 0; i < roots.Length; i++)
+                if (roots[i].SourceIndex >= 0) rootEntities++;
+        int nested = entities - rootEntities;
         return "Sector file index: entities=" + entities.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            + ", roots=" + (entities - nested).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ", roots=" + rootEntities.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + ", nested=" + nested.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + ", propertySets=" + propertySets.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + ", NavZones=" + navZones.ToString(System.Globalization.CultureInfo.InvariantCulture);
