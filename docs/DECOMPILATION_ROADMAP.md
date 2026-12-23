@@ -358,3 +358,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Template Layers TPLE detail pane now explicitly labels the helper/catalog GUID (the `.lrtpldatasc` key) separately from the non-helper entity-definition GUID (the `RefTemplate` target identity); commit `e0420dc`. The Entity Admin action is labelled `RefTemplate chain`, avoiding an unsupported claim that the link itself proves value inheritance (`9fbcae4`).
 
 - Audit summary now reports graph-level `RefTemplate` resolved/missing/ambiguous/invalid counts separately from the legacy per-header reference counters; ambiguous candidate paths are shown only for genuinely ambiguous edges (`55fb60b`, `ec2223e`).
+
+### DEC-06-LRTPL-GRAPH — cross-layer catalog joins (2026-12-23)
+- Added `TemplateLayerGraphIndex` (`530e779`) to join each parsed `.lrtpldatasc` row to the corresponding parsed TPLE definition. The join requires the catalog GUID and resolved source path to match the TPLE helper/catalog identity; unresolved catalog rows remain unresolved.
+- The index retains source layer, line number, raw row, N text, catalog status and diagnostics; it reports repeated catalog GUID references and TPLE definitions used from multiple layers. It does not infer a placed-instance → template relation and does not interpret N.
+- Template Layers browser now has opt-in **Audit all layers** (`86e9b5e`): scans current loose Data / loaded PAK TPLE definitions and all discovered template lists, builds the two GUID indexes and reports resolved/problem joins plus bounded read-failure samples.
+- Status: implementation present; Windows build and full local audit against the user's loose Data + retail PAK are acceptance gates. This is a catalog-to-template graph, not yet an instantiated world/entity graph.
