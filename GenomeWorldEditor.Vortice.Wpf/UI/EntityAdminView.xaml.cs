@@ -551,11 +551,11 @@ public partial class EntityAdminView : UserControl
                     depth++;
                 }
 
-                foreach (var candidate in chainResult.Nodes.LastOrDefault()?.BaseStatus == TemplateGraphIndex.ReferenceStatus.Ambiguous
-                    ? chainResult.Nodes.Last().BaseCandidates
-                    : Array.Empty<TemplateGraphIndex.Node>())
+                var lastNode = chainResult.Nodes.LastOrDefault();
+                if (lastNode != null && lastNode.BaseStatus == TemplateGraphIndex.ReferenceStatus.Ambiguous)
                 {
-                    rows.Add(new Property("Ambiguous base candidates", Path.GetFileName(candidate.Path), "file", candidate.Path));
+                    foreach (var candidate in lastNode.BaseCandidates)
+                        rows.Add(new Property("Ambiguous base candidates", Path.GetFileName(candidate.Path), "file", candidate.Path));
                 }
 
                 rows.Insert(0, new Property("RefTemplate graph", "Resolved templates", "count", chain.Count.ToString()));
