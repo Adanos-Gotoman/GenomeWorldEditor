@@ -100,3 +100,10 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Use `dotnet build` as the lightweight compile gate when available; distinguish it from the expensive Build World operation inside GWE.
 - Request a full world rebuild only when changes affect world parsing, scene construction, geometry, transforms, or serialized data. For UI-only tree changes, reuse the already built scene and reopen/refresh the affected panel when possible.
 - Keep commits small and independently reversible, but consolidate user-facing test requests into a single practical test package.
+
+## Координация после новых паспортов (2026-12-23)
+- Grok завершил первые проходы WKS, WKSDAT, DB/DBDAT и LRTPL/LRTPLDAT/LRTPLDATASC. Ссылки собраны в `docs/re/README.md`; повторно эти паспорта не заказывать.
+- Текущий следующий участок Grok: DEC-06-LRTPL-EVIDENCE — независимо проверить соответствие GUID в строках `.lrtpldatasc` GUID заголовка соответствующего `.tple`, проверить дубликаты/отсутствующие ссылки и варианты кодировок. Число N, 20-byte ID и ContextBox semantics не считать установленными без дополнительных образцов/runtime evidence.
+- ChatGPT: DEC-06-LRTPL-CATALOG — спроектировать и реализовать read-only каталог template layers по `.lrtpldatasc` с сохранением исходного GUID, N, имени файла, source path и диагностик missing/duplicate/ambiguous. Не менять template writer и не подменять текущую загрузку `.tple` до проверки совместимости.
+- Grok может продолжать иные паспорта только после записи evidence и проверки, что соответствующего reader/паспорта ещё нет. ChatGPT не дублирует его локальный реверс.
+- PRJ structural reader уже реализован; его acceptance остаётся открытым до локального build и regression. Не выдавать его за полностью принятый формат.
