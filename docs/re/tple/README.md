@@ -193,9 +193,10 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 
 - Нужен ли reader для 50 файлов с началом `02 00 00 00`.
 - Нужно ли unwrapped reader съедать второй `-1`.
-- Контрольные `.tple` внутри `Templates.pak` совпали с loose. Полный hash-census 6295 pak-файлов в этом проходе не делался. См. [../pak/README.md](../pak/README.md).
+- Hash-census `Templates.pak`: 7264 файла совпали с loose по пути; 4 пути `Küstenregion*` в pak соответствуют loose `Kьstenregion*` с теми же байтами; 5 `.tple` отличаются содержимым и оба варианта читает `TemplateFileReader`. См. [../pak/README.md](../pak/README.md).
 - Доказательство inheritance на реальных цепочках NPC / static / dynamic — отдельный DEC-06, не этот паспорт.
 
 ## 11. История
 
 - 2026-12-23: census 6295 `.tple`, паспорт первого прохода.
+- 2026-12-23: hash-census `Templates.pak` нашёл 5 `.tple` с другим содержимым, чем loose editor tree.

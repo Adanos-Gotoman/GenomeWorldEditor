@@ -64,6 +64,8 @@
 | Workspace/Data.wksdat | .wksdat | 30 | 352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D | no GENOMFLE | none | sibling strings Database, Projects |
 | Workspace/Database.db | .db | 230 | 64D571E55D9E795827FA58D1CA50E464063E20974E00738B56F544ED93D78684 | GENOMFLE gCDatabase | none | workspace database header |
 | Workspace/Database.dbdat | .dbdat | 5793 | CDA034811D48CCCEB7A5B4B6876ADE57E4A2A146B85407472CE663302AC4F029 | GENOMFLE | none | template header list |
+| GAME/Data/Workspace.pak::Database.db | .db | 222 | 560988EC024F32389D60D4F36D7CC21BE0ED8EAEBA51F8E94EC1757D1822C993 | GENOMFLE tableOff=72 gCDatabase | none | pak variant; TemplateLayers type without __ptr64 |
+| GAME/Data/Workspace.pak::Database.dbdat | .dbdat | 5771 | CC83E6D6737362AEC8D5CB8013978739F6D496D5B2CAB2408FEC057C5E05C253 | GENOMFLE tableOff=668 | none | 324 headers; no World_Spawn_Points |
 | Projects_compiled/G3_World_01/Myrtana/Faring_City/G3_Myrtana_01_Faring_Levelmesh_01/G3_Test_Faring_Dummy_Water_01_SpG.node | .node | 3052 | 86A557CBD0B33D23DDBBAD09385263AD92584CF83210810271DD68AFA462AC4A | not GENOMFLE | WorldFile reject | SpG variant |
 | Projects_compiled/G3_World_01/SysDyn_{9A103CC2-4190-4DB3-9618-0419E5445AAD}/G3_World_01_x-105000y0z-105000_CStat.node | .node | 336604 | 177C5D541C5DF7A11F90D1A0288EBEBF0FA60E27C9B098A5D7EE6B41DE2829B9 | GENOMFLE version 0x53 tableOff=319831 | WorldFile/NodeFile | retail CStat tree |
 | Projects_compiled/G3_World_01/World/_Level/G3_World_Lowpoly_01_Levelmesh_01/G3_World_Lowpoly_01_Levelmesh_01_Spat.node | .node | 6621251 | 459063D77EB3D58106414537CFD6CC3AD7D435F92B8EE6AF6A6AFC7FAB9F5C6E | GENOMFLE version 0x53 tableOff=6608188 | WorldFile/NodeFile | atypical: empty entity names, first entity has classes |
@@ -111,6 +113,7 @@
 - Retail pak listing 2026-12-23: текущий `G3PakArchive.Read` открыл `Projects_compiled.pak33` (8100 entries), `p00_33` (2), `cp33` (1), `Templates.pak` (7273), `Workspace.pak` (5), `_compiledMesh.pak` (6282), `_compiledMesh.p00` (59), `_compiledImage.pak` (1902). Подробности: [pak/README.md](pak/README.md).
 - Розничный `Projects.prj` внутри pak — 261 байт, SHA `9AAA11B69B31019DF28339F85AA7147EF2DC94471F5CA986A79D01503984EAA0`. Loose контроль остаётся 269 байт. `.prjdat` совпадает.
 - Восемь tableless `.lrentdat` внутри pak совпали с loose обрезанными копиями.
+- Hash-census: `Projects_compiled.pak33` совпал с loose миром кроме `Projects.prj` и имён KapDun; `Templates.pak` дал 5 отличающихся `.tple`; `Workspace.pak` отличается только `Database.db` / `Database.dbdat`. Подробности: [pak/README.md](pak/README.md).
 
 ## Что ещё не сделано
 

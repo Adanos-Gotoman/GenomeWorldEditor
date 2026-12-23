@@ -155,7 +155,7 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 
 - Раскладка `.sec` / `gCSector`.
 - Почему три сектора остались без GENOMFLE.
-- Полный hash-census всех 297 pak `.secdat` не делался.
+- Hash-census `Projects_compiled.pak33`: все pak `.secdat` совпали с loose по содержимому; KapDun в pak назван `Präasentation` (U+00E4), на loose диске `Prдasentation` (U+0434). См. [../pak/README.md](../pak/README.md).
 - Как editor/runtime должен сопоставлять KapDun stem с повреждёнными именами на диске.
 
 ## 12. История

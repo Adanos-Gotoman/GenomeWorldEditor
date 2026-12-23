@@ -41,6 +41,8 @@
 | `Workspace/Data.wksdat` | 30 | `352BBC34F08FA821E0DCD415A9E6F1CBA677E4137E54069D13AA11400661976D` | сосед, строки `Database` и `Projects` |
 | `Workspace/Database.db` | 230 | `64D571E55D9E795827FA58D1CA50E464063E20974E00738B56F544ED93D78684` | сосед, GENOMFLE `gCDatabase` |
 | `Workspace/Database.dbdat` | 5793 | `CDA034811D48CCCEB7A5B4B6876ADE57E4A2A146B85407472CE663302AC4F029` | сосед, GENOMFLE, строки template headers |
+| `GAME/Data/Workspace.pak::Database.db` | 222 | `560988EC024F32389D60D4F36D7CC21BE0ED8EAEBA51F8E94EC1757D1822C993` | pak variant, тип `TemplateLayers` без `__ptr64` |
+| `GAME/Data/Workspace.pak::Database.dbdat` | 5771 | `CC83E6D6737362AEC8D5CB8013978739F6D496D5B2CAB2408FEC057C5E05C253` | pak variant, 324 header без `World_Spawn_Points` |
 
 ## 4. Структура контрольного `.wks`
 
@@ -106,9 +108,10 @@
 
 - Читает ли Genome Editor `Data.wks` при старте, или compiled игра обходится без него.
 - Паспорта `Database.db` / `Database.dbdat`.
-- Раскладка отличающихся `Database.db` / `Database.dbdat` из `Workspace.pak`.
+- Pak `Database.db` отличается от loose только суффиксом `__ptr64`. Pak `Database.dbdat` не содержит header `World_Spawn_Points`. См. [../pak/README.md](../pak/README.md).
 
 ## 12. История
 
 - 2026-12-23: измерен единственный локальный `Data.wks`, паспорт первого прохода.
 - 2026-12-23: `Workspace.pak` содержит тот же `Data.wks`; `Database.db` / `Database.dbdat` внутри pak отличаются от loose.
+- 2026-12-23: измерено отличие pak/loose `Database.db` (`__ptr64`) и `Database.dbdat` (`World_Spawn_Points`).

@@ -89,13 +89,48 @@ SHA-256 считался по распакованным байтам `ReadEntry
 
 Подробности контроля loose: [../prj/README.md](../prj/README.md).
 
-## 6. Что этот проход не закрывает
+## 6. Hash-census pak против loose
 
-- Полный inventory всех внутренних путей каждого pak.
-- Раскладка `compiledinfos_*.bin`, `Database.db` / `Database.dbdat`, `.ximg`.
+Сверка 2026-12-23: каждый pak entry распакован `ReadEntry`, SHA-256 сравнен с одноимённым loose файлом.
+
+| Пара | Pak | Loose | Equal | Content diff | Path-only |
+|---|---:|---:|---:|---:|---|
+| `Projects_compiled.pak33` vs `D:\Data\Data\Projects_compiled` | 8100 | 8103 | 8099 | 1: `Projects.prj` | pak `KapDun_Präasentation` vs loose `KapDun_Prдasentation` |
+| `Templates.pak` vs `D:\Data\Data\Templates` | 7273 | 7273 | 7264 | 5 `.tple` | pak `Küstenregion*` vs loose `Kьstenregion*` |
+| `Workspace.pak` vs `D:\Data\Data\Workspace` | 5 | 5 | 3 | 2: `Database.db`, `Database.dbdat` | нет |
+
+Loose `Projects_compiled` сверх pak держит `compiledinfos_G3_World_01.bin`, `stringtable.bin` и `G3_World_01/New_Landscape_Cell_00.xcmsh`. `compiledinfos` и `stringtable` лежат в `Projects_compiled.p00_33`.
+
+KapDun: pak хранит и `KapDun_Pr_asentation`, и `KapDun_Präasentation` (U+00E4). Loose хранит `KapDun_Pr_asentation` и `KapDun_Prдasentation` (U+0434). Семь файлов в каждой паре byte-identical, SHA `.secdat` `B6E2A2C37EA4661E53FCE18F190E0762DC4E42BEC37AD6DC7B248F3CD6C60FA3`.
+
+Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Loose хранит `K_stenregion*` и `Kьstenregion*` (U+044C). Четыре файла в каждой паре byte-identical.
+
+Пять `.tple` с разным содержимым, оба варианта читает `TemplateFileReader.Parse`:
+
+| Path | Pak size / SHA-256 | Loose size / SHA-256 | Измеренное отличие |
+|---|---|---|---|
+| `Items/Items/Items_Story/Plants_Story_It_Plant_DruidStone.tple` | 5777 `F9FF297BCB347958CC4302A74F5AAD0F8CCD43256DBD7877AFADC46A0FBCF44E` | 5777 `3DCEAB182718EE72BB671DF397608723EDD5754D0CE2F1CB936DD036EA709441` | offset 1852: U32 `6` vs `4` |
+| `Items/Items/Items_Story/Plants_Story_It_Plant_Trelott.tple` | 5737 `BAAF0C79633B59165B88FFCCE8E88D9653ED26F96316A257EDDF26C717D385E1` | 5737 `A93762D4D54FD7547165DED35372A3A308500E8365CF466A94A5001C00493063` | offset 2553: U32 `17` vs `0` |
+| `Items/Items/Items_Story/Written_Story_It_Book_Arrow.tple` | 5744 `EC09E3C7C3CDFCE19CC968A2D877C861FEBB612D9BC1262D894EF1C7AC32947F` | 5767 `76C16AEF8E906118D52DD54BA53E53913B0F24358A290A65D23D05AA4D36FBCB` | tableOff `0xBBD` vs `0xBCA`; loose string `FullBody` |
+| `Items/Items/Items_World/Food_World_It_Meatbugragout.tple` | 5745 `16048E12EC63DCD190D7AE1862AF8BBB7653A39205F1F6075E09494AB3D5A885` | 5745 `95A64EC05D17FBBDBCFCCC888D71D3660B256E1517B37FC6EB3A949ED562328D` | offset 1814: U32 `10` vs `50` |
+| `Objects/Interacts/Objects_Interacts_G3_Object_Interact_Animated_Chest_02.tple` | 6052 `12DEF3EBF48E640074C5F05B1B9C539E34C3EDE96441014C11E28AF6462809F1` | 6029 `2E98626532620F82DAC7E5B6C257F07FD3D1588799C59A77ADECBBCF5E9D51C7` | pak string `G3_Chest_Body_Chest_02.fxa`; loose string `KeyAmount` |
+
+## 7. Database внутри Workspace.pak
+
+`Database.db` pak 222 / loose 230. Оба GENOMFLE, tableOff 72, класс `gCDatabase`, свойства `WorkspacePtr` size 0, `TemplateLayers` size 0, `IsPersistable=true`. Отличие только в строке типа `TemplateLayers`: pak `bTRefPtrArray<class bCPropertyObjectBase *>`, loose `bTRefPtrArray<class bCPropertyObjectBase * __ptr64>`.
+
+`Database.dbdat` pak 5771 / loose 5793. Оба GENOMFLE: U16 `1`, U32 count, затем U16-индексы, таблица до EOF. Pak count 324, tableOff 668. Loose count 325, tableOff 670. Единственное имя только в loose: `World_Spawn_Points`. В loose `Templates/Navigation/Navigation/` этот header есть.
+
+`skilladmin.txt` внутри pak совпал с loose, 2534 байт, SHA `6DD4646438D94CB53102DB77D6C58F2C6D74A71C68A726F8152A0DAB632F101D`.
+
+## 8. Что этот проход не закрывает
+
+- Полный inventory путей `_compiledMesh.pak` / `_compiledImage.pak` против loose.
+- Раскладка `compiledinfos_*.bin` и `.ximg`.
 - Writer `Pack` и split-volume concatenation.
 - Регрессионный test project.
 
-## 7. История
+## 9. История
 
 - 2026-12-23: текущий `G3PakArchive` открыл розничные тома, включая `Projects_compiled.pak33`; записаны listing counts и sample hashes.
+- 2026-12-23: hash-census `Projects_compiled.pak33`, `Templates.pak` и `Workspace.pak` против loose; измерены отличия `Database.db` / `Database.dbdat` и пяти `.tple`.
