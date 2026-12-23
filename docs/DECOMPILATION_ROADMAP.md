@@ -334,3 +334,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Performance refinement, commit `8d6b0ba`: catalog now parses listed sibling TPLE files first and builds the full folder GUID index lazily only when a listed filename is absent. This avoids eagerly parsing every unrelated / `_deleted` TPLE for normal layers. Build and corpus acceptance remain pending.
 
 - VFS/PAK source overload added in commit `dedfeec` (resolver correction `a7f8ce9`): callers can supply list bytes, sibling template path keys and an on-demand byte reader. The catalog is no longer restricted to loose filesystem paths; WPF/PakStore wiring is still pending.
+
+### DEC-06-LRTPL-CATALOG — browser UI first pass
+- Added `TemplateLayerBrowserWindow` and `MainWindow.TemplateLayers.cs`; menu entry `Tools → Template Layers...` opens a read-only layer/reference browser using current loose Data and loaded PAK indexes.
+- The window lists `.lrtpldatasc` layers, displays filename/N/status/GUID/diagnostics, and uses the source-agnostic catalog API. Layer parsing runs off the UI thread and is serialized to avoid concurrent archive reads; stale selection results are discarded.
+- Commits `70dd54e`, `7abf81a`, `fd06380`, `9326d4a` (plus filename qualification fix `b00fa09`). Status remains IMPLEMENTED / ACCEPTANCE OPEN until Windows build and real Data/PAK visual checks.
