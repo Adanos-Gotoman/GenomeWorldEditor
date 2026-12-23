@@ -26,7 +26,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U16 `54` | `.xact` |
 | U16 `5` | `.xmot` |
 
-Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.dds`, `.tga`, `.fx`, `.fxge`, `.fxc`, `.info`, `.quest`.
+Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.dds`, `.tga`, `.ogg`, `.fx`, `.fxge`, `.fxc`, `.info`, `.quest`.
 
 ## 2. Источники знаний
 
@@ -145,3 +145,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-23: `.dds` измерен без `GENOMFLE`: magic `DDS `, header 124, payload с offset 128. См. [../dds/README.md](../dds/README.md).
 - 2026-12-23: `.fx` / `.fxge` / `.fxc` измерены без `GENOMFLE`: ASCII HLSL, magic `FXGE` и magic `DXBC`. См. [../fx/README.md](../fx/README.md).
 - 2026-12-23: `.tga` измерен без `GENOMFLE`: Truevision header 18 байт, type 2, payload с offset 18. См. [../tga/README.md](../tga/README.md).
+- 2026-12-23: `.ogg` измерен без `GENOMFLE`: magic `OggS`, Vorbis ident/comment/setup. См. [../ogg/README.md](../ogg/README.md).
