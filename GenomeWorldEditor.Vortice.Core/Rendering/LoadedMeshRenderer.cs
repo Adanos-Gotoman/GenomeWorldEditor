@@ -118,6 +118,7 @@ public static class MeshViewport
             }
             NavSelectedEdges = edges;
         }
+        NavReady = true;
         NavEpoch++;
     }
 
