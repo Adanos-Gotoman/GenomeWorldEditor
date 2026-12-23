@@ -53,7 +53,7 @@ var resolver = new EntityProxyResolver(
 
 Check(resolver.Resolve(entityRef) == EntityProxyResolutionStatus.Unique, "unique entity resolution");
 Check(entityRef.ResolvedName == "Entity A", "entity target");
-Check(resolver.Resolve(null) == EntityProxyResolutionStatus.Invalid, "null reference is invalid");
+Check(resolver.Resolve((EntityProxyReference)null) == EntityProxyResolutionStatus.Invalid, "null reference is invalid");
 var missingPayload = (byte[])payload.Clone();
 Buffer.BlockCopy(Convert.FromHexString("1234567890ABCDEF1234567890ABCDEF"), 0, missingPayload, 3, 16);
 EntityProxyReference.TryParseScalar(EntityProxyKind.Entity, missingPayload, out var missingRef);
