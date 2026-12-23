@@ -299,3 +299,6 @@ Commit: 3ce40956.
 This does not claim that damaged samples are recoverable or semantically parseable. It improves failure determinism and diagnostics while leaving valid-file field decoding and the shared BinCursor behavior unchanged.
 
 Validation status: source review only; no local .NET build or run against Grok's eight local sample files was performed in this session. Next regression check must run the eight SHA-256-pinned files and confirm a bounded InvalidDataException, then open the known-good CPT control sample and confirm the same entity/table counts as before.
+
+
+Additional WorldFile writer preflight (commit 5e611952): when TableChanged, Bytes now also rejects more than 500,000 entries, matching the current reader's declared upper bound. This prevents writing a table that the same parser would later refuse. Source review only; regression/build still pending.
