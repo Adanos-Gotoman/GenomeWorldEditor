@@ -32,6 +32,10 @@ public partial class MainWindow
         var world = _worldTabState.Scene;
         var selected = world != null && (uint)world.SelectedIndex < (uint)world.Items.Count
             ? world.Items[world.SelectedIndex] : null;
+        if (!string.IsNullOrWhiteSpace(_browserRoot) && System.IO.Directory.Exists(_browserRoot))
+            _resolver.AddRoot(_browserRoot);
+        if (!string.IsNullOrWhiteSpace(_saveDataFolder) && System.IO.Directory.Exists(_saveDataFolder))
+            _resolver.AddRoot(_saveDataFolder);
         EntityPanel.Attach(_projectContext.Chain?.ProjectPath, selected, ShowEntityInWorld, _resolver);
     }
 
