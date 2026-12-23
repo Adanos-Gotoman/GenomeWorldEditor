@@ -54,6 +54,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             new Dictionary<string, List<Node>>(StringComparer.OrdinalIgnoreCase);
 
         public IReadOnlyList<Node> Nodes { get; }
+        public int CatalogGuidCount => _byCatalogGuid.Count;
+        public int EntityGuidCount => _byEntityGuid.Count;
 
         private TemplateGraphIndex(List<Node> nodes)
         {
