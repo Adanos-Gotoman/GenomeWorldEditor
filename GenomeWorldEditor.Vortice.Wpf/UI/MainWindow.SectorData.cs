@@ -29,6 +29,7 @@ public partial class MainWindow
             }
             if (row.Mode == EyeRow.Kind.Entity)
             {
+                if (SelectNavZone(row)) return;
                 if (row.Tag.Length == 32) FocusPayloadEntity(row);
                 else RevealPayloadName(row);
                 return;
@@ -2994,6 +2995,8 @@ public partial class MainWindow
     }
 
     private GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint[] _navPoints = System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint>();
+    private GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone[] _navZones = System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone>();
+    private string _pendingNavZoneGuid = "";
     private Vector3[] _navFill = System.Array.Empty<Vector3>();
     private Vector3[] _navEdges = System.Array.Empty<Vector3>();
     private Vector3[] _navPaths = System.Array.Empty<Vector3>();
@@ -3053,8 +3056,74 @@ public partial class MainWindow
         _navEdges = data.Edges ?? System.Array.Empty<Vector3>();
         _navPaths = data.Paths ?? System.Array.Empty<Vector3>();
         _navPoints = data.Points ?? System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.FreePoint>();
+        _navZones = data.ZoneRecords ?? System.Array.Empty<GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone>();
         Log("Nav: " + data.Zones + " zones, " + data.PathCount + " paths, " + data.MarkCount + " freepoints from " + data.Files + " files");
         if (publish) ApplyNavView(true);
+        if (_pendingNavZoneGuid.Length == 32)
+        {
+            string pending = _pendingNavZoneGuid;
+            _pendingNavZoneGuid = "";
+            var zone = FindNavZone(pending);
+            if (zone != null) FocusNavZone(zone);
+            else Log("NavZone " + pending + " was not found in indexed NODE files.");
+        }
+    }
+
+    private GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone? FindNavZone(string guid)
+    {
+        if (guid.Length != 32) return null;
+        for (int i = 0; i < _navZones.Length; i++)
+        {
+            var zone = _navZones[i];
+            if (zone != null && string.Equals(zone.Guid, guid, StringComparison.OrdinalIgnoreCase))
+                return zone;
+        }
+        return null;
+    }
+
+    private bool SelectNavZone(EyeRow row)
+    {
+        string guid = SceneIds.Norm(row.Tag);
+        if (guid.Length != 32) return false;
+        var zone = FindNavZone(guid);
+        if (zone != null)
+        {
+            FocusNavZone(zone);
+            return true;
+        }
+        if (!_navScanned)
+        {
+            _pendingNavZoneGuid = guid;
+            if (!_navBusy) _ = LoadNavFromIndexedFiles(false);
+            Log("Reading NavZone polygons for " + row.Label + "...");
+            return true;
+        }
+        return false;
+    }
+
+    private void FocusNavZone(GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone zone)
+    {
+        var polygon = zone.Polygon;
+        if (polygon == null || polygon.Length < 3)
+        {
+            Log("NavZone " + zone.Name + " has no valid polygon.");
+            return;
+        }
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        for (int i = 0; i < polygon.Length; i++)
+        {
+            min = Vector3.Min(min, polygon[i]);
+            max = Vector3.Max(max, polygon[i]);
+        }
+        var center = (min + max) * 0.5f;
+        float radius = (max - min).Length() * 0.5f;
+        _camera.Target = center;
+        _camera.Distance = Math.Clamp(Math.Max(radius * 3f, 250f), 250f, 12000f);
+        if (_flyMode) SetFlyMode(false);
+        MeshViewport.SetNavSelection(polygon);
+        MeshViewport.NavVisible = true;
+        Log("NavZone selected: " + zone.Name + " [" + zone.Guid + "] — " + System.IO.Path.GetFileName(zone.File));
     }
 
     private void ApplyNavView(bool rebuild)
