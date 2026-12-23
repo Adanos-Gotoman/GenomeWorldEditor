@@ -3,7 +3,7 @@
 **Дата:** 2026-12-24  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода `.xlip`. Соседние `.ogg` / `.fsb` / `.wav` / `.bik` заново не разбирались. Статус A не ставится: XLIP не покрыт тестами.  
+**Статус тикета:** паспорт первого прохода `.xlip`. Соседние `.ogg` / `.fsb` разобраны отдельно. `.wav` / `.bik` заново не разбирались. Статус A не ставится: XLIP не покрыт тестами.  
 **Reader эталона:** отдельного XLIP parser в Formats нет. `WorldFile.Open` эти файлы отвергает.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
@@ -24,7 +24,7 @@
 
 Все 24250 файла лежат в `D:\Data\Data\Speech_English\English_LipSyncData`. Stem совпал с speech `.ogg` 24250/24250.
 
-Соседние leftover без паспорта: `.fsb` 1878 в `D:\Data\Data\Sound`, `.bik` 9 в `D:\Data\Data\Video`.
+Соседний `.fsb` 1878 в `D:\Data\Data\Sound` разобран отдельно: [../fsb/README.md](../fsb/README.md). Leftover без паспорта: `.bik` 9 в `D:\Data\Data\Video`.
 
 На loose корпусе один контейнерный вариант: `GENOMFLE`, wrap `1`, U16 `1` на offset 14, U32 count на offset 16, затем `count` записей по 8 байт, затем пустая таблица строк.
 
@@ -213,7 +213,7 @@ Last time `<=` длительности sibling `.ogg` (last granule / sample ra
 - Почему 2 файла имеют last time больше длительности sibling `.ogg`.
 - Почему 2133 файла заканчиваются более чем за 0.05 с до конца `.ogg`.
 - Runtime playback и связь с `eCVisualAnimationLipSync`.
-- Содержимое соседних `.fsb` / `.wav` / `.bik`.
+- Содержимое соседних `.wav` / `.bik`. Паспорт `.fsb`: [../fsb/README.md](../fsb/README.md).
 
 ## 12. Tests and round-trip
 

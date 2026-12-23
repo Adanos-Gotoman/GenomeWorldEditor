@@ -3,7 +3,7 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода `.ogg`. Соседние `.fsb` / `.wav` / `.bik` заново не разбирались. Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md). Статус A не ставится: OGG не покрыт тестами.  
+**Статус тикета:** паспорт первого прохода `.ogg`. Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md). Паспорт `.fsb`: [../fsb/README.md](../fsb/README.md). Соседние `.wav` / `.bik` заново не разбирались. Статус A не ставится: OGG не покрыт тестами.  
 **Reader эталона:** отдельного OGG parser в Formats нет. `WorldFile.Open` эти файлы отвергает.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
@@ -30,7 +30,7 @@
 | `Music\fragments` | 62 |
 | `Music\transitions` | 42 |
 
-Соседний `.xlip` 24250 в `Speech_English\English_LipSyncData` разобран отдельно: [../xlip/README.md](../xlip/README.md). Leftover без паспорта: `.fsb` 1878 в `D:\Data\Data\Sound`, `.bik` 9 в `D:\Data\Data\Video`. Loose `.ogg` в `Sound` нет: editor tree держит те же stem как `.fsb`.
+Соседний `.xlip` 24250 в `Speech_English\English_LipSyncData` разобран отдельно: [../xlip/README.md](../xlip/README.md). Editor SFX `.fsb` 1878 в `D:\Data\Data\Sound` разобран отдельно: [../fsb/README.md](../fsb/README.md). Leftover без паспорта: `.bik` 9 в `D:\Data\Data\Video`. Loose `.ogg` в `Sound` нет: editor tree держит те же stem как `.fsb`.
 
 На loose корпусе один контейнерный вариант: magic `OggS`, version 0, один logical bitstream, BOS на первой странице, ровно один EOS. Codec Vorbis на 24354/24354.
 
@@ -139,7 +139,7 @@ Audio packets после setup не декодировались. Count audio pa
 
 Speech `.ogg` stem совпал с `.xlip` 24250/24250. Retail `Speech_English.pak` хранит пары `.ogg`+`.xlip`.
 
-`Sound.pak` stem `.ogg`/`.wav` совпал с loose `.fsb` path 1880/1880. Unique FSB stem 1878: два stem существуют и как `.ogg`, и как `.wav`: `sfx_creature_shadowbeast_ambient_02`, `sfx_creature_shadowbeast_ambient_03`. Содержимое `.fsb` / `.wav` этим проходом не разбиралось.
+`Sound.pak` stem `.ogg`/`.wav` совпал с loose `.fsb` path 1880/1880. Unique FSB stem 1878: два stem существуют и как `.ogg`, и как `.wav`: `sfx_creature_shadowbeast_ambient_02`, `sfx_creature_shadowbeast_ambient_03`. Паспорт `.fsb`: [../fsb/README.md](../fsb/README.md).
 
 ## 6. References / GUID
 
@@ -155,7 +155,7 @@ GUID внутри `.ogg` нет. Файл — audio container, не property-obj
 | blocksize byte `184` | B bytes / C meaning | |
 | audio decode | U | Formats reader нет |
 | last granule как duration | C | granule измерен, длительность не сверялась decoder |
-| runtime выбор `.ogg` против `.fsb` | U | |
+| runtime выбор `.ogg` против `.fsb` | U | паспорт `.fsb` записал pairing, не runtime |
 
 ## 8. Текущий reader
 
@@ -215,7 +215,7 @@ GUID внутри `.ogg` нет. Файл — audio container, не property-obj
 - Почему 22 `Sound.pak` файла не имеют EOS flag.
 - Почему 4 speech файла в `Speech_English.p00` отличаются от pak/loose.
 - Runtime-выбор retail `.ogg` против editor `.fsb`.
-- Содержимое соседних `.fsb` / `.wav`. Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md).
+- Содержимое соседнего `.wav` как отдельный паспорт. Паспорт `.fsb`: [../fsb/README.md](../fsb/README.md). Паспорт `.xlip`: [../xlip/README.md](../xlip/README.md).
 
 ## 12. Tests and round-trip
 
@@ -226,7 +226,7 @@ GUID внутри `.ogg` нет. Файл — audio container, не property-obj
 - Должен ли Formats получить отдельный OGG reader, или preview остаётся на внешнем decoder.
 - Почему 22 retail SFX обрезаны без EOS.
 - Какой вариант 4 speech overlay в `Speech_English.p00` использует runtime.
-- Как editor/runtime резолвит SFX `.fsb` против retail `.ogg`/`.wav`.
+- Как editor/runtime резолвит SFX `.fsb` против retail `.ogg`/`.wav`. Паспорт `.fsb`: [../fsb/README.md](../fsb/README.md).
 
 ## 14. История
 
