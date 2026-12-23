@@ -7,7 +7,7 @@
 **Reader эталона:** `XimgParser.Parse`. На текущем packed корпусе reader отвергает все 1897 файлов.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось. Loose `.dds` использован как соседний читаемый корпус.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), loose сосед [../dds/README.md](../dds/README.md).
 
 ## 1. Scope и варианты
 

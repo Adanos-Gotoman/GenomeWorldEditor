@@ -28,6 +28,7 @@
 - `Infos.pak`, `Infos.cpt`
 - `Quests.pak`
 - `Speedtrees.pak`
+- `gui.pak`
 
 ## 1.1 Живые имена Projects_compiled
 
@@ -80,6 +81,7 @@
 | `Infos.cpt` | 52014 | 62 | 62 `.info` |
 | `Quests.pak` | 402553 | 570 | 570 `.quest` |
 | `Speedtrees.pak` | 217278 | 98 | 98 `.spt` |
+| `gui.pak` | 79504282 | 79 | 77 `.dds`, 1 `.gui.res`, 1 `.thm` |
 
 `Projects_compiled.pak33` не содержит `.wks`. Счётчики `.lrentdat` / `.lrent` / `.node` / `.secdat` / `.sec` / `.lrgeodat` / `.lrgeo` совпали с loose census `D:\Data\Data\Projects_compiled`. Счётчик `.tple` в `Templates.pak` совпал с loose census 6295.
 
@@ -210,3 +212,4 @@ Küstenregion: pak хранит `K_stenregion*` и `Küstenregion*` (U+00FC). Lo
 - 2026-12-23: `_compiledAnimation.pak` открыт текущим `G3PakArchive`: 387 `.xact` + 5937 `.xmot`. Hash совпал с loose `D:\Data\Data\_compiledAnimation` на всех 6324 файлах. См. [../xact/README.md](../xact/README.md).
 - 2026-12-23: `_compiledMaterial.pak` открыт текущим `G3PakArchive`: 1150 `.xshmat` + ini. Hash совпал с loose на 1115 файлах; 35 `.xshmat` 2024 года и ini отличаются. `Materials.pak` содержит 46 `.fx`/`.tga`/`.dds` и не содержит `.xshmat`. См. [../xshmat/README.md](../xshmat/README.md).
 - 2026-12-23: `Speedtrees.pak` открыт текущим `G3PakArchive`: 98 `.spt`. Hash совпал с loose `D:\Data\Data\Speedtrees` на всех 98 файлах. См. [../spt/README.md](../spt/README.md).
+- 2026-12-23: DDS hash-census: `_compiledImage.pak` 1 `.dds` совпал с loose; `Materials.pak` 1 `.dds` совпал с `D:\Data\Data\Materials`; `gui.pak` открыт текущим `G3PakArchive`: 77 `.dds`, hash совпал на 74, три loose GUI файла 2024 года отличаются. См. [../dds/README.md](../dds/README.md).
