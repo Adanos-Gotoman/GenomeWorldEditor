@@ -190,3 +190,9 @@ Replaced the outdated sector description with a corpus-grounded model. Corrected
 
 2026-12-23 — LRGEODAT ContextBox copy-prefix fix (ChatGPT)
 Grok's corpus passport found three observed prefixes for the second 24-byte ContextBox copy: 53 00 01 00, 53 00 01 01 and 53 00 00 01. SectorStamp.TryDoorCopies and WriteDoor previously recognized only 53 00 01 01 (plus the primary 18 00 00 00 marker), so CStat and some SHyb sector-boundary edits could leave the second copy unchanged. Added a shared evidence-based prefix check to both paths. Commit fe7b7da. Source-reviewed only; local build and regression on CStat/SHyb samples remain required.
+
+
+2026-12-23 — sector chain safety fixes (ChatGPT)
+- ProjectChain previously indexed duplicate .secdat stems by choosing whichever path string had greater character length (`file.Length` here was the path string length, not file size). It now preserves all matches and refuses to choose when a sector stem resolves to multiple .secdat files; the sector carries an explicit ambiguity note. Commit efc4cb0.
+- EntityAdminSource sector labels now show the ProjectChain diagnostic (including ambiguous matches and parse errors) instead of collapsing every unresolved case to '(missing)'. Commit 96e5bf8.
+- Local build and a real project with duplicate/missing sector files still need regression testing.
