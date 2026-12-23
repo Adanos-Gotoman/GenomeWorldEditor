@@ -10,6 +10,18 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 public partial class EntityAdminView : UserControl
 {
     private ProjectContext _context = new();
+    private PakStore? _pakStore;
+    private readonly List<TemplateRow> _templates = new();
+    private bool _showingTemplates;
+
+    private sealed class TemplateRow
+    {
+        internal string Name { get; init; } = "";
+        internal string Caption { get; init; } = "";
+        internal string PakName { get; init; } = "";
+        internal PakStore.PakItem Pak { get; init; } = null!;
+        internal GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Entry Entry { get; init; } = null!;
+    }
 
     internal void BindContext(ProjectContext context)
     {
@@ -52,8 +64,9 @@ public partial class EntityAdminView : UserControl
         Status.Text = "Open .prj, .secdat, .node or .lrentdat to inspect Gothic 3 entities.";
     }
 
-    internal void Attach(string? project, LoadedScene.Item? selection, Func<string, string?> focus)
+    internal void Attach(string? project, LoadedScene.Item? selection, Func<string, string?> focus, PakStore? pakStore = null)
     {
+        _pakStore = pakStore;
         _focus = focus;
         _selection = selection;
         _worldProject = project;
@@ -117,6 +130,77 @@ public partial class EntityAdminView : UserControl
         {
             if (version == _loadVersion) Status.Text = "Cannot open source — " + ex.Message;
         }
+    }
+
+    private void ShowEntities(object sender, RoutedEventArgs e)
+    {
+        _showingTemplates = false;
+        TemplatePanel.Visibility = Visibility.Collapsed;
+        SectorPanel.Visibility = _project == null ? Visibility.Collapsed : Visibility.Visible;
+        Total.Visibility = Search.Visibility = StaticOnly.Visibility = DynamicOnly.Visibility = Visibility.Visible;
+        Results.Visibility = Visibility.Visible;
+        Inspector.Visibility = Current == null ? Visibility.Hidden : Visibility.Visible;
+        Status.Text = "Entity browser.";
+    }
+
+    private void ShowTemplates(object sender, RoutedEventArgs e)
+    {
+        _showingTemplates = true;
+        SectorPanel.Visibility = Visibility.Collapsed;
+        Total.Visibility = Search.Visibility = StaticOnly.Visibility = DynamicOnly.Visibility = Visibility.Collapsed;
+        Results.Visibility = Visibility.Collapsed;
+        Inspector.Visibility = Visibility.Hidden;
+        TemplatePanel.Visibility = Visibility.Visible;
+        LoadTemplateIndex();
+    }
+
+    private void LoadTemplateIndex()
+    {
+        _templates.Clear();
+        if (_pakStore != null)
+        {
+            foreach (var pak in _pakStore.Paks)
+            {
+                string pakName = Path.GetFileName(pak.PakPath);
+                foreach (var entry in pak.Archive.Entries)
+                {
+                    if (!entry.Name.EndsWith(".tple", StringComparison.OrdinalIgnoreCase)) continue;
+                    _templates.Add(new TemplateRow
+                    {
+                        Name = entry.Name,
+                        Caption = $"{pakName}  |  {entry.Size:N0} bytes",
+                        PakName = pakName,
+                        Pak = pak,
+                        Entry = entry
+                    });
+                }
+            }
+        }
+        ApplyTemplateFilter();
+    }
+
+    private void FilterTemplates(object sender, TextChangedEventArgs e) => ApplyTemplateFilter();
+
+    private void ApplyTemplateFilter()
+    {
+        if (!_showingTemplates) return;
+        string q = TemplateSearch.Text.Trim();
+        var rows = string.IsNullOrEmpty(q) ? _templates :
+            _templates.Where(x => Has(x.Name, q) || Has(x.PakName, q)).ToList();
+        TemplateResults.ItemsSource = rows;
+        TemplateCount.Text = $"ORIGINAL TEMPLATES   {rows.Count:N0} / {_templates.Count:N0}";
+    }
+
+    private void SelectedTemplate(object sender, SelectionChangedEventArgs e)
+    {
+        if (TemplateResults.SelectedItem is not TemplateRow row) return;
+        Heading.Text = Path.GetFileNameWithoutExtension(row.Name);
+        Metadata.Text = $"Template path  {row.Name}\nArchive       {row.PakName}\nUnpacked size  {row.Entry.Size:N0} bytes\nPacked size    {row.Entry.PackedSize:N0} bytes\nCompression    {row.Entry.Compression}\nEncryption     {row.Entry.Encryption}\nOffset         0x{row.Entry.Offset:X}";
+        Fields.ItemsSource = null;
+        Sets.Text = "Template metadata";
+        Detail.Text = "Raw .tple inspection and safe template instantiation are the next step. No template data has been modified.";
+        Inspector.Visibility = Visibility.Visible;
+        Status.Text = "Read-only template catalogue.";
     }
 
     private void FilterSectors(object sender, TextChangedEventArgs e)
