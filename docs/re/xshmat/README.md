@@ -7,7 +7,7 @@
 **Reader эталона:** `XshmatParser.Parse` читает `eCResourceShaderMaterial_PS` и собирает пути текстур. `VertexBlendGraph.Read` принимает только `eCShaderDefault` с `BlendMode` dword `0`.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), visual mesh [../xcmsh/README.md](../xcmsh/README.md), shader source [../fx/README.md](../fx/README.md), loose TGA [../tga/README.md](../tga/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), visual mesh [../xcmsh/README.md](../xcmsh/README.md), shader source [../fx/README.md](../fx/README.md), loose TGA [../tga/README.md](../tga/README.md), ShaderCache list [../shadercache/README.md](../shadercache/README.md).
 
 ## 1. Scope и варианты
 

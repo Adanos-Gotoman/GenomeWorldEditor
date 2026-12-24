@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder нет. `WorldFile.Open` эти файлы отвергает.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось.
 
-Связанные документы: WRL [../wrl/README.md](../wrl/README.md), `.info` / `.quest` [../info/README.md](../info/README.md) / [../quest/README.md](../quest/README.md), `stringtable.ini` [../stringtable-ini/README.md](../stringtable-ini/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md).
+Связанные документы: WRL [../wrl/README.md](../wrl/README.md), `.info` / `.quest` [../info/README.md](../info/README.md) / [../quest/README.md](../quest/README.md), `stringtable.ini` [../stringtable-ini/README.md](../stringtable-ini/README.md), pak census [../pak/README.md](../pak/README.md), ShaderCache list [../shadercache/README.md](../shadercache/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md).
 
 ## 1. Scope и варианты
 
@@ -196,7 +196,7 @@ Editor `log.ini` 993 против game 977. Ключи те же 35. Отлич�
 
 Остальные просмотренные тома hits 0: `gui.pak`, `Infos.pak`, `Infos.cpt`, `Library.pak`, `Lightmaps.pak`, `Materials.pak`, `Music.pak`, `Music.p00`, `Quests.pak`, `Sound.pak`, `Speech_English.pak`, `Speech_English.p00`, `Speedtrees.pak`, `Templates.pak`, `Templates.cpt`, `_compiledAnimation.pak`, `_compiledImage.pak`, `_compiledMesh.pak`, `_compiledMesh.p00`, `_compiledPhysic.pak`, `Projects_compiled.p00_33`, `Projects_compiled.cp33`.
 
-Loose `_ShaderCacheMaterialList.ini` 83776 и pak 53180 — отдельный leftover, здесь не разбирался.
+Loose `_ShaderCacheMaterialList.ini` 83776 и pak 53180 описаны отдельно. См. [../shadercache/README.md](../shadercache/README.md).
 
 ## 10. Decoder status
 

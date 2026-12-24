@@ -25,7 +25,7 @@
 
 Других loose копий под `D:\Data` нет. Игра держит файл внутри `Workspace.pak`; loose `D:\Gothic 3\Data\Workspace` нет.
 
-Пропущенные leftover и уже закрытые паспорта в этот проход не входят. Соседний `_compiledMaterial\_ShaderCacheMaterialList.ini` описан отдельно как следующий leftover.
+Пропущенные leftover и уже закрытые паспорта в этот проход не входят. Соседний `_compiledMaterial\_ShaderCacheMaterialList.ini` описан отдельно. См. [../shadercache/README.md](../shadercache/README.md).
 
 ## 2. Источники знаний
 
