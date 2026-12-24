@@ -559,3 +559,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - HEAD `22b3091`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 0. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
 - Eight passed suite lines, zero skip lines. `D:\Data\Data` and retail Engine/Game/SharedBase DLLs were present. Source and fixtures were not edited.
 - New envelope, nonzero stamp-tail, TPLE remap and `-1`/`65536` rejection tests ran as part of the full suite. DEC-28 remains active.
+
+
+2026-12-25 — Atomic TPLE Property Set batch conversion
+- Added `WorldFile.TryConvertTemplatePropertySets`: converts all source TPLE Property Sets in order using the destination string-index mapper and returns named `ConvertedTemplatePropertySet` class blocks. If any block fails, the output list is cleared and no partial batch is returned.
+- Added Formats.Tests coverage for full-batch success, exact count/order/name/block preservation, and failure in a later Property Set with an empty result list. This is a safe preparation API only: it does not construct an eCEntity body/envelope, mutate WorldFile, register sector membership or write NODE/LRENTDAT/SECDAT.
+- Commits: 0e16c34 (implementation), cfd519b (tests). Await independent full suite run on this new HEAD.
