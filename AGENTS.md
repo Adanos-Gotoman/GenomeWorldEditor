@@ -758,3 +758,5 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `PreparedDynamicEntity` now retains the exact 20 bytes decoded from the non-helper TPLE header identity (`Header.Guid`) as `TemplateCreatorStamp`. DEC-38 native `SetCreator@eCDynamicEntity` copies the template's 20-byte `bCPropertyID` into the optional Dynamic creator stamp; the Paladin TPLE header identity matches the Paladin record stamp byte-for-byte.
 - This is provenance only. It does not choose whether the optional stamp should be emitted, does not alter its tail, and does not synthesize a record.
 - Tests assert 20-byte preservation, byte-for-byte Paladin TPLE-to-record stamp correspondence, and that the prepared byte array is a defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
+
+- DEC-41 scope update: include the later TPLE creator-identity provenance commits `19043ea`, `33073f5`, `2fa8b79` and latest docs-only commits. Pull exact current branch HEAD, not the earlier `4f5e596` snapshot; explicitly validate `TemplateCreatorStamp` 20-byte retention, Paladin TPLE-to-record stamp equality, and defensive-copy assertion as well as creator-flag and GUID checks.
