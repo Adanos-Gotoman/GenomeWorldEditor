@@ -76,10 +76,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
             string hex = value.Replace("-", "").Replace("{", "").Replace("}", "").Trim();
-            if (hex.Length != 32) return null;
+            // TemplateFileReader exposes the serialized 20-byte header GUID (40 hex chars).
+            // Creator stamps are also 20 bytes, but corpus evidence matches only the first 16.
+            if (hex.Length != 32 && hex.Length != 40) return null;
             for (int i = 0; i < hex.Length; i++)
                 if (!Uri.IsHexDigit(hex[i])) return null;
-            return hex.ToUpperInvariant();
+            return hex.Substring(0, 32).ToUpperInvariant();
         }
     }
 }
