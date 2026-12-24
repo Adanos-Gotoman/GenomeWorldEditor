@@ -516,3 +516,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - DEC-26 confirmed the dynamic record begins with persisted gCEntity U16 0x40 followed by eCDynamicEntity U16 0x53. WorldFile.Entity now retains both values; WorldFile.BodyOf propagates them to EntityBody. The parser does not impose a new hard-coded 0x40 rejection because native Read@gCEntity has a special-case check for version 2 and otherwise continues to eCDynamicEntity.
 - Regression tests cover Paladin/CPT envelope versions, BodyOf propagation, a synthetic nonzero 4-byte creator-stamp tail preserved verbatim, and identity versus non-identity TPLE string-index remapping for each Paladin Property Set.
 - Commits: 1fccfb8, 90cc9c3, d8f9d33, 78dc4b8, 6e7e0c7, 856cc40, ea13477. Tests have not been executed in this session; do not report them passing.
+
+
+## Grok follow-up — DEC-29 Formats.Tests execution (2026-12-25)
+- Pull the current `gwe_projectStruct` HEAD after commit `c8512b9` and verify the working tree is on that exact branch/head before testing.
+- Run the full `GenomeWorldEditor.Vortice.Formats.Tests` suite against the configured Gothic 3 data root, including the new TPLE invalid string-index rejection tests, dynamic envelope metadata tests, nonzero creator-stamp byte-preservation test, and prior static/dynamic byte-identical corpus round trips.
+- Report exact command, runtime/SDK version, exit code, test count, and any skipped tests. Do not edit source or fixtures to make failures pass. If the suite requires local-only corpus paths, report which tests ran and which were skipped with reasons.
+- Keep DEC-27 (true no-donor static constructor search) and DEC-28 (NODE 0x38/0x48 runtime acceptance) active; one evidence passport per commit. No production code changes.
