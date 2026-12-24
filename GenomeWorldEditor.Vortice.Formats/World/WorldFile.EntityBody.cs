@@ -68,6 +68,45 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly List<ClassBody> Classes = new List<ClassBody>();
         }
 
+        /// <summary>One converted class block ready for a future, evidence-backed entity record builder.</summary>
+        public sealed class ConvertedTemplatePropertySet
+        {
+            public string Name = "";
+            public byte[] ClassBlock = Array.Empty<byte>();
+        }
+
+        /// <summary>
+        /// Convert every TPLE Property Set as one atomic preparation step. If any block fails,
+        /// no partial list is returned. This does not serialize an entity envelope or mutate a WorldFile.
+        /// </summary>
+        public static bool TryConvertTemplatePropertySets(
+            IList<TemplateFileReader.PropertySetBlob> sourceSets,
+            IList<string> sourceTable,
+            Func<int, int> mapStringIndex,
+            out List<ConvertedTemplatePropertySet> convertedSets)
+        {
+            convertedSets = new List<ConvertedTemplatePropertySet>();
+            if (sourceSets == null || sourceTable == null || mapStringIndex == null)
+                return false;
+
+            foreach (TemplateFileReader.PropertySetBlob source in sourceSets)
+            {
+                if (!TryConvertTemplatePropertySet(source, sourceTable, mapStringIndex, out byte[] classBlock))
+                {
+                    convertedSets.Clear();
+                    return false;
+                }
+
+                convertedSets.Add(new ConvertedTemplatePropertySet
+                {
+                    Name = source.Name ?? "",
+                    ClassBlock = classBlock
+                });
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// Convert one original TPLE Property Set block into the class-block layout used by
         /// .node/.lrentdat. TPLE adds a six-byte wrapper field after the outer version
