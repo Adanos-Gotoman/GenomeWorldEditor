@@ -96,3 +96,10 @@
 - Semantic decode Property Set values.
 - Save / `SectorSaveService` / `NodeFile` writer.
 - Открытие `0x38` / `0x48` в Sector Data.
+
+
+## 7. Disk-authority follow-up (ChatGPT, 2026-12-25)
+
+The prior §4 source review established that `ReadPayloadRows` reads selected `.node` / `.lrentdat` bytes, but it did not account for the post-read `MergeAssigned` step in `BeginPayload`. That step appended unsaved session-inserted `LoadedScene` items to the parsed rows. It has now been removed in commit `3ecaa25`; Sector Data displays only records parsed from the selected source file. A session insertion becomes visible only after save and payload refresh.
+
+Grok DEC-40 remains a read-only independent audit. It must verify the exact current HEAD, build and harness, source path selection, disk-only row behavior for the supported file families, and any other scene-derived path. UI acceptance remains open until the user tests it.
