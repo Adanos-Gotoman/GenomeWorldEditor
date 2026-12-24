@@ -352,6 +352,9 @@ Check(paladin.Ents[1].LrentEntityVersion == 0x40 && paladin.Ents[1].DynamicEntit
     "Paladin_02 retains persisted gCEntity 0x40 and eCDynamicEntity 0x53 versions");
 Check(cpt.Ents[1].LrentEntityVersion == 0x40 && cpt.Ents[1].DynamicEntityVersion == 0x53,
     "CPT dynamic entity retains persisted envelope versions");
+var paladinBodyVersions = paladin.BodyOf(1);
+Check(paladinBodyVersions.LrentEntityVersion == 0x40 && paladinBodyVersions.DynamicEntityVersion == 0x53,
+    "BodyOf carries persisted dynamic envelope versions into the entity model");
 
 // Preserve the serialized bCPropertyID DWORD in the 20-byte creator stamp verbatim.
 // Its nonzero semantic value is unknown; parsing must not silently normalize source bytes.
