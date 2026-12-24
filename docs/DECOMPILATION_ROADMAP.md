@@ -636,3 +636,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Target architecture: authoritative disk-backed inventory from `.secdat` manifests and referenced `.node` / `.lrentdat` records; optional scene overlay only for rendered/inserted/hidden state. Opening, closing or rebuilding the viewport must never change disk inventory or disk-derived counts.
 - Reconcile at least one real manifest with referenced files and parsed record counts; record missing/duplicate references and parse failures explicitly.
 - Deliver exact source-line audit, data-flow diagram and safe implementation/test plan. No production source edits in this audit. No invented parser behavior.
+
+- Follow-up regression `da9f323`: destination-aware preparation also rejects a GUID found in a record marked deleted; verifies the destination string table remains unchanged. This tests the intentionally conservative identity-lifecycle policy.
