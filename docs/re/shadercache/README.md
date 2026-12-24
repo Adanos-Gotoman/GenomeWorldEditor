@@ -174,7 +174,7 @@ Live landscape material `G3_Architecture_GroundPlates_02_Diffuse_01_Z.xshmat` е
 
 - Должен ли Formats получить reader `_ShaderCacheMaterialList.ini`.
 - Нужен ли редактору этот список как индекс compiled materials.
-- Какой следующий leftover: runtime world txt `G3_World_01_CriticalCollisionCircles.txt`, `G3_World_01_CriticalNavObjects.txt`, `G3_World_01_NavZoneClusters.txt`.
+- Runtime world txt описаны отдельно. См. [../worldtxt/README.md](../worldtxt/README.md).
 
 ## 13. История
 

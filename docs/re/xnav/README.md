@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder нет. `WorldFile.Open` этот файл отвергает.  
 **Правило:** парсер не менялся. Содержимое игровых файлов в git не копировалось. Payload после измеренного header оставлен RAW.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), слой зон [../node/README.md](../node/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md), слой зон [../node/README.md](../node/README.md), compiler reports [../worldtxt/README.md](../worldtxt/README.md).
 
 ## 1. Scope и варианты
 
@@ -97,7 +97,7 @@ Hex контроля, первые 64 байта:
 
 `G3_World_01_CriticalNavObjects.txt` editor/Data перечисляет critical NavPath. Живой список critical paths: `None`.
 
-Эти отчёты не являются `.xnav` и в этот паспорт как layout `.xnav` не входят.
+Эти отчёты не являются `.xnav` и в этот паспорт как layout `.xnav` не входят. Полный layout трёх runtime world txt: [../worldtxt/README.md](../worldtxt/README.md).
 
 ## 6. Инварианты текущего корпуса
 

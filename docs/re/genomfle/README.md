@@ -31,6 +31,7 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 | U32 `13` + 13 group indices | `.igl` |
 | `GEWS` + 8 `eCWeatherStates` | `.g3ws` |
 | U16 `1` + theme payload, table 165 | `.thm` |
+| U16 `0` + inner U16 indices, table of report text | runtime world txt `G3_World_01_*.txt` |
 
 Отдельные файлы без `GENOMFLE` в этот паспорт не входят: `Data.wks`, `G3_StartUp.wrl`, `*_SpG.node`, часть `.sec`, часть `.lrent`, часть `.xcmsh` / `.xlmsh` / `.xnvmsh` / `.xshmat`, `.spt`, `.dds`, `.tga`, `.ogg`, `.fsb`, `.fx`, `.fxge`, `.fxc`, `.info`, `.quest`, `g3.emf`, `g3.gui.res`.
 
@@ -156,3 +157,4 @@ GENOMFLE — общая бинарная обёртка Genome. На локал�
 - 2026-12-24: `.fsb` измерен без `GENOMFLE`: magic `FSB5`, version 1, один sample, пустая name table. См. [../fsb/README.md](../fsb/README.md).
 - 2026-12-24: Library измерен: пять GENOMFLE файлов и `g3.emf` без обёртки. См. [../library/README.md](../library/README.md).
 - 2026-12-24: GUI измерен: `theme_g3.thm` GENOMFLE U16 `1`, `g3.gui.res` без обёртки. См. [../gui/README.md](../gui/README.md).
+- 2026-12-24: runtime world txt измерены как GENOMFLE wrap `1`, offset 14 = U16 `0`, текст отчёта в таблице строк. См. [../worldtxt/README.md](../worldtxt/README.md).

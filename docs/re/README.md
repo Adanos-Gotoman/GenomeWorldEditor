@@ -19,6 +19,7 @@
 - **INI passport** — первый проход папки `Ini`. См. [ini/README.md](ini/README.md).
 - **SKILLADMIN passport** — первый проход `skilladmin.txt`. См. [skilladmin/README.md](skilladmin/README.md).
 - **SHADERCACHE passport** — первый проход `_ShaderCacheMaterialList.ini`. См. [shadercache/README.md](shadercache/README.md).
+- **WORLDTXT passport** — первый проход runtime world txt `G3_World_01`. См. [worldtxt/README.md](worldtxt/README.md).
 - **XLMP passport** — первый проход `.xlmp`. См. [xlmp/README.md](xlmp/README.md).
 - **INFO passport** — первый проход `.info`. См. [info/README.md](info/README.md).
 - **QUEST passport** — первый проход `.quest`. См. [quest/README.md](quest/README.md).
