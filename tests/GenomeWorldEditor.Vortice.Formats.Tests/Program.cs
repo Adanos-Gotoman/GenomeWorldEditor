@@ -472,6 +472,20 @@ Check(preparedDynamic.Name == "GWE_Test_Dynamic" &&
 Check(preparedDynamic.TemplateName == paladinTple.EntityHeader.Name &&
       preparedDynamic.TemplateGuid == paladinTple.EntityHeader.Guid,
     "prepared Dynamic Entity retains source template identity");
+Check(preparedDynamic.TemplateLocalMatrix.SequenceEqual(paladinTple.EntityHeader.LocalMatrix),
+    "prepared Dynamic Entity retains template local matrix snapshot");
+Check(preparedDynamic.TemplateEnabled == paladinTple.EntityHeader.Enabled &&
+      preparedDynamic.TemplateRenderingEnabled == paladinTple.EntityHeader.RenderingEnabled &&
+      preparedDynamic.TemplateProcessingDisabled == paladinTple.EntityHeader.ProcessingDisabled &&
+      preparedDynamic.TemplateDeactivationEnabled == paladinTple.EntityHeader.DeactivationEnabled &&
+      preparedDynamic.TemplatePickable == paladinTple.EntityHeader.Pickable &&
+      preparedDynamic.TemplateCollisionEnabled == paladinTple.EntityHeader.CollisionEnabled,
+    "prepared Dynamic Entity retains template behavior flags");
+Check(preparedDynamic.TemplateRenderAlpha == paladinTple.EntityHeader.RenderAlpha &&
+      preparedDynamic.TemplateInsertType == paladinTple.EntityHeader.InsertType &&
+      preparedDynamic.TemplateLastRenderPriority == paladinTple.EntityHeader.LastRenderPriority,
+    "prepared Dynamic Entity retains template render/insert defaults");
+
 Check(preparedDynamic.PropertySets.Count == paladinTple.EntityHeader.PropertySetData.Length,
     "prepared Dynamic Entity contains all converted TPLE Property Sets");
 Check(preparedDynamic.WorldMatrix.SequenceEqual(requestedDynamicMatrix),
