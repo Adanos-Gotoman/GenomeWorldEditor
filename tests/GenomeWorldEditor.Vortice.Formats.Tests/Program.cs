@@ -530,6 +530,24 @@ Check(dynamicDestination.Table.Count == duplicateGuidTableCountBefore &&
       dynamicDestination.StrIdx.Count == duplicateGuidIndexCountBefore,
     "duplicate Dynamic GUID rejection leaves destination string table unchanged");
 
+var deletedGuidDestination = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath + "#deleted-guid-destination");
+if (deletedGuidDestination.Ents.Count == 0 || deletedGuidDestination.Deleted.Count != deletedGuidDestination.Ents.Count)
+    throw new InvalidDataException("Dynamic GUID collision fixture has no aligned entity/deleted records");
+deletedGuidDestination.Deleted[0] = true;
+int deletedGuidTableCountBefore = deletedGuidDestination.Table.Count;
+int deletedGuidIndexCountBefore = deletedGuidDestination.StrIdx.Count;
+Check(!WorldFile.TryPrepareDynamicEntity(
+    deletedGuidDestination,
+    paladinTple,
+    "GWE_Deleted_Guid_Not_Reused",
+    (byte[])deletedGuidDestination.Ents[0].Guid.Clone(),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(),
+    out var deletedGuidPrepared) && deletedGuidPrepared == null,
+    "destination-aware Dynamic preparation rejects GUID reuse from a deleted record");
+Check(deletedGuidDestination.Table.Count == deletedGuidTableCountBefore &&
+      deletedGuidDestination.StrIdx.Count == deletedGuidIndexCountBefore,
+    "deleted-record GUID collision leaves destination string table unchanged");
+
 int dynamicDestinationCountBefore = dynamicDestination.Table.Count;
 Check(WorldFile.TryPrepareDynamicEntity(
     dynamicDestination,
