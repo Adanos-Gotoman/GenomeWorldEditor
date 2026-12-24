@@ -590,3 +590,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - HEAD `f73d980`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 0. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
 - Rebuild `--no-incremental`: 0 errors, 44 existing warnings. Eight passed suite lines, zero skip lines. `D:\Data\Data` and retail Engine/Game/SharedBase DLLs were present. Source and fixtures were not edited.
 - PreparedDynamicEntity success, identity/template/class/matrix retention, defensive copies, and NaN matrix rejection ran as part of the full suite. This is not a Dynamic Factory.
+
+
+2026-12-25 — Destination-aware transactional Dynamic preparation
+- Added `TryPrepareDynamicEntity(WorldFile destination, ...)` for `.lrentdat` destinations. It maps source TPLE string references against the destination string table, stages missing strings locally, converts every Property Set, and only then commits staged strings with the exact indexes embedded in the prepared class blocks.
+- It rejects non-LRENTDAT destinations and destination string-table exhaustion without adding partial strings. It still does not append or serialize an entity record.
+- Tests cover successful destination-aware preparation and full-table rejection with no partial table mutation. Commits: c2fc904 (implementation), f99f281 (tests), 1e63eaf (focused assertions).
