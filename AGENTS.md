@@ -716,3 +716,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Use existing local game corpus and retail/editor DLL evidence to reconcile the persisted Dynamic record prefix: `gCEntity` version `0x40`, `eCDynamicEntity` version `0x53`, optional 20-byte `bCPropertyID` creator stamp, and the shared body boundary. Trace native read/write call chains, exact byte consumption/order, conditional presence rules, and the semantics (or explicitly unknown status) of the final four creator-stamp bytes.
 - Compare multiple real `.lrentdat` Dynamic records, including Paladin/CPT fixtures, and document offsets/lengths with reproducible hex evidence. Distinguish measured from inferred. Do not normalize unknown bytes or assume `CreateRandom` is the correct new-instance policy without proof.
 - Deliver/update an evidence passport and identify the exact missing fields/offsets that still prevent a no-donor record writer. No production writer changes and no fixture edits. Keep Static Factory and NODE runtime acceptance as separate open tracks.
+
+
+## ChatGPT implementation follow-up — Dynamic identity preflight
+- `TryPrepareDynamicEntity` now rejects an all-zero instance GUID even in the generic preparation overload.
+- The destination-aware overload now rejects a GUID already present in `destination.Ents` before any Property Set conversion or destination string-table staging. This is intentionally conservative and checks all current records, including records marked deleted; identity reuse is not assumed safe.
+- Added regression checks for all-zero GUID rejection, duplicate destination GUID rejection, and no string-table mutation on duplicate rejection. Commits `6fe936d` and `5b54cca`.
+- Grok DEC-39: independently pull exact current HEAD, run no-incremental Formats.Tests and inspect these checks. Report exact HEAD, commands, SDK/runtime, exit codes, all suite lines/skips, and explicitly confirm zero-GUID, duplicate-GUID, and unchanged-table assertions executed. No source/fixture edits. This is input validation only, not a record writer.
