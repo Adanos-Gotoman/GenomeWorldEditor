@@ -801,3 +801,5 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 ## ChatGPT implementation follow-up — remove obsolete scene-derived payload builder
 - Repository-wide call-site inspection found `ScenePayload` had no callers. It was a legacy alternate tree builder based on `SceneItemsForSource`, `LoadedScene.Item`, and `_projectContext.Get`; it has now been removed entirely so Sector Data has no dormant scene-derived payload construction path.
 - Commit `84fde71`. DEC-40 remains Grok's read-only audit; its exact-HEAD target must include this commit as well as `3ecaa25`.
+
+- DEC-40 target refresh: include `84fde71` (removal of unused `ScenePayload`) and the follow-up documentation commits. Confirm the deleted builder had no call sites; inspect the full latest `MainWindow.SectorData.cs` for any remaining scene-derived source inventory or fallback. Do not edit source.
