@@ -516,19 +516,28 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Grok validation pending. Even a structurally passing reader does not establish retail runtime compatibility: the passport's `ReadNodesV56` / `bCPOStream::ReadFile` framing mismatch remains open.
 
 
-### DEC-18-DYNAMIC-ENTITY-FACTORY-EVIDENCE — dynamic TPLE instantiation
-- Code audit confirms current `SectorSaveService` / `WorldFile.CloneLike` / `AdoptRoot` / `AdoptForeign` insert by copying an existing serialized entity (donor). This does not create a genuinely new dynamic Entity solely from TPLE when no donor exists.
-- `TemplateFileReader` already retains exact TPLE PropertySetBlob bytes, but no general native dynamic Entity Factory consumes them.
-- Grok must establish retail runtime creation/patch semantics, dynamic-layer registration, GUID/creator stamps, Property Set initialization, hierarchy and exact save/load contract. Evidence: `docs/re/entity_factory/README.md`.
+### DEC-18 / DEC-19 — initial runtime evidence delivered (2026-12-24)
+- Grok measured dynamic TPLE instantiate/patch/GUID/creator-stamp/save primitives and static spatial entity construction/geometry-layer save primitives. Passports: `docs/re/entity_factory/README.md` and `docs/re/static_entity_factory/README.md`.
+- Dynamic production writer and save/reopen/original-game load remain unproven. Static no-donor mesh placement remains unproven; retail `CreateSpatialEntity` caller measured so far is save-time Root creation.
+- ChatGPT design contract: `docs/architecture/ENTITY_FACTORY_CONTRACTS.md`. Static and dynamic factories are separate. Existing donor-clone insertion must remain intact.
 
-### DEC-19-STATIC-ENTITY-FACTORY-EVIDENCE — static resource instantiation
-- Existing Data Browser/static insertion remains supported and must not be reimplemented or broken. Current donor-clone/adoption paths are not proof of a no-donor static factory.
-- Grok must independently establish how a genuinely new static object is created from a resource, how `gCGeometryLayer`/sector registration works, which spatial/resource fields are required, and which original files/save order persist it. Evidence and experiment matrix: `docs/re/static_entity_factory/README.md`.
-- Static creation is not a reduced dynamic factory. Do not assume it requires TPLE or that it uses the same layer/record contract.
+### DEC-20 — Dynamic writer / editor PE32+ parity (Grok)
+- Close the gap between measured runtime instantiate and native persisted entity: editor PE32+ call path, wrappers, creator stamp, root/parent, dynamic layer registration and exact `.secdat` / `.lrent` / `.lrentdat` changes.
+- Require uniquely resolved TPLE, copied-project save/reopen and original-game load where possible. Do not treat runtime in-memory patch as serialization. No production GWE code edits by Grok.
 
-### Shared Entity Factory acceptance
-- ChatGPT owns design and implementation after both DEC-18 and DEC-19 evidence passports are reviewed. Keep static and dynamic factory contracts separate unless common behavior is proven.
-- The small native-format test world must separately contain: (1) a newly created static object without donor cloning; (2) a genuinely new dynamic Entity instantiated from TPLE without donor cloning. Both must have correct sector/layer registration, survive save/close/reopen, and load in original Gothic 3.
-- Preserve the existing static donor-clone insertion path. A visible mesh in GWE is not acceptance.
+### DEC-21 — Static editor placement / no-donor creation (Grok)
+- Find the actual editor placement path for a static mesh/resource, if one exists, in editor PE32+ binaries and controlled copied-project experiments.
+- Establish new spatial entity/property sets, transform/bounds, geometry-layer/sector registration, resource dependencies and collision. A donor clone or existing corpus record does not satisfy this task.
+- If no-donor creation cannot be reproduced, record the blocker and keep Static Factory blocked. No production GWE code edits by Grok.
+
+### DEC-22 — NODE 0x38/0x48 runtime framing and writer parity (Grok)
+- Seven-file bounded reader corpus passes after `f6277ac` / `de43c2c`, but runtime `ReadNodesV56` / `bCPOStream::ReadFile` framing, nested collision tails and native writer remain open.
+- No production Sector Data/world loading integration or writer changes until runtime parity and round-trip are demonstrated.
+
+### Factory implementation ownership and acceptance
+- ChatGPT owns model/layer/save code audit, service boundaries and implementation after the relevant evidence gate. Grok owns local-binary/runtime evidence only.
+- Dynamic and static creation must be implemented and validated separately; share low-level helpers only where identical semantics are proven.
+- The copied native test world must contain one no-donor static object and one no-donor dynamic TPLE instance. Both must survive save/close/reopen and load in original Gothic 3; collision-bearing static objects require a separate collision test.
+- Preserve existing Data Browser/static donor-clone insertion. A visible mesh or successful runtime in-memory instantiate is not acceptance.
 
 - Follow-up `697f6db` exposes measured second/inner Property Set names; `8d9e349` adds string-table mapping and duplicate-name invariants against Landscape_02. All execution and Grok validation remain pending.
