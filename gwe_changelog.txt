@@ -434,3 +434,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 
 - ChatGPT follow-up DEC-17: fixed the measured `Offset5 - 1` interpretation in `UnwrappedNode3848File.Read` as a string-table entry count (not byte length), with a file-bounded count sanity check. Added synthetic table/index/EOF regressions for both `0x38` and `0x48` (`f6277ac`, `de43c2c`). Local build and seven-file retail corpus validation are still required; do not mark DEC-17 accepted or wire into Sector Data/world loading until Grok reports full harness results.
+
+
+2026-12-24 — DEC-18 / DEC-19 — separate Dynamic and Static Entity Factory tracks
+- Split the previous combined factory milestone. DEC-18 is exclusively creation of a genuinely new dynamic Entity from TPLE: `docs/re/entity_factory/README.md`.
+- Added DEC-19 for genuinely new static world-object creation from resources without donor-record cloning: `docs/re/static_entity_factory/README.md`.
+- Updated `AGENTS.md`: after DEC-17 reader validation, Grok owns both local evidence passes, keeping passports separate and shared runtime facts cross-linked. ChatGPT owns separate factory implementations after evidence review.
+- Existing Data Browser/static insertion and donor-clone workflows must remain intact. Neither a donor clone nor a visible mesh alone satisfies factory acceptance. Both new no-donor creation paths must save/reopen and load in original Gothic 3 with correct sector/layer registration.
+- Commits: `1de0194` (static evidence passport), `2d353a8` (dynamic scope clarification), `68ae7ed` (agent assignments), `d6deedf` (roadmap split).
