@@ -534,6 +534,17 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Seven-file bounded reader corpus passes after `f6277ac` / `de43c2c`, but runtime `ReadNodesV56` / `bCPOStream::ReadFile` framing, nested collision tails and native writer remain open.
 - No production Sector Data/world loading integration or writer changes until runtime parity and round-trip are demonstrated.
 
+
+
+### DEC-23 — Dynamic TPLE save/reopen experiment (Grok)
+- Controlled disposable-copy test using uniquely resolved `Rebells_Paladin_02.tple`; capture changed files/hashes, GUID/stamp/parent/layer/sector, close/reopen and original-game load where possible. No production code.
+
+### DEC-24 — Static mesh placement command discovery (Grok)
+- Trace Genome UI command/event chain and test `G3_Object_Crystal_01.xcmsh` in a disposable copy. Prove no-donor construction or document exact clone/dynamic fallback. Keep static Factory blocked until proven.
+
+### DEC-25 — NODE 0x38/0x48 outer-open framing (Grok)
+- Trace full open/decompression/seek/substream path before `ReadNodesV56`; reconcile Faring, Nordmar ADD and Landscape_02. Do not integrate the bounded reader or implement writer until the stream boundary is proven.
+
 ### Factory implementation ownership and acceptance
 - ChatGPT owns model/layer/save code audit, service boundaries and implementation after the relevant evidence gate. Grok owns local-binary/runtime evidence only.
 - Dynamic and static creation must be implemented and validated separately; share low-level helpers only where identical semantics are proven.
