@@ -752,3 +752,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Run no-incremental build and full Formats.Tests. Report exact commands, SDK/runtime, exit codes, diagnostics, all suite lines/skips.
 - Explicitly confirm: creator flag 2 takes no-stamp branch and preserves GUID offset/byte-identical round trip; zero/duplicate/deleted GUID rejection and unchanged destination Table/StrIdx; all DEC-32/33/34 checks.
 - No source/fixture edits. Report any failure verbatim; ChatGPT owns fixes. Separately report whether DEC-38 evidence is fully represented in §19 and whether DEC-40 read-only Sector Data audit has started; do not modify those reports or source.
+
+
+## ChatGPT implementation follow-up — retain TPLE creator identity provenance
+- `PreparedDynamicEntity` now retains the exact 20 bytes decoded from the non-helper TPLE header identity (`Header.Guid`) as `TemplateCreatorStamp`. DEC-38 native `SetCreator@eCDynamicEntity` copies the template's 20-byte `bCPropertyID` into the optional Dynamic creator stamp; the Paladin TPLE header identity matches the Paladin record stamp byte-for-byte.
+- This is provenance only. It does not choose whether the optional stamp should be emitted, does not alter its tail, and does not synthesize a record.
+- Tests assert 20-byte preservation, byte-for-byte Paladin TPLE-to-record stamp correspondence, and that the prepared byte array is a defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
