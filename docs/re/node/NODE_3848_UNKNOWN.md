@@ -78,3 +78,7 @@ Mesh index доказан как 1-based ссылка на `.xnvmsh` в string t
 ## 7. DEC-22 addendum (2026-12-24)
 
 Runtime `ReadFile` / `ReadNodesV56` framing and native collision writer versions are now measured against the unwrapped samples. See [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §9. The mismatch is evidence, not a newly guessed field. Nested writer layout after the measured container/shape prefix remains U. Previous unknown rows are unchanged.
+
+## 8. DEC-25 addendum (2026-12-24)
+
+The DEC-22 `ReadFile` mismatch is now measured against the actual stream boundary: after U16 version, `ReadFile` sees offset 2. See [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §10. Successful runtime load of the seven unwrapped files remains U. Previous unknown rows are unchanged.

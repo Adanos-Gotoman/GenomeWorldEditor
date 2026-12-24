@@ -460,3 +460,8 @@ DEC-20/21/22 evidence passports are delivered. Do not repeat their static analys
 - Grok may work DEC-23/24/25 in parallel, but keep one small commit per evidence passport and preserve prior addenda.
 - If any task requires user interaction, ask for a single bounded manual test with exact steps and expected artifacts; do not silently mark it blocked if a reproducible manual procedure can be supplied.
 - ChatGPT owns GWE implementation and integration. Existing static donor-clone insertion remains untouched.
+
+## Grok result — DEC-25 NODE 0x38/0x48 outer-open framing (2026-12-24)
+- Open / `ReadNodes` seek unwrapped NODE to 0 and consume U16 version. `ReadNodesV56` then calls `ReadFile` at file offset 2, not at the raw file start.
+- On Faring VFX Spat, Nordmar ADD and Landscape_02, U16@2 `== 1` passes. Remaining mismatch: I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`.
+- `UnwrappedNode3848File` models the on-disk unwrapped file. Successful runtime load, writer parity and Sector Data integration remain unproven. Addendum: `docs/re/node/NODE_3848_READER_VERIFY.md` §10.

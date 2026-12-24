@@ -88,3 +88,5 @@
 - **WorldFile 0x53 serializer baseline** — Formats.Tests and independent `Bytes()` dump: SHyb, CStat `x-105000y0z-105000`, CPT and Paladin round-trip byte-identical. firstDiff -1. This is not no-donor creation and not NODE 0x38/0x48.
 
 - **Entity Factory design contracts** — separate Dynamic/Static creation boundaries, evidence gates and current code audit. См. [../architecture/ENTITY_FACTORY_CONTRACTS.md](../architecture/ENTITY_FACTORY_CONTRACTS.md).
+
+- **DEC-25 NODE 0x38/0x48 outer-open framing** — `ReadFile` receives offset 2 after U16 version. Runtime load remains unproven. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md) §10.

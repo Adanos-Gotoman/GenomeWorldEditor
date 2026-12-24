@@ -4,7 +4,7 @@
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
 **Статус тикета:** паспорт первого прохода. Раскладка рабочего `.node` на 2408 локальных файлах имеет статус B. Статус A не ставится: нет независимого подтверждения вне корпуса.  
-**Gap 2026-12-24:** 13 файлов без `GENOMFLE` разобраны в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). Отказ и исправление `UnwrappedNodeFile.Read` — в [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md). Проверка Sector Data `0x1E` — в [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md). Паспорт `0x38` / `0x48` — в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md). Проверка NavExtract `0x1E` — в [NODE_1E_NAVEXTRACT_VERIFY.md](NODE_1E_NAVEXTRACT_VERIFY.md). Проверка reader `0x38` / `0x48` — в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md). DEC-22 runtime framing / writer parity — §9 того же отчёта.  
+**Gap 2026-12-24:** 13 файлов без `GENOMFLE` разобраны в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). Отказ и исправление `UnwrappedNodeFile.Read` — в [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md). Проверка Sector Data `0x1E` — в [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md). Паспорт `0x38` / `0x48` — в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md). Проверка NavExtract `0x1E` — в [NODE_1E_NAVEXTRACT_VERIFY.md](NODE_1E_NAVEXTRACT_VERIFY.md). Проверка reader `0x38` / `0x48` — в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md). DEC-22 runtime framing / writer parity — §9 того же отчёта. DEC-25 outer-open framing — §10 того же отчёта.  
 **Reader эталона:** `WorldFile.Open`. `NodeFile.Read` — отдельный extractor картинки сцены, не эталон полной раскладки.  
 **Правило:** известная раскладка `WorldFile` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
@@ -210,3 +210,5 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-24: независимая проверка NavExtract `0x1E` записана в [NODE_1E_NAVEXTRACT_VERIFY.md](NODE_1E_NAVEXTRACT_VERIFY.md). На шести retail-файлах NavZone нет. Синтетический fixture и контроль Ardea `0x53` прошли.
 - 2026-12-24: независимая проверка reader `0x38` / `0x48` записана в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md). Два Spat-файла без таблицы читаются. Пять table-файлов отвергаются: Offset5 считает записи, reader принимает байты.
 - 2026-12-24: повторная проверка reader `0x38` / `0x48` на HEAD `ed1c393` записана в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §8. Все семь файлов читаются до EOF. Runtime `ReadNodesV56` parity и Sector Data интеграция остаются открытыми.
+
+- 2026-12-24: DEC-25 outer-open framing записан в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §10. `ReadFile` получает stream после U16 version. Runtime load остаётся недоказанным.

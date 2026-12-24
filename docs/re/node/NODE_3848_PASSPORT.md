@@ -248,3 +248,9 @@ Dated evidence only. Sections 1–10 are unchanged.
 Retail and editor `ReadNodes` both dispatch unwrapped version `< 0x38` to `ReadNodesOld`, `< 0x53` to `ReadNodesV56`, else `ReadNodesV83`. `ReadNodesV56` uses `bCPOStream::ReadFile` (U16 `== 1`, then I32 size). The seven unwrapped samples do not store that envelope. Details: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §9.
 
 Native `Write@eCCollisionShape_PS` emits version `0x3F`. Native `Write@eCCollisionShape` emits version `0x4A`. Unwrapped nested `0x38` container version is `0x29`; nested shapes have no `0x4A` class version. Writer parity remains unproven. Reader integration and `0x53` writer changes were not made.
+
+## 12. DEC-25 addendum (2026-12-24)
+
+Dated evidence only. Sections 1–11 are unchanged.
+
+Open / `ReadNodes` seek to 0 and consume U16 version. `ReadNodesV56` then calls `ReadFile` at file offset 2. U16@2 `== 1` passes on Faring VFX Spat, Nordmar ADD and Landscape_02. Remaining mismatch: I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`. `UnwrappedNode3848File` models the on-disk unwrapped file. Runtime load and writer remain unproven. Details: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §10.

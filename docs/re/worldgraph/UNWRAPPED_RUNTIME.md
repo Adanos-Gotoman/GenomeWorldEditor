@@ -272,3 +272,7 @@ Runtime-shaped walk 2026-12-24 по порядку `ReadNodesOld` / `Read@eCSpat
 
 Harness проверяет retail bytes Open / `ReadNodes` / `CacheIn` / `ReadFile` / accessor, runtime walk шести NODE `0x1E` до leftover 0, несовпадение `0x38`/`0x48` и `GENOMEDL` `0x38` с кадром `ReadFile`, и префикс StartUp accessor.
 
+
+## 8. DEC-25 dated note (2026-12-24)
+
+Open and `ReadNodes` seek unwrapped NODE to 0 and read U16 version from the raw file start. `ReadNodesV56` then calls `ReadFile` at offset 2, not at the raw file start. On Faring VFX Spat, Nordmar ADD and Landscape_02, U16@2 is 1, so the `ReadFile` version check passes. I32@4 remains Offset5 * 256 + 1, and the copied payload still starts with `00` + lp `Root`. Successful runtime load remains unproven. Details: [../node/NODE_3848_READER_VERIFY.md](../node/NODE_3848_READER_VERIFY.md) §10. Previous §4 text is unchanged.

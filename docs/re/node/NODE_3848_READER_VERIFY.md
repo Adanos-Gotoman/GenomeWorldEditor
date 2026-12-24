@@ -8,6 +8,7 @@
 **HEAD повторной проверки:** `ed1c393`  
 **Правило:** `UnwrappedNode3848File.cs` и `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` не редактировались.  
 **DEC-22 addendum:** 2026-12-24 runtime framing / writer parity. См. §9.
+**DEC-25 addendum:** 2026-12-24 outer-open framing. `ReadFile` получает offset 2. См. §10.
 
 Связанные документы: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md), [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
 
@@ -270,3 +271,101 @@ Unwrapped nested shapes have no class version `0x4A`, class id or `DEADC0DE` (pa
 ### 9.5 Conclusion
 
 Runtime `ReadNodesV56` / `ReadFile` framing does not match the seven unwrapped samples. Native collision writer does not emit the measured unwrapped nested layout. Writer parity and round-trip are unproven. DEC-17 / DEC-22 are not accepted for Sector Data or world loading. `0x53` writer was not modified.
+
+## 10. DEC-25 addendum — outer-open framing resolution (2026-12-24)
+
+**Ticket:** DEC-25  
+**HEAD measurement:** `6e341a7`  
+**Rule:** previous §§1–9 are unchanged. `UnwrappedNode3848File.cs`, Formats.Tests `Program.cs` and the `0x53` writer were not edited. Sector Data / world loading were not wired. No `0x38` / `0x48` writer was implemented.
+
+DEC-22 recorded that unwrapped `0x38` / `0x48` headers do not match a `ReadFile` envelope if `ReadFile` is assumed to receive the raw file start. This pass traces Open / `ReadNodes` / `ReadNodesV56` and shows that `ReadFile` receives the stream after the U16 version, at file offset 2.
+
+### 10.1 Binaries
+
+Retail and editor hashes match DEC-20 §15.1 and `UNWRAPPED_RUNTIME.md` §1. Image bases unchanged.
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\Gothic 3\Engine.dll` | 6901760 | `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` |
+| `D:\Data\Data\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` |
+| `D:\Data\Data\SharedBase.dll` | 1144320 | `564DE19356495F713CDCED3FAE3E8B49F17B6C25DFF3070C16B5FD915ECD9309` |
+| `D:\Data\Data\Genome.exe` | 4343296 | `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7` |
+
+Retail Engine has no `zlib` / `inflate` string. Editor Engine has `inflate` at file offset 7309329. The measured NODE Open / `ReadNodes` path does not call decompression for these samples. Editor Engine has no ASCII or UTF-16 `GENOMFLE` string; Open still compares the 8-byte magic via immediates `0x4F4E4547` / `0x454C464D`.
+
+### 10.2 Retail Open and ReadNodes
+
+Retail `Open@eCArchiveFile` `0x2A7280`, access mode 0:
+
+- reads 8 bytes
+- if the 8 bytes are not `GENOMFLE`, path `0x2A7416` seeks `0,0,0` via vtable `+0x10`
+- wrapped unwrap happens only when the second argument `== 1` (`cmp byte ptr [ebp+0xc], 1` at `0x2A7345`)
+- unwrapped NODE is not decompressed and is left at file start
+
+Retail `ReadNodes@eCGeometrySpatialContext` `0x21C080`:
+
+- if already open (`cmp al, 1` at `0x21C1F8`), jump `0x21C353`
+- else Open via vtable `+0x3C` with unwrap argument 1
+- read 8 bytes; if not `GENOMFLE`, jump `0x21C339` seek `0,0,0` via vtable `+0x10`
+- `0x21C353` reads U16 version via IAT `0x396630` (`??5bCIStream@@QAEAAV0@AAG@Z`)
+- `cmp ax, 0x38` at `0x21C366`; `cmp ax, 0x53` at `0x21C37D`; `< 0x53` calls `ReadNodesV56` at `0x21C38C`
+
+There is no seek between the version read and `ReadNodesV56`. After the version U16 is consumed, the stream is at file offset 2.
+
+### 10.3 Editor Open and ReadNodes
+
+Editor `Open@eCArchiveFile` `0x3CB9A0`: if the 8-byte magic is not `GENOMFLE`, path `0x3CBB73` seeks `0,0,0` via vtable `+0x20`. Wrapped unwrap is the `GENOMFLE` path only.
+
+Editor `ReadNodes` `0x320D00`:
+
+- `0x320D66` vtable `+0x30`; if already open, `0x320D75` vtable `+0x48`
+- `0x320FD1` is `IsEmpty` of a filename string, not the already-open test. If the filename is empty, jump `0x321256`
+- if the filename is not empty, `0x320FE1` / `0x320FF4` call vtable `+0x30`; if that returns not 1, jump `0x3210DE` Open via vtable `+0x40` with unwrap argument 1 (`r9b, 1`)
+- read 8 bytes; if not `GENOMFLE`, `0x321217` seeks `0,0,0` via vtable `+0x20` (`xor r8d, edx`)
+- `0x321256` reads U16 version via IAT `0x6EFD18`
+- `cmp ax, 0x38` at `0x32126F`; `cmp ax, 0x53` at `0x321280`; V56 call at `0x321286`
+
+The earlier working note that treated `0x320FD1 cmp al, 1` as already-open was wrong. The already-open / Open path is `0x320D66` / `0x320FE1` / `0x3210DE`. After the unwrapped seek, version is read from the raw file start.
+
+### 10.4 ReadNodesV56 receives offset 2
+
+Retail `ReadNodesV56` `0x21BC30`: construct `bCPOStream` via IAT `0x396518`, call `ReadFile` via IAT `0x396F80` (`SharedBase.dll!?ReadFile@bCPOStream@@QAE_NAAVbCIStream@@@Z`), then read I32 count via IAT `0x396640`. No seek.
+
+Editor `ReadNodesV56` `0x3205D0`: construct `bCPOStream` via IAT `0x6EFDA0`, `call qword ptr [rip+0x3d0c48]` at `0x180320612` resolves to IAT RVA `0x6F1260` = `ReadFile@bCPOStream`. Then I32 count via IAT `0x6EFCD8`. No seek.
+
+`ReadFile` therefore receives the stream at offset 2, not the raw file start. The DEC-22 table that interpreted I32@4 as a `ReadFile` size from the raw file start assumed the wrong stream position. That assumption is now measured false. The remaining mismatch is the payload after the corrected `ReadFile` window.
+
+### 10.5 Three controls after the measured stream boundary
+
+All three files have no leading `GENOMFLE`. Open / `ReadNodes` seek to 0. Version is the raw U16 at offset 0. `ReadFile` then sees offset 2.
+
+| Stage | Faring VFX Spat `0x38` | Nordmar ADD `0x38` | Landscape_02 `0x48` |
+|---|---|---|---|
+| Size / SHA-256 | 330 / `234FF1D28A4DC9AB9C6EC9D1F42AA7B788AAA94D4B4E4E53C3AD8FDA772FFCA1` | 3136 / `DE370BCCA8D872871A5DC4259171507E4593FC86052E7ADF5563459B828BDB4A` | 516793 / `37F32CF597DCD6BB1FF54AAAA2C5BFB9A21F287D2326EEE9EB35E576F3204792` |
+| Offset 0 after Open seek | U16 `0x38` | U16 `0x38` | U16 `0x48` |
+| After version consume, offset 2 | U16 `1` (`01 00`) | U16 `1` | U16 `1` |
+| `ReadFile` U16 `== 1` | passes | passes | passes |
+| I32 at offset 4 | 257 = Offset5 `1` * 256 + 1 | 12545 = Offset5 `49` * 256 + 1 | 176385 = Offset5 `689` * 256 + 1 |
+| Remain after 8 | 322, size fits | 3128, size does not fit | 516785, size fits |
+| Bytes at offset 8 | `00 04 00 52 6f 6f 74` | `00 04 00 52 6f 6f 74` | `00 04 00 52 6f 6f 74` |
+| I32 at copied payload 0 | 1375732736, not entityCount | same | same |
+
+On-disk layout remains U16 version, U16 1, U8 1, I32 Offset5, length-prefixed `Root`. Offset5 equals table entry count + 1. After version consumption the next U16 is 1, so the `ReadFile` version check is not the failure. The I32 that `ReadFile` treats as payload size is Offset5 overlapped with the following U8 1. Even when that I32 fits, the copied payload starts with `00` + lp `Root`, not I32 entityCount.
+
+Wrapped CStat control `G3_World_01_x-105000y0z-105000_CStat.node`: `GENOMFLE`, wrapper U16 1, I32 size 319831, inner U16@14 = `0x53`. Size 336604 SHA `177C5D541C5DF7A11F90D1A0288EBEBF0FA60E27C9B098A5D7EE6B41DE2829B9`. Unwrap would leave inner version `0x53`, which dispatches to `ReadNodesV83`, not V56.
+
+Loose `D:\Data\Data\Projects_compiled` recount: two unwrapped `0x38` files and five unwrapped `0x48` files. No wrapped copies of the three named controls.
+
+### 10.6 What UnwrappedNode3848File models
+
+Trace evidence: Open and `ReadNodes` seek to 0 and read version from the raw unwrapped file start. There is no decompression and no editor-only header strip before that version read. `UnwrappedNode3848File.Read` therefore models the on-disk unwrapped file, not an editor-preprocessed payload.
+
+Whether runtime successfully loads these seven files remains unproven, because after version consumption `ReadNodesV56` still fails the `ReadFile` size / entityCount contract. This pass does not choose alternate file variant versus genuinely separate container. Successful load evidence is absent.
+
+### 10.7 Writer
+
+Native writer investigation stays deferred. The stream boundary is now resolved, but successful `ReadNodesV56` load of the unwrapped samples is still unproven. No `0x38` / `0x48` writer was implemented. Nested collision writer parity from §9.4 is unchanged.
+
+### 10.8 Conclusion
+
+`ReadFile` does not receive the raw file start. After Open / unwrapped seek / U16 version, `ReadNodesV56` calls `ReadFile` at offset 2. U16@2 `== 1` passes on the three controls. The remaining mismatch is I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`. `UnwrappedNode3848File` models the on-disk unwrapped file. Runtime load, writer parity, Sector Data integration and DEC-17 acceptance remain open.
