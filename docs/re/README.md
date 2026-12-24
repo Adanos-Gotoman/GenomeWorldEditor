@@ -110,3 +110,5 @@
 - **DEC-31 Formats.Tests execution** — HEAD `6bd26a6`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-31.
 
 - **DEC-32 Formats.Tests execution** — HEAD `9d652ea`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Destination preflight tests did not execute. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-32.
+
+- **DEC-33 Formats.Tests execution** — HEAD `0554d89`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Template-default snapshot assertions did not execute. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-33.
