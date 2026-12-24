@@ -596,3 +596,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added `TryPrepareDynamicEntity(WorldFile destination, ...)` for `.lrentdat` destinations. It maps source TPLE string references against the destination string table, stages missing strings locally, converts every Property Set, and only then commits staged strings with the exact indexes embedded in the prepared class blocks.
 - It rejects non-LRENTDAT destinations and destination string-table exhaustion without adding partial strings. It still does not append or serialize an entity record.
 - Tests cover successful destination-aware preparation and full-table rejection with no partial table mutation. Commits: c2fc904 (implementation), f99f281 (tests), 1e63eaf (focused assertions).
+
+
+2026-12-25 — Destination string-table commit preflight hardening
+- Replaced per-item `Intern` commit loop with a full preflight of destination table/index consistency, append capacity, and every staged predicted index. Only after all checks pass are staged strings appended directly and `TableChanged` set. A detected inconsistent `StrIdx` now returns false with no mutation rather than risking a partial commit/throw.
+- Added tests that successful destination preparation actually adds missing strings, static `.node` destinations are rejected unchanged, and an inconsistent destination `StrIdx` is rejected unchanged. Existing full-capacity no-partial-mutation test retained.
+- Commits: 12189fb (implementation), b4c3c12 (tests). Local execution pending.
