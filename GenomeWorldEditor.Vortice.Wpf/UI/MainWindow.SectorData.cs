@@ -2808,7 +2808,6 @@ public partial class MainWindow
                 entities++;
                 if (row.PropertySetCount > 0) propertySets += row.PropertySetCount;
                 if (row.IsNavZone) navZones++;
-                if (row.Children.Count > 0) nested++;
             }
             for (int i = 0; i < row.Children.Count; i++) stack.Push(row.Children[i]);
         }
