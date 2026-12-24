@@ -14,6 +14,8 @@ Gothic 3 — структура проекта и секторных файло�
 - Workspace/Database.db — заголовок базы шаблонов класса gCDatabase. На loose контроле GENOMFLE, TemplateLayers size 0, IsPersistable=true. Соседний Database.dbdat хранит список имён template layers.
   - Loose комплект: 230 / 5793, 325 имён. Pak комплект: 222 / 5771, 324 имени без World_Spawn_Points.
   - Паспорт первого прохода: docs/re/db/README.md
+- Workspace/skilladmin.txt — текстовый список атрибутов и traits, не GENOMFLE. Loose 2534 байт, 25 Attrib и 6 Trait. Workspace.pak совпал. WorldFile.Open отвергает как need GENOMFLE.
+  - Паспорт первого прохода: docs/re/skilladmin/README.md
 - Templates/<Layer>.lrtpl — заголовок слоя шаблонов класса gCTemplateLayer. На 264 wrapped файлах байты одинаковы: SectorPtr size 0, IsPersistable=true. Соседний .lrtpldat — eCEntityTemplateContext с ID и ContextBox. Соседний .lrtpldatasc — текст [TemplateList] и строки {guid}:N=file.tple.
   - Loose Templates: 325 .lrtpl, 325 .lrtpldat, 328 .lrtpldatasc. Templates.pak совпал кроме encoding Küstenregion.
   - Паспорт первого прохода: docs/re/lrtpl/README.md
@@ -140,6 +142,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
 - docs/re/stringtable-ini/README.md — паспорт stringtable.ini. Loose UTF-16, pak отличается. World subset UTF-8 German hex.
 - docs/re/ini/README.md — паспорт папки Ini. Editor/game текстовые конфиги. Общие controls/debug/events/imagequality/logo совпали.
+- docs/re/skilladmin/README.md — паспорт skilladmin.txt. Loose и Workspace.pak совпали. 25 attrib, 6 trait.
 - docs/re/xlmp/README.md — паспорт .xlmp.
 - docs/re/DEC-01_SAMPLE_MANIFEST.md — локальные образцы, размеры и SHA-256.
 - docs/DECOMPILATION_ROADMAP.md — общий план и критерии достоверности.

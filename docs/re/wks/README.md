@@ -7,7 +7,7 @@
 **Reader эталона:** отдельного decoder нет.  
 **Правило:** `Data.wksdat` описан отдельно. `Database.db` / `Database.dbdat` описаны отдельно.
 
-Связанные документы: проект [../prj/README.md](../prj/README.md), список workspace [../wksdat/README.md](../wksdat/README.md), база шаблонов [../db/README.md](../db/README.md).
+Связанные документы: проект [../prj/README.md](../prj/README.md), список workspace [../wksdat/README.md](../wksdat/README.md), база шаблонов [../db/README.md](../db/README.md), skilladmin [../skilladmin/README.md](../skilladmin/README.md).
 
 ## 1. Scope и варианты
 

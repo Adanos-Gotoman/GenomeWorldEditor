@@ -17,6 +17,7 @@
 - **STRINGTABLE passport** — первый проход `stringtable.bin`. См. [stringtable/README.md](stringtable/README.md).
 - **STRINGTABLE.INI passport** — первый проход `stringtable.ini`. См. [stringtable-ini/README.md](stringtable-ini/README.md).
 - **INI passport** — первый проход папки `Ini`. См. [ini/README.md](ini/README.md).
+- **SKILLADMIN passport** — первый проход `skilladmin.txt`. См. [skilladmin/README.md](skilladmin/README.md).
 - **XLMP passport** — первый проход `.xlmp`. См. [xlmp/README.md](xlmp/README.md).
 - **INFO passport** — первый проход `.info`. См. [info/README.md](info/README.md).
 - **QUEST passport** — первый проход `.quest`. См. [quest/README.md](quest/README.md).
