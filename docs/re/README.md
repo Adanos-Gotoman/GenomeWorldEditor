@@ -79,3 +79,6 @@
 - Одно успешное чтение файла не повышает статус до A/B.
 - Неизвестные поля остаются RAW/opaque.
 - Локальные пути Data/игры указываются как источники; содержимое файлов в git не кладётся.
+
+- **Dynamic Entity Factory evidence (DEC-18)** — creation of a genuinely new dynamic Entity from TPLE. См. [entity_factory/README.md](entity_factory/README.md).
+- **Static Entity Factory evidence (DEC-19)** — creation of a genuinely new static world object from resources without donor cloning. См. [static_entity_factory/README.md](static_entity_factory/README.md).
