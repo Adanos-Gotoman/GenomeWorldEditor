@@ -650,3 +650,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Prepared model retains the exact 20-byte non-helper TPLE header identity as `TemplateCreatorStamp`, based on DEC-38 native `SetCreator` behavior and Paladin's measured TPLE-header / LRENTDAT-stamp byte equality.
 - This is source provenance only; optional stamp presence and serialization policy remain unresolved. No writer code added.
 - Regression checks: 20-byte preservation, Paladin TPLE-to-record byte equality, defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
+
+- DEC-41 scope update: validation target is the exact current branch HEAD, including `TemplateCreatorStamp` provenance commits `19043ea` / `33073f5` / `2fa8b79`. Explicitly verify 20-byte retention, Paladin TPLE-to-record stamp equality and defensive copy in addition to the creator flag 2 test and GUID collision tests.
