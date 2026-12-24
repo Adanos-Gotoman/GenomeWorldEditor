@@ -122,3 +122,5 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent. Прогон 2026-12-24 прошёл.
 
+
+- Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.
