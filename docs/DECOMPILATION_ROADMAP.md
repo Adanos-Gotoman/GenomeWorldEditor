@@ -617,3 +617,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - This task is strictly the GWE workstream. The user's separate original-Genome assignment is not a GWE dependency or blocker.
 - Pull exact current `gwe_projectStruct` HEAD and run no-incremental build plus full Formats.Tests. Report commands, SDK/runtime, exit codes, diagnostics, complete suite lines/skips, and explicit coverage of DEC-32/33/34 assertions.
 - No source/fixture edits. Report failures verbatim; do not silently fix them. `TryPrepareDynamicEntity` remains preparation-only.
+
+
+### DEC-38 — Audit persisted Dynamic envelope and creator stamp (Grok)
+- Continue GWE-only reverse engineering using local retail/editor DLLs and existing real `.lrentdat` corpus; separate original-Genome assignment is not a dependency.
+- Reconcile `gCEntity` 0x40, `eCDynamicEntity` 0x53, optional 20-byte `bCPropertyID`, shared-body boundary, native read/write byte order and conditional presence. Compare multiple real Dynamic records (Paladin/CPT), show exact offsets/lengths/hex evidence, and label measured vs inferred.
+- Establish final four creator-stamp bytes semantics or explicitly mark unknown; do not normalize or select a generation policy without evidence. No production writer or fixture edits. Keep Static Factory and NODE runtime acceptance separate.
