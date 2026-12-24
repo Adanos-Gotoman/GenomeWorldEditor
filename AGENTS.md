@@ -796,3 +796,8 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Start the previously assigned read-only audit now against the latest `gwe_projectStruct` HEAD containing `3ecaa25` and the documentation follow-ups. Do not use the older `fb8d3c2` test snapshot as the target.
 - Specifically verify `BeginPayload` now stores `ReadPayloadRows(key)` directly and no longer merges `LoadedScene` insertions; confirm there is no remaining scene fallback in the disk inventory. Audit every other Sector Data use of scene state under the categories already listed above.
 - Run WPF Debug build and full Formats.Tests on exact HEAD, report SDK/runtime, exact commands, exit codes, warnings, all suite lines/skips. Validate `.secdat` manifest plus its referenced `.node` / `.lrentdat` files and report parsed counts, missing/duplicate paths, malformed records. Do not edit source, fixtures, or reports; ChatGPT owns follow-up changes.
+
+
+## ChatGPT implementation follow-up — remove obsolete scene-derived payload builder
+- Repository-wide call-site inspection found `ScenePayload` had no callers. It was a legacy alternate tree builder based on `SceneItemsForSource`, `LoadedScene.Item`, and `_projectContext.Get`; it has now been removed entirely so Sector Data has no dormant scene-derived payload construction path.
+- Commit `84fde71`. DEC-40 remains Grok's read-only audit; its exact-HEAD target must include this commit as well as `3ecaa25`.
