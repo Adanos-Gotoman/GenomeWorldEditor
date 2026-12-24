@@ -404,3 +404,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Follow-up `20498f3`: fixed Sector Data child-row construction so nested unwrapped NODE entities retain their own PropertySetDetails when expanded; no parser change. WPF build/UI validation pending.
 
 - Follow-up `d84f6d5`: when NavZone polygon data is unavailable or still being scanned, double-click now falls through to the source Entity focus instead of consuming the event; async NavZone lookup remains active. Polygon extraction itself is unchanged.
+
+
+2026-12-24 — DEC-16-NAVEXTRACT-UNWRAPPED-1E
+- `NavExtract.ReadFiles` now routes unwrapped NODE `0x1E` to `UnwrappedNodeFile.Read`; extracts NavZone/NavPath Point only when Property Set and field type match `gCNavZone_PS` / `gCNavPath_PS` + `Point : bTValArray<class bCVector>`. Requires exact vector-array payload length; reuses established matrix/coordinate transform. `0x53` extraction unchanged (`404ebd0`, `7f8e956`).
+- Added synthetic triangle extraction and six-file `0x1E` corpus invariants (`4975acd`, `a9c7f12`; accidental changes to existing `0x53` test expectations reverted in `ebeccbc`). Build/full harness and actual retail `0x1E` NavZone counts pending Grok validation.
