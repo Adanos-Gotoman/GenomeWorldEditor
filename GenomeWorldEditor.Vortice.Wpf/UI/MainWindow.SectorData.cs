@@ -2261,7 +2261,10 @@ public partial class MainWindow
                     _sectorStemFolder[stem] = home;
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Log("Sector Data: failed to enumerate .secdat indexes under " + root + ": " + ex.GetType().Name + ": " + ex.Message);
+        }
     }
 
     private System.Collections.Generic.HashSet<string> ReadStems(string secdat)
@@ -2283,7 +2286,10 @@ public partial class MainWindow
                 if (stem.Length > 0) set.Add(stem);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Log("Sector Data: failed to parse index " + key + ": " + ex.GetType().Name + ": " + ex.Message);
+        }
         _secNameCache[key] = set;
         return set;
     }
