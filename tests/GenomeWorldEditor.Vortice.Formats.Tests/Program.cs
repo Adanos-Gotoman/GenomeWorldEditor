@@ -397,6 +397,11 @@ Check(convertedPaladinSets == paladinTple.EntityHeader.PropertySetData.Length &&
 var remappedPaladinSets = 0;
 foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
 {
+    Check(WorldFile.TryConvertTemplatePropertySet(
+        propertySet,
+        paladinTple.StringTable,
+        index => index,
+        out var identityBlock), "Paladin TPLE identity conversion for remap comparison: " + propertySet.Name);
     int remapCalls = 0;
     Check(WorldFile.TryConvertTemplatePropertySet(
         propertySet,
@@ -404,10 +409,10 @@ foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
         index => { remapCalls++; return index + 1; },
         out var remappedBlock), "Paladin TPLE Property Set remaps: " + propertySet.Name);
     Check(remapCalls > 0, "Paladin TPLE Property Set invokes destination string mapper: " + propertySet.Name);
-    Check(remappedBlock.Length == propertySet.RawData.Length - 6,
+    Check(remappedBlock.Length == identityBlock.Length,
         "Paladin TPLE remapped block keeps converted length: " + propertySet.Name);
-    Check(!remappedBlock.AsSpan().SequenceEqual(convertedPaladinSets == 0 ? Array.Empty<byte>() : propertySet.RawData),
-        "Paladin TPLE remapped block is distinct from source wrapper: " + propertySet.Name);
+    Check(!remappedBlock.AsSpan().SequenceEqual(identityBlock),
+        "Paladin TPLE non-identity mapping changes converted string indices: " + propertySet.Name);
     remappedPaladinSets++;
 }
 Check(remappedPaladinSets == convertedPaladinSets, "all Paladin TPLE Property Sets exercise non-identity string remapping");
