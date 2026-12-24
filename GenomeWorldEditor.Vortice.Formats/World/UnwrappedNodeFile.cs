@@ -175,7 +175,7 @@ public sealed class UnwrappedNodeFile
         }
         if (r.Position + 2 > bodyEnd)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] missing body terminator");
-        ushort bodyTerminator = r.U16();
+        _ = r.U16();
         int opaqueStart = r.Position;
         r.Position = bodyEnd;
         byte[] opaqueTail = Slice(r.Data, opaqueStart, bodyEnd - opaqueStart);
