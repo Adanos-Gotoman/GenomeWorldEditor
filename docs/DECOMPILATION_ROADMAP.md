@@ -540,4 +540,4 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - The copied native test world must contain one no-donor static object and one no-donor dynamic TPLE instance. Both must survive save/close/reopen and load in original Gothic 3; collision-bearing static objects require a separate collision test.
 - Preserve existing Data Browser/static donor-clone insertion. A visible mesh or successful runtime in-memory instantiate is not acceptance.
 
-- Follow-up `697f6db` exposes measured second/inner Property Set names; `8d9e349` adds string-table mapping and duplicate-name invariants against Landscape_02. All execution and Grok validation remain pending.
+- Follow-up `697f6db` exposes measured second/inner Property Set names; `8d9e349` adds string-table mapping and duplicate-name invariants against Landscape_02. Grok's post-fix seven-file reader validation is recorded in `docs/re/node/NODE_3848_READER_VERIFY.md` §8; runtime framing/writer parity remains open under DEC-22.
