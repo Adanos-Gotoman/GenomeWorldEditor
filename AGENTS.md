@@ -723,3 +723,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - The destination-aware overload now rejects a GUID already present in `destination.Ents` before any Property Set conversion or destination string-table staging. This is intentionally conservative and checks all current records, including records marked deleted; identity reuse is not assumed safe.
 - Added regression checks for all-zero GUID rejection, duplicate destination GUID rejection, and no string-table mutation on duplicate rejection. Commits `6fe936d` and `5b54cca`.
 - Grok DEC-39: independently pull exact current HEAD, run no-incremental Formats.Tests and inspect these checks. Report exact HEAD, commands, SDK/runtime, exit codes, all suite lines/skips, and explicitly confirm zero-GUID, duplicate-GUID, and unchanged-table assertions executed. No source/fixture edits. This is input validation only, not a record writer.
+
+
+## Grok DEC-40 — Sector Data disk authority audit
+- Audit `MainWindow.SectorData.cs` and related Sector Data services. The primary inspection model must be derived from original project/game files (`.secdat`, `.node`, `.lrentdat` and other proven layer manifests), not `MeshViewport.CurrentScene` / `LoadedScene`.
+- Trace every use of scene state in Sector Data: counts, hidden/visibility state, loose/unassigned rows, file/entity lookup, focus, selection, inserted overlays, and tree refresh. Classify each use as authoritative data, optional viewport overlay, or an invalid dependency.
+- Propose a strict split: (A) disk-backed sector/layer/entity inventory with stable source path + record ordinal + source GUID; (B) optional scene overlay for rendered/inserted/hidden state. Scene absence or scene rebuild must not change the disk inventory or its counts.
+- Validate against at least one `.secdat` and its referenced NODE/LRENTDAT files; reconcile manifest entries, parsed record counts, missing/duplicate paths and malformed files. Do not silently substitute scene counts when parsing fails.
+- Deliver a source-line audit and implementation plan with tests. No production source edits in this audit; do not infer missing format semantics. ChatGPT owns implementation after the audit.
