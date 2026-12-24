@@ -41,6 +41,8 @@ public sealed class UnwrappedNode3848File
         public byte[] Guid { get; init; } = new byte[16];
         public byte[] GuidTail { get; init; } = new byte[4];
         public byte[] Flags { get; init; } = new byte[8];
+        public float PreNameScalar { get; init; }
+        public byte[] PreNamePad { get; init; } = new byte[6];
         public string Name { get; init; } = "";
         public float[] WorldMatrix { get; init; } = new float[16];
         public float[] LocalMatrix { get; init; } = new float[16];
@@ -162,7 +164,8 @@ public sealed class UnwrappedNode3848File
                 Index = i, SpatialVersion = spatial, InnerVersion = inner, VisualData = visual,
                 Guid = guid, GuidTail = guidTail, Flags = flags, Name = name,
                 WorldMatrix = world, LocalMatrix = local,
-                BoundsAndTrailer = Join(pad, boundsAndTrailer), ExtraValue = extra,
+                PreNameScalar = preName, PreNamePad = pad,
+                BoundsAndTrailer = boundsAndTrailer, ExtraValue = extra,
                 Version48Scalar = v48Scalar, Version48Marker = v48Marker,
                 PropertySets = sets, RawRecord = Slice(data, start, end - start)
             });
