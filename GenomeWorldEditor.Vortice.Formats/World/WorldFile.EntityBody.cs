@@ -11,7 +11,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             Unknown, Boolean, Float32, SignedInteger, UnsignedInteger,
             StringTableReference, Enumeration, EntityProxy, TemplateEntityProxy,
-            VectorOrStruct, OpaqueBytes
+            VectorOrStruct, PropertyId, OpaqueBytes
         }
 
         /// <summary>One property on one property set. RawData is always the exact serialized payload.</summary>
@@ -30,6 +30,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public float? FloatValue;
             public bool? BooleanValue;
             public int? EnumValue;
+            public byte[] PropertyIdGuid = Array.Empty<byte>();
+            public byte[] PropertyIdOpaqueTail = Array.Empty<byte>();
+            public string PropertyIdGuidHex = "";
         }
 
         /// <summary>One property set on eCEntity. The ordered list of these is what the entity is.</summary>
@@ -322,6 +325,21 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     field.EnumValue = value;
                     field.SignedValue = value;
                     field.Text = value.ToString(CultureInfo.InvariantCulture);
+                }
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "bCPropertyID")
+            {
+                field.ValueKind = FieldValueKind.PropertyId;
+                if (size == 20)
+                {
+                    field.PropertyIdGuid = new byte[16];
+                    field.PropertyIdOpaqueTail = new byte[4];
+                    Buffer.BlockCopy(raw, offset, field.PropertyIdGuid, 0, 16);
+                    Buffer.BlockCopy(raw, offset + 16, field.PropertyIdOpaqueTail, 0, 4);
+                    field.PropertyIdGuidHex = Convert.ToHexString(field.PropertyIdGuid);
+                    field.Text = field.PropertyIdGuidHex + " [tail " +
+                        Convert.ToHexString(field.PropertyIdOpaqueTail) + "]";
                 }
                 else field.Text = HexBytes(raw, offset, size);
             }
