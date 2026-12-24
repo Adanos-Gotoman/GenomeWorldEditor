@@ -553,3 +553,14 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - I32@4 = Offset5 * 256 + 1 because `ReadFile` at offset 2 reads an I32 that overlaps U8 `1` at offset 4 with Offset5 at offset 5. All seven files then present payload I32 count `1375732736` from `00 04 00 52`.
 - `ReadFile` version `== 1` passes and returns true without checking remaining bytes. `ReadNodesV56` ignores that bool and always returns 1. No other NODE `0x38` / `0x48` `ReadFile` caller was found.
 - The seven files are shipped in `Projects_compiled.pak33` and editor Data, and absent from the current live loose pack. Runtime load of the three controls was not captured. Addendum: `docs/re/node/NODE_3848_READER_VERIFY.md` §11.
+
+
+## ChatGPT implementation follow-up — validated Dynamic Entity preparation
+- Added `PreparedDynamicEntity` / `TryPrepareDynamicEntity`: validated in-memory name, exact 16-byte GUID, finite 16-float world transform, source TPLE identity, and all atomically converted Property Sets. Identity and transform are defensive copies.
+- Explicit boundary: this is not serialized `gCEntity`/`eCDynamicEntity`, does not invent common-body bytes, parent links, sector membership, or mutate/write a WorldFile. Do not call it a working factory.
+- Commits 34f57e6 and 9a3642e. Assign Grok independent full Formats.Tests execution against current HEAD; no source/fixture changes.
+
+## Grok follow-up — DEC-30 test current Dynamic preparation HEAD
+- Pull exact current `gwe_projectStruct` HEAD after `9a3642e`; verify branch/head and report dirty files.
+- Run full `GenomeWorldEditor.Vortice.Formats.Tests` with local Gothic 3 data and DLLs. Report exact command, SDK/runtime, exit code, compile errors/warnings, passed suite lines, skips, and confirm the new PreparedDynamicEntity tests executed.
+- Do not modify source or fixtures. DEC-28 remains an evidence-only unresolved runtime-load result; do not wire NODE 0x38/0x48 into Sector Data. Static Factory remains blocked per DEC-27.
