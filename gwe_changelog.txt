@@ -608,3 +608,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `PreparedDynamicEntity` now retains a defensive copy of the source TPLE local matrix plus the template-authored Enabled, RenderingEnabled, ProcessingDisabled, DeactivationEnabled, Pickable, CollisionEnabled, RenderAlpha, InsertType and LastRenderPriority values.
 - These are explicitly evidence/default fields, not asserted to map 1:1 to serialized eCEntity common-body fields. No bytes are emitted and no source TPLE is mutated.
 - Added regression checks comparing every retained value against the source TPLE header. Commits: 4729be1 (implementation), 5db26a4 (tests). Local execution pending.
+
+
+2026-12-25 — Defensive copy regression for template local transform
+- Added a test that mutates the source TPLE `LocalMatrix` after `TryPrepareDynamicEntity` and verifies the prepared model retains its original value, then restores the source fixture in memory. This proves the newly retained template-local matrix is a defensive snapshot, not an alias.
+- Commit bd162e9. Local execution pending.
