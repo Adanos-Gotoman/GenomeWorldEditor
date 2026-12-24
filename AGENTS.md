@@ -428,3 +428,35 @@ The DEC-18 and DEC-19 retail passports are delivered. Do not repeat their alread
 - Retail and editor `ReadNodes` dispatch `0x38`/`0x48` to `ReadNodesV56`, which uses `ReadFile` U16 `== 1` + I32 size. Unwrapped samples do not match that frame.
 - Native collision writer emits PS `0x3F` and shape `0x4A`. Unwrapped nested layout differs. Writer parity unproven.
 - Reader was not integrated. `0x53` writer was not modified. Addendum: `docs/re/node/NODE_3848_READER_VERIFY.md` §9.
+
+
+## Next Grok assignments — DEC-23 / DEC-24 / DEC-25 (2026-12-24)
+
+DEC-20/21/22 evidence passports are delivered. Do not repeat their static analysis. The next phase is to close the remaining experiment and call-path gaps. Grok remains evidence owner only; do not edit production GWE code or writers.
+
+### DEC-23 — Dynamic TPLE instantiate → save → reopen experiment
+- Use only a disposable copy of `D:\Data\testLevel` (never the source project or installed game data).
+- In Genome editor, use the measured Template Admin path to instantiate `Rebells_Paladin_02.tple` (unique non-helper stamp already established) into the active dynamic layer. Place it at a clearly recorded transform and save the copied project.
+- Capture pre/post SHA-256 and sizes for every changed `.secdat`, `.lrent`, `.lrentdat`, and any related file. Record the new entity GUID, creator stamp, parent/root, layer/sector and exact entity byte span.
+- Close Genome fully, reopen the copied project, and verify the entity and transform persist. If possible, load the saved copy in original Gothic 3 and record result.
+- If GUI interaction cannot be automated, provide a precise manual click-by-click procedure for the user and a checklist of files/hashes to collect. Do not report this experiment as passed until actual before/after artifacts exist.
+- Append findings to `docs/re/entity_factory/README.md` §16. No production factory implementation.
+
+### DEC-24 — Static mesh placement command discovery and controlled test
+- Continue from DEC-21: do not repeat the measured fact that `CreateSpatialEntity` is save-time Root creation.
+- Trace Genome.exe UI command/event wiring for Data Browser mesh drag/drop, viewport placement, scene compiler, and geometry-layer insertion. Follow managed IL calls into native exports/vtables; search for any path that constructs `eCSpatialEntity` or `eCVisualMeshStatic_PS` from a resource without cloning an existing node.
+- Use `G3_Object_Crystal_01.xcmsh` in a disposable copy of `testLevel01` because its absence from that sector was already established. Distinguish true no-donor creation from clone-retarget or copied NODE record.
+- If a genuine static placement path exists, perform one controlled placement, capture all changed files/hashes and entity bytes, close/reopen, then test original-game load and collision separately. If no path is found, document the complete UI command chain and exact point where it falls back to clone/dynamic creation.
+- Append findings to `docs/re/static_entity_factory/README.md` §16. No production GWE code changes.
+
+### DEC-25 — NODE 0x38/0x48 outer-open framing resolution
+- Resolve the apparent mismatch from DEC-22 without assuming that `ReadFile` receives the raw file start. Trace the full call chain from file open / decompression / header stripping into `ReadNodes` and identify every stream seek, wrapper removal, substream construction and version read.
+- Reconcile at least three controls: Faring VFX Spat 0x38, Nordmar ADD 0x38, Landscape_02 0x48. Show exact byte offsets at each stage and explain why the raw unwrapped header reaches `ReadNodesV56` as observed.
+- Determine whether the seven-file `UnwrappedNode3848File` reader models an editor-specific preprocessed payload, an alternate file variant, or a genuinely separate container. Do not choose among these without trace evidence.
+- Investigate native writer only after the actual stream boundary is resolved. No 0x38/0x48 writer implementation and no production Sector Data integration.
+- Append findings to `docs/re/node/NODE_3848_READER_VERIFY.md` §10.
+
+### Coordination
+- Grok may work DEC-23/24/25 in parallel, but keep one small commit per evidence passport and preserve prior addenda.
+- If any task requires user interaction, ask for a single bounded manual test with exact steps and expected artifacts; do not silently mark it blocked if a reproducible manual procedure can be supplied.
+- ChatGPT owns GWE implementation and integration. Existing static donor-clone insertion remains untouched.
