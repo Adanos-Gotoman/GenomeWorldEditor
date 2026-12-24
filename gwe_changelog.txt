@@ -665,3 +665,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - DEC-36 ran on code HEAD `3feb7ee` after `3d80e51`: no-incremental build 0 errors / 44 existing warnings; full Formats.Tests exit 0, eight passed suite lines, zero skips. DEC-32/33/34 assertions passed. Source/fixtures unchanged.
 - Compared `3feb7ee` to the branch head before this note: only documentation files changed; no code or test changes. Therefore DEC-37's requested rerun is redundant and is closed.
 - Assigned Grok DEC-38: evidence-only audit of persisted Dynamic envelope `0x40`/`0x53`, optional 20-byte creator stamp, body boundary, native read/write order and creator-stamp tail semantics across multiple real records. No writer code or fixture edits.
+
+
+2026-12-25 — Dynamic Entity identity preflight hardening
+- Generic preparation rejects an all-zero 16-byte instance GUID.
+- Destination-aware preparation rejects GUID collisions with existing document entities before converting Property Sets or staging/committing destination strings. Conservative policy rejects collisions against all current records, including deleted entries, rather than assuming safe identity reuse.
+- Added tests for zero GUID, duplicate GUID, and no destination string-table mutation on duplicate rejection. Commits `6fe936d` and `5b54cca`. Local execution pending.
+- Assigned Grok DEC-39 for independent exact-HEAD full Formats.Tests validation; no source/fixture edits.
