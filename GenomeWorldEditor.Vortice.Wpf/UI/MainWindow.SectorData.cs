@@ -1944,7 +1944,7 @@ public partial class MainWindow
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
-            || ext == ".sec" || ext == ".secdat";
+            || ext == ".secdat";
     }
 
     private static bool IsSectorTreeFile(string path)
@@ -2486,7 +2486,7 @@ public partial class MainWindow
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         try
         {
-            if (ext == ".sec" || ext == ".secdat")
+            if (ext == ".secdat")
             {
                 var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(path));
                 var list = new System.Collections.Generic.List<PayloadRow>(sec.NodeFiles.Count + sec.LrentdatFiles.Count);
