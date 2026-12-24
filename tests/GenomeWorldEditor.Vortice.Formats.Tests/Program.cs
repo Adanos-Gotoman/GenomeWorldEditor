@@ -488,6 +488,41 @@ Check(!WorldFile.TryPrepareDynamicEntity(
     invalidPreparedDynamic == null,
     "prepared Dynamic Entity rejects non-finite matrix without partial result");
 
+var dynamicDestination = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath + "#staged-dynamic-destination");
+int dynamicDestinationCountBefore = dynamicDestination.Table.Count;
+Check(WorldFile.TryPrepareDynamicEntity(
+    dynamicDestination,
+    paladinTple,
+    "GWE_Test_Dynamic_Staged",
+    Convert.FromHexString("FFEEDDCCBBAA99887766554433221100"),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(),
+    out var stagedPreparedDynamic),
+    "destination-aware Dynamic Entity preparation succeeds for LRENTDAT");
+Check(stagedPreparedDynamic != null && stagedPreparedDynamic.PropertySets.Count == paladinTple.EntityHeader.PropertySetData.Length,
+    "destination-aware preparation returns all converted Property Sets");
+Check(dynamicDestination.Table.Count >= dynamicDestinationCountBefore,
+    "destination-aware preparation does not shrink the destination string table");
+for (int si = 0; si < dynamicDestination.Table.Count; si++)
+    Check(dynamicDestination.StrIdx.TryGetValue(dynamicDestination.Table[si], out int mapped) && mapped <= si,
+        "destination string index remains valid after staged preparation: " + si);
+
+var fullDynamicDestination = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath + "#full-dynamic-destination");
+while (fullDynamicDestination.Table.Count < 65535)
+    fullDynamicDestination.Table.Add("GWE_STAGED_CAPACITY_" + fullDynamicDestination.Table.Count.ToString(CultureInfo.InvariantCulture));
+fullDynamicDestination.StrIdx.Clear();
+int fullTableCountBefore = fullDynamicDestination.Table.Count;
+Check(!WorldFile.TryPrepareDynamicEntity(
+    fullDynamicDestination,
+    paladinTple,
+    "GWE_Test_Dynamic_Staged_Fail",
+    Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(),
+    out var failedStagedPreparedDynamic) && failedStagedPreparedDynamic == null,
+    "destination-aware preparation rejects a full destination string table");
+Check(fullDynamicDestination.Table.Count == fullTableCountBefore,
+    "failed destination-aware preparation commits no partial string-table additions");
+
+
 
 
 foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
