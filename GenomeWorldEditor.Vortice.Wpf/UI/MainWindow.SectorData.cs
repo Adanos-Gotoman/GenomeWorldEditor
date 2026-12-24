@@ -1944,7 +1944,7 @@ public partial class MainWindow
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
-            || ext == ".sec" || ext == ".secdat";
+            || ext == ".secdat";
     }
 
     private static bool IsSectorTreeFile(string path)
@@ -1980,7 +1980,7 @@ public partial class MainWindow
     {
         string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
         return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
-            || ext == ".sec" || ext == ".secdat";
+            || ext == ".secdat";
     }
 
     private void FocusSectorScope(EyeRow row)
@@ -2223,9 +2223,11 @@ public partial class MainWindow
         string? dir = System.IO.Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(dir)) return stem;
         int n = 0;
-        if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".node"))) n++;
+        if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".sec"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".secdat"))) n++;
+        if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrent"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrentdat"))) n++;
+        if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".node"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrgeodat"))) n++;
         return n > 1 ? name : stem;
     }
@@ -2486,7 +2488,7 @@ public partial class MainWindow
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         try
         {
-            if (ext == ".sec" || ext == ".secdat")
+            if (ext == ".secdat")
             {
                 var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(path));
                 var list = new System.Collections.Generic.List<PayloadRow>(sec.NodeFiles.Count + sec.LrentdatFiles.Count);
