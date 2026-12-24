@@ -498,3 +498,6 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-24 — Grok DEC-24 Genome static mesh command chain
 - Genome has no Data Browser form and no `CreateSpatialEntity` IL caller. Measured mesh/UI paths import ASE/BSE, create a dynamic mesh template, clone-retarget, convert an existing entity, add vegetation meshes, cook collision, or move hierarchy.
 - Crystal was not placed. No-donor static factory remains blocked. `docs/re/static_entity_factory/README.md` §16.
+
+2026-12-24 — Grok DEC-23 disposable copy and Paladin instantiate procedure
+- Disposable copies `D:\Data\testLevel_DEC23` and `D:\Data\testLevel_DEC24` match source hashes. Genome GUI instantiate/save/reopen was not driven. Manual procedure and hash checklist are in `docs/re/entity_factory/README.md` §16. Experiment not passed.

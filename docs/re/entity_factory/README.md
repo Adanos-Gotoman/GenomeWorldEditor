@@ -8,7 +8,8 @@
 **Status:** measured runtime/file evidence. Production factory is not written. Save path is not modified.  
 **Implementation owner:** ChatGPT after this passport is reviewed.  
 **Scope:** create a genuinely new dynamic Entity from an original TPLE. Static creation is tracked separately in [../static_entity_factory/README.md](../static_entity_factory/README.md) (DEC-19).  
-**DEC-20 addendum:** 2026-12-24 editor PE32+ writer/save path, unique Paladin stamp control, copied-project blocker. See §15.
+**DEC-20 addendum:** 2026-12-24 editor PE32+ writer/save path, unique Paladin stamp control, copied-project blocker. See §15.  
+**DEC-23 addendum:** 2026-12-24 disposable copy, baseline hashes and manual Paladin instantiate procedure. Experiment not passed. See §16.
 
 Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
 
@@ -313,3 +314,95 @@ Genome.exe, Genome_Debug and GWE were not running. A controlled Genome GUI insta
 - Live Genome GUI placement remains a user-side experiment on a copy.
 
 Production factory is not written. DEC-20 does not close factory acceptance.
+
+## 16. DEC-23 addendum — disposable copy and manual instantiate procedure (2026-12-24)
+
+**Ticket:** DEC-23  
+**HEAD measurement:** `6e341a7`  
+**Rule:** previous DEC-18 / DEC-20 sections are unchanged. Production factory was not written. This experiment is **not passed**. Genome GUI instantiate / save / reopen was not driven from this session.
+
+### 16.1 Disposable copies
+
+Source project `D:\Data\testLevel` was hashed read-only and left unmodified.
+
+| Copy | Files | Hash mismatch versus source |
+|---|---:|---:|
+| `D:\Data\testLevel_DEC23` | 33 | 0 |
+| `D:\Data\testLevel_DEC24` | 33 | 0 |
+
+DEC-23 uses only `D:\Data\testLevel_DEC23`. Do not open or save `D:\Data\testLevel`. Do not copy into `D:\Gothic 3` until a later explicit game-load step.
+
+### 16.2 Baseline hashes before instantiate
+
+`testLevel01.secdat` lists geometry stem `testLevel01` and dynamic stem `testLevel01`. `testLevel01.lrentdat` size 8636 opens with 0 entities. Paladin / Crystal names are absent from `testLevel01.node` and `testLevel01.lrentdat`.
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `Projects.prj` | 269 | `D809D556959D76B564F8CE9579B2C292B5654B01CE2B9FE139845444C6F13A6D` |
+| `G3_World_01.wrldatasc` | 109 | `97E9A77EFFBA00155557DD8C221AB6E23F66C460133A23EFAF529D053D9FB4B8` |
+| `testLevel01.secdat` | 63 | `1BEB09D0FE4234A73804DC7A02B7F3BF58DFB3312DB3B27FE8E01D0AE9A4845C` |
+| `testLevel01.lrent` | 217 | `13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8` |
+| `testLevel01.lrentdat` | 8636 | `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E` |
+| `testLevel01.node` | 34924 | `769C288C5062F5F7797DED7A96A32337104D03630D2CE0B7453F31D45F011074` |
+| `testLevel01.lrgeo` | 264 | `B7FED56DB61219C1B8D210DEF18648FFE8EB4765FB20C652D1C3C5C034D9EE76` |
+| `testLevel01.lrgeodat` | 197 | `1306DCF9366252119D2BAF297642F19D1368E36D8705AC29F4464AA325535A50` |
+| `testLevel01.sec` | 365 | `7378B613EFF673484C66685C920D98225F91FDD81D88C8B0F662F9029E1E0001` |
+| SysDyn `.node` | 3328 | `18073778DCC340053D5757AADB9ABA529DEF98A3E21175BEBB878E16F83717D8` |
+| SysDyn `.lrentdat` | 420918 | `EA1F214C83AA8876A72AF9E47AB16A1895D6DBF2F1DE09FAE2C7E6BEB35F149E` |
+| SysDyn `.secdat` | 131 | `27FE14EC0B62EDD8928D35C0BCF7662DCBEF298790CD9BE166329C6360BDA4F4` |
+| `Rebells_Paladin_02.tple` | 15989 | `B230B0D9C838316C61D78011D7E7F93155A1E973F662F7F41527C94453F6E1F0` |
+
+Unique stamp control remains Paladin_02: non-helper GUID `8DC4D83E7F43C6488D13B2A08B1A2CC400000000`, `uniqueHits=1`. Goblin is not used.
+
+### 16.3 Measured Genome instantiate path
+
+`aCFormTemplateAdmin::OnTVAfterSelect` IL: if current world and `ActiveDynamicLayer` exist, `gCDynamicLayer.CreateDynamicEntity`, `eCEntity.CreateFromTemplate`, copy world matrix, `DoInsertEntity`, then `GetInsertType` / `SetInsertMode` / `SetClipboardMode`. This is the measured editor TPLE instantiate path. It uses the active **dynamic** layer.
+
+Genome strings for the user procedure: `Load Project`, filter `*.prj` / `Open existing Project`, `Load World`, `Template Admin`, `Save World`.
+
+### 16.4 Manual click-by-click procedure
+
+Genome.exe was not running. Mixed-mode Genome cannot be automated from this session without attach/inject. User procedure:
+
+1. Close Genome if it is open. Do not save `D:\Data\testLevel`.
+2. Start `D:\Data\Data\Genome.exe`.
+3. Use **Load Project**. In the `*.prj` dialog choose `D:\Data\testLevel_DEC23\Projects_compiled\Projects.prj`.
+4. If the world is not active, use **Load World** or **Activate World** for `G3_World_01`.
+5. In **Sector Admin** select sector `testLevel01`. Template Admin instantiate uses `ActiveDynamicLayer`; that sector's dynamic layer must be the active one.
+6. Open **Template Admin**. Find and select `Rebells_Paladin_02`. Measured IL then calls `ActiveDynamicLayer.CreateDynamicEntity` and `CreateFromTemplate`.
+7. If the editor enters insert mode, click the viewport to place the entity. Record the world translation shown after placement. A distinctive point such as `100, 0, 100` is enough if the UI shows the matrix.
+8. Use **Save World**.
+9. Close Genome fully.
+10. Do not start Gothic 3 yet. First collect the hashes in §16.5.
+
+Expected after a successful save, not yet observed:
+
+- `testLevel01.lrentdat` size and SHA-256 change; entity count becomes at least 1
+- new entity name contains `Paladin_02` or `Rebells_Paladin_02`
+- creator stamp16 equals `8DC4D83E7F43C6488D13B2A08B1A2CC4`
+- new entity GUID is not the TPLE helper GUID and is not present in the baseline empty layer
+- parent is the dynamic-layer root
+- recorded world translation matches the placed transform
+- `testLevel01.node` may stay unchanged if only the dynamic layer was written
+
+### 16.5 Files and hashes to collect after save
+
+After step 9, collect size and SHA-256 for every file under `D:\Data\testLevel_DEC23\Projects_compiled` whose hash differs from §16.2. At minimum re-hash:
+
+- `testLevel01.secdat`
+- `testLevel01.lrent`
+- `testLevel01.lrentdat`
+- `testLevel01.node`
+- SysDyn `.lrentdat` / `.node` / `.secdat`
+- `Projects.prj`
+- `G3_World_01.wrldatasc`
+
+Then reopen the same copied project in Genome and confirm the Paladin entity and recorded transform persist. Original-game load is a later separate step and must use a copy of the saved `Projects_compiled`, not the live game folder, until that step is requested.
+
+### 16.6 Open questions after DEC-23
+
+- Actual before/after hashes, new GUID, stamp, parent, layer/sector and entity byte span. U
+- Close/reopen persistence of the newly instantiated Paladin. U
+- Original Gothic 3 load of the saved copy. U
+
+Production factory is not written. DEC-23 is not passed.

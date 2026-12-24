@@ -92,3 +92,5 @@
 - **DEC-25 NODE 0x38/0x48 outer-open framing** — `ReadFile` receives offset 2 after U16 version. Runtime load remains unproven. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md) §10.
 
 - **DEC-24 static mesh command chain** — Genome UI has no no-donor `.xcmsh` placement path. Factory remains blocked. См. [static_entity_factory/README.md](static_entity_factory/README.md) §16.
+
+- **DEC-23 dynamic instantiate experiment** — disposable `testLevel_DEC23` copy, baseline hashes and manual Paladin_02 procedure. Experiment not passed. См. [entity_factory/README.md](entity_factory/README.md) §16.

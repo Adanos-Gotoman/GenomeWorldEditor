@@ -469,3 +469,7 @@ DEC-20/21/22 evidence passports are delivered. Do not repeat their static analys
 ## Grok result — DEC-24 static mesh placement command discovery (2026-12-24)
 - Genome.exe has no Data Browser form and no `CreateSpatialEntity` IL caller. Measured UI paths fall back to ASE/BSE import, dynamic mesh template creation, clone-retarget, convert-existing-type, vegetation mesh list, collision cook, or hierarchy move.
 - `G3_Object_Crystal_01.xcmsh` was not placed. No-donor static factory remains blocked. Addendum: `docs/re/static_entity_factory/README.md` §16.
+
+## Grok result — DEC-23 dynamic TPLE instantiate / save / reopen (2026-12-24)
+- Disposable copy `D:\Data\testLevel_DEC23` matches source hashes. Baseline `testLevel01` hashes recorded. Genome GUI instantiate/save/reopen was not driven.
+- Manual Paladin_02 procedure and hash checklist: `docs/re/entity_factory/README.md` §16. Experiment not passed. Production factory was not written.
