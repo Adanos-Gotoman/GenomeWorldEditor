@@ -267,3 +267,8 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - ChatGPT owns DEC-13-NODE-1E-READER: a separate read-only bounded `UnwrappedNodeFile` for the runtime-shaped unwrapped `0x1E` family. Keep `WorldFile` `GENOMFLE` / `0x53` parsing and writing unchanged until parity and acceptance.
 - First reader pass is committed (`f10c595`, `5b2a298`, `4e104bd`) with corpus assertions (`483b6ce`); local build/harness execution is pending. Do not wire it into `NodeFile.Read`, Entity Admin, scene import or saving until local tests pass and property values / transforms are checked against the corpus.
 - Do not apply this reader to unwrapped NODE `0x38` / `0x48`: their retail runtime path remains unproven and differs from `ReadFile` / `ReadNodesV56`. Preserve those as a separate unresolved family.
+
+
+## Grok follow-up — DEC-13-NODE-1E-CORPUS-VALIDATION (2026-12-24)
+- Independently validate ChatGPT's `UnwrappedNodeFile.Read` against all six local `0x1E` samples, especially exact matrix-to-classCount offsets, the optional `inner >= 0x38` I32, class-body terminator/tail, entity record boundaries, and link boundaries.
+- Compare reader counts and ordered names/property sets/properties/links with the existing independent walk in `docs/re/node/NODE_UNWRAPPED_GAP.md` §8. Report exact per-file hashes, offsets, counts, first mismatch and whether the implementation matches all six samples. Do not edit `UnwrappedNodeFile.cs` or the test harness; return evidence/recommendations only. This is a validation task, not a new reverse from scratch.
