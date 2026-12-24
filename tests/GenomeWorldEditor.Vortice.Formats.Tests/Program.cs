@@ -142,21 +142,25 @@ for (int i = 0; i < 32; i++) AddF32(i % 16 == 0 ? 1f : 0f);
 syntheticNodeBytes.AddRange(new byte[104]); AddF32(1f); syntheticNodeBytes.Add(0); AddF32(1f);
 AddI32(1); // class count
 var propertyBody = new List<byte>();
-propertyBody.AddRange(BitConverter.GetBytes((ushort)1));
-propertyBody.AddRange(BitConverter.GetBytes(1)); // property count
 void AddBodyLp(string value)
 {
     byte[] bytes = System.Text.Encoding.Latin1.GetBytes(value);
     propertyBody.AddRange(BitConverter.GetBytes((ushort)bytes.Length));
     propertyBody.AddRange(bytes);
 }
+AddBodyLp("eCVisualMeshStatic_PS");
+propertyBody.AddRange(new byte[20]);
+propertyBody.AddRange(BitConverter.GetBytes((ushort)0x1E));
+propertyBody.AddRange(BitConverter.GetBytes(1)); // property count
 AddBodyLp("ResourceFileName"); AddBodyLp("bCString");
-propertyBody.AddRange(BitConverter.GetBytes((ushort)0));
+propertyBody.AddRange(BitConverter.GetBytes((ushort)0x1E));
 propertyBody.AddRange(BitConverter.GetBytes(3));
 propertyBody.AddRange(new byte[] { 0x41, 0x42, 0x43 });
-propertyBody.AddRange(BitConverter.GetBytes((ushort)0));
-AddU16(1); syntheticNodeBytes.AddRange(new byte[6]); AddLp("eCVisualMeshStatic_PS");
-syntheticNodeBytes.AddRange(new byte[5]); AddU16(0);
+AddU16(0x32); syntheticNodeBytes.AddRange(BitConverter.GetBytes(1)); AddLp("eCVisualMeshStatic_PS");
+syntheticNodeBytes.AddRange(new byte[] { 0x01, 0x00, 0x01, 0x01, 0x00, 0x01 });
+AddLp("eCVisualMeshStatic_PS");
+syntheticNodeBytes.AddRange(new byte[] { 0x01, 0x00, 0x00, 0x01, 0x00 });
+AddU16(1);
 int syntheticBodySizeOffset = syntheticNodeBytes.Count;
 AddI32(propertyBody.Count);
 syntheticNodeBytes.AddRange(propertyBody);
@@ -320,6 +324,10 @@ Check(unwrappedDummy.Entities[0].PropertySets.Count == 0 &&
 Check(unwrappedDummy.Entities[2].PropertySets.Select(x => x.Name).SequenceEqual(new[]
       { "eCVisualMeshStatic_PS", "eCCollisionShape_PS", "eCIlluminated_PS" }),
       "bounded unwrapped NODE preserves ordered property-set names");
+Check(unwrappedDummy.Entities[0].ExtraValue == 0 &&
+      unwrappedDummy.Entities[1].ExtraValue == -1 &&
+      unwrappedDummy.Entities[2].ExtraValue == 96,
+      "bounded unwrapped NODE retains dummy water inner 0x38 extra values");
 Check(unwrappedDummy.Links.Count == 2 && unwrappedDummy.ConsumedBytes == dummyBytes.Length,
       "bounded unwrapped NODE consumes links through EOF");
 Check(unwrappedDummy.Entities.All(x => x.RawRecord.Length > 0) &&
@@ -337,6 +345,11 @@ Check(unwrappedLandscape03.Entities[1].Name == "CellRoot_G3_Myrtana_Landscape_03
       "bounded unwrapped NODE retains Landscape_03 cell root and property sets");
 Check(unwrappedLandscape03.ConsumedBytes == landscape03.Length,
       "bounded unwrapped Landscape_03 consumes to EOF");
+Check(unwrappedLandscape03.Entities.All(x => x.ExtraValue == null),
+      "bounded unwrapped Landscape_03 has no inner 0x2A extra I32");
+Check(unwrappedLandscape03.Entities.Sum(x => x.PropertySets.Count) == 432 &&
+      unwrappedLandscape03.Entities.Sum(x => x.PropertySets.Sum(s => s.Properties.Count)) == 2030,
+      "bounded unwrapped Landscape_03 retains measured class and property counts");
 Check(landscape03[0] == 0x1E && BitConverter.ToInt32(landscape03, 2) == 182, "Landscape_03 count 182");
 
 var vfxSpat = File.ReadAllBytes(vfxSpatPath);
@@ -541,6 +554,26 @@ foreach (var path1e in node1ePaths)
 {
     Check(File.Exists(path1e), "unwrapped 0x1E present " + Path.GetFileName(path1e));
     WalkUnwrappedNode1E(File.ReadAllBytes(path1e), Path.GetFileName(path1e));
+}
+var expected1e = new (int Ents, int Classes, int Props, int Links)[]
+{
+    (3, 3, 17, 2),
+    (182, 432, 2030, 181),
+    (175, 400, 1888, 174),
+    (11, 27, 153, 10),
+    (10, 24, 136, 9),
+    (71, 207, 1173, 70)
+};
+for (int i1e = 0; i1e < node1ePaths.Length; i1e++)
+{
+    var bytes1e = File.ReadAllBytes(node1ePaths[i1e]);
+    var parsed1e = UnwrappedNodeFile.Read(bytes1e, node1ePaths[i1e]);
+    var label1e = Path.GetFileName(node1ePaths[i1e]);
+    Check(parsed1e.Entities.Count == expected1e[i1e].Ents, label1e + " reader entity count");
+    Check(parsed1e.Entities.Sum(e => e.PropertySets.Count) == expected1e[i1e].Classes, label1e + " reader class count");
+    Check(parsed1e.Entities.Sum(e => e.PropertySets.Sum(s => s.Properties.Count)) == expected1e[i1e].Props, label1e + " reader property count");
+    Check(parsed1e.Links.Count == expected1e[i1e].Links, label1e + " reader link count");
+    Check(parsed1e.ConsumedBytes == bytes1e.Length, label1e + " reader consumes to EOF");
 }
 Check(Convert.ToHexString(File.ReadAllBytes(dummyPath).AsSpan(15, 16)) == "FAF11EFFD4861E4E81E38A1BCFCA3183", "dummy water Root GUID");
 

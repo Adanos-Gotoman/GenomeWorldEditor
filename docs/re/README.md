@@ -41,6 +41,7 @@
 - **LRENTDAT unwrapped gap** — 3 `.lrentdat` без ведущего `GENOMFLE`. См. [lrentdat/LRENTDAT_UNWRAPPED_GAP.md](lrentdat/LRENTDAT_UNWRAPPED_GAP.md).
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
 - **NODE unwrapped gap** — 13 `.node` без `GENOMFLE`. См. [node/NODE_UNWRAPPED_GAP.md](node/NODE_UNWRAPPED_GAP.md).
+- **NODE 0x1E reader failure** — отказ и исправление `UnwrappedNodeFile.Read`. См. [node/NODE_1E_READER_FAILURE.md](node/NODE_1E_READER_FAILURE.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
 - **TPLE legacy gap** — 51 отказ reader. См. [tple/TPLE_LEGACY_GAP.md](tple/TPLE_LEGACY_GAP.md).
 - **TPLE RefTemplate evidence** — файловые цепочки и runtime `PatchEntity`. См. [tple/TPLE_REFTEMPLATE_EVIDENCE.md](tple/TPLE_REFTEMPLATE_EVIDENCE.md).

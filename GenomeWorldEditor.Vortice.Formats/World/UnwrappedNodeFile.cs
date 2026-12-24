@@ -147,18 +147,28 @@ public sealed class UnwrappedNodeFile
     {
         int start = r.Position;
         ushort version = r.U16();
-        r.Skip(6, "property-set marker");
+        r.Skip(4, "property-set class id");
         string name = r.LpString("property-set name");
+        r.Skip(6, "property-set marker");
+        _ = r.LpString("property-set second name");
         r.Skip(5, "property-set header");
-        r.U16(); // measured class flags/version field
+        ushort bodyVersion = r.U16();
         int bodySize = r.I32();
-        if (bodySize < 8 || bodySize > r.Remaining)
+        if (bodySize < 0 || bodySize > r.Remaining)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] invalid body size {bodySize}");
         int bodyStart = r.Position;
         int bodyEnd = checked(bodyStart + bodySize);
+        if (bodyVersion == 1)
+            _ = r.LpStringWithin(bodyEnd, "property-set inner name");
+        if (bodyVersion <= 0x51)
+        {
+            if (r.Position > bodyEnd - 20)
+                throw r.Error($"entity[{entityIndex}] class[{classIndex}] body header exceeds class boundary");
+            r.Skip(20, "property-set body prefix");
+        }
         if (r.Position > bodyEnd - 6)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] body header exceeds class boundary");
-        ushort bodyVersion = r.U16();
+        _ = r.U16(); // measured flags/version after the 20-byte prefix
         int propertyCount = r.I32();
         if (propertyCount < 0 || propertyCount > 4000)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] invalid property count {propertyCount}");
@@ -179,9 +189,8 @@ public sealed class UnwrappedNodeFile
                 RawData = r.Bytes(size, "property payload")
             });
         }
-        if (r.Position + 2 > bodyEnd)
-            throw r.Error($"entity[{entityIndex}] class[{classIndex}] missing body terminator");
-        _ = r.U16();
+        if (r.Position > bodyEnd)
+            throw r.Error($"entity[{entityIndex}] class[{classIndex}] properties exceed class boundary");
         int opaqueStart = r.Position;
         r.Position = bodyEnd;
         byte[] opaqueTail = Slice(r.Data, opaqueStart, bodyEnd - opaqueStart);
