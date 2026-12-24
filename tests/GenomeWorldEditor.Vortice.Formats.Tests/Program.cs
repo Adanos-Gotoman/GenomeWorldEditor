@@ -577,6 +577,11 @@ foreach (var path1e in node1ePaths)
     Check(File.Exists(path1e), "unwrapped 0x1E present " + Path.GetFileName(path1e));
     WalkUnwrappedNode1E(File.ReadAllBytes(path1e), Path.GetFileName(path1e));
 }
+var navFromUnwrappedCorpus = NavExtract.ReadFiles(node1ePaths);
+Check(navFromUnwrappedCorpus.Zones == navFromUnwrappedCorpus.ZoneRecords.Length,
+      "unwrapped NODE NavZone record count matches zone count");
+Check(navFromUnwrappedCorpus.ZoneRecords.All(z => z.Polygon != null && z.Polygon.Length >= 3),
+      "unwrapped NODE NavZone polygons have at least three points");
 var expected1e = new (int Ents, int Classes, int Props, int Links)[]
 {
     (3, 3, 17, 2),
