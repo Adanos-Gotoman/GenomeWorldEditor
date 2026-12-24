@@ -530,3 +530,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `gCEntity` U16 `0x40` is persisted `.lrentdat` entity data, written by `Write@gCEntity` and consumed by `Read@gCEntity`. Current GWE `ReadLrentEntity` already consumes that envelope U16.
 - Creator-stamp last 4 bytes are the `bCPropertyID` DWORD at `+0x10`. Measured corpus tails are `00000000`. Nonzero-tail meaning remains U. Tails were not normalized.
 - Editor-produced Paladin record was not obtained. Production writer was not changed. `docs/re/entity_factory/README.md` §17.
+
+
+2026-12-25 — Dynamic LRENTDAT envelope metadata retained
+- WorldFile.Entity now exposes LrentEntityVersion and DynamicEntityVersion; ReadLrentEntity stores both U16 values instead of discarding them. This is measured envelope metadata, not a format-version gate: the native reader's special-case check is version 2, while the corpus uses 0x40 / 0x53.
+- Added Paladin and CPT regression assertions for 0x40 + 0x53. Existing byte-identical WorldFile round-trip remains the preservation guard.
+- Added a synthetic nonzero creator-stamp DWORD case. It verifies the 20-byte serialized stamp and legacy CreatorGuid view retain the final four bytes verbatim and unchanged source bytes round-trip. No semantic meaning is assigned to nonzero values.
+- Expanded TPLE Property Set tests to compare identity conversion against a non-identity destination string-index mapping for every Paladin Property Set.
+- Commits: 1fccfb8, 90cc9c3, 6e7e0c7, 856cc40, ea13477. These tests have not been executed in this session; no CI status checks are configured for the commits inspected.
