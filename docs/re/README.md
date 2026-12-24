@@ -108,3 +108,5 @@
 - **DEC-30 Formats.Tests execution** — HEAD `f73d980`, full harness exit 0, eight passed suite lines, zero skips. PreparedDynamicEntity tests ran. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-30.
 
 - **DEC-31 Formats.Tests execution** — HEAD `6bd26a6`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-31.
+
+- **DEC-32 Formats.Tests execution** — HEAD `9d652ea`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Destination preflight tests did not execute. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-32.
