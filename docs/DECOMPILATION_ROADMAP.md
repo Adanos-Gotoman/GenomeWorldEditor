@@ -693,3 +693,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Retail-runtime evidence in `docs/re/secdat/SECDAT_RUNTIME.md` shows `.sec` is the sector metadata extension; `GetDataFileExt@gCSector` is `.secdat`, and `DoLoadData@gCSector` reads dynamic/geometry stem lists from `.secdat`. `.sec` is not a `SecDat` list.
 - GWE now lists `.sec` as non-expandable metadata and only parses `.secdat` via `SecDat.Read`. Sibling label disambiguation includes `.sec` and `.lrent`. Commits `8c24f37`, `04f6178`, `260df64`.
 - Earlier `.sec`-through-`SecDat.Read` exposure from `071dc0d` was incorrect and is corrected. Grok DEC-45 must verify archive `.lrent` versus data `.lrentdat` semantics and exact-HEAD tests.
+
+
+### Correction — `.lrent` header vs `.lrentdat` entity payload
+- Retail format evidence in `docs/re/lrent/README.md` shows `.lrent` is a `gCDynamicLayer` header/properties object; the adjacent `.lrentdat` stores entities. `WorldFile.Open` rejects the measured `.lrent` controls. Sector Data now lists `.lrent` as non-expandable metadata and only parses `.lrentdat` as entity payload. Commit `2a52483`.
+- Current extension roles: `.sec` metadata; `.secdat` layer manifest; `.lrent` dynamic layer header; `.node` static geometry/entity payload; `.lrentdat` dynamic entity payload. Grok DEC-46 to validate and assess manifest navigation from corpus evidence.
