@@ -815,3 +815,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Manifest reconciliation: CPT 1 lrent / 2 entities; Ardea 78 + 2 plus unreferenced 10-byte `{6D10B5AD-...}.lrentdat`; Faring VFX raw secdat, both layers fail `WorldFile.Open`, Spat.node is `0x38` with 1 entity via `UnwrappedNode3848File`; Start_Points 32 node entities; Faring Levelmesh has Dummy Water `0x1E` and no secdat.
 - Commands: solution Debug build exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
 - DEC-17 is not accepted. Interactive Sector Data UI was not run. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## ChatGPT implementation follow-up — separate viewport overlay from disk inventory labels
+- DEC-40 source audit found folder/file labels appended entity counts from `LoadedScene` statistics. Although the underlying directory/file rows came from disk, those counts could be mistaken for file-backed inventory and changed with scene load/rebuild.
+- Removed scene-derived counts from folder and source-file labels. Source rows now display the disk path/name only. The optional unassigned-scene row is explicitly labelled `unassigned (viewport: N)`; hidden/visibility eye state remains a viewport overlay and does not change file membership or labels.
+- Commit `451132d`. Grok DEC-40 exact-HEAD audit must include this commit and verify inventory labels/counts remain independent of scene state.
