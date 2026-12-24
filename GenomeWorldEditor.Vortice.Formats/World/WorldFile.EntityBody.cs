@@ -125,6 +125,63 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return true;
         }
 
+        /// <summary>
+        /// Prepare a Dynamic Entity against a destination .lrentdat document. String-table additions
+        /// are staged and committed only after every Property Set has converted successfully.
+        /// This still does not serialize or append an entity record.
+        /// </summary>
+        public static bool TryPrepareDynamicEntity(
+            WorldFile destination,
+            TemplateFileReader.Document template,
+            string instanceName,
+            byte[] guid16,
+            float[] worldMatrix,
+            out PreparedDynamicEntity prepared)
+        {
+            prepared = null;
+            if (destination == null || !destination.IsLrent || template == null
+                || template.StringTable == null)
+                return false;
+
+            var stagedIndices = new Dictionary<string, int>(StringComparer.Ordinal);
+            var stagedStrings = new List<string>();
+
+            int MapSourceIndex(int sourceIndex)
+            {
+                if (sourceIndex < 0 || sourceIndex >= template.StringTable.Length)
+                    return -1;
+
+                string value = template.StringTable[sourceIndex] ?? "";
+                if (destination.StrIdx.TryGetValue(value, out int existing))
+                    return existing;
+                if (stagedIndices.TryGetValue(value, out int staged))
+                    return staged;
+
+                int next = destination.Table.Count + stagedStrings.Count;
+                if (next >= 65535)
+                    return -1;
+
+                stagedStrings.Add(value);
+                stagedIndices[value] = next;
+                return next;
+            }
+
+            if (!TryPrepareDynamicEntity(
+                template, instanceName, guid16, worldMatrix, MapSourceIndex, out prepared))
+                return false;
+
+            // All class blocks are now converted. Commit the exact staged strings in their
+            // precomputed order; Intern must return the indexes used by those blocks.
+            for (int i = 0; i < stagedStrings.Count; i++)
+            {
+                int actual = destination.Intern(stagedStrings[i]);
+                if (actual != destination.Table.Count - 1 || actual != stagedIndices[stagedStrings[i]])
+                    throw new InvalidOperationException("Destination string table changed during Dynamic Entity preparation.");
+            }
+
+            return true;
+        }
+
         /// <summary>One converted class block ready for a future, evidence-backed entity record builder.</summary>
         public sealed class ConvertedTemplatePropertySet
         {
