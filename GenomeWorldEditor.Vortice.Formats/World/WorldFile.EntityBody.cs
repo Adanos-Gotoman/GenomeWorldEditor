@@ -113,6 +113,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 || mapStringIndex == null)
                 return false;
 
+            bool hasNonZeroGuidByte = false;
+            for (int i = 0; i < guid16.Length; i++)
+                hasNonZeroGuidByte |= guid16[i] != 0;
+            if (!hasNonZeroGuidByte)
+                return false;
+
             for (int i = 0; i < worldMatrix.Length; i++)
                 if (float.IsNaN(worldMatrix[i]) || float.IsInfinity(worldMatrix[i]))
                     return false;
@@ -162,8 +168,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             prepared = null;
             if (destination == null || !destination.IsLrent || template == null
-                || template.StringTable == null)
+                || template.StringTable == null || guid16 == null || guid16.Length != 16)
                 return false;
+
+            // A new instance must not reuse an identity already present in this document.
+            // Check before conversion/string-table staging so rejection is side-effect free.
+            for (int entityIndex = 0; entityIndex < destination.Ents.Count; entityIndex++)
+            {
+                byte[] existingGuid = destination.Ents[entityIndex]?.Guid;
+                if (existingGuid != null && existingGuid.Length == 16
+                    && ByteArraysEqual(existingGuid, guid16))
+                    return false;
+            }
 
             var stagedIndices = new Dictionary<string, int>(StringComparer.Ordinal);
             var stagedStrings = new List<string>();
@@ -237,6 +253,14 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (stagedStrings.Count > 0)
                 destination.TableChanged = true;
 
+            return true;
+        }
+
+        private static bool ByteArraysEqual(byte[] left, byte[] right)
+        {
+            if (left == null || right == null || left.Length != right.Length) return false;
+            for (int i = 0; i < left.Length; i++)
+                if (left[i] != right[i]) return false;
             return true;
         }
 
