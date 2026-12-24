@@ -185,26 +185,49 @@ internal sealed class EntityAdminSource
             return "RAW (unrecognized proxy layout): " + field.Text;
         }
 
+        var source = row.Owner.Raw[row.Index];
+        int offset = field.DataOffset;
+        if (offset < 0 || field.DataSize < 0 || offset > source.Length - field.DataSize)
+            return field.Text;
+
+        // Measured retail bCPropertyID: 16-byte GUID followed by a 4-byte opaque tail.
+        if (field.Type == "bCPropertyID" && field.DataSize == 20)
+        {
+            string id = Convert.ToHexString(source, offset, 16);
+            string tail = Convert.ToHexString(source, offset + 16, 4);
+            return id + "  [tail " + tail + "]";
+        }
+
         int stride = field.Type switch
         {
             "bTValArray<class bCPropertyID>" => 20,
+            "bTValArray<class bCVector>" => 12,
             "bTObjArray<class bCString>" => 2,
             _ => 0
         };
-        if (stride == 0 || field.DataSize < 5) return field.Text;
-        var raw = row.Owner.Raw[row.Index];
-        int p = field.DataOffset;
-        if (p < 0 || p > raw.Length - field.DataSize || raw[p] != 1) return field.Text;
-        int n = BitConverter.ToInt32(raw, p + 1);
-        if (n < 0 || n * (long)stride != field.DataSize - 5) return field.Text;
+        if (stride == 0 || field.DataSize < 5 || source[offset] != 1) return field.Text;
+        int n = BitConverter.ToInt32(source, offset + 1);
+        if (n < 0 || n > 1_000_000 || n * (long)stride != field.DataSize - 5) return field.Text;
         var values = new List<string>();
-        p += 5;
+        int p = offset + 5;
         for (int i = 0; i < Math.Min(n, 128); i++, p += stride)
         {
-            if (stride == 20) values.Add(Convert.ToHexString(raw, p, stride));
+            if (stride == 20)
+            {
+                string id = Convert.ToHexString(source, p, 16);
+                string tail = Convert.ToHexString(source, p + 16, 4);
+                values.Add(id + " [tail " + tail + "]");
+            }
+            else if (stride == 12)
+            {
+                float x = BitConverter.ToSingle(source, p);
+                float y = BitConverter.ToSingle(source, p + 4);
+                float z = BitConverter.ToSingle(source, p + 8);
+                values.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"({x:G9}, {y:G9}, {z:G9})"));
+            }
             else
             {
-                int index = BitConverter.ToUInt16(raw, p);
+                int index = BitConverter.ToUInt16(source, p);
                 if (index >= row.Owner.Table.Count) return field.Text;
                 values.Add(row.Owner.Table[index]);
             }
