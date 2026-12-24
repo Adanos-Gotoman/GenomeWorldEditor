@@ -233,7 +233,7 @@ Check(!shyb.HasRetailNodeTree(), "SHyb is not retail helper tree");
 Check(shyb.Ents[0].Name == "Root" && shyb.BodyOf(1).HasEntityParent, "SHyb child has parent");
 Check(Convert.ToHexString(shyb.BodyOf(1).ParentGuid) == Convert.ToHexString(shyb.Ents[0].Guid), "SHyb child parent is Root");
 var crystal = shyb.BodyOf(1);
-var visual = crystal.Classes.First(c => c.Name == "gCNavZone_PS");
+var visual = crystal.Classes.First(c => c.Name == "eCVisualMeshStatic_PS");
 var resource = visual.Fields.First(f => f.Name == "ResourceFileName");
 Check(resource.DataSize == 2 && resource.Text == "G3_Object_Crystal_01.xcmsh", "crystal resource string");
 
@@ -344,7 +344,7 @@ Check(unwrappedDummy.Entities[0].PropertySets.Count == 0 &&
       unwrappedDummy.Entities[2].PropertySets.SelectMany(x => x.Properties).Count() == 17,
       "bounded unwrapped NODE retains measured property-set and property counts");
 Check(unwrappedDummy.Entities[2].PropertySets.Select(x => x.Name).SequenceEqual(new[]
-      { "gCNavZone_PS", "eCCollisionShape_PS", "eCIlluminated_PS" }),
+      { "eCVisualMeshStatic_PS", "eCCollisionShape_PS", "eCIlluminated_PS" }),
       "bounded unwrapped NODE preserves ordered property-set names");
 Check(unwrappedDummy.Entities[0].ExtraValue == 0 &&
       unwrappedDummy.Entities[1].ExtraValue == -1 &&
