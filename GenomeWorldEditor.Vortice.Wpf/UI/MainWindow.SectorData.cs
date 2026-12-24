@@ -1943,13 +1943,15 @@ public partial class MainWindow
     private static bool CanExpandSectorFile(string path)
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext == ".node" || ext == ".lrentdat" || ext == ".secdat";
+        return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
+            || ext == ".sec" || ext == ".secdat";
     }
 
     private static bool IsSectorTreeFile(string path)
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext == ".node" || ext == ".lrentdat" || ext == ".secdat" || ext == ".lrgeo" || ext == ".lrgeodat";
+        return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
+            || ext == ".sec" || ext == ".secdat" || ext == ".lrgeo" || ext == ".lrgeodat";
     }
 
     private static string NormPath(string? path)
@@ -1977,7 +1979,8 @@ public partial class MainWindow
     private static bool IsSectorPayload(string? path)
     {
         string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
-        return ext == ".node" || ext == ".lrentdat" || ext == ".secdat";
+        return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
+            || ext == ".sec" || ext == ".secdat";
     }
 
     private void FocusSectorScope(EyeRow row)
