@@ -912,3 +912,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Resolve the apparent documentation/runtime distinction: `.secdat` stores stem names in two ordered lists (dynamic then geometry); retail `ImportDynamicLayer` appends `.lrent` and data comes from `.lrentdat`; retail `ImportGeometryLayer` appends `.lrgeo` and data comes from `.lrgeodat`. Determine exact corpus path/sibling rules and whether any `.node` files are separate legacy/loose payloads or not referenced by `.secdat`.
 - Produce corpus-backed counts for each manifest entry: matching header, matching data file, missing, duplicate/ambiguous, case/Unicode/path mismatches. Include the two KapDun Unicode anomalies. Do not infer by extension from the old README table without reconciling retail runtime evidence.
 - Recommend a safe UI model for manifest child rows linking to actual header/data paths. Do not implement source changes in this audit. Exact-HEAD Debug build, no-incremental Formats.Tests and harness; report commands, SDK/runtime, exit codes, warnings/skips. Interactive UI remains untested unless actually performed.
+
+
+## ChatGPT implementation follow-up — disambiguate `.lrgeo` / `.lrgeodat` siblings
+- `SectorShownName` already disambiguated same-stem `.sec/.secdat`, `.lrent/.lrentdat`, and `.node` siblings, but omitted `.lrgeo`. A sector containing both `.lrgeo` and `.lrgeodat` therefore displayed the same stem twice in the disk tree.
+- Added `.lrgeo` to the sibling-presence count. Both geometry files now retain their extensions when co-located; no parser or payload semantics changed. Commit `c5cd636`.
+- Exact-HEAD build and UI acceptance remain pending; Grok DEC-47 remains the owner of the manifest audit.
