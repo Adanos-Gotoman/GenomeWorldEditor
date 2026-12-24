@@ -275,3 +275,10 @@ No source-code writer is authorized by this audit. Static NODE has a separate en
 - When preparing against a destination `.lrentdat`, the requested GUID must not match any existing entity GUID in that document. Current policy deliberately includes records marked deleted: reuse is not considered safe until identity lifecycle and link/reference semantics are proven.
 - Collision rejection happens before Property Set conversion and before destination string-table mutation. Tests assert both the rejection and unchanged `Table` / `StrIdx` counts.
 - This check establishes only an in-memory preparation invariant. It does not generate GUIDs, write creator stamps, serialize a Dynamic envelope, append a record, or register a sector.
+
+
+## 12. TPLE creator identity provenance in Dynamic preparation
+
+`TemplateFileReader.Header.Guid` is parsed as an exact 20-byte header identity. DEC-38 native `SetCreator@eCDynamicEntity` copies the template's 20-byte `bCPropertyID` into the optional Dynamic creator stamp. The measured Paladin TPLE header identity matches the Paladin LRENTDAT creator stamp byte-for-byte.
+
+`PreparedDynamicEntity.TemplateCreatorStamp` therefore retains these exact 20 source bytes as provenance. This does not establish that every new instance must carry a creator stamp, does not select a policy for the final DWORD, and does not serialize an envelope. Optional presence remains a separate factory decision requiring native instantiate/save evidence.
