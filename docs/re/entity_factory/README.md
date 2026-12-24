@@ -13,6 +13,7 @@
 **DEC-23 Genome launch note:** 2026-12-25 original editor binaries now live at `D:\GenomeOriginal`. Shortcut `-compiledprojects` crashes. Experiment still not passed. See §16.7.
 **DEC-26 addendum:** 2026-12-25 `gCEntity` U16 `0x40` is persisted `.lrentdat` data. Creator-stamp last 4 bytes remain opaque. See §17.
 **DEC-35 addendum:** 2026-12-25 native Genome Dynamic record capture blocked. Experiment not passed. See §18.
+**DEC-38 addendum:** 2026-12-25 persisted Dynamic envelope and creator-stamp audit. See §19.
 
 Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
 
@@ -681,3 +682,218 @@ This procedure is recorded for a later session in which Genome actually stays op
 - Genome launch crash cause. U; diagnosis remains postponed.
 
 DEC-35 is not passed. DEC-23 is not closed. Production factory is not written. No writer code is authorized by this addendum.
+
+## 19. DEC-38 addendum — persisted Dynamic envelope and creator stamp (2026-12-25)
+
+**Ticket:** DEC-38  
+**HEAD measurement:** `9690d0d`  
+**Rule:** previous §§1–18 are unchanged. Production GWE code, serializer contracts, fixtures and save paths were not edited. Original Genome was not launched, attached, injected, patched or restored. Original game/editor files were not modified. Static Factory and NODE runtime acceptance stay separate open tracks.
+
+### 19.1 Question
+
+Reconcile the persisted Dynamic record prefix on real `.lrentdat` files: `gCEntity` U16 `0x40`, `eCDynamicEntity` U16 `0x53`, optional 20-byte `bCPropertyID` creator stamp, and the shared `eCEntity` body boundary. Trace native read/write order and conditional presence. Record the last four stamp bytes without normalizing them. Identify the remaining offsets that still block a no-donor record writer.
+
+### 19.2 Binaries
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\Gothic 3\Engine.dll` | 6901760 | `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` |
+| `D:\Gothic 3\Game.dll` | 4640768 | `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` |
+| `D:\Gothic 3\SharedBase.dll` | 937984 | `3087BB4E6C8C7F3BFCF87F79BA889A8C9DF223CB71D977963E97DFB51206D4A4` |
+| `D:\GenomeOriginal\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` |
+| `D:\GenomeOriginal\Game.dll` | 9706496 | `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11` |
+| `D:\GenomeOriginal\SharedBase.dll` | 1144320 | `564DE19356495F713CDCED3FAE3E8B49F17B6C25DFF3070C16B5FD915ECD9309` |
+
+Retail image base `0x10000000`. Editor image base `0x180000000`. Editor `Game.dll` exports are `E9` thunks; bodies below are the followed RVAs.
+
+### 19.3 Native write order
+
+Retail `GetVersion@gCEntity` `0x1A7DC0`: `mov ax, 0x40; ret`.  
+Retail `Write@gCEntity` `0x66980`: write U16 `0x40` through IAT `0x1024DFC0` `??6bCOStream@@...G`, then IAT `0x1024CC00` `Write@eCDynamicEntity`.
+
+Retail `Write@eCDynamicEntity` `0x229660`:
+
+1. write U16 `0x53`;
+2. call vtable `+0x110` `HasCreator@eCDynamicEntity` `0x229E40`, which is `+0x1B4 != 0`;
+3. if `HasCreator` is false, call IAT `0x10396F70` `IsValid@bCPropertyID` on `+0x1B8`;
+4. write Bool 1 if either test is true, otherwise Bool 0, through IAT `0x10396778`;
+5. if creator pointer `+0x1B4 != 0`, write PropertyID from creator `+0x18` through IAT `0x10396F78` `??6...bCPropertyID`;
+6. else at `0x2296CB`, if `+0x1B8` `IsValid`, write that PropertyID;
+7. always call `Write@eCEntity` `0x226400`.
+
+Retail `Write@eCEntity` writes U16 `0x53`, U16 `1`, then PropertyID at `+0x18` through the same `bCPropertyID` inserter. Shared body therefore starts immediately after the optional stamp.
+
+Retail `SetCreator@eCDynamicEntity` `0x229E50` stores the template pointer at `+0x1B4` and assigns template PropertyID `+0x18` into entity `+0x1B8` through IAT `0x103972D0` `??4bCPropertyID`.
+
+Editor `GetVersion@gCEntity` `0x475AC0`: `mov eax, 0x40; ret`.  
+Editor `Write@gCEntity` `0x476DE0` writes that U16, then `Write@eCDynamicEntity` `0x324860`.  
+Editor `Write@eCDynamicEntity` writes U16 `0x53`, `HasCreator` vtable `+0x220` (`+0x228 != 0`), optional `IsValid` on `+0x230`, Bool, then PropertyID from creator `+0x30` or from `+0x230`, then `Write@eCEntity` `0x32DFD0`.  
+Editor `SetCreator@eCDynamicEntity` `0x325250` stores the pointer at `+0x228` and copies template PropertyID `+0x30` into `+0x230`.
+
+Status B: both save paths emit `0x40`, then `0x53`, then a Bool, then a 20-byte stamp only when the Bool is 1, then the shared `eCEntity` body.
+
+### 19.4 Native read order and conditional presence
+
+Retail `Read@gCEntity` `0x66910` reads U16 version through IAT `0x1024DFCC`. If version `== 2`, it reads a Bool and, when that Bool is 1, a `bCPropertyID` that is then destroyed. Version `0x40 != 2`, so those extra fields are absent on the measured corpus. It always calls IAT `0x1024CC0C` `Read@eCDynamicEntity`.
+
+Retail `Read@eCDynamicEntity` `0x2295C0`:
+
+1. read U16 through IAT `0x10396630`;
+2. if version `< 0x53`, read one extra Bool through IAT `0x1039675C`;
+3. always read creator Bool;
+4. if that Bool `== 1`, read `bCPropertyID` into `+0x1B8` through IAT `0x10396F74`;
+5. call `Read@eCEntity` `0x2257F0`;
+6. if creator Bool `== 1` and `ms_bEntityPatchingEnabled` byte VA `0x105E3485` is 1, call `PatchWithTemplate`.
+
+Retail `Read@eCEntity` reads U16 and, when version `>= 0x53`, dispatches vtable `+0xB0`.
+
+Editor `Read@gCEntity` `0x476110` uses the same version-`2` test, then `Read@eCDynamicEntity` `0x324780`. Editor `Read@eCDynamicEntity` also reads the extra Bool only when version `< 0x53`, reads the stamp only when the creator byte `== 1` into `+0x230`, then reads the inner `eCEntity` version and dispatches `+0x160` or `+0x168`.
+
+Measured presence rules on wrapped version `0x53` files:
+
+| Condition | Bytes consumed | Corpus |
+|---|---|---|
+| `gCEntity` version `0x40` | U16 only | 35437 / 35437 |
+| `gCEntity` version `== 2` extra Bool / PropertyID | not taken | 0 records |
+| `eCDynamicEntity` version `0x53` | no extra Bool | 35437 / 35437 |
+| creator flag `0` | no stamp; body at record+5 | 463 |
+| creator flag `1` | 20-byte stamp; body at record+25 | 34974 |
+| creator flag other | native read would skip the stamp | 0 |
+
+Native read tests creator `== 1`. Current GWE `ReadLrentEntity` treats any nonzero byte as a stamp. On this corpus the two rules consume the same bytes. Status B for the measured `0`/`1` flags. Status U for any future flag other than `0` or `1`.
+
+### 19.5 Wrapped corpus census
+
+Loose `D:\Data\Data\Projects_compiled`: 115 `.lrentdat`, 97 wrapped walks succeeded, 18 failed for the already documented stub / tableless / unwrapped reasons. Successful walks: 35437 entities, 34974 stamps. `D:\GenomeOriginal\Data\Projects_compiled` matched those counts and hashes.
+
+| Field | Measured |
+|---|---|
+| `gCEntity` version | `0x40` on all 35437 |
+| `eCDynamicEntity` version | `0x53` on all 35437 |
+| creator flag | `0` = 463, `1` = 34974 |
+| first entity flag | `0` on all 97 files |
+| body delta flag 0 | 5 |
+| body delta flag 1 | 25 |
+| inner `eCEntity` version | `0x53` on all 35437 |
+| next U16 | `1` on all 35437 |
+| stamp tails | `00000000` on all 34974 |
+| entity GUID tails | `00000000` on all 35437 |
+
+Flag `0` is not only the first `RootEntity`. 366 later records also have flag `0`: 362 additional `RootEntity` names, plus `World_MCP`, `G3_World_Border_001`, `G3_World_Border_Demo_001` and `LowPoly_MCP`.
+
+Live `D:\Gothic 3\Data\Projects_compiled` currently holds a reduced pack: 3 `.lrentdat`, 2 wrapped successes, 6 entities, 4 stamps, same envelope versions and zero tails. Live Paladin file is absent. Live SysDyn `.lrentdat` size 420918 SHA-256 `EA1F214C83AA8876A72AF9E47AB16A1895D6DBF2F1DE09FAE2C7E6BEB35F149E` is not the editor Data SysDyn file size 80217253 SHA-256 `189368B25D9A9BD8DB65241B1CCC19AEB07B6264A395CA830AD5C8CCA28F2319`.
+
+### 19.6 Real record controls
+
+Paladin file `G3_Myrtana_01_Vangard_NPC_01.lrentdat` size 741029 SHA-256 `D4ED28FCAF026262C84E59E84EC36638D598679339B7B75C20C87B72F9298A6B`. entityCount 212. Prefix `40 00 53 00` hits 212.
+
+Entity 0 `RootEntity` start 152, flag 0, body 157, GUID offset 161, span 303:
+
+```
+152: 40 00 53 00 00 53 00 01 00 ED 68 AE C6 63 5B CD 45 96 55 31 4B 3C 7E 0B 3E 00 00 00 00
+```
+
+Entity 1 `Paladin_02` start 455, flag 1, stamp offset 460, body 480, GUID offset 484, classCount offset 774, span 6569:
+
+```
+455: 40 00 53 00 01 8D C4 D8 3E 7F 43 C6 48 8D 13 B2 A0 8B 1A 2C C4 00 00 00 00 53 00 01 00 9C 67 9A 3B 7F 82 1E 4D 96 E2 25 5E CF FB 86 DB 00 00 00 00
+```
+
+| Offset | Bytes | Field | Status |
+|---:|---|---|---|
+| 455 | `40 00` | `gCEntity` `0x40` | B |
+| 457 | `53 00` | `eCDynamicEntity` `0x53` | B |
+| 459 | `01` | creator flag | B |
+| 460 | `8DC4D83E7F43C6488D13B2A08B1A2CC400000000` | 20-byte stamp | B for bytes; tail meaning U |
+| 480 | `53 00` | shared `eCEntity` `0x53` | B |
+| 482 | `01 00` | next U16 `1` | B for value |
+| 484 | `9C679A3B7F821E4D96E2255ECFFB86DB` | entity GUID | B |
+| 500 | `00000000` | GUID tail | B for bytes; meaning U |
+| 504 | `01 01 00 01 00 01 01` | 7 flag bytes | R |
+| 511 | F32 `1.0` | | B for value |
+| 515 | `01 00 00 00 00 00` | | R |
+| 521 | name index | `Paladin_02` | B |
+| 523 / 587 | world / local matrices | placed transform | B for size |
+| 651 / 699 | tree / node bounds | | B for size |
+| 755 | 19-byte trailer, timestamp `0x241` | | B for timestamp DWORD; neighbours R |
+| 774 | classCount 16 | | B |
+
+Entity 2 `Head_Hero_05_S08` start 7024, flag 1, stamp `E07A22D71EF558459794111D5C959C5500000000`, GUID `973D3FFBB256694CBFFCE631B18C4B3D`, 3 classes.
+
+CPT `CPT_Quest_NPC_01.lrentdat` size 15476 SHA-256 `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557`. Entity 0 flag 0 at 152. Entity 1 `CPT_Goblin_01` start 455, stamp `820947DF2C02CC4DA0C14BAB3EAC307200000000`, GUID `7C3593F96AE78F4C9C0585EEEC1B1A22`, body 480. Goblin stamp remains Ambiguous.
+
+Ardea `G3_Myrtana_01_Ardea_NPC_01.lrentdat` size 277498 SHA-256 `DD0B5005AE87028F7A7264485537960C1DE3E18F4F352987FAC2DB3027E923BD`. Entity 1 `Ardea_Orkboss` start 455, stamp `E84514D11B9222428D52195AEC57247C00000000`, GUID `089BB7D182CBC042913DA7931F3D74AF`.
+
+Editor SysDyn controls:
+
+| Name | Start | Flag | Stamp | GUID |
+|---|---:|---:|---|---|
+| `World_MCP` | 455 | 0 | absent | `7D1CCBD0BC24884D8FCB75CE15A713C7` |
+| `PC_Hero` | 1595670 | 1 | `96455C87CFD20D4BB82E2F641734434200000000` | `054D6E4A5F059340BC5C2CA0CCA66745` |
+| `PC_Camera` | 1687953 | 1 | `D1848C6F8AB4FE418B5AB156AE83BC8900000000` | `CA267D02866EFE44A88F0B338696685A` |
+
+Disposable `D:\Data\testLevel_DEC23\...\testLevel01.lrentdat` size 8636 SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E` still has entityCount 0 and zero `40 00 53 00` hits.
+
+### 19.7 Other `.lrentdat` envelopes, not this `0x53` prefix
+
+These files are recorded so they are not forced into the wrapped `0x40`/`0x53` reader.
+
+- G3_StartUp SysDyn size 6229 SHA-256 `B27581FF140DB0849AB7B7A64D8C9156302F9EAD0F6CE56073B44CECF21704A8` starts `01 00 01 01 00 01` and has zero `40 00` hits.
+- Faring VFX size 551 SHA-256 `D85D0DB0FDB3A809D11AB578A70086C6142C0E60A6DB450769C997ABD3D9FEA8` is unwrapped `GENOMEDL` version `0x38`. First record at 238: `40 00 01 00 00 00 3F 00 01 00` + GUID `38C352BE7E5E194FB031CC9BC46623D9` + tail `EAB00000`. That tail was not normalized.
+- MoraSul Temple Lights size 42976 SHA-256 `2520CDF30EF95A17FEAD9A8DF97D9D6ECE8C5B1B9896691FE3C1A1BD49039319` is the same `0x38` envelope. 92 records, 91 stamps, measured GUID and stamp tails all `00000000`.
+
+The `0x38` family is a separate envelope. It does not change the wrapped `0x53` census.
+
+### 19.8 Creator-stamp last four bytes
+
+`bCPropertyID` is 16 GUID bytes plus DWORD at `+0x10`.
+
+| Function | Retail | Editor | Measured |
+|---|---|---|---|
+| `CreateRandom` | `0x5D830` | `0x6CD30` | `CoCreateGuid`, store 16 bytes, DWORD 0 at `+0x10` |
+| `IsValid` | `0x5D810` | `0x6CD10` | tests only the four DWORDs of the 16 GUID bytes |
+| `Read` | `0x5D9E0` | `0x6CFB0` | read 16, read 4 into `+0x10`, then store 0 at `+0x10` |
+| `Write` | `0x5DA10` | `0x6D000` | write 16, then write the live DWORD at `+0x10` |
+
+Retail `??0eCEntity` `0x221030` calls IAT `0x10396F6C` `CreateRandom` on `+0x18`. Instantiate does not copy the template GUID into the new entity GUID.
+
+On the wrapped `0x53` corpus every stamp tail and every entity GUID tail is `00000000`. Wrapped TPLE parse: 6129 files, helper GUID tails `00000000` = 6129, non-helper GUID tails `00000000` = 11557, `RefTemplate` tails `00000000` = 5642, nonzero tails 0. One wrapped TPLE failed the same truncated size already listed in the TPLE passport. Paladin non-helper GUID at offset 1114 is `8DC4D83E7F43C6488D13B2A08B1A2CC400000000`, uniqueHits=1.
+
+The last four stamp bytes are the serialized `bCPropertyID` DWORD at `+0x10`. After `Read`, that in-memory DWORD is 0 even if the file bytes were nonzero. `Write` emits the live DWORD. `SetCreator` copies the template PropertyID, including its current `+0x10`. `IsValid` ignores the DWORD. Stamp identity remains the first 16 bytes.
+
+A nonzero semantic name is unproven. Tails were not normalized. `CreateRandom` is measured as the constructor path that zeros `+0x10` on a new entity GUID. That measurement is not a selected GWE writer policy for stamp tails, GUID tails, or any other new-instance field.
+
+Status B for the 20-byte layout and the measured zero tails on wrapped `0x53` records and wrapped TPLE headers. Status U for any nonzero-tail meaning. Faring `0x38` GUID tail `EAB00000` stays a separate measured exception.
+
+### 19.9 Current GWE reader
+
+`WorldFile.ReadLrentEntity` consumes two U16s, one creator byte, optional 20 stamp bytes, then `ReadEntityCommon`, which requires `eCEntity` U16 `0x53`. On Paladin entity 1 that cursor is `0x40` at 455, `0x53` at 457, flag at 459, stamp 460..479, body `0x53` at 480. The reader already consumes the persisted envelope. It does not assert that the first U16 equals `0x40`. This addendum does not change that parser.
+
+### 19.10 Remaining gaps before a no-donor record writer
+
+A no-donor writer still lacks a measured editor-produced record and still lacks proven file values for these Paladin-relative offsets. The same relative layout holds on CPT, Ardea, `PC_Hero` and `PC_Camera`.
+
+| Gap | Paladin entity 1 offset | Status |
+|---|---:|---|
+| Editor-produced new record after Genome save/reopen | whole span | U; DEC-35 / DEC-23 not passed |
+| New entity GUID | 484, 16 bytes | constructor `CreateRandom` is measured; file-writer policy not selected |
+| GUID tail | 500, 4 bytes | measured `00000000`; nonzero meaning U |
+| Stamp tail | 476, 4 bytes | measured `00000000`; nonzero meaning U; do not assume `CreateRandom` zeros are the stamp policy |
+| Common-body 7 flag bytes | 504 | R |
+| Common-body 6 bytes after scale | 515 | R |
+| World / local matrices | 523 / 587 | placement values, not TPLE identity |
+| Tree / node bounds | 651 / 699 | derived values unproven for a new instance |
+| Trailer around timestamp | 755, 19 bytes | timestamp DWORD B; neighbours R |
+| Class payload bytes after TPLE conversion / patch | from 778 | preparation conversion is not a saved record |
+| Parent link index pair | after last entity | U for a newly inserted Paladin |
+| String-table growth for a new name | table | not measured on a new save |
+| Flag `0` records such as `World_MCP` | creator byte | writer cannot assume every non-root record has a stamp |
+
+`TryPrepareDynamicEntity` remains preparation only. No production writer was written. DEC-17, DEC-23, DEC-28 and DEC-35 stay not accepted. Static Factory remains blocked per DEC-27.
+
+### 19.11 Open questions after DEC-38
+
+- Editor-produced Paladin record bytes. U
+- Semantic name of a nonzero `bCPropertyID` `+0x10` DWORD. U
+- Common-body flag / trailer semantics at Paladin offsets 504, 515 and 755. R
+- Whether a future writer copies measured tails, emits constructor zeros, or uses another proven rule. Implementation owner: ChatGPT. This pass did not choose a policy.

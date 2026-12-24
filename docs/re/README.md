@@ -120,4 +120,4 @@
 - **DEC-36 Formats.Tests execution** — HEAD `3feb7ee`, full harness exit 0, eight passed suite lines, zero skips. DEC-32/33/34 preparation assertions ran and passed. Source and fixtures unchanged. Original Genome diagnosis was not performed in this GWE chat. См. `AGENTS.md` Grok result DEC-36.
 
 - **DEC-36 Formats.Tests execution** — PASS on exact code HEAD `3feb7ee`: 0 build errors, 44 existing warnings, eight passed suite lines, zero skips; DEC-32/33/34 assertions passed. Only documentation changed after this code HEAD, so evidence applies to current source. DEC-37 duplicate rerun closed.
-- **DEC-38 Dynamic envelope/creator-stamp audit** — active evidence-only Grok task. See `AGENTS.md` and `docs/DECOMPILATION_ROADMAP.md`.
+- **DEC-38 Dynamic envelope/creator-stamp audit** — wrapped `0x40`/`0x53` prefix, optional 20-byte stamp and shared-body boundary reconciled on 35437 retail records plus Paladin/CPT/SysDyn controls. Stamp/GUID tails measured `00000000`; nonzero meaning U. No-donor writer still blocked. См. [entity_factory/README.md](entity_factory/README.md) §19.

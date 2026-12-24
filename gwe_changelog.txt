@@ -680,3 +680,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Grok assigned read-only audit DEC-40: exact source-line classification, manifest-to-layer reconciliation and implementation/test plan. No production edits until the audit establishes safe boundaries.
 
 - Follow-up test `da9f323`: GUID reuse from a record marked deleted is rejected; destination `Table` / `StrIdx` remain unchanged.
+
+2026-12-25 — Grok DEC-38 Dynamic envelope and creator-stamp audit
+- Measurement HEAD `9690d0d`; report integrated onto `16a801e`. Evidence `docs/re/entity_factory/README.md` §19. Native read/write order and conditional stamp presence remeasured on retail and editor DLLs.
+- Wrapped corpus: 35437 entities, all `40 00 53 00`, stamp present only on flag 1. Paladin/CPT/Ardea/`PC_Hero`/`PC_Camera`/`World_MCP` offsets recorded. Stamp and GUID tails `00000000`; nonzero meaning U. Tails were not normalized.
+- No-donor writer still blocked. Source, fixtures and save path unchanged. DEC-35/DEC-23/DEC-17/DEC-28 not accepted. Static Factory remains blocked.
+
