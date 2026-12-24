@@ -2366,6 +2366,7 @@ public partial class MainWindow
         public bool IsNavZone;
         public int PropertySetCount;
         public string PropertySetNames = "";
+        public string PropertySetDetails = "";
         public int SourceIndex = -1;
         public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
@@ -2652,7 +2653,7 @@ public partial class MainWindow
             string label = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
             string rowKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetNames));
+            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetDetails));
         }
         ReindexSectorRows();
         TryFocusSectorEntity();
@@ -2731,6 +2732,24 @@ public partial class MainWindow
                 allRows[i] = rec;
                 var body = wf.BodyOf(i);
                 parentGuids[i] = body.HasEntityParent ? GuidHex(body.ParentGuid) : "";
+                var detail = new System.Text.StringBuilder();
+                detail.Append("Entity GUID: ").Append(guid);
+                detail.Append("\nProperty Sets: ").Append(body.Classes.Count);
+                for (int ci = 0; ci < body.Classes.Count; ci++)
+                {
+                    var cls = body.Classes[ci];
+                    detail.Append("\n\n[").Append(cls.Name).Append("] (").Append(cls.Fields.Count).Append(" fields)");
+                    for (int fi = 0; fi < cls.Fields.Count; fi++)
+                    {
+                        var field = cls.Fields[fi];
+                        detail.Append("\n  ").Append(field.Name).Append(" : ").Append(field.Type);
+                        if (!string.IsNullOrWhiteSpace(field.Text))
+                            detail.Append(" = ").Append(field.Text);
+                        else if (field.RawData != null && field.RawData.Length > 0)
+                            detail.Append(" = <").Append(field.RawData.Length).Append(" raw bytes>");
+                    }
+                }
+                allRows[i].PropertySetDetails = detail.ToString();
             }
 
             // Parent links refer to the GUID stored in the original WorldFile record.
