@@ -76,6 +76,8 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | StartUp SysDyn unwrapped → accessor fallback | live copy byte-identical; префикс совпадает с `Read@bCAccessorPropertyObject` |
 
+| `.secdat` → порядок загрузки слоёв | `DoLoadData@gCSector` читает lrent stems, затем node stems; Insert добавляет в конец массива; `OnActivate` обходит dynamic, затем geometry. См. [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md) |
+
 
 
 ## 3. Assumed
@@ -85,8 +87,6 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 | Связь | Почему ещё не confirmed |
 
 |---|---|
-
-| Игра загружает слой в том же порядке, что `.secdat` | runtime не трассировался |
 
 | Какие поля world snapshot сохраняются после `PatchEntity` | Goblin already stores sets; 276/299 raw equal, override policy не измерялась |
 
@@ -138,7 +138,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 
 
-Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md) и [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md). Прогон 2026-12-24 прошёл.
+Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md), [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md) и [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md). Прогон 2026-12-24 прошёл.
 
 
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.

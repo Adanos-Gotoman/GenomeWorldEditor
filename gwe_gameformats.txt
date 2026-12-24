@@ -34,6 +34,7 @@ Gothic 3 — структура проекта и секторных файло�
   - Затем перечисляются stems .node.
   - В файле хранятся имена слоёв, а не сами сущности, mesh или ContextBox.
   - Подтверждённые варианты: GENOMFLE-wrapped и raw. На локальном корпусе 297 .secdat оба варианта читаются SecDat.Read.
+  - Retail `DoLoadData@gCSector` читает stems в том же порядке: сначала lrent, затем node. Wrapped индексы резолвятся через string table `eCArchiveFile+0x18`. См. docs/re/secdat/SECDAT_RUNTIME.md.
 - Рядом часто находится .sec — отдельный файл sector metadata / gCSector, а не список слоёв. Не путать .sec и .secdat.
   - На исследованном корпусе соседние .sec не читаются как SecDat; wrapped payload имеет другую структуру, raw варианты начинаются с property-object gCSector.
   - Рабочий wrapped файл имеет размер 365 байт, tableOff=144, класс gCSector и девять свойств: WorldPtr, GeometryLayers, EntityLayers, Marked, Freezed, Locked, VisualLoDFactor, ObjectCullFactor, IsPersistable.
@@ -124,6 +125,7 @@ Gothic 3 — структура проекта и секторных файло�
 
 Текущая опора:
 - docs/re/secdat/README.md — паспорт .secdat и отличие от .sec.
+- docs/re/secdat/SECDAT_RUNTIME.md — retail порядок загрузки слоёв из .secdat.
 - docs/re/sec/README.md — паспорт .sec / gCSector.
 - docs/re/lrgeodat/README.md — паспорт .lrgeodat и отличие от .lrgeo.
 - docs/re/lrgeo/README.md — паспорт .lrgeo.

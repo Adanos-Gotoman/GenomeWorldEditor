@@ -447,6 +447,40 @@ if (File.Exists(liveSysDyn))
     Check(liveBytes.Length == 6229 && liveBytes.AsSpan().SequenceEqual(sysDyn), "live StartUp SysDyn byte-identical");
 }
 
+
+var cptSecPath = Compiled("G3_World_01", "CPT_Content", "CPT_Quest_NPC_01", "CPT_Quest_NPC_01.secdat");
+var lowpolySecPath = Compiled("G3_World_01", "World", "_Level", "G3_World_Lowpoly_01_Levelmesh_01", "G3_World_Lowpoly_01_Levelmesh_01.secdat");
+var vfxSecPath = Compiled("G3_World_01", "Myrtana", "Faring_City", "G3_Myrtana_01_Faring_VFX", "G3_Myrtana_01_Faring_VFX.secdat");
+var startSecPath = Compiled("G3_StartUp", "SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}", "SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}.secdat");
+Check(File.Exists(cptSecPath) && File.Exists(lowpolySecPath) && File.Exists(vfxSecPath) && File.Exists(startSecPath), "secdat control files present");
+var cptSecBytes = File.ReadAllBytes(cptSecPath);
+var lowpolySecBytes = File.ReadAllBytes(lowpolySecPath);
+var vfxSecBytes = File.ReadAllBytes(vfxSecPath);
+var startSecBytes = File.ReadAllBytes(startSecPath);
+Check(cptSecBytes.Length == 53 && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(cptSecBytes)) == "B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A", "CPT secdat SHA-256");
+Check(lowpolySecBytes.Length == 147 && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(lowpolySecBytes)) == "2562D9E13440A5A5F636585710BA4135989B6A631CF6E2F3DA614179936225D1", "Lowpoly secdat SHA-256");
+Check(vfxSecBytes.Length == 67 && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(vfxSecBytes)) == "7725032BE4FD0BAE4EC93217D2847B9D5A7368BFCB4AFD1F96E0523F10698920", "Faring VFX secdat SHA-256");
+Check(startSecBytes.Length == 57 && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(startSecBytes)) == "B98864011E439C85B7CD3167055A8B727EB1320D759085A063564F1451F726D1", "StartUp secdat SHA-256");
+Check(cptSecBytes[24] == 0 && cptSecBytes[25] == 0, "CPT secdat wrapped index 0");
+Check(BitConverter.ToUInt16(lowpolySecBytes, 24) == 0 && BitConverter.ToUInt16(lowpolySecBytes, 26) == 1 && BitConverter.ToUInt16(lowpolySecBytes, 28) == 2, "Lowpoly secdat indices 0,1,2");
+var cptSec = SecDat.Read(cptSecBytes);
+Check(cptSec.LrentdatFiles.Count == 1 && cptSec.NodeFiles.Count == 0 && cptSec.LrentdatFiles[0] == "CPT_Quest_NPC_01", "CPT secdat lrent then empty node list");
+var lowpolySec = SecDat.Read(lowpolySecBytes);
+Check(lowpolySec.LrentdatFiles.Count == 1 && lowpolySec.NodeFiles.Count == 2, "Lowpoly secdat counts");
+Check(lowpolySec.LrentdatFiles[0] == "G3_World_Lowpoly_01_Levelmesh_01", "Lowpoly secdat lrent stem");
+Check(lowpolySec.NodeFiles[0] == "G3_World_Lowpoly_01_Levelmesh_01_Spat" && lowpolySec.NodeFiles[1] == "G3_World_Lowpoly_Landscape_01_SpG", "Lowpoly secdat node stems in file order");
+var vfxSec = SecDat.Read(vfxSecBytes);
+Check(vfxSec.LrentdatFiles.Count == 1 && vfxSec.NodeFiles.Count == 1, "Faring VFX secdat counts");
+Check(vfxSec.LrentdatFiles[0] == "G3_Myrtana_01_Faring_VFX" && vfxSec.NodeFiles[0] == "G3_Myrtana_01_Faring_VFX_Spat", "Faring VFX secdat raw order");
+var startSec = SecDat.Read(startSecBytes);
+Check(startSec.LrentdatFiles.Count == 1 && startSec.NodeFiles.Count == 0 && startSec.LrentdatFiles[0] == "SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}", "StartUp secdat raw lrent stem");
+var liveStartSec = @"D:\Gothic 3\Data\Projects_compiled\G3_StartUp\SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}\SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}.secdat";
+if (File.Exists(liveStartSec))
+{
+    var liveStartBytes = File.ReadAllBytes(liveStartSec);
+    Check(liveStartBytes.AsSpan().SequenceEqual(startSecBytes), "live StartUp secdat byte-identical");
+}
+
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");
 Check(shyb.Links[0][0] == 0 && shyb.Links[0][1] == 1, "SHyb link 0->1");
@@ -515,6 +549,19 @@ else
     Check(PeRvaBytes(game, 0xC5B3A, 8).SequenceEqual(new byte[] { 0x6A, 0x01, 0x6A, 0x00, 0x8B, 0xCB, 0xFF, 0x15 }), "DoLoadData fallback Open unwrap");
     Check(PeRvaBytes(game, 0xC7800, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF1, 0x83, 0x7E }), "DoLoadData@gCGeometryLayer prologue");
     Check(PeRvaBytes(game, 0x19C420, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x8B, 0x45 }), "OnLoadDynamicContext prologue");
+    Check(PeRvaBytes(game, 0x193C40, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "DoLoadData@gCSector prologue");
+    Check(PeRvaBytes(game, 0x193C9E, 5).SequenceEqual(new byte[] { 0xE8, 0x2D, 0xF5, 0xFF, 0xFF }), "DoLoadData calls ImportDynamicLayer");
+    Check(PeRvaBytes(game, 0x193ECE, 5).SequenceEqual(new byte[] { 0xE8, 0xBD, 0xF7, 0xFF, 0xFF }), "DoLoadData calls ImportGeometryLayer");
+    Check(PeRvaBytes(game, 0x1930B0, 8).SequenceEqual(new byte[] { 0x8B, 0x0D, 0x1C, 0x7F, 0x3F, 0x10, 0x85, 0xC9 }), "GetDataFileExt@gCSector returns .secdat");
+    Check(PeRvaBytes(game, 0x193050, 8).SequenceEqual(new byte[] { 0x8B, 0x0D, 0x18, 0x7F, 0x3F, 0x10, 0x85, 0xC9 }), "GetFileExt@gCSector returns .sec");
+    Check(PeRvaBytes(game, 0x1931F1, 5).SequenceEqual(new byte[] { 0x68, 0x3C, 0x3C, 0x3F, 0x10 }), "ImportDynamicLayer appends .lrent");
+    Check(PeRvaBytes(game, 0x1936B1, 5).SequenceEqual(new byte[] { 0x68, 0x8C, 0x3C, 0x3F, 0x10 }), "ImportGeometryLayer appends .lrgeo");
+    Check(PeRvaBytes(game, 0x194190, 8).SequenceEqual(new byte[] { 0x51, 0x53, 0x56, 0x8B, 0xF1, 0xFF, 0x15, 0x30 }), "OnActivate@gCSector prologue");
+    Check(PeRvaBytes(game, 0x1941B1, 8).SequenceEqual(new byte[] { 0x39, 0x6E, 0x2C, 0x57, 0x7E, 0x63, 0x8B, 0x46 }), "OnActivate walks dynamic layers first");
+    Check(PeRvaBytes(game, 0x19421C, 8).SequenceEqual(new byte[] { 0x39, 0x6E, 0x20, 0x7E, 0x69, 0x8B, 0x46, 0x1C }), "OnActivate walks geometry layers second");
+    Check(PeRvaBytes(game, 0x219900, 10).SequenceEqual(new byte[] { 0x68, 0xA4, 0xEC, 0x2D, 0x10, 0xB9, 0x28, 0x7F, 0x3F, 0x10 }), "ms_strDynamicEntitySector ctor SysDyn");
+    Check(PeRvaBytes(game, 0x3D85FD, 1).SequenceEqual(new byte[] { 0x01 }), "ms_bStaticLayerSpeedUp image byte");
+
     Console.WriteLine("Runtime Game.dll control tests passed.");
 }
 
@@ -527,6 +574,16 @@ Check(PeRvaBytes(engine, 0x21BC30, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xE
 Check(PeRvaBytes(engine, 0x20DD50, 8).SequenceEqual(new byte[] { 0x51, 0x53, 0x8B, 0x5C, 0x24, 0x0C, 0x56, 0x57 }), "Read@eCNode prologue");
 Check(PeRvaBytes(engine, 0x228D69, 8).SequenceEqual(new byte[] { 0x66, 0x83, 0x7C, 0x24, 0x0C, 0x1E, 0xB3, 0x01 }), "Read@eCSpatialEntity version 0x1E");
 Check(PeRvaBytes(engine, 0x228DA0, 8).SequenceEqual(new byte[] { 0x66, 0x83, 0x7C, 0x24, 0x0C, 0x22, 0x76, 0x1C }), "Read@eCSpatialEntity bounds if version > 0x22");
+Check(PeRvaBytes(engine, 0x5D2F0, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "LoadData prologue");
+Check(PeRvaBytes(engine, 0x5D479, 8).SequenceEqual(new byte[] { 0x81, 0x7C, 0x24, 0x14, 0x47, 0x45, 0x4E, 0x4F }), "LoadData GENOMFLE dword0");
+Check(PeRvaBytes(engine, 0x5D487, 8).SequenceEqual(new byte[] { 0x81, 0x7C, 0x24, 0x18, 0x4D, 0x46, 0x4C, 0x45 }), "LoadData GENOMFLE dword1");
+Check(PeRvaBytes(engine, 0x5D4ED, 8).SequenceEqual(new byte[] { 0x81, 0x7C, 0x24, 0x20, 0xEF, 0xBE, 0xAD, 0xDE }), "LoadData DEADBEEF compare");
+Check(PeRvaBytes(engine, 0x5D556, 6).SequenceEqual(new byte[] { 0x89, 0x74, 0x24, 0x4C, 0xEB, 0x24 }), "LoadData stores string table pointer");
+Check(PeRvaBytes(engine, 0x5D580, 8).SequenceEqual(new byte[] { 0x8B, 0x17, 0x8B, 0x92, 0x80, 0x00, 0x00, 0x00 }), "LoadData calls vtable DoLoadData");
+Check(PeRvaBytes(engine, 0x2A698D, 7).SequenceEqual(new byte[] { 0x89, 0x46, 0x18, 0x88, 0x46, 0x20, 0x89 }), "eCArchiveFile ctor zeros table pointer");
+Check(PeRvaBytes(engine, 0x2A7600, 8).SequenceEqual(new byte[] { 0x51, 0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x18, 0x00 }), "Read@eCArchiveFile tests table pointer");
+Check(PeRvaBytes(engine, 0x2A7604, 6).SequenceEqual(new byte[] { 0x83, 0x7E, 0x18, 0x00, 0x75, 0x10 }), "Read@eCArchiveFile table branch");
+
 
 var sharedPath = @"D:\Gothic 3\SharedBase.dll";
 if (!File.Exists(sharedPath))
@@ -541,6 +598,9 @@ else
     Check(PeRvaBytes(shared, 0x57B50, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "ReadFile@bCPOStream prologue");
     Check(PeRvaBytes(shared, 0x57B7D, 6).SequenceEqual(new byte[] { 0x66, 0x83, 0x7C, 0x24, 0x14, 0x01 }), "ReadFile requires version 1");
     Check(PeRvaBytes(shared, 0x63670, 8).SequenceEqual(new byte[] { 0x51, 0x53, 0x56, 0x8B, 0x74, 0x24, 0x10, 0x8B }), "Read@bCAccessorPropertyObject prologue");
+    Check(PeRvaBytes(shared, 0xB730, 8).SequenceEqual(new byte[] { 0x51, 0x53, 0x56, 0x57, 0x8B, 0xF1, 0x8B, 0x06 }), "Read@bCIStream bCString prologue");
+    Check(PeRvaBytes(shared, 0x57DA0, 8).SequenceEqual(new byte[] { 0x51, 0xB0, 0x01, 0x38, 0x05, 0x10, 0x27, 0x0D }), "Read@bCPOStream bCString prologue");
+
     Console.WriteLine("Runtime SharedBase.dll control tests passed.");
 }
 

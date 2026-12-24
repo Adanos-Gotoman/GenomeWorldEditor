@@ -50,6 +50,7 @@
 - **World load patch** — creator stamp, `Read@eCDynamicEntity` / `PatchWithTemplate`. См. [worldgraph/WORLD_LOAD_PATCH.md](worldgraph/WORLD_LOAD_PATCH.md).
 - **Unwrapped runtime load** — retail Open / `ReadNodes` / accessor для файлов без `GENOMFLE`. См. [worldgraph/UNWRAPPED_RUNTIME.md](worldgraph/UNWRAPPED_RUNTIME.md).
 - **SECDAT passport** — первый проход `.secdat`. См. [secdat/README.md](secdat/README.md).
+- **SECDAT runtime load order** — retail `DoLoadData@gCSector` читает stems в порядке `.secdat`. См. [secdat/SECDAT_RUNTIME.md](secdat/SECDAT_RUNTIME.md).
 - **LRGEODAT passport** — первый проход `.lrgeodat`. См. [lrgeodat/README.md](lrgeodat/README.md).
 - **PRJ passport** — первый проход `.prj` / `.prjdat`. См. [prj/README.md](prj/README.md).
 - **PRJ-03 independent variants** — поиск других compiled `.prj` и retail PAK. См. [prj/PRJ-03_INDEPENDENT_VARIANTS.md](prj/PRJ-03_INDEPENDENT_VARIANTS.md).
@@ -62,7 +63,7 @@
 - **LRGEO passport** — первый проход `.lrgeo`. См. [lrgeo/README.md](lrgeo/README.md).
 - **SEC passport** — первый проход `.sec` / `gCSector`. См. [sec/README.md](sec/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
-- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases, контрольные инварианты unwrapped walk, retail `Engine.dll` runtime bytes и creator stamp / world-load patch.
+- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases, контрольные инварианты unwrapped walk, retail `Engine.dll` runtime bytes, creator stamp / world-load patch и `.secdat` load order.
 
 ## Правила
 

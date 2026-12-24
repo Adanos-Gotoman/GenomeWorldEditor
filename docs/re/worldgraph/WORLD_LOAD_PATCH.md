@@ -119,7 +119,7 @@ Stamp Goblin указывает на два non-helper header с тем же и�
 
 ## 7. Что остаётся неизвестным
 
-- Порядок загрузки слоёв относительно `.secdat`.
+- Порядок загрузки слоёв относительно `.secdat` закрыт в [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md).
 - Меняет ли игра `ms_bEntityPatchingEnabled` после старта процесса.
 - Какие поля `PatchEntity` оставляет из world snapshot, а какие берёт из template.
 - Успешно ли retail `ReadFile` / `ReadNodesV56` загружает unwrapped NODE `0x38`/`0x48` и `GENOMEDL` `0x38` LRENTDAT. Кадр этих файлов не совпадает с `ReadFile`. См. [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
@@ -127,7 +127,7 @@ Stamp Goblin указывает на два non-helper header с тем же и�
 
 ## 8. Tests
 
-Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`. Unwrapped runtime controls: [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
+Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`. Unwrapped runtime controls: [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md). Secdat load order: [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md).
 
 ## 9. Editor-side creator stamp resolver
 

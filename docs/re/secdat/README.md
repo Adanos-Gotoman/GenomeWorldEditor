@@ -7,7 +7,7 @@
 **Reader эталона:** `SecDat.Read`.  
 **Правило:** известная раскладка `SecDat` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md). Соседний `.sec` — заголовок `gCSector`, не список слоёв. См. [../sec/README.md](../sec/README.md). Соседний `.lrent` — заголовок `gCDynamicLayer`; список хранит stems `.lrentdat`. См. [../lrent/README.md](../lrent/README.md).
+Связанные документы: runtime load order [SECDAT_RUNTIME.md](SECDAT_RUNTIME.md). Контейнер [../genomfle/README.md](../genomfle/README.md). Соседний `.sec` — заголовок `gCSector`, не список слоёв. См. [../sec/README.md](../sec/README.md). Соседний `.lrent` — заголовок `gCDynamicLayer`; список хранит stems `.lrentdat`. См. [../lrent/README.md](../lrent/README.md).
 
 ## 1. Scope и варианты
 
@@ -142,12 +142,12 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 
 - Смысл inner version кроме наблюдаемого `0x1B`.
 - Раскладка соседнего `.sec` вынесена в [../sec/README.md](../sec/README.md).
-- Нужен ли игре raw `.secdat` или это только loose editor variant.
+- Raw `.secdat` читается тем же `DoLoadData@gCSector`: при пустом table pointer `Read@eCArchiveFile` берёт length-prefixed `bCString`. См. [SECDAT_RUNTIME.md](SECDAT_RUNTIME.md).
 - `Projects_compiled.pak33` содержит 297 `.secdat`; контроль `CPT_Quest_NPC_01.secdat` совпал с loose. См. [../pak/README.md](../pak/README.md).
 
 ## 10. Tests and round-trip
 
-Отдельного test project нет. Локальный прогон этого паспорта: 297 успешных `SecDat.Read`.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет контроли CPT / Lowpoly / Faring / StartUp и retail bytes load order. См. [SECDAT_RUNTIME.md](SECDAT_RUNTIME.md). Первый проход: 297 успешных `SecDat.Read`.
 
 `SecDat.Write` всегда пишет GENOMFLE + `0x1B`. На контролях `CPT_Quest_NPC_01`, `Start_Points` и SysDyn `G3_World_01` повторная запись во временный каталог дала byte-identical буфер. Raw `Faring_VFX` после `Write` стал wrapped size 94; списки имён сохранились. Корпусный round-trip всех 297 файлов не измерялся. Пустая таблица writer пишет flag `0`; на этом корпусе пустых `.secdat` нет.
 
@@ -157,8 +157,10 @@ Raw файл хранит те же stems как length-prefixed Latin1.
 - Почему три сектора остались без GENOMFLE.
 - Hash-census `Projects_compiled.pak33`: все pak `.secdat` совпали с loose по содержимому; KapDun в pak назван `Präasentation` (U+00E4), на loose диске `Prдasentation` (U+0434). См. [../pak/README.md](../pak/README.md).
 - Как editor/runtime должен сопоставлять KapDun stem с повреждёнными именами на диске.
+- Runtime load order закрыт в [SECDAT_RUNTIME.md](SECDAT_RUNTIME.md). Playtest не заявляется.
 
 ## 12. История
 
 - 2026-12-23: census 297 `.secdat` / 297 `.sec`, паспорт первого прохода.
 - 2026-12-23: паспорт соседнего `.sec` записан в [../sec/README.md](../sec/README.md).
+- 2026-12-24: retail `DoLoadData@gCSector` читает `.secdat` в файловом порядке; wrapped индексы резолвятся через `eCArchiveFile+0x18`. См. [SECDAT_RUNTIME.md](SECDAT_RUNTIME.md).
