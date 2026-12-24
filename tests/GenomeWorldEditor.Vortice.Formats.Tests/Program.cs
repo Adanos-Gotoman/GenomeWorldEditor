@@ -474,6 +474,11 @@ Check(preparedDynamic.TemplateName == paladinTple.EntityHeader.Name &&
     "prepared Dynamic Entity retains source template identity");
 Check(preparedDynamic.TemplateLocalMatrix.SequenceEqual(paladinTple.EntityHeader.LocalMatrix),
     "prepared Dynamic Entity retains template local matrix snapshot");
+float originalTemplateLocalM0 = paladinTple.EntityHeader.LocalMatrix[0];
+paladinTple.EntityHeader.LocalMatrix[0] = originalTemplateLocalM0 + 123.0f;
+Check(preparedDynamic.TemplateLocalMatrix[0] == originalTemplateLocalM0,
+    "prepared Dynamic Entity owns a defensive copy of template local matrix");
+paladinTple.EntityHeader.LocalMatrix[0] = originalTemplateLocalM0;
 Check(preparedDynamic.TemplateEnabled == paladinTple.EntityHeader.Enabled &&
       preparedDynamic.TemplateRenderingEnabled == paladinTple.EntityHeader.RenderingEnabled &&
       preparedDynamic.TemplateProcessingDisabled == paladinTple.EntityHeader.ProcessingDisabled &&
