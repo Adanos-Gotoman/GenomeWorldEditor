@@ -29,6 +29,11 @@ public partial class MainWindow
             }
             if (row.Mode == EyeRow.Kind.Entity)
             {
+                if (string.Equals(row.Tag, "manifest-missing", StringComparison.Ordinal))
+                {
+                    Log("Sector manifest: exact sibling is missing; no fallback path was selected.");
+                    return;
+                }
                 if (SelectNavZone(row)) return;
                 if (row.Tag.Length == 32) FocusPayloadEntity(row);
                 else RevealPayloadName(row);
@@ -2315,6 +2320,11 @@ public partial class MainWindow
     private sealed class PayloadRow
     {
         public string Label = "";
+        public bool ManifestArtifact;
+        public bool ManifestFound;
+        public string ManifestRole = "";
+        public string ManifestStem = "";
+        public string ArtifactPath = "";
         public string Guid = "";
         public string AltGuid = "";
         public string SourceGuid = "";
@@ -2470,10 +2480,32 @@ public partial class MainWindow
         for (int i = 0; i < take; i++)
         {
             PayloadRow rec = rows[cursor + i];
-            string label = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
-            string rowKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetDetails));
+            if (rec.ManifestArtifact)
+            {
+                bool exists = rec.ManifestFound && System.IO.File.Exists(rec.ArtifactPath);
+                string artifactName = System.IO.Path.GetFileName(rec.ArtifactPath);
+                string label = exists ? artifactName : "[Missing] " + artifactName;
+                string rowKey = exists
+                    ? NormPath(rec.ArtifactPath)
+                    : key + "\u001fmanifest-missing\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string detail = "SECDAT " + rec.ManifestRole + " layer"
+                    + "\nOriginal stem: " + rec.ManifestStem
+                    + "\nArtifact: " + rec.ArtifactPath
+                    + "\nResolution: " + (exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
+                bool expandable = exists && CanExpandSectorFile(rec.ArtifactPath);
+                var artifactRow = new EyeRow(label, rowKey, -1,
+                    exists ? EyeRow.Kind.SourceFile : EyeRow.Kind.Entity,
+                    false, depth, artifactName, false, expandable,
+                    exists ? "" : "manifest-missing", detail);
+                MarkAssign(artifactRow);
+                SectorDataList.Items.Insert(end + i, artifactRow);
+                continue;
+            }
+
+            string entityLabel = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
+            string entityKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            SectorDataList.Items.Insert(end + i, new EyeRow(entityLabel, entityKey, -1, EyeRow.Kind.Entity, false, depth, entityLabel, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetDetails));
         }
         ReindexSectorRows();
         TryFocusSectorEntity();
@@ -2490,9 +2522,40 @@ public partial class MainWindow
             if (ext == ".secdat")
             {
                 var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(path));
-                var list = new System.Collections.Generic.List<PayloadRow>(sec.NodeFiles.Count + sec.LrentdatFiles.Count);
-                for (int i = 0; i < sec.LrentdatFiles.Count; i++) list.Add(new PayloadRow { Label = sec.LrentdatFiles[i] });
-                for (int i = 0; i < sec.NodeFiles.Count; i++) list.Add(new PayloadRow { Label = sec.NodeFiles[i] });
+                var list = new System.Collections.Generic.List<PayloadRow>(2 * (sec.NodeFiles.Count + sec.LrentdatFiles.Count));
+                string directory = System.IO.Path.GetDirectoryName(path) ?? "";
+                void AddManifestArtifacts(string role, System.Collections.Generic.IList<string> stems, string headerExt, string dataExt)
+                {
+                    for (int i = 0; i < stems.Count; i++)
+                    {
+                        string stem = stems[i] ?? "";
+                        string header = System.IO.Path.Combine(directory, stem + headerExt);
+                        string data = System.IO.Path.Combine(directory, stem + dataExt);
+                        list.Add(new PayloadRow
+                        {
+                            Label = System.IO.Path.GetFileName(header),
+                            ManifestArtifact = true,
+                            ManifestFound = System.IO.File.Exists(header),
+                            ManifestRole = role + " header",
+                            ManifestStem = stem,
+                            ArtifactPath = header
+                        });
+                        list.Add(new PayloadRow
+                        {
+                            Label = System.IO.Path.GetFileName(data),
+                            ManifestArtifact = true,
+                            ManifestFound = System.IO.File.Exists(data),
+                            ManifestRole = role + " data",
+                            ManifestStem = stem,
+                            ArtifactPath = data
+                        });
+                    }
+                }
+                // Retail gCSector loads the first list as DynamicLayer (.lrent)
+                // and the second as GeometryLayer (.lrgeo). Their data files are
+                // separate siblings; legacy SecDat field names are not extensions.
+                AddManifestArtifacts("Dynamic", sec.LrentdatFiles, ".lrent", ".lrentdat");
+                AddManifestArtifacts("Geometry", sec.NodeFiles, ".lrgeo", ".lrgeodat");
                 return list.ToArray();
             }
             if (ext != ".node" && ext != ".lrentdat") return System.Array.Empty<PayloadRow>();
