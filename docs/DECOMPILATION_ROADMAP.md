@@ -677,3 +677,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Sector Data — expose `.sec` and `.lrent`
 - Added `.sec` and `.lrent` to the file-tree filter, expandability, and sector-payload classification. The existing readers are reused: `.sec` through `SecDat.Read`, `.lrent` through `WorldFile.Open` / LrentdatExtractor metadata. No new parser semantics introduced. Commit `071dc0d`.
 - Grok DEC-43 assigned to validate exact latest HEAD, build/tests, and remaining scene-overlay boundaries. UI acceptance remains open.
+
+
+### Sector Data — report broken index reads
+- `ReadStems` now logs `.secdat` parse failures with file path and exception; `EnsureStemMap` logs directory enumeration failures with root and exception. Previously both were silently swallowed. Commit `d1d4eb6`.
+- This is diagnostic visibility only; structured parse status in the disk inventory remains open.
