@@ -24,6 +24,7 @@ public sealed class UnwrappedNodeFile
     {
         public string Name { get; init; } = "";
         public ushort Version { get; init; }
+        public ushort BodyVersion { get; init; }
         public IReadOnlyList<Property> Properties { get; init; } = Array.Empty<Property>();
         public byte[] OpaqueTail { get; init; } = Array.Empty<byte>();
         public byte[] RawData { get; init; } = Array.Empty<byte>();
@@ -40,6 +41,7 @@ public sealed class UnwrappedNodeFile
         public string Name { get; init; } = "";
         public float[] WorldMatrix { get; init; } = new float[16];
         public float[] LocalMatrix { get; init; } = new float[16];
+        public float PreNameScalar { get; init; }
         public byte[] BoundsAndTrailer { get; init; } = Array.Empty<byte>();
         public int? ExtraValue { get; init; }
         public IReadOnlyList<PropertySet> PropertySets { get; init; } = Array.Empty<PropertySet>();
@@ -94,7 +96,7 @@ public sealed class UnwrappedNodeFile
             byte[] guidTail = r.Bytes(4, $"entity[{i}] GUID tail");
             byte[] flags = r.Bytes(8, $"entity[{i}] flags");
             if (r.U8() != 0) throw r.Error($"entity[{i}] unexpected post-flags byte");
-            r.F32(); // measured scalar; preserve through RawRecord
+            float preNameScalar = r.F32(); // semantics unknown; retain the measured value
             r.Skip(5, $"entity[{i}] pre-name padding");
             string name = r.LpString($"entity[{i}] name");
             var world = new float[16];
@@ -116,7 +118,7 @@ public sealed class UnwrappedNodeFile
             {
                 Index = i, SpatialVersion = spatial, InnerVersion = inner,
                 Guid = guid, GuidTail = guidTail, Flags = flags, Name = name,
-                WorldMatrix = world, LocalMatrix = local,
+                WorldMatrix = world, LocalMatrix = local, PreNameScalar = preNameScalar,
                 BoundsAndTrailer = boundsAndTrailer, ExtraValue = extra,
                 PropertySets = sets, RawRecord = Slice(data, start, end - start)
             });
@@ -188,7 +190,7 @@ public sealed class UnwrappedNodeFile
         int end = r.Position;
         return new PropertySet
         {
-            Name = name, Version = bodyVersion,
+            Name = name, Version = version, BodyVersion = bodyVersion,
             Properties = properties,
             OpaqueTail = opaqueTail,
             RawData = Slice(r.Data, start, end - start)
