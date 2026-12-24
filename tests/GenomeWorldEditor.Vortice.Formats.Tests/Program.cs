@@ -261,6 +261,7 @@ ExpectInvalid(() => TemplateFileReader.Parse(mcpBytes, mcpPath), "Not a Genome T
 
 var goblinStamp = "820947DF2C02CC4DA0C14BAB3EAC3072";
 var goblinHits = new List<string>();
+var templateStampTargets = new List<TemplateCreatorStampResolver.Target>();
 foreach (var path in Directory.GetFiles(Path.Combine(dataRoot, "Templates"), "*.tple", SearchOption.AllDirectories))
 {
     TemplateFileReader.Document doc;
@@ -268,6 +269,13 @@ foreach (var path in Directory.GetFiles(Path.Combine(dataRoot, "Templates"), "*.
     catch { continue; }
     foreach (var h in doc.Headers)
     {
+        if (!h.HelperParent)
+            templateStampTargets.Add(new TemplateCreatorStampResolver.Target
+            {
+                GuidHex = h.Guid,
+                Name = h.Name,
+                Path = path
+            });
         var hex = h.Guid.Replace("-", "").ToUpperInvariant();
         if (hex.Length >= 32 && hex.Substring(0, 32) == goblinStamp)
             goblinHits.Add(path);
@@ -276,6 +284,15 @@ foreach (var path in Directory.GetFiles(Path.Combine(dataRoot, "Templates"), "*.
 Check(goblinHits.Count == 2, "CPT Goblin creator stamp is Ambiguous across two TPLE files");
 Check(goblinHits.Any(p => p.EndsWith("Easteregg_CPT_Goblin_01.tple", StringComparison.OrdinalIgnoreCase)), "Goblin stamp hits Easteregg_CPT_Goblin_01.tple");
 Check(goblinHits.Any(p => p.EndsWith("Easteregg_Goblin.tple", StringComparison.OrdinalIgnoreCase)), "Goblin stamp hits Easteregg_Goblin.tple");
+
+var stampResolver = new TemplateCreatorStampResolver(templateStampTargets);
+var goblinStampBytes = new byte[20];
+Buffer.BlockCopy(Convert.FromHexString(goblinStamp), 0, goblinStampBytes, 0, 16);
+Check(stampResolver.Resolve(goblinStampBytes).Resolution == TemplateCreatorStampResolver.Status.Ambiguous,
+      "CPT Goblin creator stamp resolver preserves two-template ambiguity");
+var invalidStamp = stampResolver.Resolve(new byte[19]);
+Check(invalidStamp.Resolution == TemplateCreatorStampResolver.Status.Invalid,
+      "creator stamp resolver rejects non-20-byte payload");
 
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");
