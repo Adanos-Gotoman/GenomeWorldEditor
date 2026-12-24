@@ -961,3 +961,5 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Check double-click behavior for each artifact type and that .lrentdat payload expansion still uses its real disk path. Check no change to .node entity parsing, NavZone selection, viewport overlays, or save behavior.
 - Run exact-HEAD solution Debug build with --no-incremental, Formats.Tests build with --no-incremental, and full harness. Report exact HEAD, SDK/runtime, commands, exit codes, warnings and all suite/skip lines. Do not edit source, fixtures, or ChatGPT-owned reports; report any defect before changing anything.
 - Interactive UI acceptance is still required: CPT Dynamic, Ardea/Lowpoly Geometry, and both KapDun missing references. Do not claim DEC-17 accepted unless actually launched and clicked.
+
+- Verification scope includes follow-up 77c41d0: manifest artifact rows must not participate in viewport hide/show statistics, file assignment, or disk row-key indexing; confirm their eye control is inert and double-click dispatches only through the manifest role.
