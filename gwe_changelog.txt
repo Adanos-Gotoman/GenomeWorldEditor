@@ -648,3 +648,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Fix Formats.Tests compile blocker and continue native capture investigation
 - Qualified the remaining `CultureInfo.InvariantCulture` in the full-table test fixture as `System.Globalization.CultureInfo.InvariantCulture`, matching the already-qualified usage elsewhere. Commit 3d80e51. No test execution claimed yet.
 - Grok DEC-35 did not create/save/reopen a Dynamic Entity: relocated original Genome exits with managed/native crash markers `0xe0434352` / `0xc000041d`, present dump reports `E_INVALIDARG`; cause unknown. Disposable level hashes remain at no-edit baseline. Keep production game data untouched.
+
+2026-12-25 — Grok DEC-36 Formats.Tests execution
+- HEAD `3feb7ee`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 0. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings. Eight passed suite lines, zero skip lines. Source and fixtures were not edited.
+- DEC-32 destination preflight, DEC-33 template-default snapshot and LocalMatrix defensive-copy assertions ran and passed. This remains preparation, not a Dynamic Factory.
+- Original Genome launch diagnosis was not performed in this GWE chat. DEC-35 and DEC-23 remain not passed.

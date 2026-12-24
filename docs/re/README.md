@@ -116,3 +116,5 @@
 - **DEC-34 Formats.Tests execution** — HEAD `fcbc06c`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Destination preflight, template-default and LocalMatrix defensive-copy assertions did not execute. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-34.
 
 - **DEC-35 native Dynamic record capture** — HEAD `c234378`. Genome launch crashed; no editor-produced Paladin record. Disposable copy hashes unchanged. Experiment not passed. См. [entity_factory/README.md](entity_factory/README.md) §18.
+
+- **DEC-36 Formats.Tests execution** — HEAD `3feb7ee`, full harness exit 0, eight passed suite lines, zero skips. DEC-32/33/34 preparation assertions ran and passed. Source and fixtures unchanged. Original Genome diagnosis was not performed in this GWE chat. См. `AGENTS.md` Grok result DEC-36.

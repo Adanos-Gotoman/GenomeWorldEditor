@@ -682,3 +682,17 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 2. Run full `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` and a no-incremental build. Report exact command, SDK/runtime, exit code, diagnostics, all eight suite lines/skips, and explicit confirmation of DEC-32/33/34 assertions. Do not edit source/fixtures.
 3. Separately investigate why `D:\GenomeOriginal\Genome.exe` exits with `0xe0434352` / `0xc000041d` and dump HRESULT `E_INVALIDARG`. Compare launch working directory, command line, dependencies, config, logs and Event Viewer/dump stack; do not modify original game data or project copy. Try only reversible launch diagnostics. Do not inject, patch or replace the executable.
 4. If Genome can be made to remain open safely, perform DEC-35 only on `D:\Data\testLevel_DEC23` following entity_factory README §18.3. Otherwise report exact crash evidence and safest next diagnostic; do not claim DEC-35/DEC-23 passed.
+
+## Grok result — DEC-36 Formats.Tests execution (2026-12-25)
+- HEAD `3feb7ee` on `gwe_projectStruct`, matching `origin/gwe_projectStruct`. Working tree dirty only for `gwe_runtime.log`. Source and fixtures were not edited.
+- Command from `D:\GWE\RisenEditor`: `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`. Exit code 0.
+- Host SDK `11.0.101`. Also installed SDK `6.0.418`. TargetFramework `net8.0`. Host runtime `Microsoft.NETCore.App 8.0.34`.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings (Formats CS8632; `Program.cs:56` and `Program.cs:793` CS8600).
+- Console harness printed eight passed suite lines and zero skip lines: proxy, PropertyID, synthetic format-gap, unwrapped NODE 0x38/0x48 corpus, local corpus format-gap, runtime Game.dll, runtime SharedBase.dll, runtime Engine.dll.
+- `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present.
+- Source contains 333 `Check(` occurrences and 20 `ExpectInvalid(` occurrences. Line 529 now uses `System.Globalization.CultureInfo.InvariantCulture`.
+- DEC-32 destination preflight assertions ran and passed: missing-string success at `Program.cs:510-525`, full-capacity no-partial-mutation at `Program.cs:527-541`, static NODE rejection at `Program.cs:543-553`, inconsistent `StrIdx` rejection at `Program.cs:555-567`.
+- DEC-33 template-default snapshot assertions ran and passed: local matrix at `Program.cs:475`, behavior flags at `Program.cs:482-487`, render alpha / insert type / last render priority at `Program.cs:489-491`.
+- DEC-34 LocalMatrix defensive-copy assertion at `Program.cs:477-481` ran and passed.
+- This run accepts the current preparation-test harness on HEAD `3feb7ee`. It does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, DEC-35 native capture, or Static/Dynamic Factory. Retained TPLE values remain evidence/defaults, not proven serialized common-body fields. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27.
+- Original Genome launch diagnosis is outside this GWE chat. This pass did not start, attach, inject, patch or replace Genome, and did not modify original game data or the disposable project copy. DEC-35 and DEC-23 remain not passed.
