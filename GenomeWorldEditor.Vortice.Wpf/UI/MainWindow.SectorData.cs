@@ -2761,13 +2761,45 @@ public partial class MainWindow
                             .Append(", size=").Append(field.DataSize).Append("]");
                         if (!string.IsNullOrWhiteSpace(field.Text))
                             detail.Append(" = ").Append(field.Text);
-                        if (field.RawData != null && field.RawData.Length > 24)
+                        if (field.ProxyReference != null)
+                        {
+                            var proxy = field.ProxyReference;
+                            detail.Append("\n    Proxy: ").Append(proxy.Kind)
+                                .Append(", valid=").Append(proxy.IsValid)
+                                .Append(", null=").Append(proxy.IsNull)
+                                .Append(", resolution=").Append(proxy.ResolutionStatus);
+                            if (!proxy.IsNull && proxy.GuidBytes != null)
+                                detail.Append(", target GUID=").Append(proxy.GuidHex);
+                            if (proxy.OpaqueTail != null && proxy.OpaqueTail.Length > 0)
+                            {
+                                detail.Append(", tail=");
+                                for (int ti = 0; ti < proxy.OpaqueTail.Length; ti++)
+                                    detail.Append(proxy.OpaqueTail[ti].ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+                            }
+                        }
+                        if (field.ProxyArray != null)
+                        {
+                            detail.Append("\n    Proxy array: ").Append(field.ProxyArray.Kind)
+                                .Append(", count=").Append(field.ProxyArray.Items.Length);
+                            int proxyLimit = Math.Min(12, field.ProxyArray.Items.Length);
+                            for (int pi = 0; pi < proxyLimit; pi++)
+                            {
+                                var item = field.ProxyArray.Items[pi];
+                                detail.Append("\n      [").Append(pi).Append("] ").Append(item.GuidHex)
+                                    .Append(" (").Append(item.ResolutionStatus).Append(")");
+                            }
+                            if (field.ProxyArray.Items.Length > proxyLimit)
+                                detail.Append("\n      … ").Append(field.ProxyArray.Items.Length - proxyLimit).Append(" more");
+                        }
+                        if (field.RawData != null && field.RawData.Length > 0
+                            && field.ProxyReference == null && field.ProxyArray == null)
                         {
                             detail.Append(" | RAW ");
                             int preview = Math.Min(24, field.RawData.Length);
                             for (int ri = 0; ri < preview; ri++)
                                 detail.Append(field.RawData[ri].ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-                            detail.Append("… (").Append(field.RawData.Length).Append(" bytes)");
+                            if (field.RawData.Length > preview) detail.Append("…");
+                            detail.Append(" (").Append(field.RawData.Length).Append(" bytes)");
                         }
                     }
                 }
