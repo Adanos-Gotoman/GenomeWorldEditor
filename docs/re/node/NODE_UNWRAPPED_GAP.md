@@ -114,13 +114,13 @@ Loose `D:\Data\Data\Projects_compiled`: 2421 `.node`. `WorldFile.Open`: 2408 Suc
 
 | 2 | 3 | `01 00 01` | `01 00 01` | R |
 
-| 5 | 4 | I32 entityCount | 1 | B |
+| 5 | 4 | I32 Offset5 | 1 | B для значения; на Root-only совпадает с walkedCount |
 
 | 9 | 2+4 | length-prefixed name | `Root` | B |
 
 
 
-| Relative path | Size | SHA-256 | Version | Count |
+| Relative path | Size | SHA-256 | Version | Offset5 |
 
 |---|---:|---|---|---:|
 
@@ -140,10 +140,8 @@ Loose `D:\Data\Data\Projects_compiled`: 2421 `.node`. `WorldFile.Open`: 2408 Suc
 
 
 
-Faring VFX Spat: одна сущность `Root`, identity matrices, visual bounds `FF`, links `-1 -1`, `DEADC0DE` 0. После `Root`: GUID `F50AC1B55466F0429B53A85E8A006858`.  
-
-MoraSul Lights Spat: одна сущность `Root`, GUID `01933E10FF7DFC458FF3F3C613F09B97`.
-
+Faring VFX Spat: файловый заголовок хранит `Root`, тело сущности без словаря имеет пустое имя, GUID `F50AC1B55466F0429B53A85E8A006858` на offset 32.  
+MoraSul Lights Spat: файловый заголовок хранит `Root`, GUID `01933E10FF7DFC458FF3F3C613F09B97` на offset 116. Offset5 у этих двух файлов равен 1 и совпадает с числом сущностей. На файлах со словарём Offset5 равен `tableSize + 1`.
 
 
 ## 3. Отличие от рабочего `0x53`
@@ -194,7 +192,7 @@ Unwrapped файлы хранят length-prefixed имена и более ст�
 
 
 
-Полный walk сущностей после измеренного заголовка остаётся U. Writer для этих вариантов не доказан. Игра эти unwrapped `.node` в текущем live `Projects_compiled` не показывает: live-копии Faring VFX / MoraSul Lights отсутствуют.
+Полный walk всех 13 файлов до EOF записан в §8. Writer для этих вариантов не доказан. Игра эти unwrapped `.node` в текущем live `Projects_compiled` не показывает: live-копии Faring VFX / MoraSul Lights отсутствуют.
 
 
 
@@ -206,7 +204,9 @@ Unwrapped файлы хранят length-prefixed имена и более ст�
 
 
 
-Неизвестно: полная раскладка сущности после заголовка; смысл 4 байт после GUID; runtime-загрузка игрой; нужно ли сохранять эти файлы тем же writer, что `0x53`.
+Доказано дополнительно: полный walk всех 13 файлов до EOF, leftover 0.  
+
+Неизвестно: смысл 4 байт после GUID; смысл I32 extra перед classCount; runtime-загрузка игрой; нужно ли сохранять эти файлы тем же writer, что `0x53`.
 
 
 
@@ -214,5 +214,79 @@ Unwrapped файлы хранят length-prefixed имена и более ст�
 
 
 
-`tests/GenomeWorldEditor.Vortice.Formats.Tests`: synthetic отказ `0x1E`/`0x38`/`0x48`; локальный отказ `G3_Test_Faring_Dummy_Water_01_SpG.node`. Прогон 2026-12-24: `Local corpus format-gap tests passed.`
+`tests/GenomeWorldEditor.Vortice.Formats.Tests`: synthetic отказ `0x1E`/`0x38`/`0x48`; локальный отказ dummy water, Landscape_03 и Faring VFX Spat; контрольные байты dummy water count 3 / Root на 53, Landscape_03 count 182, Faring remaining identity и GUID на 32, MoraSul Lights GUID на 116. Прогон 2026-12-24: `Local corpus format-gap tests passed.`
 
+## 8. Walk сущностей 2026-12-24
+
+Парсеры не менялись. Обход выполнен отдельным измерительным скриптом по исходным байтам. Все 13 файлов прочитаны до EOF, leftover 0.
+
+### 8.1 Version `0x1E`
+
+Заголовок: U16 version, I32 entityCount, U16 0. Дальше entityCount сущностей. Между сущностями, кроме последней, лежит U16 0. После последней сущности идут links I32/I32 до `-1 -1`.
+
+Сущность:
+
+| Порядок | Поле | Контроль dummy water Root | Status |
+|---|---|---|---|
+| U16 | spatial `0x22` | `0x22` | B |
+| U8 | 0 | 0 | B для значения |
+| U16 | inner version | `0x38` | B |
+| U16 | 1 | 1 | B для значения |
+| 16 | GUID | `FAF11EFFD4861E4E81E38A1BCFCA3183` | B |
+| 4 | хвост после GUID | `FB 3B 0E 00` | R |
+| 8 | flags | `01 01 00 01 00 00 01 01` | B для значения |
+| U8 | 0 | 0 | R |
+| F32 | 1.0 | 1.0 | B для значения |
+| 5 | нули | | R |
+| lp | name | `Root` | B |
+| 64+64 | world/local matrix | identity | B |
+| 104 | bounds | | B для размера |
+| F32, U8, F32 | trailer | 1.0, 0, 1.0 | B для значений |
+| I32 | только inner `>= 0x38` | Root extra 0; helper -1; water 96 | B для наличия; смысл R |
+| I32 | classCount | 0 / 0 / 3 | B |
+| classes | G3Class, length-prefixed names | water: `eCVisualMeshStatic_PS`, `eCCollisionShape_PS`, `eCIlluminated_PS` | B |
+
+Inner `0x2A` не хранит I32 extra перед classCount.
+
+| Файл | Walked | Classes | Props | Links | Leftover |
+|---|---:|---:|---:|---:|---:|
+| Faring dummy water | 3 | 3 | 17 | 2 | 0 |
+| Landscape_03 | 182 | 432 | 2030 | 181 | 0 |
+| Landscape_04 | 175 | 400 | 1888 | 174 | 0 |
+| FireClan | 11 | 27 | 153 | 10 | 0 |
+| WolfClan | 10 | 24 | 136 | 9 | 0 |
+| REPLACE Varant | 71 | 207 | 1173 | 70 | 0 |
+
+Контроль Landscape_03: entity 1 `CellRoot_G3_Myrtana_Landscape_03`, классы `eCVisualMeshStatic_PS`, `eCIlluminated_PS`. Dummy water helper имеет пустое имя; water entity `G3_Dummy_Faring_Water_01`.
+
+### 8.2 Version `0x38` и `0x48`
+
+После length-prefixed `Root`:
+
+1. Если I32 на текущей позиции равен `fileSize - pos - 4`, словаря нет.
+2. Иначе идут length-prefixed строки, включая пустые, пока следующий I32 не станет remaining size.
+3. Затем I32 remaining, I32 walkedCount, U16 0.
+
+На всех 7 файлах walkedCount равен фактически прочитанному числу сущностей.
+
+| Файл | Offset5 | Table | walkedCount / walked | Classes | Props | Links |
+|---|---:|---:|---:|---:|---:|---:|
+| Faring VFX Spat | 1 | 0 | 1 | 0 | 0 | 0 |
+| Nordmar Landscape Locations ADD | 49 | 48 | 3 | 3 | 17 | 2 |
+| Vangard Magic Barrier | 53 | 52 | 3 | 3 | 18 | 2 |
+| Landscape_02 | 689 | 688 | 286 | 747 | 4698 | 285 |
+| watertest | 43 | 42 | 3 | 2 | 11 | 2 |
+| Water Depth | 148 | 147 | 38 | 72 | 396 | 37 |
+| MoraSul Lights Spat | 1 | 0 | 1 | 0 | 0 | 0 |
+
+Индексы словаря 1-based; index 0 читается как пустое имя. На Nordmar stored index 3 при 1-based даёт `eCVisualMeshStatic_PS`.
+
+`0x38` сущность: spatial `0x22`, U8 0, inner `0x3B`, U16 1, GUID, 4 байта, flags, U8 0, F32, 6 нулей, optional name, matrices, 104 bounds, F32 U8 F32, I32 extra, I32 classCount. На всех 7 файлах extra сущности равен -1. Faring VFX GUID на offset 32.
+
+`0x48` сущность: spatial `0x23`, U8 0, 84 байта visual, inner `0x3F`, U16 1, GUID, 4 байта, flags, F32 без промежуточного U8, 6 нулей, optional name, matrices, 104 bounds, тот же trailer что `0x38`, затем ещё F32 и U16 0 перед classCount. MoraSul Lights GUID на offset 116.
+
+Имена walk: Nordmar last `G3_Nordmar_Dungeon_SP01_S01_01`; Vangard last `G3_Myrtana_Vanguard_Magic_Barrier_01`; Landscape_02 last `G3_Myrtana_Landscape_02_99`; Water Depth last `G3_Myrtana_Rivermesh_01_Depth_36`.
+
+Между сущностями U16 0 только если дальше снова spatial `0x22`/`0x23`. Links до `-1 -1`. Все 7 файлов leftover 0.
+
+Writer и runtime load по-прежнему не доказаны.

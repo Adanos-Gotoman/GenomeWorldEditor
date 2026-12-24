@@ -92,11 +92,11 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 |---|---|
 
-| 13 unwrapped `.node` → полный entity walk | заголовок измерен, тела нет |
+| 13 unwrapped `.node` → полный entity walk | все 13 файлов пройдены до EOF, leftover 0 |
 
-| 3 unwrapped `.lrentdat` → полный entity walk | Faring count 1 измерен; Lights 92 не разобраны целиком |
+| 3 unwrapped `.lrentdat` → полный entity walk | Faring VFX и MoraSul Lights пройдены до EOF; StartUp SysDyn ещё нет |
 
-| 50 TPLE `02` → Property Sets | имя на offset 42 доказано, остальное R |
+| 50 TPLE `02` → Property Sets | 45 файлов `0x26`/`0x28`/`0x2A` пройдены до EOF; 5 файлов `0x38` ещё нет |
 
 | 8 tableless `.lrentdat` → имена | таблица отсутствует |
 

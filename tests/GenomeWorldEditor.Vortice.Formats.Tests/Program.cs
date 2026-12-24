@@ -167,4 +167,56 @@ var parentHeader = parentDoc.Headers.First(h => !h.HelperParent);
 Check(parentHeader.Guid == child.RefTemplate, "RefTemplate resolves to parent non-helper GUID");
 Check(parentHeader.PropertySets.Length == 4 && parentHeader.Properties.Length == 24, "parent stores Property Sets");
 
+
+var landscape03Path = Compiled("G3_World_01", "Myrtana", "_Level", "G3_Myrtana_01_Levelmesh_01", "G3_Myrtana_Landscape_03_SpG.node");
+var vfxSpatPath = Compiled("G3_World_01", "Myrtana", "Faring_City", "G3_Myrtana_01_Faring_VFX", "G3_Myrtana_01_Faring_VFX_Spat.node");
+var lightsSpatPath = Compiled("G3_World_01", "Varant", "MoraSul_Temple", "G3_Varant_01_MoraSul_Temple_Lights_01", "G3_Varant_01_MoraSul_Temple_Lights_01_Spat.node");
+var lightsLrentPath = Compiled("G3_World_01", "Varant", "MoraSul_Temple", "G3_Varant_01_MoraSul_Temple_Lights_01", "G3_Varant_01_MoraSul_Temple_Lights_01.lrentdat");
+var nomadPath = Template("NPC", "__Master_Humans", "Myrtana_Nomad.tple");
+var leafPath = Template("Objects", "Nature", "Trees_G3_Speedtree_Broadleaf_03_Var_02.tple");
+var mcpPath = Template("Essentials", "World_MCP", "world_mcp_Default_World_MCP.tple");
+Check(File.Exists(landscape03Path) && File.Exists(vfxSpatPath) && File.Exists(lightsSpatPath) && File.Exists(lightsLrentPath), "unwrapped walk controls present");
+Check(File.Exists(nomadPath) && File.Exists(leafPath) && File.Exists(mcpPath), "legacy TPLE walk controls present");
+
+var dummyBytes = File.ReadAllBytes(dummyPath);
+Check(dummyBytes.Length == 3052 && dummyBytes[0] == 0x1E && BitConverter.ToInt32(dummyBytes, 2) == 3, "dummy water 0x1E count 3");
+Check(dummyBytes[53] == 4 && dummyBytes[54] == 0 && dummyBytes[55] == (byte)'R' && dummyBytes[58] == (byte)'t', "dummy water Root at 53");
+
+var landscape03 = File.ReadAllBytes(landscape03Path);
+Check(landscape03[0] == 0x1E && BitConverter.ToInt32(landscape03, 2) == 182, "Landscape_03 count 182");
+
+var vfxSpat = File.ReadAllBytes(vfxSpatPath);
+Check(vfxSpat.Length == 330 && vfxSpat[0] == 0x38, "Faring VFX Spat 0x38");
+Check(BitConverter.ToInt32(vfxSpat, 15) == vfxSpat.Length - 19, "Faring VFX Spat remaining identity");
+Check(Convert.ToHexString(vfxSpat.AsSpan(32, 16)) == "F50AC1B55466F0429B53A85E8A006858", "Faring VFX Spat GUID");
+
+var lightsSpat = File.ReadAllBytes(lightsSpatPath);
+Check(lightsSpat.Length == 419 && lightsSpat[0] == 0x48, "MoraSul Lights Spat 0x48");
+Check(Convert.ToHexString(lightsSpat.AsSpan(116, 16)) == "01933E10FF7DFC458FF3F3C613F09B97", "MoraSul Lights Spat GUID");
+
+var vfxLrent = File.ReadAllBytes(vfxLrentPath);
+Check(BitConverter.ToInt32(vfxLrent, 234) == 1, "Faring VFX lrentdat entityCount 1");
+Check(Convert.ToHexString(vfxLrent.AsSpan(248, 16)) == "38C352BE7E5E194FB031CC9BC46623D9", "Faring VFX lrentdat GUID");
+
+var lightsLrent = File.ReadAllBytes(lightsLrentPath);
+Check(BitConverter.ToInt32(lightsLrent, 344) == 92, "MoraSul Lights entityCount 92");
+Check(Convert.ToHexString(lightsLrent.AsSpan(358, 16)) == "B9CB26AF4B26D14588FF94313C3CD35B", "MoraSul Lights first GUID");
+Check(lightsLrent.AsSpan().IndexOf(Convert.FromHexString("2D045EC2E9E2944ABE8168C5D58F1D68")) >= 0, "MoraSul Lights last GUID present");
+
+var forceBytes = File.ReadAllBytes(forcePath);
+Check(forceBytes[0] == 2 && forceBytes[4] == 0x2A && forceBytes[42] == 14 && forceBytes[44] == (byte)'F' && forceBytes[57] == (byte)'t', "ForceField name at 42");
+var nomadBytes = File.ReadAllBytes(nomadPath);
+Check(nomadBytes[4] == 0x28 && nomadBytes[42] == 5 && nomadBytes[44] == (byte)'N', "Nomad name at 42");
+var leafBytes = File.ReadAllBytes(leafPath);
+Check(leafBytes[4] == 0x26 && leafBytes[42] == 32, "Broadleaf name at 42");
+var mcpBytes = File.ReadAllBytes(mcpPath);
+Check(mcpBytes[4] == 0x38 && mcpBytes[42] == 17, "World_MCP name at 42");
+
+ExpectInvalid(() => WorldFile.Open(File.ReadAllBytes(landscape03Path), landscape03Path), "need GENOMFLE", "Landscape_03 rejected");
+ExpectInvalid(() => WorldFile.Open(vfxSpat, vfxSpatPath), "need GENOMFLE", "Faring VFX Spat rejected");
+ExpectInvalid(() => WorldFile.Open(lightsLrent, lightsLrentPath), "need GENOMFLE", "MoraSul Lights lrentdat rejected");
+ExpectInvalid(() => TemplateFileReader.Parse(nomadBytes, nomadPath), "Not a Genome TPLE file", "Nomad TPLE 02 rejected");
+ExpectInvalid(() => TemplateFileReader.Parse(leafBytes, leafPath), "Not a Genome TPLE file", "Broadleaf TPLE 02 rejected");
+ExpectInvalid(() => TemplateFileReader.Parse(mcpBytes, mcpPath), "Not a Genome TPLE file", "World_MCP TPLE 02 rejected");
+
 Console.WriteLine("Local corpus format-gap tests passed.");

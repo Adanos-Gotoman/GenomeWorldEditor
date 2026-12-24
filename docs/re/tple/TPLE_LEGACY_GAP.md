@@ -78,7 +78,7 @@ Loose `D:\Data\Data\Templates`: 6295 `.tple`. Success 6244, Failure 51.
 
 
 
-Байты между GUID и именем зависят от version. Их смысл остаётся R. Полный walk Property Sets этих 50 файлов не закрыт.
+Байты между GUID и именем зависят от version. Их смысл остаётся R. Полный walk 45 файлов `0x26`/`0x28`/`0x2A` закрыт в §6. Пять файлов `0x38` до EOF не разобраны.
 
 
 
@@ -112,7 +112,7 @@ tableOff 853, `DEADBEEF`, flag 1, count 23. Первая заявленная д
 
 
 
-Новый parser не создавался.
+Новый parser не создавался. Измерительный walk не является reader решения.
 
 
 
@@ -120,5 +120,27 @@ tableOff 853, `DEADBEEF`, flag 1, count 23. Первая заявленная д
 
 
 
-Synthetic отказ `02 00 00 00`. Локальный отказ ForceField и waterfall. Прогон 2026-12-24 прошёл.
+Synthetic отказ `02 00 00 00`. Локальный отказ ForceField, waterfall, Nomad, Broadleaf и World_MCP. Контрольный инвариант name-at-42. Прогон 2026-12-24 прошёл.
 
+## 6. Walk Property Sets 2026-12-24
+
+Парсер не менялся. На всех 50 файлах U16 длины имени стоит на offset 42. Файл начинается с I32 2, затем два header, затем один link и `-1 -1`.
+
+Общий header после version: 16 байт GUID, 20 version-dependent байт, length-prefixed name, 64+64 matrices, 72 bounds.
+
+| Version | Trailer после bounds | Class block | Walk |
+|---|---|---|---|
+| `0x2A` | F32, U16 0, F32, I32 classCount | G3Class + `DEADC0DE` | 25/25 leftover 0 |
+| `0x28` | F32, U16 0, F32, I32 classCount | U16 1, `01 01 00 01`, lp name, object body, без `DEADC0DE` | 19/19 leftover 0 |
+| `0x26` | F32, U16 flag, I32 classCount; второго F32 нет | тот же legacy class, что `0x28` | 1/1 leftover 0 |
+| `0x38` | F32, U16, F32, I32, I32 extra | G3Class-like, object tail не закрыт | 0/5 |
+
+Контроль ForceField `0x2A`: helper classCount 0, конец 272; второй header classCount 2, классы `eCCollisionShape_PS` и `eCForceField_PS`, 40 свойств, leftover 0, size 3105.
+
+Контроль Nomad `0x28`: headers `Nomad` / `NrdWarrior_01`, 14 классов, 280 свойств, leftover 0.
+
+Контроль Broadleaf Var_02 `0x26`: helper flag 0 classCount 0; второй header flag 1 classCount 2, 5 свойств, leftover 0.
+
+На всех 45 успешных walk оба header прочитаны, links = 1, leftover 0.
+
+`0x38` остаётся U для полного Property Set walk. Контроль World_MCP: после bounds I32 2 и extra 1, затем один G3Class `eCPhysicsScene_PS` version `0x34`; object size доводит до единственного `DEADC0DE` на offset 2534, после 9 свойств остаётся 1526 байт хвоста. Deleted `0x38` helper хранит I32 4 и extra 0, сразу затем второй header, без class blocks. Эти значения не объявляются classCount, пока walk не дойдёт до EOF.

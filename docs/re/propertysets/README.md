@@ -50,7 +50,7 @@
 
 | `bCMeshResourceString` | 2 | 266839 | U16 table index | B |
 
-| `long` | 4 | 260884 | `BodyOf` ждёт 8 байт и оставляет hex | B для размера; decoder C |
+| `long` | 4 | 260884 | SignedInteger, size 4 или 8 | B |
 
 | `eCEntityProxy` | 3 / 23 | 222605 / 10367 | proxy evidence | B |
 
@@ -82,7 +82,7 @@
 
 
 
-`WorldFile.BodyOf` сейчас декодирует `long` только при size 8, поэтому контрольный `gCNPC_PS.Level` показывает hex `00000000`, хотя полезные 4 байта — little-endian 0. Это ограничение decoder, не файла.
+После commit `4d23d8a` `WorldFile.BodyOf` декодирует retail `long` size 4 как signed 32-bit и сохраняет size 8. Контрольный `gCNPC_PS.Level` даёт SignedInteger 0 / text `0`. Formats.Tests это проверяет.
 
 
 
@@ -268,5 +268,5 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 
 
-Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 и `WorkingPoint` size 20 с нулевым хвостом. Прогон 2026-12-24 прошёл.
+Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 как SignedInteger 0 и `WorkingPoint` size 20 с нулевым хвостом. Прогон 2026-12-24 прошёл.
 

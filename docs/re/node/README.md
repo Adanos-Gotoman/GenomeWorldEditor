@@ -179,20 +179,20 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 - 24 и 60 байт visual bound: размер известен, полная семантика нет.
 - Условие `hc != 0 && dp == 0` на этом корпусе не встретилось.
 - Семантика большинства Property Sets.
-- Полный walk сущностей 13 файлов без ведущего `GENOMFLE`. Заголовок измерен в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
+- Смысл I32 extra и 4 байт после GUID на 13 unwrapped `.node`. Полный walk записан в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
 - Происхождение пустых имён в `G3_World_Lowpoly_01_Levelmesh_01_Spat.node`.
 
 Неизвестные байты успешного `Open` сохраняются в `Entity.Span` / `Raw`.
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ unwrapped `0x1E`/`0x38`/`0x48` и локальный отказ Faring dummy water. Прогон 2026-12-24 прошёл. Локальный census: 2408 успешных открытий и 13 ожидаемых отказов.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ unwrapped `0x1E`/`0x38`/`0x48`, локальный отказ Faring dummy water / Landscape_03 / Faring VFX Spat и контрольные байты walk. Прогон 2026-12-24 прошёл. Локальный census: 2408 успешных открытий и 13 ожидаемых отказов.
 
 `WorldFile.Bytes` на контроле SHyb, контроле CStat, атипичном Lowpoly Spat и четырёх успешных SpG вернул byte-identical буфер. Корпусный round-trip всех 2408 файлов в этом проходе не измерялся.
 
 ## 10. Open questions
 
-- Отдельный вход для 13 `.node` без `GENOMFLE` нужен: текущий `WorldFile` их не читает. Полный entity walk ещё не закрыт. См. [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
+- Отдельный вход для 13 `.node` без `GENOMFLE` нужен: текущий `WorldFile` их не читает. Измерительный walk всех 13 файлов до EOF записан в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
 - Почему `*_SHyb.node` не держат retail helper tree.
 - Hash-census `Projects_compiled.pak33`: pak `.node` совпали с loose по содержимому. См. [../pak/README.md](../pak/README.md).
 - Согласование creator skip и эвристики матрицы между `NodeFile` и `WorldFile` — предложение для владельца readers, код здесь не менялся.
@@ -202,3 +202,4 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-23: census 2421 `.node`, паспорт первого прохода.
 - 2026-12-23: proxy payload `.node` измерен в [../proxy/README.md](../proxy/README.md). Раскладка `.node` не пересматривалась.
 - 2026-12-24: заголовки 13 unwrapped `.node` измерены в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). Парсер не менялся.
+- 2026-12-24: полный walk сущностей всех 13 unwrapped `.node` до EOF записан в том же gap-отчёте.

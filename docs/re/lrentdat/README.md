@@ -142,13 +142,13 @@
 - Поля сущности между version и GUID, 4 байта после GUID, блок до имени, 32 байта после node box, хвост перед classCount.
 - Семантика большинства Property Sets.
 - Происхождение пустой table[5] в `G3_Myrtana_01_Ardea_NPC_02.lrentdat`.
-- Полный walk трёх `.lrentdat` без ведущего `GENOMFLE`. Заголовок измерен в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md).
+- Полный walk StartUp SysDyn. Faring VFX и MoraSul Lights `0x38` разобраны до EOF в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md).
 
 Неизвестные байты успешного `Open` сохраняются в `Entity.Span` / `Raw`.
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub и локальный отказ Faring VFX `.lrentdat`. Прогон 2026-12-24 прошёл. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub, локальный отказ Faring VFX и MoraSul Lights `.lrentdat`, entityCount/GUID Faring и Lights. Прогон 2026-12-24 прошёл. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
 
 `WorldFile.Bytes` умеет переписать count/links/table и сохранить сырые span. Byte-identical round-trip в этом проходе не измерялся.
 
@@ -167,3 +167,4 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-23: соседний `.lrent` измерен как property-object `gCDynamicLayer`. См. [../lrent/README.md](../lrent/README.md).
 - 2026-12-23: proxy payload `.lrentdat` измерен в [../proxy/README.md](../proxy/README.md). Раскладка `.lrentdat` не пересматривалась.
 - 2026-12-24: три файла без `GENOMFLE` измерены в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md). Парсер не менялся.
+- 2026-12-24: Faring VFX и MoraSul Lights `0x38` пройдены до EOF. StartUp SysDyn walk остаётся открытым.

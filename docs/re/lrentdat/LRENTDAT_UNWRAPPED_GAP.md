@@ -122,7 +122,7 @@ stringCount 16 на offset 13. Строки включают `RootEntity`, `Bode
 
 
 
-Полный walk всех 92 световых сущностей в этом проходе не закрыт.
+Полный walk всех 92 сущностей закрыт в §7: leftover 0.
 
 
 
@@ -152,7 +152,7 @@ Unwrapped `0x38` использует version `0x38` и встроенный len
 
 
 
-Новый parser в этом проходе не создавался: необходимость отдельного входа доказана, полная раскладка сущностей `0x38` ещё не закрыта.
+Новый parser в этом проходе не создавался: необходимость отдельного входа доказана. Полный walk Faring VFX и MoraSul Lights `0x38` закрыт в §7. StartUp SysDyn остаётся без полного entity walk.
 
 
 
@@ -160,5 +160,43 @@ Unwrapped `0x38` использует version `0x38` и встроенный len
 
 
 
-Synthetic отказ 10-байтного stub. Локальный отказ Faring VFX `.lrentdat`. Прогон 2026-12-24 прошёл.
+Synthetic отказ 10-байтного stub. Локальный отказ Faring VFX и MoraSul Lights `.lrentdat`. Контрольные entityCount 1/92 и GUID на offset 248/358. Прогон 2026-12-24 прошёл.
 
+## 7. Walk сущностей `0x38` 2026-12-24
+
+Парсер не менялся. После payloadSize сущности читаются length-prefixed словарём с 0-based индексами. entityCount лежит за 4 байта до маркера `40 00 01 00 00 00 3F 00 01 00`.
+
+Сущность:
+
+| Порядок | Поле | Контроль Faring RootEntity | Status |
+|---|---|---|---|
+| U16 | `0x40` | `0x40` | B |
+| U16 | 1 | 1 | B для значения |
+| U8 | 0 | 0 | R |
+| U8 | creator | 0 | B для значения |
+| 20 | stamp, только creator != 0 | нет | B для наличия |
+| U16 | inner `0x3F` | `0x3F` | B |
+| U16 | 1 | 1 | B для значения |
+| 16 | GUID | `38C352BE7E5E194FB031CC9BC46623D9` | B |
+| 4 | хвост | | R |
+| 8 | flags | `01 01 00 01 00 01 01 00` | B для значения |
+| F32 | scale | 1.0 | B для значения |
+| U8+5 | | | R |
+| U16 | 0-based name index | `RootEntity` | B |
+| 64+64 | matrices | | B |
+| 104 | bounds | | B для размера |
+| trailer | зависит от creator | extra -1, classCount 0 | B для walk |
+
+Creator 0 trailer: F32, U8, F32, I32 extra, F32, U16 0, I32 classCount.  
+Creator 1 trailer: F32, U8, F32, I32 extra, U16, F32, I32 classCount.  
+Между сущностями separator нет. Links до `-1 -1`.
+
+| Файл | entityCount | Walked | Classes | Props | Links | Leftover |
+|---|---:|---:|---:|---:|---:|---:|
+| Faring VFX | 1 | 1 | 0 | 0 | 0 | 0 |
+| MoraSul Lights | 92 | 92 | 91 | 364 | 91 | 0 |
+
+Faring: одна сущность `RootEntity`, GUID на offset 248.  
+Lights: первая сущность `RootEntity` GUID `B9CB26AF4B26D14588FF94313C3CD35B`; остальные 91 сущности named `Boden Dark Blue`, класс `eCStaticPointLight_PS`. Последний GUID `2D045EC2E9E2944ABE8168C5D58F1D68`.
+
+StartUp SysDyn по-прежнему другой вариант: unwrapped `eCEntityDynamicContext`, без `GENOMEDL`. Его полный entity walk в этом проходе не закрыт.
