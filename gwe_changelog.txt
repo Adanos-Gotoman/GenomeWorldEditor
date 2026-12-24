@@ -394,3 +394,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Follow-up `68c329b`: added an independent synthetic 0x1E entity with one class/property, checking raw payload preservation and exact EOF. Still awaiting local execution.
 - Follow-ups `c4459ba`, `c703745`, `2e94f74`: class-body sub-boundaries are enforced, endian conversion is explicit, and the reader retains both outer/body Property Set versions plus the pre-name scalar without assigning unknown semantics.
 - Follow-up `8b5aa22`: synthetic malformed class-size case confirms a property read cannot cross its declared class boundary.
+
+
+2026-12-24 — DEC-14-SECTORDATA-UNWRAPPED-1E
+- `MainWindow.SectorData.ReadPayloadRows` detects leading U16 `0x1E` on `.node` and uses `UnwrappedNodeFile.Read` rather than `WorldFile.Open` (`c8c1049`).
+- Sector Data now exposes entity names/GUIDs, world position, ordered Property Set names, field type/flags/size and RAW payload previews, opaque class tails, and hierarchy from measured link pairs. This is read-only and does not imply semantic property decoding.
+- Not connected to `NodeFile.Read`, scene rendering, mesh resource resolution, transform editing or saving. WPF build and UI acceptance pending.
