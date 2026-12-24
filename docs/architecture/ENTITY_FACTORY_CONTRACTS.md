@@ -282,3 +282,10 @@ No source-code writer is authorized by this audit. Static NODE has a separate en
 `TemplateFileReader.Header.Guid` is parsed as an exact 20-byte header identity. DEC-38 native `SetCreator@eCDynamicEntity` copies the template's 20-byte `bCPropertyID` into the optional Dynamic creator stamp. The measured Paladin TPLE header identity matches the Paladin LRENTDAT creator stamp byte-for-byte.
 
 `PreparedDynamicEntity.TemplateCreatorStamp` therefore retains these exact 20 source bytes as provenance. This does not establish that every new instance must carry a creator stamp, does not select a policy for the final DWORD, and does not serialize an envelope. Optional presence remains a separate factory decision requiring native instantiate/save evidence.
+
+
+## 13. Sector Data is a disk-authoritative inspection view
+
+The expanded source-file payload must be parsed from the bytes of the selected `.node`, `.lrentdat`, `.lrent`, `.sec`, or `.secdat` file. Do not merge unsaved `LoadedScene` items or otherwise synthesize source-file rows from viewport/session state. An unsaved insertion is not part of the selected file and must not be presented as one. It becomes visible in the file tree only after a successful save and payload refresh.
+
+`MainWindow.SectorData.BeginPayload` stores the rows returned by `ReadPayloadRows` directly. The former `MergeAssigned` scene insertion merge was removed in commit `3ecaa25`.
