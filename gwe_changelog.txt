@@ -743,3 +743,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Sector Data read diagnostics
 - Extended payload read summary logging to `.sec`, `.secdat`, and `.lrent`. Commit `7094b08`.
 - Grok DEC-44 assigned to validate manifest entry representation, referenced-file integrity, legacy LRENT behavior, NODE dispatch, exact-HEAD build/tests.
+
+
+2026-12-25 — Correct SEC / SECDAT distinction
+- Retail runtime report proves `.sec` is sector metadata while `.secdat` is the layer manifest. `.sec` is visible but non-expandable; only `.secdat` is parsed by SecDat.Read. Commits `8c24f37`, `04f6178`.
+- Disambiguated same-stem labels for `.sec` and `.lrent` siblings. Commit `260df64`.
+- Grok DEC-45 assigned to validate retail-correct extension semantics, `.lrent` vs `.lrentdat`, exact-HEAD build/tests.
