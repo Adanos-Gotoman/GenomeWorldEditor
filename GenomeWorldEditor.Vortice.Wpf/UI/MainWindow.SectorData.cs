@@ -2365,6 +2365,7 @@ public partial class MainWindow
         public bool HasPos;
         public bool IsNavZone;
         public int PropertySetCount;
+        public string PropertySetNames = "";
         public int SourceIndex = -1;
         public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
@@ -2651,7 +2652,7 @@ public partial class MainWindow
             string label = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
             string rowKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid));
+            SectorDataList.Items.Insert(end + i, new EyeRow(label, rowKey, -1, EyeRow.Kind.Entity, false, depth, label, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetNames));
         }
         ReindexSectorRows();
         TryFocusSectorEntity();
@@ -2714,6 +2715,7 @@ public partial class MainWindow
                     Label = string.IsNullOrWhiteSpace(e.Name) ? "(unnamed)" : e.Name,
                     IsNavZone = e.Classes != null && e.Classes.Contains("gCNavZone_PS"),
                     PropertySetCount = e.Classes?.Count ?? 0,
+                    PropertySetNames = e.Classes == null ? "" : string.Join("\n", e.Classes),
                     Guid = guid,
                     SourceGuid = wfGuid,
                     SourceIndex = i,
