@@ -185,7 +185,9 @@ internal sealed class EntityAdminSource
             return "RAW (unrecognized proxy layout): " + field.Text;
         }
 
-        if (field.ValueKind == WorldFile.FieldValueKind.PropertyId)
+        if (field.ValueKind == WorldFile.FieldValueKind.PropertyId ||
+            field.ValueKind == WorldFile.FieldValueKind.PropertyIdArray ||
+            field.ValueKind == WorldFile.FieldValueKind.VectorArray)
             return field.Text;
 
         var source = row.Owner.Raw[row.Index];
@@ -193,18 +195,8 @@ internal sealed class EntityAdminSource
         if (offset < 0 || field.DataSize < 0 || offset > source.Length - field.DataSize)
             return field.Text;
 
-        // Measured retail bCPropertyID: 16-byte GUID followed by a 4-byte opaque tail.
-        if (field.Type == "bCPropertyID" && field.DataSize == 20)
-        {
-            string id = Convert.ToHexString(source, offset, 16);
-            string tail = Convert.ToHexString(source, offset + 16, 4);
-            return id + "  [tail " + tail + "]";
-        }
-
         int stride = field.Type switch
         {
-            "bTValArray<class bCPropertyID>" => 20,
-            "bTValArray<class bCVector>" => 12,
             "bTObjArray<class bCString>" => 2,
             _ => 0
         };
