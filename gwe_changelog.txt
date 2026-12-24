@@ -508,3 +508,15 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - DEC-27: search runtime/API routes for true no-donor static compiled-mesh creation beyond Genome UI. Require disposable save/reopen/game-load proof; otherwise keep blocked.
 - DEC-28: resolve runtime acceptance/failure of unwrapped NODE 0x38/0x48 after DEC-25 offset-2 ReadFile correction.
 - Assignments recorded in AGENTS.md and DECOMPILATION_ROADMAP.md. Grok evidence-only; ChatGPT implementation owner.
+
+
+2026-12-25 — TPLE Property Set conversion regression coverage
+- Added Formats.Tests coverage for every PropertySetData block in the known unique-stamp Rebells_Paladin_02.tple fixture.
+- Identity string-table mapping must convert each source block, remove exactly the six-byte TPLE-only wrapper, and preserve every remaining byte unchanged. This tests the current conversion boundary only; it does not claim that a complete Entity record can be emitted or saved.
+- Commit: fdff5fc. No GitHub Actions/status checks were configured for this push, so execution remains unverified here; run the local Formats.Tests suite against the configured Gothic 3 data root before relying on the result.
+
+2026-12-25 — Grok DEC-23/24/25 reviewed
+- DEC-23: exact disposable-copy procedure and baseline hashes are ready, but no actual GUI instantiate/save/reopen was performed. Dynamic round-trip acceptance remains open and requires the bounded manual test in docs/re/entity_factory/README.md §16.
+- DEC-24: no-donor static placement path was not found in measured Genome UI paths. Static Factory remains blocked; preserve donor-clone insertion.
+- DEC-25: corrected stream boundary: ReadFile receives NODE stream at offset 2 after U16 version consumption. Runtime acceptance and writer parity remain open.
+- New Grok tasks DEC-26/27/28 are recorded in AGENTS.md and the roadmap.
