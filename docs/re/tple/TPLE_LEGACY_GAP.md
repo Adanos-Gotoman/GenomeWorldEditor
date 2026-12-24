@@ -78,7 +78,7 @@ Loose `D:\Data\Data\Templates`: 6295 `.tple`. Success 6244, Failure 51.
 
 
 
-Байты между GUID и именем зависят от version. Их смысл остаётся R. Полный walk 45 файлов `0x26`/`0x28`/`0x2A` закрыт в §6. Пять файлов `0x38` до EOF не разобраны.
+Байты между GUID и именем зависят от version. Их смысл остаётся R. Полный walk всех 50 файлов `02`, включая пять `0x38`, закрыт в §6 и §7.
 
 
 
@@ -120,7 +120,7 @@ tableOff 853, `DEADBEEF`, flag 1, count 23. Первая заявленная д
 
 
 
-Synthetic отказ `02 00 00 00`. Локальный отказ ForceField, waterfall, Nomad, Broadleaf и World_MCP. Контрольный инвариант name-at-42. Прогон 2026-12-24 прошёл.
+Synthetic отказ `02 00 00 00`. Локальный отказ ForceField, waterfall, Nomad, Broadleaf и World_MCP. Контрольный инвариант name-at-42. World_MCP: `DEADC0DE` на 2534 и classCount 1 на 550. Прогон 2026-12-24 прошёл.
 
 ## 6. Walk Property Sets 2026-12-24
 
@@ -133,7 +133,7 @@ Synthetic отказ `02 00 00 00`. Локальный отказ ForceField, wa
 | `0x2A` | F32, U16 0, F32, I32 classCount | G3Class + `DEADC0DE` | 25/25 leftover 0 |
 | `0x28` | F32, U16 0, F32, I32 classCount | U16 1, `01 01 00 01`, lp name, object body, без `DEADC0DE` | 19/19 leftover 0 |
 | `0x26` | F32, U16 flag, I32 classCount; второго F32 нет | тот же legacy class, что `0x28` | 1/1 leftover 0 |
-| `0x38` | F32, U16, F32, I32, I32 extra | G3Class-like, object tail не закрыт | 0/5 |
+| `0x38` | F32, U16, F32, I32 unknown, I32 classCount | G3Class + `DEADC0DE` на objectEnd | 5/5 leftover 0 |
 
 Контроль ForceField `0x2A`: helper classCount 0, конец 272; второй header classCount 2, классы `eCCollisionShape_PS` и `eCForceField_PS`, 40 свойств, leftover 0, size 3105.
 
@@ -143,4 +143,28 @@ Synthetic отказ `02 00 00 00`. Локальный отказ ForceField, wa
 
 На всех 45 успешных walk оба header прочитаны, links = 1, leftover 0.
 
-`0x38` остаётся U для полного Property Set walk. Контроль World_MCP: после bounds I32 2 и extra 1, затем один G3Class `eCPhysicsScene_PS` version `0x34`; object size доводит до единственного `DEADC0DE` на offset 2534, после 9 свойств остаётся 1526 байт хвоста. Deleted `0x38` helper хранит I32 4 и extra 0, сразу затем второй header, без class blocks. Эти значения не объявляются classCount, пока walk не дойдёт до EOF.
+`0x38` закрыт в §7. Прежняя запись, где первый I32 после двух float назывался classCount, снята: classCount — второй I32.
+
+## 7. Walk TPLE `0x38` 2026-12-24
+
+Парсер не менялся. Все 5 файлов начинаются с I32 2 и version `0x38`. После name: 128 matrices, 72 bounds, затем trailer F32, U16, F32, I32 unknown, I32 classCount. G3Class: U16 outer version, I32 outerSize, lp name, marker `01 00 01 01 00 01`, lp name again, 5 filler, U16 object version, I32 objectSize. `DEADC0DE` стоит на objectEnd, не на конце outerSize.
+
+| Relative path | Size | SHA-256 | Headers | Links | Leftover |
+|---|---:|---|---:|---|---:|
+| `Templates/Essentials/World_MCP/world_mcp_Default_World_MCP.tple` | 2554 | `8C8E9E98B27DAEF75C1899B23902BBD71702CA3EC28D5A084F87FC4489CBDA2C` | 2 | `0-1` | 0 |
+| `Templates/_deleted/_deleted/_deleted_deleted_{1F427C07-5266-47E2-8151-F1BF460F4703}.tple` | 605 | `B7A72905F307A45F6EAEEDE23CFA8DE87028534B601110B65983D0000E576372` | 2 | `0-1` | 0 |
+| `Templates/_deleted/_deleted/_deleted_deleted_{48C6473E-C729-4450-A587-EA8DCE529E34}.tple` | 7357 | `F2E7A22DEB7D58195BE0DD518D5A1F89BF703D11415FD8EC5DC5483C9226F4BE` | 2 | `0-1` | 0 |
+| `Templates/_deleted/_deleted/_deleted_deleted_{671A7C8F-8651-4B57-BE55-B77C47F4F628}.tple` | 587 | `246E2DFB44589D8CF3F49D999C4E5E0B9FD1295741E6C4BFE65FA8E9B164F04A` | 2 | `0-1` | 0 |
+| `Templates/_deleted/_deleted/_deleted_deleted_{D3FC9918-1459-439B-BA2F-4A833C2FEA4B}.tple` | 7365 | `CB731C6A47263BDCB1DEBA5842572A5B9D4471C5EC5535B9620B285DE6C54F27` | 2 | `0-1` | 0 |
+
+Контроль World_MCP: helper GUID `DAB2993A86AD7F4D8C24C24CA181C4E6`, unknown 0, classCount 0, U16 0. Entity GUID `F2A651B338AC2C4B8046E20EA1CBD336` на offset 281, unknown 2, classCount 1 на offset 550. Класс начинается на 554: `eCPhysicsScene_PS` version `0x34`, 9 свойств, object tail 1526, единственный `DEADC0DE` на 2534. Links `0-1`, затем `-1 -1`, leftover 0.
+
+Deleted classed trees: classCount 3, классы `eCSpeedTree_PS` / `eCCollisionShape_PS` / `eCIlluminated_PS`, 14 свойств, leftover 0. `DEADC0DE` на UmbrellaThorn 852/6766/7337 и CaliforniaBuckeye 860/6774/7345.
+
+Два deleted entity header имеют classCount 0: `G3_Tree_S_DouglasFir_03` GUID `B2D27D4B53EAFB4EA5470AD4E83EF4C5` и `Tarok` GUID `9E971FD6CB5C0E49AAFEBB378CB5C646`. Эти GUID в других `.tple` не найдены. Пустой classCount не объявляется `RefTemplate`.
+
+Unknown I32 остаётся R: World_MCP helper 0 / entity 2; deleted helpers 4/1/3; deleted entities 7/5/3.
+
+Имена DouglasFir, UmbrellaThorn и Tarok встречаются в других wrapped `.tple`. Это совпадение имён, не доказательство общей GUID-идентичности.
+
+На всех 5 файлах отдельное поле `RefTemplate` на header `0x38` не найдено. 20 байт после GUID остаются version-dependent RAW.

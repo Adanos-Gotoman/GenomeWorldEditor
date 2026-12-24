@@ -180,14 +180,14 @@ Unwrapped `GENOMETP` хранит length-prefixed Latin1 строки сразу
 - 4 байта после 16-байтного GUID.
 - Семантика большинства Property Sets и значений.
 - Правила inheritance/override.
-- Полный walk 5 файлов `0x38` с началом `02 00 00 00`. 45 файлов `0x26`/`0x28`/`0x2A` пройдены до EOF в [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md).
+- Смысл I32 unknown на TPLE `0x38` и 20 байт после GUID. Все 50 файлов `02`, включая 5 `0x38`, пройдены до EOF в [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md).
 - Почему первая длина таблицы waterfall равна 39.
 
 Неизвестные payload Property Sets сохраняются в `PropertySetBlob.RawData` / `PropertyRow.RawData`.
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ `02 00 00 00`, локальный отказ ForceField/waterfall/Nomad/Broadleaf/World_MCP, name-at-42 и контрольную цепочку RefTemplate. Прогон 2026-12-24 прошёл. Локальный census: 6244 успешных parse и 51 отказ.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ `02 00 00 00`, локальный отказ ForceField/waterfall/Nomad/Broadleaf/World_MCP, name-at-42, World_MCP `DEADC0DE`/classCount и контрольную цепочку RefTemplate. Прогон 2026-12-24 прошёл. Локальный census: 6244 успешных parse и 51 отказ.
 
 Writer целого `.tple` в решении нет. Round-trip не измерялся. `TryConvertTemplatePropertySet` на корпусе в этом проходе не гонялся.
 
@@ -207,4 +207,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - 2026-12-23: proxy payload `.tple` измерен в [../proxy/README.md](../proxy/README.md). Непустой `eCTemplateEntityProxy` указывает на non-helper header GUID.
 - 2026-12-24: 51 отказ и файловые цепочки `RefTemplate` записаны в gap/evidence. Reader не менялся.
 - 2026-12-24: Property Set walk закрыт для 45 TPLE `02` версий `0x26`/`0x28`/`0x2A`. Пять файлов `0x38` остаются открытыми.
+- 2026-12-24: Property Set walk закрыт для всех 5 TPLE `0x38`, leftover 0.
 

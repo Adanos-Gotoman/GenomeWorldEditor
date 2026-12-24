@@ -60,7 +60,7 @@
 - **LRGEO passport** — первый проход `.lrgeo`. См. [lrgeo/README.md](lrgeo/README.md).
 - **SEC passport** — первый проход `.sec` / `gCSector`. См. [sec/README.md](sec/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
-- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases и контрольные инварианты unwrapped walk.
+- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases и контрольные инварианты unwrapped walk, включая TPLE `0x38` и StartUp SysDyn.
 
 ## Правила
 

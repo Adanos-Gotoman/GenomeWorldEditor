@@ -74,9 +74,9 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | Игра загружает слой в том же порядке, что `.secdat` | runtime не трассировался |
 
-| `RefTemplate` child получает Property Sets parent в памяти | файл child пуст, runtime copy не доказан |
+| `RefTemplate` child получает Property Sets parent в памяти | файл child пуст; DLL экспортирует `GetRefTemplate` / `SetRefTemplate`, runtime copy не дизассемблирован |
 
-| Unwrapped `.node` / `.lrentdat` / TPLE `02` читаются тем же runtime API | DLL содержат `eCEntity::Read` / `RefTemplate`, раскладка этих файлов другая |
+| Unwrapped `.node` / `.lrentdat` / TPLE `02` читаются тем же runtime API | DLL экспортируют `eCEntity::Read` / `GetRefTemplate`, раскладка этих файлов другая, загрузка не трассировалась |
 
 | Resource leaf резолвится через path cache игры | в Property Set доказано только имя |
 
@@ -94,9 +94,9 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | 13 unwrapped `.node` → полный entity walk | все 13 файлов пройдены до EOF, leftover 0 |
 
-| 3 unwrapped `.lrentdat` → полный entity walk | Faring VFX и MoraSul Lights пройдены до EOF; StartUp SysDyn ещё нет |
+| 3 unwrapped `.lrentdat` → полный entity walk | Faring VFX, MoraSul Lights и StartUp SysDyn пройдены до EOF, leftover 0 |
 
-| 50 TPLE `02` → Property Sets | 45 файлов `0x26`/`0x28`/`0x2A` пройдены до EOF; 5 файлов `0x38` ещё нет |
+| 50 TPLE `02` → Property Sets | все 50 файлов, включая 5 `0x38`, пройдены до EOF, leftover 0 |
 
 | 8 tableless `.lrentdat` → имена | таблица отсутствует |
 

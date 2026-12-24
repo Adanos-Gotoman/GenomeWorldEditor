@@ -34,7 +34,15 @@
 
 
 
-DLL/PDB содержат `GetParent` / `SetParent` / `eCEntity::Read` / `ReadV83`. Это подтверждает наличие runtime API. Как именно игра применяет links при загрузке, без дизассемблирования не доказано. Файловая модель: parent/child = пары индексов после массива сущностей.
+Runtime API измерен по экспортам и строкам, без дизассемблирования. Как именно игра применяет links при загрузке, не доказано. Файловая модель: parent/child = пары индексов после массива сущностей.
+
+Retail `D:\Gothic 3\Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` экспортирует `GetParent@eCEntity`, `IsHelperParent@eCEntity`, `Read@eCEntity`, `ReadV83@eCEntity`, `AttachChild@eCNode`, `Read@eCEntityDynamicContext`. Строки включают `eCEntity::Read: fatal error: internal fileversion must be >= 31` и `eCEntity::ReadV83 - warning newer version of propertyset`.
+
+Retail `D:\Gothic 3\Game.dll` SHA-256 `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` экспортирует `CreateChildEntity@gCWorld`, `CreateChildEntityFromTemplate@gCWorld`, `GetEntityContext@gCDynamicLayer`.
+
+Editor `D:\Data\Data\Engine.dll` SHA-256 `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` экспортирует те же имена с 64-bit mangling.
+
+`SetParent@eCEntity` в dumpbin exports retail и editor `Engine.dll` не найден. Найденные `SetParent` относятся к `eCWnd` / `eCMenu` / `gCInfo_PS`. `Genome.pdb` SHA-256 `6552A55DA90DC0B276CCB3924962327BCB606AC579FF3EC886F686FD6E8F457F` содержит короткие имена `ReadV83`, `ReadV63`, `AttachChild`, `CreateHelperParent`, но не точную строку `eCEntity::GetParent`.
 
 
 
@@ -170,7 +178,7 @@ Parent GUID из другого файла через links на этом кор
 
 
 
-Неизвестно: runtime-порядок применения parent; смысл helper кроме файловой роли; куда должен указывать Lago Owner `1AD286F8...`.
+Неизвестно: runtime-порядок применения parent после `Read` / `AttachChild`; смысл helper кроме файловой роли; куда должен указывать Lago Owner `1AD286F8...`. Наличие экспорта не заменяет дизассемблирование.
 
 
 

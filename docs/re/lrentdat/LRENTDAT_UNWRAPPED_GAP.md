@@ -64,7 +64,7 @@ Live `D:\Gothic 3\Data\Projects_compiled\...` byte-identical, тот же SHA-25
 
 
 
-Это тот же класс dynamic context, но без GENOMFLE wrapper и без indexed table. Текущий `WorldFile` такой вход не принимает.
+Это тот же класс dynamic context, но без GENOMFLE wrapper и без indexed table. Текущий `WorldFile` такой вход не принимает. Полный entity walk закрыт в §8.
 
 
 
@@ -152,7 +152,7 @@ Unwrapped `0x38` использует version `0x38` и встроенный len
 
 
 
-Новый parser в этом проходе не создавался: необходимость отдельного входа доказана. Полный walk Faring VFX и MoraSul Lights `0x38` закрыт в §7. StartUp SysDyn остаётся без полного entity walk.
+Новый parser в этом проходе не создавался: необходимость отдельного входа доказана. Полный walk Faring VFX и MoraSul Lights `0x38` закрыт в §7. Полный walk StartUp SysDyn закрыт в §8.
 
 
 
@@ -160,7 +160,7 @@ Unwrapped `0x38` использует version `0x38` и встроенный len
 
 
 
-Synthetic отказ 10-байтного stub. Локальный отказ Faring VFX и MoraSul Lights `.lrentdat`. Контрольные entityCount 1/92 и GUID на offset 248/358. Прогон 2026-12-24 прошёл.
+Synthetic отказ 10-байтного stub. Локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`. Контрольные entityCount 1/92/2 и GUID на offset 248/358/227. Прогон 2026-12-24 прошёл.
 
 ## 7. Walk сущностей `0x38` 2026-12-24
 
@@ -199,4 +199,30 @@ Creator 1 trailer: F32, U8, F32, I32 extra, U16, F32, I32 classCount.
 Faring: одна сущность `RootEntity`, GUID на offset 248.  
 Lights: первая сущность `RootEntity` GUID `B9CB26AF4B26D14588FF94313C3CD35B`; остальные 91 сущности named `Boden Dark Blue`, класс `eCStaticPointLight_PS`. Последний GUID `2D045EC2E9E2944ABE8168C5D58F1D68`.
 
-StartUp SysDyn по-прежнему другой вариант: unwrapped `eCEntityDynamicContext`, без `GENOMEDL`. Его полный entity walk в этом проходе не закрыт.
+StartUp SysDyn — другой вариант: unwrapped `eCEntityDynamicContext`, без `GENOMEDL`. Его полный entity walk закрыт в §8.
+
+## 8. Walk StartUp SysDyn 2026-12-24
+
+Парсер не менялся. Файл — один property-object `eCEntityDynamicContext`: marker `01 00 01 01 00 01`, lp name, 5 filler, object version 1, I32 objectSize 6188 на offset 37, objectEnd 6229 = file size. Live game copy byte-identical.
+
+Внутри: lp class name, 20-byte id `DC2AE398D885B148ABB1FC39A999F2B1D0000A00`, property class version `0x1E`, 2 свойства `ContextBox` `bCBox` 24 и `ID` `bCGuid` 20 (`00000000446174612F50726F6A656374002F4733`). Затем context bytes, включая U16 `0x28` на offset 178. entityCount 2 на offset 213.
+
+Сущность:
+
+| Порядок | Поле | Контроль Root | Status |
+|---|---|---|---|
+| U16 | `0x24` | `0x24` | B |
+| U16 | 1 | 1 | B для значения |
+| U8 | 0 | 0 | R |
+| U8 | 0 | 0 | R |
+| U16 | inner `0x38` | `0x38` | B |
+| U16 | 1 | 1 | B для значения |
+| 16 | GUID | `55612F3A936B494289815BB801110606` на 227 | B |
+| 4 | хвост | `19A80700` | R |
+| flags / scale / gap | | | B для walk |
+| lp name | `RootEntity` на 267 | B |
+| 64+64 | matrices | | B |
+| 121 | post-matrix span | 24 box + 80 bounds + 17 trailer | B для размера |
+| trailer | F32, U8, F32, I32 extra, I32 classCount, U8 0 | extra 0, classCount 0 | B для walk |
+
+World_MCP начинается на 526, GUID `C7E17AA80ECAF0449B94B91958D93B3C` на 536, имя на 576, extra 10, classCount 9. Классы начинаются на 834: `gCClock_PS` 6, `eCSkydome_PS` 17, `eCEngineCaps_PS` 15, `eCVegetation_PS` 4, `gCQuestManager_PS` 1, `gCInfoManager_PS` 7, `gCScriptRoutine_PS` 12, `eCPhysicsScene_PS` 9 tail 1526, `gCDamage_PS` 3. Всего 74 свойства. После классов offset 6213, links `0-1` и `-1 -1`, leftover 0. `DEADC0DE` 9. Поля `long` на этом файле size 4.

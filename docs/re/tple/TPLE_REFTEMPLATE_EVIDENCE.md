@@ -116,6 +116,12 @@ sets `gCCollisionCircle_PS,eCCollisionShape_PS,eCSpeedTree_PS,eCIlluminated_PS`,
 
 - Смысл 4 байт GUID кроме наблюдаемого хвоста.
 
+## 5.1 Runtime API без дизассемблирования
+
+Retail `Engine.dll` экспортирует `GetRefTemplate@eCTemplateEntity`, `GetRefTemplateID@eCTemplateEntity`, `SetRefTemplate@eCTemplateEntity`. Retail `Game.dll` экспортирует `CreateChildEntityFromTemplate@gCWorld` и `IsReferencedByTemplate` на `gCNPC_PS` / `gCNavZone_PS`. Editor `Engine.dll` экспортирует те же `GetRefTemplate` / `SetRefTemplate` с 64-bit mangling. `Genome.pdb` содержит `GetRefTemplateID`, `SetRefTemplate`, `GetRefTemplate`. `Genome.exe` строки `RefTemplate` не содержит; есть `SetAsHelperParent`.
+
+Это наличие API. Copy/override parent Property Sets при загрузке по-прежнему не доказаны. TPLE `0x38` walk отдельного поля `RefTemplate` на пяти файлах не нашёл.
+
 
 
 ## 6. Tests
