@@ -353,6 +353,23 @@ Check(paladin.Ents[1].LrentEntityVersion == 0x40 && paladin.Ents[1].DynamicEntit
 Check(cpt.Ents[1].LrentEntityVersion == 0x40 && cpt.Ents[1].DynamicEntityVersion == 0x53,
     "CPT dynamic entity retains persisted envelope versions");
 
+// Preserve the serialized bCPropertyID DWORD in the 20-byte creator stamp verbatim.
+// Its nonzero semantic value is unknown; parsing must not silently normalize source bytes.
+var paladinNonzeroTailBytes = File.ReadAllBytes(paladinPath);
+int paladinStampOffset = paladin.Ents[1].Span.Start + 5;
+paladinNonzeroTailBytes[paladinStampOffset + 16] = 0x78;
+paladinNonzeroTailBytes[paladinStampOffset + 17] = 0x56;
+paladinNonzeroTailBytes[paladinStampOffset + 18] = 0x34;
+paladinNonzeroTailBytes[paladinStampOffset + 19] = 0x12;
+var paladinNonzeroTail = WorldFile.Open(paladinNonzeroTailBytes, paladinPath + "#nonzero-stamp-tail");
+Check(paladinNonzeroTail.Ents[1].EntityCreatorStamp.AsSpan(16, 4).SequenceEqual(new byte[] { 0x78, 0x56, 0x34, 0x12 }),
+    "nonzero creator-stamp DWORD is retained verbatim");
+Check(paladinNonzeroTail.Ents[1].CreatorGuid.AsSpan(16, 4).SequenceEqual(new byte[] { 0x78, 0x56, 0x34, 0x12 }),
+    "legacy creator GUID view retains nonzero DWORD");
+Check(paladinNonzeroTail.Bytes().AsSpan().SequenceEqual(paladinNonzeroTailBytes),
+    "nonzero creator-stamp DWORD survives unchanged WorldFile byte round-trip");
+
+
 var paladinTask = paladin.BodyOf(1).Classes.First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
 Check(paladinTask.RawData.Length == 2 && paladin.Table[BitConverter.ToUInt16(paladinTask.RawData, 0)] == "ZS_Guard", "Paladin_02 world CurrentTask ZS_Guard");
 var paladinTple = TemplateFileReader.Parse(File.ReadAllBytes(paladinTplePath), paladinTplePath);
