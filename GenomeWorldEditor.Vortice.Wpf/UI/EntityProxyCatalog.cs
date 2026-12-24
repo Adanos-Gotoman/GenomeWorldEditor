@@ -14,6 +14,7 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 internal sealed class EntityProxyCatalog
 {
     internal EntityProxyResolver Resolver { get; }
+    internal TemplateCreatorStampResolver CreatorStampResolver { get; }
     internal int EntityFilesRead { get; }
     internal int EntityFilesFailed { get; }
     internal int EntityTargets { get; }
@@ -23,10 +24,12 @@ internal sealed class EntityProxyCatalog
 
     private EntityProxyCatalog(
         EntityProxyResolver resolver,
+        TemplateCreatorStampResolver creatorStampResolver,
         int entityFilesRead, int entityFilesFailed, int entityTargets,
         int templateFilesRead, int templateFilesFailed, int templateTargets)
     {
         Resolver = resolver;
+        CreatorStampResolver = creatorStampResolver;
         EntityFilesRead = entityFilesRead;
         EntityFilesFailed = entityFilesFailed;
         EntityTargets = entityTargets;
@@ -77,6 +80,7 @@ internal sealed class EntityProxyCatalog
         }
 
         var templates = new List<EntityProxyResolver.Target>();
+        var creatorStampTemplates = new List<TemplateCreatorStampResolver.Target>();
         int templateRead = 0, templateFailed = 0;
         if (resources != null)
         {
@@ -107,6 +111,12 @@ internal sealed class EntityProxyCatalog
                     foreach (var header in document.Headers.Where(h => !h.HelperParent))
                     {
                         if (string.IsNullOrWhiteSpace(header.Guid) || header.Guid.Length < 32) continue;
+                        creatorStampTemplates.Add(new TemplateCreatorStampResolver.Target
+                        {
+                            GuidHex = header.Guid,
+                            Name = header.Name ?? "",
+                            Path = entry.location
+                        });
                         // Proxy target identity is the first 16 bytes of the measured 20-byte
                         // non-helper TPLE entity-header GUID. The helper/catalog GUID is excluded.
                         byte[] guid = Convert.FromHexString(header.Guid.Substring(0, 32));
@@ -129,6 +139,7 @@ internal sealed class EntityProxyCatalog
         token.ThrowIfCancellationRequested();
         return new EntityProxyCatalog(
             new EntityProxyResolver(entities, templates),
+            new TemplateCreatorStampResolver(creatorStampTemplates),
             entityRead, entityFailed, entities.Count,
             templateRead, templateFailed, templates.Count);
     }
