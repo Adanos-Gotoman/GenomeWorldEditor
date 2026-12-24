@@ -10,7 +10,7 @@
 
 **Reader:** `WorldFile.Open` + `BodyOf` + links  
 
-**Правило:** parent GUID, которого нет в индексе, остаётся Missing. Первый дубликат не выбирается. Runtime-код игры не дизассемблировался.
+**Правило:** parent GUID, которого нет в индексе, остаётся Missing. Первый дубликат не выбирается. Runtime parent/child доказан дизассемблированием retail `Engine.dll`.
 
 
 
@@ -34,9 +34,29 @@
 
 
 
-Runtime API измерен по экспортам и строкам, без дизассемблирования. Как именно игра применяет links при загрузке, не доказано. Файловая модель: parent/child = пары индексов после массива сущностей.
+Файловая модель: parent/child = пары индексов после массива сущностей. Runtime применяет эти пары при загрузке wrapped context.
 
-Retail `D:\Gothic 3\Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` экспортирует `GetParent@eCEntity`, `IsHelperParent@eCEntity`, `Read@eCEntity`, `ReadV83@eCEntity`, `AttachChild@eCNode`, `Read@eCEntityDynamicContext`. Строки включают `eCEntity::Read: fatal error: internal fileversion must be >= 31` и `eCEntity::ReadV83 - warning newer version of propertyset`.
+Retail `D:\Gothic 3\Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C`, image base `0x10000000`, PE32. Контрольные RVA:
+
+| Функция | RVA | Доказанный эффект |
+|---|---|---|
+| `GetParent@eCEntity` | `0x218A0` | байты `8B 41 0C C3`; возвращает указатель `eCEntity+0x0C` |
+| `AttachChild@eCNode` | `0x20DDF0` | пишет `child+0x0C = parent` и добавляет child в массив `parent+0x10` |
+| `Read@eCEntity` | `0x2257F0` | читает U16 version; `>= 0x53` → `ReadV83`, иначе `ReadV63` |
+| `ReadV63@eCEntity` | `0x225840` | fatal, если version `< 31` или `> 0x53` |
+| `ReadV83@eCEntity` | `0x225F40` | `Read@eCNode`, флаги, матрицы, имя, Property Sets до `DEADC0DE` |
+| `ReadDependency@eCContextBase` | `0x21A150` | цикл читает 8 байт: I32 parent index, I32 child index; стоп на `-1/-1` |
+| `Read@eCEntityDynamicContext` | `0x21E120` | читает сущности через vtable `+0x10`, затем `ReadDependency` |
+| `ReadHeaders@eCEntityTemplateContext` | `0x21F020` | цикл header читает сущность через vtable `+0x15C`, затем `ReadDependency` |
+| `Read@eCEntityTemplateContext` | `0x21F4D0` | version `< 0x25` → `ReadOldV2`; иначе после сущностей вызывает `ReadDependency` |
+
+`ReadDependency` при индексе вне count пишет warning `Illegal parentnode` / `Illegal childnode` и пару пропускает. Иначе берёт `array[parent]` и `array[child]` и вызывает parent vtable `+0x7C`. На vtable `eCEntity` start `0x4756A4` слот `+0x7C` = `AttachChild`, слот `+0x64` = `GetParent`. Тот же RVA `0x218A0` из-за ICF также экспортирован как `GetAnimationRenderHook`; идентичность `GetParent` дают байты и вызов child vtable `+0x64` из `AttachChild`.
+
+`Read@eCNode` регистрирует сущность в `eCSceneAdmin` и сам children не цепляет. Parent появляется после массива сущностей, когда context читает link pairs.
+
+Прямых E8-вызовов `AttachChild` в `Engine.dll` нет: callers идут через vtable. `ReadDependency` вызывают `ReadNodesOld` / `ReadNodesV56` / `ReadNodesV83`, `Read@eCEntityDynamicContext`, `ReadHeaders`, `ReadOldV2` и два места `Read@eCEntityTemplateContext`.
+
+Unwrapped `.node` / `.lrentdat` без `GENOMFLE` этим проходом не трассировались. `ReadV63` принимает version `31..0x53`, но раскладка unwrapped файлов другая; загрузка этих файлов игрой не доказана.
 
 Retail `D:\Gothic 3\Game.dll` SHA-256 `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` экспортирует `CreateChildEntity@gCWorld`, `CreateChildEntityFromTemplate@gCWorld`, `GetEntityContext@gCDynamicLayer`.
 
@@ -63,6 +83,8 @@ Census: CStat 2177/2177 retail tree; SHyb 210/0; Spat 17/0; успешные SpG
 
 
 Это файловое различие деревьев. Почему SHyb не пишет helper, остаётся C.
+
+`IsHelperParent@eCTemplateEntity` RVA `0x22C860` возвращает бит 0 поля `+0x1C0`. `ReadHeader@eCTemplateEntity` пишет этот бит из 8-го header Bool. `IsHelperParent@eCEntity` всегда возвращает false. Файловый helper CStat — entity без классов; runtime helper flag доказан для template entity.
 
 
 
@@ -174,11 +196,11 @@ Parent GUID из другого файла через links на этом кор
 
 
 
-Доказано: link tree, различие SHyb/CStat, NPC head/body parent, Interaction.Owner = parent, NavZone Owner вне своего файла, нулевое пересечение GUID NODE/LRENTDAT.
+Доказано: link tree, различие SHyb/CStat, NPC head/body parent, Interaction.Owner = parent, NavZone Owner вне своего файла, нулевое пересечение GUID NODE/LRENTDAT. Runtime: `GetParent` возвращает указатель `+0x0C`; wrapped load читает сущности, затем `ReadDependency` вызывает `AttachChild` для каждой пары parent/child.
 
 
 
-Неизвестно: runtime-порядок применения parent после `Read` / `AttachChild`; смысл helper кроме файловой роли; куда должен указывать Lago Owner `1AD286F8...`. Наличие экспорта не заменяет дизассемблирование.
+Неизвестно: загружает ли игра unwrapped `.node` / `.lrentdat` тем же `ReadDependency`; смысл helper кроме файловой роли и template bit 0; куда должен указывать Lago Owner `1AD286F8...`.
 
 
 
@@ -186,5 +208,5 @@ Parent GUID из другого файла через links на этом кор
 
 
 
-Harness проверяет SHyb parent=Root и CStat parent=helper. Прогон 2026-12-24 прошёл.
+Harness проверяет SHyb parent=Root, CStat parent=helper, контрольные link pairs и retail `Engine.dll` bytes `GetParent` / `ReadDependency`. Прогон 2026-12-24 прошёл.
 

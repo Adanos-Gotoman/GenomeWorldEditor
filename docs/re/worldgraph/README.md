@@ -8,7 +8,7 @@
 
 **Владелец:** Grok  
 
-**Правило:** связь помечается confirmed только если она измерена на файлах или уже закрытом паспорте. Runtime-загрузка без дизассемблирования остаётся assumed или unknown.
+**Правило:** связь помечается confirmed только если она измерена на файлах, закрытом паспорте или дизассемблированном retail runtime. Непроверенная runtime-загрузка остаётся assumed или unknown.
 
 
 
@@ -44,7 +44,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | `.node` / `.lrentdat` → Entity | `WorldFile.Open` на 2408 / 97 файлах |
 
-| Entity → parent/child | links внутри того же файла |
+| Entity → parent/child | links внутри того же файла; retail `ReadDependency` вызывает `AttachChild` |
 
 | Entity → Property Sets | class blocks до `DEADC0DE` |
 
@@ -55,6 +55,10 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 | `.tple` helper GUID → `.lrtpldatasc` | LRTPL GUID evidence |
 
 | `.tple` `RefTemplate` → non-helper GUID | 5690/5690 unique resolve |
+
+| `RefTemplate` → runtime ID `+0x1C4` | `ReadHeader` читает optional `bCPropertyID` |
+
+| Template instantiate → parent Property Sets | `CreateFromTemplate` → `PatchEntity` рекурсивно применяет parent |
 
 | Resource string → leaf name | `ResourceFileName` / `ResourceFilePath` U16 → `.xcmsh` / `.FXA` |
 
@@ -74,7 +78,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | Игра загружает слой в том же порядке, что `.secdat` | runtime не трассировался |
 
-| `RefTemplate` child получает Property Sets parent в памяти | файл child пуст; DLL экспортирует `GetRefTemplate` / `SetRefTemplate`, runtime copy не дизассемблирован |
+| World `.node` / `.lrentdat` entity повторно патчится из template после `Read` | файлы уже несут Property Sets; вызов `CreateFromTemplate` на этом пути не найден |
 
 | Unwrapped `.node` / `.lrentdat` / TPLE `02` читаются тем же runtime API | DLL экспортируют `eCEntity::Read` / `GetRefTemplate`, раскладка этих файлов другая, загрузка не трассировалась |
 
@@ -120,7 +124,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 
 
-Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent. Прогон 2026-12-24 прошёл.
+Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes. Прогон 2026-12-24 прошёл.
 
 
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.

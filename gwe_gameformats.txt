@@ -147,7 +147,8 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/fx/README.md — паспорт .fx / .fxge / .fxc. Loose editor tree: 8 .fx, 12 .fxge, 36 .fxc. Materials.pak: 16 .fx, без .fxge/.fxc. Все 8 общих ge_* отличаются от loose. Это не GENOMFLE.
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
 - docs/re/tple/TPLE_LEGACY_GAP.md — 51 отказ TemplateFileReader: 50 файлов 02 00 00 00 и waterfall desync. Walk Property Sets закрыт для всех 50 файлов 02, включая 5 файлов 0x38.
-- docs/re/tple/TPLE_REFTEMPLATE_EVIDENCE.md — 5690 RefTemplate уникально резолвятся; child не хранит Property Sets.
+- docs/re/tple/TPLE_REFTEMPLATE_EVIDENCE.md — 5690 RefTemplate уникально резолвятся; child не хранит Property Sets. Retail ReadHeader пишет RefTemplate в +0x1C4; PatchEntity при instantiate рекурсивно копирует parent Property Sets.
+- docs/re/hierarchy/README.md — file parent/child и retail ReadDependency → AttachChild.
 - docs/re/worldgraph/README.md — confirmed / assumed / unknown связи мира.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.

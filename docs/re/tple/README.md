@@ -154,7 +154,7 @@ Unwrapped `GENOMETP` хранит length-prefixed Latin1 строки сразу
 - Resource refs живут внутри Property Sets.
 - Payload `eCEntityProxy` / `eCTemplateEntityProxy` измерен отдельно. См. [../proxy/README.md](../proxy/README.md).
 
-Цепочка `RefTemplate` показывает ссылки. Семантика inherited/overridden этим паспортом не доказана. Неоднозначный GUID reader не разрешает.
+Цепочка `RefTemplate` показывает ссылки. Runtime copy при `CreateFromTemplate` / `PatchEntity` записан в [TPLE_REFTEMPLATE_EVIDENCE.md](TPLE_REFTEMPLATE_EVIDENCE.md). Неоднозначный GUID reader не разрешает.
 
 ## 7. Failure cases текущего `TemplateFileReader.Parse`
 
@@ -196,7 +196,7 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - Отдельный вход для 50 файлов с началом `02 00 00 00` нужен. См. [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md).
 - Нужно ли unwrapped reader съедать второй `-1`.
 - Hash-census `Templates.pak`: 7264 файла совпали с loose по пути; 4 пути `Küstenregion*` в pak соответствуют loose `Kьstenregion*` с теми же байтами; 5 `.tple` отличаются содержимым и оба варианта читает `TemplateFileReader`. См. [../pak/README.md](../pak/README.md).
-- Файловые цепочки `RefTemplate` измерены в [TPLE_REFTEMPLATE_EVIDENCE.md](TPLE_REFTEMPLATE_EVIDENCE.md). Runtime copy/override не доказаны.
+- Файловые цепочки `RefTemplate` измерены в [TPLE_REFTEMPLATE_EVIDENCE.md](TPLE_REFTEMPLATE_EVIDENCE.md). Runtime `PatchEntity` копирует parent sets при instantiate; world-load patch не доказан.
 
 ## 11. История
 
@@ -208,4 +208,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - 2026-12-24: 51 отказ и файловые цепочки `RefTemplate` записаны в gap/evidence. Reader не менялся.
 - 2026-12-24: Property Set walk закрыт для 45 TPLE `02` версий `0x26`/`0x28`/`0x2A`. Пять файлов `0x38` остаются открытыми.
 - 2026-12-24: Property Set walk закрыт для всех 5 TPLE `0x38`, leftover 0.
+- 2026-12-24: retail `ReadHeader` / `PatchEntity` доказали хранение `RefTemplate` и recursive copy parent Property Sets при instantiate.
 

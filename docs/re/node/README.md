@@ -127,7 +127,7 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 
 ### 4.4 Links и таблица
 
-После последней сущности идут пары I32 parent/child. Терминатор контроля: `-1, -1`. На 2408 успешных файлах `linksEnd` совпадает с `tableOff`, таблица начинается с `DEADBEEF`.
+После последней сущности идут пары I32 parent/child. Терминатор контроля: `-1, -1`. На 2408 успешных файлах `linksEnd` совпадает с `tableOff`, таблица начинается с `DEADBEEF`. Retail `ReadDependency` читает те же пары и вызывает `AttachChild`. См. [../hierarchy/README.md](../hierarchy/README.md).
 
 Розничное дерево `HasRetailNodeTree`: entity 0 `Root` без классов, entity 1 без классов, link 0→1, остальные сущности имеют parent. Это верно для всех 2177 `*_CStat.node`. Для `*_SHyb.node` дерево другое: на контроле links `0→1` и `0→2`, entity 1 уже несёт классы объекта.
 
@@ -186,7 +186,7 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ unwrapped `0x1E`/`0x38`/`0x48`, локальный отказ Faring dummy water / Landscape_03 / Faring VFX Spat и контрольные байты walk. Прогон 2026-12-24 прошёл. Локальный census: 2408 успешных открытий и 13 ожидаемых отказов.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ unwrapped `0x1E`/`0x38`/`0x48`, локальный отказ Faring dummy water / Landscape_03 / Faring VFX Spat, контрольные байты walk и SHyb/CStat link pairs. Прогон 2026-12-24 прошёл. Локальный census: 2408 успешных открытий и 13 ожидаемых отказов.
 
 `WorldFile.Bytes` на контроле SHyb, контроле CStat, атипичном Lowpoly Spat и четырёх успешных SpG вернул byte-identical буфер. Корпусный round-trip всех 2408 файлов в этом проходе не измерялся.
 

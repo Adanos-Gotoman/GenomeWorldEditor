@@ -43,9 +43,9 @@
 - **NODE unwrapped gap** — 13 `.node` без `GENOMFLE`. См. [node/NODE_UNWRAPPED_GAP.md](node/NODE_UNWRAPPED_GAP.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
 - **TPLE legacy gap** — 51 отказ reader. См. [tple/TPLE_LEGACY_GAP.md](tple/TPLE_LEGACY_GAP.md).
-- **TPLE RefTemplate evidence** — файловые цепочки без runtime inheritance. См. [tple/TPLE_REFTEMPLATE_EVIDENCE.md](tple/TPLE_REFTEMPLATE_EVIDENCE.md).
+- **TPLE RefTemplate evidence** — файловые цепочки и runtime `PatchEntity`. См. [tple/TPLE_REFTEMPLATE_EVIDENCE.md](tple/TPLE_REFTEMPLATE_EVIDENCE.md).
 - **Property Sets evidence** — размеры, enum values, контрольные поля. См. [propertysets/README.md](propertysets/README.md).
-- **Hierarchy evidence** — parent/child, NPC parts, NavZone owners. См. [hierarchy/README.md](hierarchy/README.md).
+- **Hierarchy evidence** — parent/child, NPC parts, NavZone owners, retail `ReadDependency` / `AttachChild`. См. [hierarchy/README.md](hierarchy/README.md).
 - **World Graph** — confirmed / assumed / unknown связи. См. [worldgraph/README.md](worldgraph/README.md).
 - **SECDAT passport** — первый проход `.secdat`. См. [secdat/README.md](secdat/README.md).
 - **LRGEODAT passport** — первый проход `.lrgeodat`. См. [lrgeodat/README.md](lrgeodat/README.md).
@@ -60,7 +60,7 @@
 - **LRGEO passport** — первый проход `.lrgeo`. См. [lrgeo/README.md](lrgeo/README.md).
 - **SEC passport** — первый проход `.sec` / `gCSector`. См. [sec/README.md](sec/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
-- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases и контрольные инварианты unwrapped walk, включая TPLE `0x38` и StartUp SysDyn.
+- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases, контрольные инварианты unwrapped walk и retail `Engine.dll` runtime bytes.
 
 ## Правила
 

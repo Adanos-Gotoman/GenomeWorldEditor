@@ -102,7 +102,7 @@
 
 ### 4.4 Links и таблица
 
-После последней сущности идут пары I32 parent/child. Терминатор контроля: `-1, -1` на offset 6984. `linksEnd=7000` совпадает с `tableOff`. На 97 успешных файлах таблица идёт до EOF.
+После последней сущности идут пары I32 parent/child. Терминатор контроля: `-1, -1` на offset 6984. `linksEnd=7000` совпадает с `tableOff`. На 97 успешных файлах таблица идёт до EOF. Retail `Read@eCEntityDynamicContext` после чтения сущностей вызывает `ReadDependency` → `AttachChild`. См. [../hierarchy/README.md](../hierarchy/README.md).
 
 ## 5. String tables
 

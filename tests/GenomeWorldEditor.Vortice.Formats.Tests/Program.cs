@@ -255,3 +255,53 @@ ExpectInvalid(() => TemplateFileReader.Parse(leafBytes, leafPath), "Not a Genome
 ExpectInvalid(() => TemplateFileReader.Parse(mcpBytes, mcpPath), "Not a Genome TPLE file", "World_MCP TPLE 02 rejected");
 
 Console.WriteLine("Local corpus format-gap tests passed.");
+Check(shyb.Links.Count == 15, "SHyb link count");
+Check(shyb.Links[0][0] == 0 && shyb.Links[0][1] == 1, "SHyb link 0->1");
+Check(shyb.Links[1][0] == 0 && shyb.Links[1][1] == 2, "SHyb link 0->2");
+Check(shyb.Links[2][0] == 0 && shyb.Links[2][1] == 3, "SHyb link 0->3");
+Check(cstat.Links.Count == 87, "CStat link count");
+Check(cstat.Links[0][0] == 0 && cstat.Links[0][1] == 1, "CStat link 0->1");
+Check(cstat.Links[1][0] == 1 && cstat.Links[1][1] == 2, "CStat link 1->2");
+Check(cpt.Links.Count == 1, "CPT link count");
+
+var enginePath = @"D:\Gothic 3\Engine.dll";
+if (!File.Exists(enginePath))
+{
+    Console.WriteLine("Runtime Engine.dll control tests skipped: D:\\Gothic 3\\Engine.dll is absent.");
+    return;
+}
+
+static byte[] PeRvaBytes(byte[] pe, int rva, int count)
+{
+    int e_lfanew = BitConverter.ToInt32(pe, 0x3C);
+    int coff = e_lfanew + 4;
+    int nsec = BitConverter.ToUInt16(pe, coff + 2);
+    int optSize = BitConverter.ToUInt16(pe, coff + 16);
+    int secOff = coff + 20 + optSize;
+    for (int i = 0; i < nsec; i++)
+    {
+        int o = secOff + i * 40;
+        int vsize = BitConverter.ToInt32(pe, o + 8);
+        int va = BitConverter.ToInt32(pe, o + 12);
+        int rawSize = BitConverter.ToInt32(pe, o + 16);
+        int rawPtr = BitConverter.ToInt32(pe, o + 20);
+        int span = Math.Max(vsize, rawSize);
+        if (rva >= va && rva + count <= va + span)
+            return pe.AsSpan(rawPtr + (rva - va), count).ToArray();
+    }
+    throw new InvalidOperationException("RVA not mapped: 0x" + rva.ToString("X"));
+}
+
+var engine = File.ReadAllBytes(enginePath);
+Check(engine.Length == 6901760, "retail Engine.dll size");
+Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(engine)) == "AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C", "retail Engine.dll SHA-256");
+Check(PeRvaBytes(engine, 0x218A0, 4).SequenceEqual(new byte[] { 0x8B, 0x41, 0x0C, 0xC3 }), "GetParent returns [ecx+0x0C]");
+Check(PeRvaBytes(engine, 0x22C840, 7).SequenceEqual(new byte[] { 0x8B, 0x81, 0xC4, 0x01, 0x00, 0x00, 0xC3 }), "GetRefTemplateID returns [ecx+0x1C4]");
+Check(PeRvaBytes(engine, 0x21A150, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x0C, 0x53, 0x55, 0x8B, 0x6C, 0x24 }), "ReadDependency prologue");
+Check(PeRvaBytes(engine, 0x22BF30, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "PatchEntity prologue");
+Check(PeRvaBytes(engine, 0x22D2D0, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x38, 0x53, 0x55, 0x8B, 0x6C, 0x24 }), "ReadHeader prologue");
+Check(PeRvaBytes(engine, 0x22C860, 8).SequenceEqual(new byte[] { 0x8A, 0x81, 0xC0, 0x01, 0x00, 0x00, 0x24, 0x01 }), "IsHelperParent tests +0x1C0 bit 0");
+Check(PeRvaBytes(engine, 0x2257F0, 4).SequenceEqual(new byte[] { 0x51, 0x56, 0x57, 0x8B }), "Read@eCEntity prologue");
+
+Console.WriteLine("Runtime Engine.dll control tests passed.");
+

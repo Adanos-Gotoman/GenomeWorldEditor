@@ -10,7 +10,7 @@
 
 **Reader:** `TemplateFileReader.Parse`  
 
-**Правило:** файловая ссылка не объявляется runtime-наследованием, пока copy/override не доказаны отдельно.
+**Правило:** файловая ссылка сама по себе не равна runtime-наследованию. Copy Property Sets доказан отдельно на `PatchEntity` / `CreateFromTemplate`.
 
 
 
@@ -96,7 +96,7 @@ sets `gCCollisionCircle_PS,eCCollisionShape_PS,eCSpeedTree_PS,eCIlluminated_PS`,
 
 
 
-Для header с `RefTemplate` файл хранит ссылку и пустые sets. Базовый набор лежит у parent. Правило «показать parent sets как inherited» следует из файловой раскладки, но runtime copy/override не доказаны. Entity Admin не должен считать child поля переопределёнными: в child их нет.
+Для header с `RefTemplate` файл хранит ссылку и пустые sets. Базовый набор лежит у parent. Runtime `PatchEntity` при ненулевом `+0x1C4` сначала рекурсивно применяет parent template, затем копирует private data текущего template. Entity Admin не должен считать child поля переопределёнными: в child их нет.
 
 
 
@@ -108,19 +108,49 @@ sets `gCCollisionCircle_PS,eCCollisionShape_PS,eCSpeedTree_PS,eCIlluminated_PS`,
 
 
 
-- Копирует ли игра parent Property Sets при загрузке.
+- Вызывает ли загрузка world `.node` / `.lrentdat` `CreateFromTemplate` / `PatchEntity`, или world entity уже несёт готовые Property Sets из файла.
 
-- Может ли runtime override отсутствовать в файле и жить только в памяти.
+- Может ли runtime override жить только в памяти после `PatchEntity`.
 
 - Почему 139 parent тоже пустые.
 
 - Смысл 4 байт GUID кроме наблюдаемого хвоста.
 
-## 5.1 Runtime API без дизассемблирования
+- Точное имя header Bool, который `ReadHeader` кладёт в `+0x1C0` mask 2. Reader сейчас зовёт соседние Bool unknown/deleted.
 
-Retail `Engine.dll` экспортирует `GetRefTemplate@eCTemplateEntity`, `GetRefTemplateID@eCTemplateEntity`, `SetRefTemplate@eCTemplateEntity`. Retail `Game.dll` экспортирует `CreateChildEntityFromTemplate@gCWorld` и `IsReferencedByTemplate` на `gCNPC_PS` / `gCNavZone_PS`. Editor `Engine.dll` экспортирует те же `GetRefTemplate` / `SetRefTemplate` с 64-bit mangling. `Genome.pdb` содержит `GetRefTemplateID`, `SetRefTemplate`, `GetRefTemplate`. `Genome.exe` строки `RefTemplate` не содержит; есть `SetAsHelperParent`.
+## 5.1 Runtime load и PatchEntity
 
-Это наличие API. Copy/override parent Property Sets при загрузке по-прежнему не доказаны. TPLE `0x38` walk отдельного поля `RefTemplate` на пяти файлах не нашёл.
+Retail `Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C`. Vtable `eCTemplateEntity` start `0x476254`:
+
+| Слот | Функция | RVA |
+|---|---|---|
+| `+0x10` | `Read@eCTemplateEntity` | `0x22CA20` |
+| `+0x15C` | `ReadHeader@eCTemplateEntity` | `0x22D2D0` |
+| `+0x160` | `ReadContent@eCTemplateEntity` | `0x22D7F0` |
+| `+0x164` | `ReadAll@eCTemplateEntity` | `0x22CC80` |
+| `+0x168` | `ReadAll@eCTemplateEntity` stream | `0x22D270` |
+| `+0x16C` | `ReadSkipData@eCTemplateEntity` | `0x22C890` |
+
+`ReadHeader` version `< 39` или `> 0x3E` — fatal. После 8 flag Bool читает 9-й Bool; если он `1`, выделяет `0x14` байт `bCPropertyID` и читает ID в `+0x1C4`. Это совпадает с файловым `RefTemplate`: optional 20 байт. `GetRefTemplateID` возвращает указатель `+0x1C4`. `SetRefTemplate` выделяет те же 20 байт и копирует ID. `GetRefTemplate` резолвит этот ID в указатель template и сам Property Sets не копирует.
+
+`Read@eCTemplateEntity` сначала вызывает `ReadHeader`. Если `+0x1C4 != 0`, Property Sets не читает. Иначе читает count и blocks до `DEADC0DE`. `ReadContent` при version `>= 0x27` и ненулевом `+0x1C4` тоже пропускает Property Sets. Это совпадает с файлами: child с `RefTemplate` sets не хранит.
+
+`CreateFromTemplate(entity)` вызывает vtable `+0x100` `OnCreateFromTemplate`, затем `+0x14C` `OnChildrenAvailable`. `OnCreateFromTemplate` сначала вызывает `+0x104` `OnPatchWithTemplate(template, 1, 0)`, затем для каждого child template создаёт child, `AttachChild` и рекурсивно `OnCreateFromTemplate`.
+
+`OnPatchWithTemplate` RVA `0x2242C0`:
+
+- если у template `+0x1C0` mask 2, ставит entity flag `0x400000`, `SetCreator(0)`, `Kill`, возвращает true;
+- иначе при нулевом втором аргументе, выключенном `ms_bForceEntityPatching` и равных creator stamp `+0x130` вызывает только `SetCreator`;
+- иначе при `ms_bEntityPatchingEnabled` вызывает `PatchEntity@eCTemplateEntity` RVA `0x22BF30`.
+
+`PatchEntity`:
+
+- если `this+0x1C4 != 0`, резолвит parent тем же lookup, что `GetRefTemplate`, рекурсивно вызывает `PatchEntity` parent, затем `CopyEntityPrivateData` текущего template;
+- если ссылки нет, обходит Property Sets template `+0x13E/+0x140`: существующий set патчит через vtable `+0x148`, иначе клонирует и добавляет; sets entity, которых нет у template, удаляет; затем `CopyEntityPrivateData`.
+
+`CreateFromTemplate` передаёт второй аргумент `1`, поэтому путь equal-stamp skip не берётся. Retail `Game.dll` SHA-256 `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` импортирует `CreateFromTemplate(entity)` и вызывает его из `CreateChildEntityFromTemplate`, `SpawnEntity`, `gCEntity::CreateFromTemplate(name)` и `GetTreasureSet`. `GetRefTemplate` / `SetRefTemplate` в `Game.dll` вызываются из `InsertNewTemplateEntity`.
+
+Итог для template instantiation: child с `RefTemplate` получает Property Sets parent в памяти через рекурсивный `PatchEntity`. Файл child override не хранит. Загрузка world layer этим проходом не показала вызов `CreateFromTemplate`. TPLE `0x38` walk отдельного поля `RefTemplate` на пяти файлах не нашёл.
 
 
 
@@ -128,5 +158,5 @@ Retail `Engine.dll` экспортирует `GetRefTemplate@eCTemplateEntity`, 
 
 
 
-Harness проверяет пустой child `G3_Speedtree_Broadleaf_03_Var_06`, GUID `RefTemplate` и parent с 4 sets / 24 properties. Прогон 2026-12-24 прошёл.
+Harness проверяет пустой child `G3_Speedtree_Broadleaf_03_Var_06`, GUID `RefTemplate`, parent с 4 sets / 24 properties и retail `Engine.dll` bytes `GetRefTemplateID` / `PatchEntity` / `ReadHeader`. Прогон 2026-12-24 прошёл.
 
