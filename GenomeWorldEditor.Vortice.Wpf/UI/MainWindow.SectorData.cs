@@ -2682,6 +2682,19 @@ public partial class MainWindow
                 try { refs = GenomeWorldEditor.Dx11.Formats.World.LrentdatExtractor.ExtractRefs(data); }
                 catch { refs = null; }
             }
+            var refsByGuid = new System.Collections.Generic.Dictionary<string, LrentdatExtractor.EntityRef>(StringComparer.OrdinalIgnoreCase);
+            var duplicateRefGuids = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (refs != null)
+            {
+                for (int ri = 0; ri < refs.Count; ri++)
+                {
+                    string refGuid = refs[ri].Guid ?? "";
+                    if (refGuid.Length != 32) continue;
+                    if (!refsByGuid.TryAdd(refGuid, refs[ri])) duplicateRefGuids.Add(refGuid);
+                }
+                foreach (string duplicate in duplicateRefGuids) refsByGuid.Remove(duplicate);
+            }
+
             var allRows = new PayloadRow[wf.Ents.Count];
             var parentGuids = new string[wf.Ents.Count];
             for (int i = 0; i < wf.Ents.Count; i++)
@@ -2690,18 +2703,11 @@ public partial class MainWindow
                 string wfGuid = GuidHex(e.Guid);
                 string guid = wfGuid;
                 float[]? mat = e.World;
-                if (refs != null && i < refs.Count)
+                // Resolve extractor metadata by identity, never by ordinal. Duplicate
+                // extractor GUIDs are deliberately excluded from the lookup.
+                if (wfGuid.Length == 32 && refsByGuid.TryGetValue(wfGuid, out var er))
                 {
-                    var er = refs[i];
-                    bool same = wfGuid.Length == 32 && string.Equals(wfGuid, er.Guid, StringComparison.OrdinalIgnoreCase);
-                    // Never pair extractor references to entities by ordinal alone.
-                    // A count match does not prove record alignment and can silently
-                    // assign another entity's GUID/transform. Use only a verified GUID match.
-                    if (same)
-                    {
-                        if (!string.IsNullOrEmpty(er.Guid) && er.Guid.Length == 32) guid = er.Guid;
-                        if (er.WorldMatrix != null && er.WorldMatrix.Length >= 16) mat = er.WorldMatrix;
-                    }
+                    if (er.WorldMatrix != null && er.WorldMatrix.Length >= 16) mat = er.WorldMatrix;
                 }
                 var rec = new PayloadRow
                 {
