@@ -520,3 +520,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - DEC-24: no-donor static placement path was not found in measured Genome UI paths. Static Factory remains blocked; preserve donor-clone insertion.
 - DEC-25: corrected stream boundary: ReadFile receives NODE stream at offset 2 after U16 version consumption. Runtime acceptance and writer parity remain open.
 - New Grok tasks DEC-26/27/28 are recorded in AGENTS.md and the roadmap.
+
+2026-12-25 — Grok Genome launch diagnosis
+- Original editor binaries moved from `D:\Data\Data` to `D:\GenomeOriginal`; hashes unchanged. `D:\Data\Data\Genome.exe` is absent.
+- Shortcut launches with `-compiledprojects` crash with CLR `0xe0434352` / HRESULT `E_INVALIDARG`. Bare `Genome.exe` opened `Genome Editor v0.0.0 (Rev. 0)` in a diagnostic session and was closed.
+- DEC-23 GUI instantiate/save/reopen remains unperformed. Experiment not passed. User is not asked to run the Genome GUI procedure. `docs/re/entity_factory/README.md` §16.7.

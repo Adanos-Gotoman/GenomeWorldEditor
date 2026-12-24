@@ -474,6 +474,11 @@ DEC-20/21/22 evidence passports are delivered. Do not repeat their static analys
 - Disposable copy `D:\Data\testLevel_DEC23` matches source hashes. Baseline `testLevel01` hashes recorded. Genome GUI instantiate/save/reopen was not driven.
 - Manual Paladin_02 procedure and hash checklist: `docs/re/entity_factory/README.md` §16. Experiment not passed. Production factory was not written.
 
+## Grok result — DEC-23 Genome launch diagnosis (2026-12-25)
+- Original editor binaries now live at `D:\GenomeOriginal`. Hashes match the previously measured editor set. `D:\Data\Data\Genome.exe` is absent.
+- Shortcut `-compiledprojects` crashes with CLR `0xe0434352` / `E_INVALIDARG`. Bare `Genome.exe` opened the editor window in a diagnostic session. DEC-23 GUI instantiate/save/reopen was not performed. Experiment not passed. Addendum: `docs/re/entity_factory/README.md` §16.7.
+
+
 
 ## Next Grok assignments — DEC-26 / DEC-27 / DEC-28 (2026-12-25)
 

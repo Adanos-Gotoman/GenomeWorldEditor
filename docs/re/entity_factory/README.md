@@ -10,6 +10,7 @@
 **Scope:** create a genuinely new dynamic Entity from an original TPLE. Static creation is tracked separately in [../static_entity_factory/README.md](../static_entity_factory/README.md) (DEC-19).  
 **DEC-20 addendum:** 2026-12-24 editor PE32+ writer/save path, unique Paladin stamp control, copied-project blocker. See §15.  
 **DEC-23 addendum:** 2026-12-24 disposable copy, baseline hashes and manual Paladin instantiate procedure. Experiment not passed. See §16.
+**DEC-23 Genome launch note:** 2026-12-25 original editor binaries now live at `D:\GenomeOriginal`. Shortcut `-compiledprojects` crashes. Experiment still not passed. See §16.7.
 
 Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
 
@@ -406,3 +407,35 @@ Then reopen the same copied project in Genome and confirm the Paladin entity and
 - Original Gothic 3 load of the saved copy. U
 
 Production factory is not written. DEC-23 is not passed.
+
+### 16.7 Genome launch diagnosis (2026-12-25)
+
+HEAD measurement: `7f0aba4`. Previous §§16.1–16.6 are unchanged. Production factory was not written. This experiment is still **not passed**.
+
+The user stated on 2026-12-25 that original Genome cannot be launched. The §16.4 click-by-click Genome GUI procedure is therefore not assigned as a user action. Mixed-mode Genome was not attached or injected.
+
+Editor binaries previously cited as `D:\Data\Data\Genome.exe` / `Engine.dll` / `Game.dll` / `SharedBase.dll` / `Genome.pdb` are absent from `D:\Data\Data`. The same measured hashes are now present under `D:\GenomeOriginal`:
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\GenomeOriginal\Genome.exe` | 4343296 | `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7` |
+| `D:\GenomeOriginal\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` |
+| `D:\GenomeOriginal\Game.dll` | 9706496 | `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11` |
+| `D:\GenomeOriginal\SharedBase.dll` | 1144320 | `564DE19356495F713CDCED3FAE3E8B49F17B6C25DFF3070C16B5FD915ECD9309` |
+| `D:\GenomeOriginal\Genome.pdb` | 18010112 | `6552A55DA90DC0B276CCB3924962327BCB606AC579FF3EC886F686FD6E8F457F` |
+
+`D:\GenomeOriginal\Genome_Debug.exe` was absent on this pass. Templates and `_compiledMesh` remain under `D:\Data\Data`. Original editor files, the shortcut and Ini were not modified.
+
+User crash dumps 00:34–00:43 from `D:\GenomeOriginal` used command line `-compiledprojects`. Latest dump `Genome.exe.22300.dmp` size 31562459. Exception `0xE0434352`, first parameter `0xFFFFFFFF80070057` = HRESULT `E_INVALIDARG`. Shortcut `D:\GenomeOriginal\Genome.exe — ярлык.lnk` size 675, written 00:40:53, contains UTF-16 `-compiledprojects`. `Genome.exe` itself contains no ASCII/UTF-16 `compiledprojects` switch string. Editor `Engine.dll` ASCII `compiledprojects` sits near engine mount keys, not a Genome command-line switch.
+
+Diagnostic launch without arguments at about 00:46: `Start-Process D:\GenomeOriginal\Genome.exe`, working directory `D:\GenomeOriginal`. After 12 s the process was alive, responding, MainWindowTitle `Genome Editor v0.0.0 (Rev. 0)`. The process was then stopped. No leftover Genome process remained.
+
+Diagnostic relaunch with `-compiledprojects` at about 00:47 reproduced the same crash: process exit `-1073740771` (`0xC000041D`); Event 1000 at 00:47:19 `0xe0434352` and 00:47:22 `0xc000041d`. Remaining Genome processes 0.
+
+This diagnosis explains the crashing shortcut path. It does not produce a Paladin instantiate/save/reopen artifact. Disposable copy hashes in §16.2 remain the baseline. DEC-23 remains not passed.
+
+Open questions after this note:
+
+- Actual before/after hashes of a newly instantiated Paladin. U
+- Close/reopen persistence. U
+- Original Gothic 3 load of a saved copy. U

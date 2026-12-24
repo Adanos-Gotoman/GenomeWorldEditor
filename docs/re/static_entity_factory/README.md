@@ -11,6 +11,7 @@
 Dynamic TPLE instantiation remains exclusively in [../entity_factory/README.md](../entity_factory/README.md) (DEC-18). Shared GUID / stamp / `PatchEntity` facts are recorded there and linked here.  
 **DEC-21 addendum:** 2026-12-24 editor PE32+ create/save path and Genome IL placement. No-donor factory remains blocked. See §15.  
 **DEC-24 addendum:** 2026-12-24 Genome UI static mesh command chain. No-donor factory remains blocked. See §16.
+**DEC-24 Genome path note:** 2026-12-25 original editor binaries now live at `D:\GenomeOriginal`. Crystal was still not placed. See §16.6.
 
 ## 1. Goal
 
@@ -312,3 +313,9 @@ Disposable copy `D:\Data\testLevel_DEC24`: 33 files, hash mismatch 0 versus `D:\
 ### 16.5 Conclusion
 
 No genuine Genome static placement path from a compiled mesh resource was found. The measured UI chain falls back to ASE/BSE import, dynamic mesh template creation, clone-retarget, convert-existing-type, vegetation mesh list, collision cook, or hierarchy move. Controlled Crystal placement, save/reopen and original-game load were not performed. No-donor static factory remains blocked. DEC-24 does not close factory acceptance.
+
+### 16.6 Genome path note (2026-12-25)
+
+HEAD measurement: `7f0aba4`. Previous §§16.1–16.5 are unchanged. `CreateSpatialEntity` save-time Root creation is not re-measured here.
+
+`D:\Data\Data\Genome.exe` is absent. Measured editor binaries now live at `D:\GenomeOriginal` with the same hashes recorded in DEC-23 §16.7. Genome GUI Crystal placement was not performed. No-donor static factory remains blocked. DEC-24 does not close factory acceptance.

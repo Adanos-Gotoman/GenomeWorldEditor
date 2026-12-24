@@ -93,4 +93,4 @@
 
 - **DEC-24 static mesh command chain** — Genome UI has no no-donor `.xcmsh` placement path. Factory remains blocked. См. [static_entity_factory/README.md](static_entity_factory/README.md) §16.
 
-- **DEC-23 dynamic instantiate experiment** — disposable `testLevel_DEC23` copy, baseline hashes and manual Paladin_02 procedure. Experiment not passed. См. [entity_factory/README.md](entity_factory/README.md) §16.
+- **DEC-23 dynamic instantiate experiment** — disposable `testLevel_DEC23` copy, baseline hashes and manual Paladin_02 procedure. Experiment not passed. 2026-12-25: original Genome binaries now live at `D:\GenomeOriginal`; shortcut `-compiledprojects` crashes; GUI instantiate/save/reopen still not performed. См. [entity_factory/README.md](entity_factory/README.md) §16.7.
