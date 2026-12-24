@@ -847,3 +847,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Read-only verify `.sec` and `.lrent` now appear in tree and expand through the existing `ReadPayloadRows` branches; verify no path collision or regression for `.secdat`, `.lrentdat`, `.node`, `.lrgeo`, `.lrgeodat`.
 - Re-run solution Debug build, no-incremental Formats.Tests and full harness; report exact HEAD, commands, SDK/runtime, exit codes, warnings, suite lines/skips. Do not edit source/fixtures/reports. Interactive UI remains untested unless actually launched and clicked.
 - Re-audit remaining scene-derived state (hidden glyph, loose row, counts) and report which is a viewport overlay versus disk inventory. No source edits.
+
+
+## ChatGPT implementation follow-up — visible index parse failures
+- DEC-40 identified `ReadStems` swallowing `.secdat` parse exceptions and `EnsureStemMap` swallowing directory enumeration errors. Both failures are now logged with the source path/root and exception type/message rather than silently appearing as an empty mapping.
+- The parse result remains cached for the current cache lifetime to avoid repeated failures/log spam; this does not convert the failed index into a valid empty manifest. Full structured error rows remain a future disk-inventory service task.
+- Commit `d1d4eb6`. Grok DEC-43 must verify logging paths and exact-HEAD build/tests.
