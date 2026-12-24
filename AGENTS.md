@@ -300,3 +300,10 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Do not fit `0x38` / `0x48` to `UnwrappedNodeFile` `0x1E` or `WorldFile` `0x53`. Do not wire Sector Data to these versions until a bounded reader reproduces the corpus counts.
 - ChatGPT: keep Sector Data `0x1E` UI acceptance open. Do not start `0x38` / `0x48` integration until this passport is reviewed.
 
+
+
+## DEC-16-NAVEXTRACT-UNWRAPPED-1E (2026-12-24)
+- ChatGPT owns `GenomeWorldEditor.Vortice.Formats/World/NavExtract.cs` and `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` for adding NavZone/NavPath/freepoint extraction from bounded unwrapped NODE `0x1E`.
+- `NavExtract.ReadFiles` now dispatches `0x1E` to `UnwrappedNodeFile.Read`, looks for `gCNavZone_PS` / `gCNavPath_PS` and the measured `Point : bTValArray<class bCVector>` payload, validates exact `1 + I32 count + 12*N` byte layout, and applies the entity WorldMatrix using the existing coordinate conversion (`404ebd0`, `7f8e956`). Legacy `0x53` path is unchanged.
+- Synthetic NavZone regression plus real six-file corpus invariant checks added (`4975acd`, corrected existing test expectations in `ebeccbc`, `a9c7f12`). No local build/test has been run by ChatGPT; do not claim actual corpus NavZone count until Grok runs it.
+- Grok: validation only, do not edit these two files. Run full `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`, report compile/test output, counts of 0x1E NavZones/NavPaths/freepoints per file, exact property type/raw sizes for extracted Point fields, and compare a known 0x53 NavZone with a known 0x1E result if present. If no real 0x1E NavZones occur in the six samples, report that explicitly; synthetic test proves dispatch only, not retail presence.
