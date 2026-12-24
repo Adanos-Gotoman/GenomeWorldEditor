@@ -602,3 +602,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Replaced per-item `Intern` commit loop with a full preflight of destination table/index consistency, append capacity, and every staged predicted index. Only after all checks pass are staged strings appended directly and `TableChanged` set. A detected inconsistent `StrIdx` now returns false with no mutation rather than risking a partial commit/throw.
 - Added tests that successful destination preparation actually adds missing strings, static `.node` destinations are rejected unchanged, and an inconsistent destination `StrIdx` is rejected unchanged. Existing full-capacity no-partial-mutation test retained.
 - Commits: 12189fb (implementation), b4c3c12 (tests). Local execution pending.
+
+
+2026-12-25 — Preserve template-authored defaults in prepared Dynamic model
+- `PreparedDynamicEntity` now retains a defensive copy of the source TPLE local matrix plus the template-authored Enabled, RenderingEnabled, ProcessingDisabled, DeactivationEnabled, Pickable, CollisionEnabled, RenderAlpha, InsertType and LastRenderPriority values.
+- These are explicitly evidence/default fields, not asserted to map 1:1 to serialized eCEntity common-body fields. No bytes are emitted and no source TPLE is mutated.
+- Added regression checks comparing every retained value against the source TPLE header. Commits: 4729be1 (implementation), 5db26a4 (tests). Local execution pending.
