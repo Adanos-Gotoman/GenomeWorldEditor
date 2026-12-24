@@ -552,3 +552,13 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Preserve existing Data Browser/static donor-clone insertion. A visible mesh or successful runtime in-memory instantiate is not acceptance.
 
 - Follow-up `697f6db` exposes measured second/inner Property Set names; `8d9e349` adds string-table mapping and duplicate-name invariants against Landscape_02. Grok's post-fix seven-file reader validation is recorded in `docs/re/node/NODE_3848_READER_VERIFY.md` §8; runtime framing/writer parity remains open under DEC-22.
+
+
+### DEC-26 — Dynamic writer prefix / creator-stamp semantics (Grok)
+- Resolve whether the editor gCEntity::Write 0x40 prefix is an outer stream object or persisted LRENTDAT data; reconcile Paladin_02 and an editor-produced record. Resolve the 20-byte creator stamp tail without normalizing it.
+
+### DEC-27 — Static no-donor runtime/API search (Grok)
+- Search beyond measured Genome UI paths for a real compiled-mesh-to-eCSpatialEntity constructor and disposable save/reopen/game-load proof. Clone/retarget and save-time Root are not constructors.
+
+### DEC-28 — Runtime acceptance of unwrapped NODE 0x38/0x48 (Grok)
+- Continue from DEC-25's offset-2 ReadFile boundary; determine why copied payload cannot satisfy V56 entity count and whether another runtime path accepts these files. No production reader/writer changes before proof.
