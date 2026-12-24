@@ -25,6 +25,7 @@ internal sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
     public string Key { get; }
     public string Leaf { get; }
     public string Tag { get; }
+    public string Detail { get; }
     public int Depth { get; }
     public System.Windows.Thickness Indent => new(Depth * 14, 0, 0, 0);
     public int SceneIndex { get; set; }
@@ -39,7 +40,7 @@ internal sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
     public string TwistGlyph => Open ? "\u25BC" : "\u25B6";
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
-    public EyeRow(string label, string key, int sceneIndex, Kind mode, bool hidden, int depth = 0, string? leaf = null, bool open = false, bool twist = false, string? tag = null)
+    public EyeRow(string label, string key, int sceneIndex, Kind mode, bool hidden, int depth = 0, string? leaf = null, bool open = false, bool twist = false, string? tag = null, string? detail = null)
     {
         Label = label ?? "";
         Key = key ?? "";
@@ -49,6 +50,7 @@ internal sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
         Depth = depth;
         Leaf = leaf ?? "";
         Tag = tag ?? "";
+        Detail = string.IsNullOrWhiteSpace(detail) ? (Key ?? "") : detail;
         Open = open;
         Twist = twist || mode == Kind.Folder;
     }
