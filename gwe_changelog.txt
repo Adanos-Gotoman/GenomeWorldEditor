@@ -573,3 +573,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Measured why `ReadFile` payload size Offset5 * 256 + 1 does not yield a valid V56 entity count: offset-4 I32 overlaps U8 `1` and Offset5, then payload starts `00 04 00 52` / count `1375732736`.
 - Searched retail/editor `ReadNodesV56`, `ReadFile`, CacheIn/occlusion callers, Genome IL and Sector Data. No other NODE `0x38` / `0x48` runtime reader was found. No fallback parser was added.
 - Pak33 and editor Data contain the seven shipped files. Live loose pack does not. Runtime load of the three controls was not captured. `docs/re/node/NODE_3848_READER_VERIFY.md` §11.
+
+
+2026-12-25 — Validated Dynamic Entity preparation input
+- Added `WorldFile.PreparedDynamicEntity` and `TryPrepareDynamicEntity`. It validates instance name, exact 16-byte identity, finite 16-float world matrix, source TPLE entity header and all Property Sets; atomically converts class blocks using destination string mapping; and owns defensive copies of GUID/matrix.
+- It retains source template name/GUID and converted Property Sets but deliberately does not synthesize gCEntity/eCDynamicEntity envelope bytes, common-body fields, parent/sector links, file registration or serialization. This is a validated in-memory preparation object, not a Dynamic Factory or working record writer.
+- Tests cover successful preparation, identity/template/class/matrix retention, defensive copies, and rejection of NaN transform with no partial result.
+- Commits: 34f57e6 (implementation), 9a3642e (tests). Independent test execution pending.
