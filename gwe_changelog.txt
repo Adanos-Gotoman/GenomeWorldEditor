@@ -544,3 +544,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - EntityBody now carries LrentEntityVersion and DynamicEntityVersion from WorldFile.BodyOf, so the normalized inspection/model layer does not discard the persisted 0x40 / 0x53 envelope metadata.
 - Added a BodyOf regression assertion. Commit: d8f9d33 / test 78dc4b8.
 - Combined dynamic envelope and TPLE remapping work remains source-reviewed only; local Formats.Tests execution is still required. No CI status checks were returned for the inspected commits.
+
+
+2026-12-25 — TPLE conversion rejection tests and Grok DEC-29
+- Added negative tests for each Paladin TPLE Property Set: destination string mapper values -1 and 65536 must fail conversion and return no partial class block. Commit c8512b9.
+- Assigned Grok DEC-29 to pull exact current branch head and run the complete Formats.Tests suite with a factual command/runtime/exit-code/test/skip report. DEC-27 and DEC-28 remain active. Grok is instructed not to change source/fixtures.
