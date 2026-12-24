@@ -402,3 +402,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Not connected to `NodeFile.Read`, scene rendering, mesh resource resolution, transform editing or saving. WPF build and UI acceptance pending.
 
 - Follow-up `20498f3`: fixed Sector Data child-row construction so nested unwrapped NODE entities retain their own PropertySetDetails when expanded; no parser change. WPF build/UI validation pending.
+
+- Follow-up `d84f6d5`: when NavZone polygon data is unavailable or still being scanned, double-click now falls through to the source Entity focus instead of consuming the event; async NavZone lookup remains active. Polygon extraction itself is unchanged.
