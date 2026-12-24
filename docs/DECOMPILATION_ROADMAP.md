@@ -580,3 +580,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact latest `gwe_projectStruct` HEAD and run full Formats.Tests with local Gothic 3 corpus/runtime DLLs.
 - Report command, SDK/runtime, exit code, compile diagnostics, suite lines, skips, and explicitly confirm destination-aware preparation success plus full-table no-partial-mutation failure tests.
 - No source/fixture edits. This API remains preparation-only, not a record writer.
+
+
+### DEC-32 — Validate destination string-table preflight (Grok)
+- Pull exact current `gwe_projectStruct` HEAD and run full Formats.Tests against local Gothic 3 corpus/runtime DLLs.
+- Report command, SDK/runtime, exit code, compile diagnostics, suite lines, skips, and explicitly confirm success adds missing strings, static NODE destination rejects unchanged, inconsistent StrIdx rejects unchanged, and full-capacity failure leaves no partial strings.
+- No source/fixture edits. This remains Dynamic preparation only, not a record writer.
