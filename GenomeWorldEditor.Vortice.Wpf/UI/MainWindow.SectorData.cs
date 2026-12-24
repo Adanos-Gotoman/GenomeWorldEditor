@@ -3415,11 +3415,11 @@ public partial class MainWindow
             _pendingNavZoneGuid = sourceGuid.Length == 32 ? sourceGuid : guid;
             _pendingNavZoneSource = source;
             if (!_navBusy) _ = LoadNavFromIndexedFiles(false);
-            Log("Reading NavZone polygons for " + row.Label + "...");
-            return true;
+            Log("Reading NavZone polygons for " + row.Label + "...; focusing the source Entity while polygon lookup runs.");
+            return false; // Let the caller fall through to FocusPayloadEntity; async scan may later focus the polygon.
         }
-        Log("NavZone polygon missing or ambiguous: " + row.Label + " [" + guid + "]");
-        return true;
+        Log("NavZone polygon missing or ambiguous: " + row.Label + " [" + guid + "]; focusing the source Entity instead.");
+        return false;
     }
 
     private void FocusNavZone(GenomeWorldEditor.Dx11.Formats.World.NavExtract.Zone zone)
