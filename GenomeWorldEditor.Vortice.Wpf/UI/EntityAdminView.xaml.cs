@@ -756,7 +756,23 @@ public partial class EntityAdminView : UserControl
             CreatorButton.IsEnabled = h.HasCreator && h.Creator.Length > 0;
             ChildButton.IsEnabled = ValidId(h.Guid);
             string parent = h.EntityParent ? h.ParentName + "  " + h.ParentGuid : "(sector root)";
-            Metadata.Text = $"GUID     {h.Guid}\nParent   {parent}\nCreator  {(h.HasCreator ? h.Creator : "—")}\nSource   {h.Home}";
+            var sourceEntity = row.Owner.Ents[row.Index];
+            string creatorStamp = "—";
+            if (sourceEntity.HasEntityCreatorStamp)
+            {
+                string stampHex = Convert.ToHexString(sourceEntity.EntityCreatorStamp);
+                var stampResult = _proxyCatalog?.CreatorStampResolver.Resolve(sourceEntity.EntityCreatorStamp);
+                string resolution = stampResult == null ? "index pending" : stampResult.Resolution.ToString();
+                creatorStamp = stampHex + " — " + resolution;
+                if (stampResult?.Resolution == TemplateCreatorStampResolver.Status.Unique)
+                    creatorStamp += $" → {stampResult.TemplateName} [{stampResult.TemplatePath}]";
+                else if (stampResult?.Resolution == TemplateCreatorStampResolver.Status.Ambiguous)
+                    creatorStamp += $" ({stampResult.CandidateCount} TPLE candidates)";
+            }
+            string outerStamp = sourceEntity.HasOuterCreatorStamp
+                ? Convert.ToHexString(sourceEntity.OuterCreatorStamp)
+                : "—";
+            Metadata.Text = $"GUID     {h.Guid}\nParent   {parent}\nCreator  {(h.HasCreator ? h.Creator : "—")}\nTemplate stamp  {creatorStamp}\nOuter stamp     {outerStamp}\nSource   {h.Home}";
             if (card.Matrix is { Length: 16 } m)
                 Metadata.Text += FormattableString.Invariant($"\nFile XYZ {m[12]:G9}  {m[13]:G9}  {m[14]:G9} cm");
             FieldSearch.Clear();
