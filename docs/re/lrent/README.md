@@ -11,7 +11,7 @@
 
 ## 1. Scope и варианты
 
-`.lrent` — заголовок динамического слоя класса `gCDynamicLayer`. Список сущностей здесь не хранится. Соседний `.lrentdat` держит payload `eCEntityDynamicContext` / `eCEntity`.
+`.lrent` — заголовок динамического слоя класса `gCDynamicLayer`. Список сущностей здесь не хранится. Соседний `.lrentdat` держит payload `eCEntityDynamicContext` / `eCEntity`. Retail `DoLoadData@gCDynamicLayer` проверяет `GENOMEDL` и передаёт поток в `OnLoadDynamicContext`. См. [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 
 Локальный поиск 2026-12-23:
 

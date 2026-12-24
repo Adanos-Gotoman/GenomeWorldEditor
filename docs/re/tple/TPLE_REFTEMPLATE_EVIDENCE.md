@@ -150,7 +150,7 @@ Retail `Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC
 
 `CreateFromTemplate` передаёт второй аргумент `1`, поэтому путь equal-stamp skip не берётся. Retail `Game.dll` SHA-256 `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` импортирует `CreateFromTemplate(entity)` и вызывает его из `CreateChildEntityFromTemplate`, `SpawnEntity`, `gCEntity::CreateFromTemplate(name)` и `GetTreasureSet`. `GetRefTemplate` / `SetRefTemplate` в `Game.dll` вызываются из `InsertNewTemplateEntity`.
 
-Итог для template instantiation: child с `RefTemplate` получает Property Sets parent в памяти через рекурсивный `PatchEntity`. Файл child override не хранит. Загрузка world layer этим проходом не показала вызов `CreateFromTemplate`. TPLE `0x38` walk отдельного поля `RefTemplate` на пяти файлах не нашёл.
+Итог для template instantiation: child с `RefTemplate` получает Property Sets parent в памяти через рекурсивный `PatchEntity`. Файл child override не хранит. World `.lrentdat` load не вызывает `CreateFromTemplate`: `Read@eCDynamicEntity` патчит уже прочитанную сущность по creator stamp через `PatchWithTemplate`. На 97 успешных `.lrentdat` 34974 stamp, missing 0; 58 сущностей остаются Ambiguous. `.node` корпус creator flags не ставит. Подробности: [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md). TPLE `0x38` walk отдельного поля `RefTemplate` на пяти файлах не нашёл.
 
 
 
@@ -158,5 +158,5 @@ Retail `Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC
 
 
 
-Harness проверяет пустой child `G3_Speedtree_Broadleaf_03_Var_06`, GUID `RefTemplate`, parent с 4 sets / 24 properties и retail `Engine.dll` bytes `GetRefTemplateID` / `PatchEntity` / `ReadHeader`. Прогон 2026-12-24 прошёл.
+Harness проверяет пустой child `G3_Speedtree_Broadleaf_03_Var_06`, GUID `RefTemplate`, parent с 4 sets / 24 properties, retail `Engine.dll` bytes `GetRefTemplateID` / `PatchEntity` / `ReadHeader` / `PatchWithTemplate` и Ambiguous CPT Goblin stamp. Прогон 2026-12-24 прошёл.
 

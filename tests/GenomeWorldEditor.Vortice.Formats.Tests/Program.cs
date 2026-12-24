@@ -160,6 +160,11 @@ Check(cstat.Ents[1].Name == "" && cstat.Ents[1].Classes.Count == 0, "CStat helpe
 Check(Convert.ToHexString(cstat.BodyOf(2).ParentGuid) == Convert.ToHexString(cstat.Ents[1].Guid), "CStat object parent is helper");
 
 var cpt = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath);
+Check(!cpt.Ents[0].HasEntityCreatorStamp && cpt.Ents[0].Name == "RootEntity", "CPT RootEntity has no creator stamp");
+Check(cpt.Ents[1].HasEntityCreatorStamp, "CPT Goblin has creator stamp");
+Check(Convert.ToHexString(cpt.Ents[1].EntityCreatorStamp.AsSpan(0, 16).ToArray()) == "820947DF2C02CC4DA0C14BAB3EAC3072", "CPT Goblin creator stamp16");
+Check(!shyb.Ents[0].HasEntityCreatorStamp && !shyb.Ents[1].HasEntityCreatorStamp, "SHyb controls have no creator stamp");
+Check(!cstat.Ents[0].HasEntityCreatorStamp && !cstat.Ents[1].HasEntityCreatorStamp, "CStat controls have no creator stamp");
 var goblin = cpt.BodyOf(1);
 var npc = goblin.Classes.First(c => c.Name == "gCNPC_PS");
 var level = npc.Fields.First(f => f.Name == "Level");
@@ -254,6 +259,24 @@ ExpectInvalid(() => TemplateFileReader.Parse(nomadBytes, nomadPath), "Not a Geno
 ExpectInvalid(() => TemplateFileReader.Parse(leafBytes, leafPath), "Not a Genome TPLE file", "Broadleaf TPLE 02 rejected");
 ExpectInvalid(() => TemplateFileReader.Parse(mcpBytes, mcpPath), "Not a Genome TPLE file", "World_MCP TPLE 02 rejected");
 
+var goblinStamp = "820947DF2C02CC4DA0C14BAB3EAC3072";
+var goblinHits = new List<string>();
+foreach (var path in Directory.GetFiles(Path.Combine(dataRoot, "Templates"), "*.tple", SearchOption.AllDirectories))
+{
+    TemplateFileReader.Document doc;
+    try { doc = TemplateFileReader.Parse(File.ReadAllBytes(path), path); }
+    catch { continue; }
+    foreach (var h in doc.Headers)
+    {
+        var hex = h.Guid.Replace("-", "").ToUpperInvariant();
+        if (hex.Length >= 32 && hex.Substring(0, 32) == goblinStamp)
+            goblinHits.Add(path);
+    }
+}
+Check(goblinHits.Count == 2, "CPT Goblin creator stamp is Ambiguous across two TPLE files");
+Check(goblinHits.Any(p => p.EndsWith("Easteregg_CPT_Goblin_01.tple", StringComparison.OrdinalIgnoreCase)), "Goblin stamp hits Easteregg_CPT_Goblin_01.tple");
+Check(goblinHits.Any(p => p.EndsWith("Easteregg_Goblin.tple", StringComparison.OrdinalIgnoreCase)), "Goblin stamp hits Easteregg_Goblin.tple");
+
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");
 Check(shyb.Links[0][0] == 0 && shyb.Links[0][1] == 1, "SHyb link 0->1");
@@ -302,6 +325,24 @@ Check(PeRvaBytes(engine, 0x22BF30, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xE
 Check(PeRvaBytes(engine, 0x22D2D0, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x38, 0x53, 0x55, 0x8B, 0x6C, 0x24 }), "ReadHeader prologue");
 Check(PeRvaBytes(engine, 0x22C860, 8).SequenceEqual(new byte[] { 0x8A, 0x81, 0xC0, 0x01, 0x00, 0x00, 0x24, 0x01 }), "IsHelperParent tests +0x1C0 bit 0");
 Check(PeRvaBytes(engine, 0x2257F0, 4).SequenceEqual(new byte[] { 0x51, 0x56, 0x57, 0x8B }), "Read@eCEntity prologue");
+Check(PeRvaBytes(engine, 0x2295C0, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x08, 0x53, 0x56, 0x57, 0x8B, 0x7C }), "Read@eCDynamicEntity prologue");
+Check(PeRvaBytes(engine, 0x224350, 8).SequenceEqual(new byte[] { 0x56, 0x8B, 0xF1, 0xE8, 0xC8, 0x37, 0xDF, 0xFF }), "PatchWithTemplate PropertyID prologue");
+Check(PeRvaBytes(engine, 0x228D50, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x18, 0x53, 0x56, 0x57, 0x8B, 0x7C }), "Read@eCSpatialEntity prologue");
+Check(PeRvaBytes(engine, 0x5E3485, 1).SequenceEqual(new byte[] { 0x01 }), "ms_bEntityPatchingEnabled image byte");
+
+var gamePath = @"D:\Gothic 3\Game.dll";
+if (!File.Exists(gamePath))
+{
+    Console.WriteLine("Runtime Game.dll control tests skipped: D:\\Gothic 3\\Game.dll is absent.");
+}
+else
+{
+    var game = File.ReadAllBytes(gamePath);
+    Check(game.Length == 4640768, "retail Game.dll size");
+    Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(game)) == "4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4", "retail Game.dll SHA-256");
+    Check(PeRvaBytes(game, 0x66910, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x18, 0x56, 0x8B, 0x74, 0x24, 0x20 }), "Read@gCEntity prologue");
+    Console.WriteLine("Runtime Game.dll control tests passed.");
+}
 
 Console.WriteLine("Runtime Engine.dll control tests passed.");
 

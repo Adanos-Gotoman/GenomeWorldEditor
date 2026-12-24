@@ -8,7 +8,7 @@
 **Reader эталона:** `WorldFile.Open`. `NodeFile.Read` — отдельный extractor картинки сцены, не эталон полной раскладки.  
 **Правило:** известная раскладка `WorldFile` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), динамический слой [../lrentdat/README.md](../lrentdat/README.md), unwrapped gap [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), Property Sets [../propertysets/README.md](../propertysets/README.md), иерархия [../hierarchy/README.md](../hierarchy/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), динамический слой [../lrentdat/README.md](../lrentdat/README.md), unwrapped gap [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), Property Sets [../propertysets/README.md](../propertysets/README.md), иерархия [../hierarchy/README.md](../hierarchy/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 
 ## 1. Scope и варианты
 
@@ -66,7 +66,7 @@
 Контроль SHyb: `G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.node`.  
 Контроль CStat: `G3_World_01_x-105000y0z-105000_CStat.node`.
 
-Все 2408 успешных файлов имеют `countOff=16`, `linksEnd=tableOff`, таблицу в пределах файла. На всех 195689 сущностях этих файлов префикс `hc/dp/u16/creator` равен `0 / 0 / 0x23 / 0`.
+Все 2408 успешных файлов имеют `countOff=16`, `linksEnd=tableOff`, таблицу в пределах файла. На всех 195689 сущностях этих файлов префикс `hc/dp/u16/creator` равен `0 / 0 / 0x23 / 0`. Retail `ReadNodesV83` при version `>= 0x53` читает этот prefix; при нулевом creator `Read@eCSpatialEntity` не вызывает `PatchWithTemplate`. См. [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 
 ### 4.1 Заголовок
 
@@ -142,7 +142,7 @@ CStat контроль: version `0x53`, entityCount=88, tableOff=319831.
 ## 6. References / GUID
 
 - Entity GUID: 16 байт.
-- Creator stamp на этом корпусе не включён: flag всегда 0.
+- Creator stamp на этом корпусе не включён: flag всегда 0. Outer creator flag и `DisablePatch` тоже 0 на всех 195689 сущностях.
 - Parent/child: список индексов сущностей после массива.
 - Resource refs живут внутри Property Sets и этим паспортом как семантика не закрыты.
 - Payload `eCEntityProxy` / `eCTemplateEntityProxy` измерен отдельно. См. [../proxy/README.md](../proxy/README.md).
@@ -203,3 +203,4 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-23: proxy payload `.node` измерен в [../proxy/README.md](../proxy/README.md). Раскладка `.node` не пересматривалась.
 - 2026-12-24: заголовки 13 unwrapped `.node` измерены в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). Парсер не менялся.
 - 2026-12-24: полный walk сущностей всех 13 unwrapped `.node` до EOF записан в том же gap-отчёте.
+- 2026-12-24: нулевые creator flags корпуса и runtime `ReadNodesV83` / `Read@eCSpatialEntity` записаны в [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).

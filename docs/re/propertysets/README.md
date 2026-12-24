@@ -244,6 +244,10 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 На контролях resource path/name хранятся как U16 индекс в таблицу строк файла, size 2. Строка совпадает с leaf `.xcmsh` / `.FXA`. Это доказанная ссылка на ресурс по имени. Разрешение пути через filesystem этим документом не закрыто.
 
+### 4.6 World entity snapshot и template
+
+Успешный `.lrentdat` уже хранит Property Sets сущности. Контроль `CPT_Goblin_01` против `Easteregg_CPT_Goblin_01.tple`: 16 классов, compared=299, equal=276, diff=23, extraOnEntity=46. Stamp Goblin Ambiguous на двух `.tple`. Runtime `PatchWithTemplate` может обновить поля из template; политика override этим документом не закрыта. См. [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+
 
 
 ## 5. Что остаётся неизвестным
@@ -268,7 +272,7 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 
 
-Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 как SignedInteger 0 и `WorkingPoint` size 20 с нулевым хвостом. Прогон 2026-12-24 прошёл.
+Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 как SignedInteger 0, `WorkingPoint` size 20 с нулевым хвостом и CPT Goblin creator stamp. Прогон 2026-12-24 прошёл.
 
 
 

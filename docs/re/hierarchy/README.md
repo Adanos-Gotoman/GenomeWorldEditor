@@ -196,7 +196,7 @@ Parent GUID из другого файла через links на этом кор
 
 
 
-Доказано: link tree, различие SHyb/CStat, NPC head/body parent, Interaction.Owner = parent, NavZone Owner вне своего файла, нулевое пересечение GUID NODE/LRENTDAT. Runtime: `GetParent` возвращает указатель `+0x0C`; wrapped load читает сущности, затем `ReadDependency` вызывает `AttachChild` для каждой пары parent/child.
+Доказано: link tree, различие SHyb/CStat, NPC head/body parent, Interaction.Owner = parent, NavZone Owner вне своего файла, нулевое пересечение GUID NODE/LRENTDAT. Runtime: `GetParent` возвращает указатель `+0x0C`; wrapped load читает сущности, затем `ReadDependency` вызывает `AttachChild` для каждой пары parent/child. Dynamic world entity после `Read` может вызвать `PatchWithTemplate` по creator stamp; это не заменяет link parent. См. [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 
 
 

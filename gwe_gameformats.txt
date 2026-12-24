@@ -147,9 +147,10 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/fx/README.md — паспорт .fx / .fxge / .fxc. Loose editor tree: 8 .fx, 12 .fxge, 36 .fxc. Materials.pak: 16 .fx, без .fxge/.fxc. Все 8 общих ge_* отличаются от loose. Это не GENOMFLE.
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
 - docs/re/tple/TPLE_LEGACY_GAP.md — 51 отказ TemplateFileReader: 50 файлов 02 00 00 00 и waterfall desync. Walk Property Sets закрыт для всех 50 файлов 02, включая 5 файлов 0x38.
-- docs/re/tple/TPLE_REFTEMPLATE_EVIDENCE.md — 5690 RefTemplate уникально резолвятся; child не хранит Property Sets. Retail ReadHeader пишет RefTemplate в +0x1C4; PatchEntity при instantiate рекурсивно копирует parent Property Sets.
+- docs/re/tple/TPLE_REFTEMPLATE_EVIDENCE.md — 5690 RefTemplate уникально резолвятся; child не хранит Property Sets. Retail ReadHeader пишет RefTemplate в +0x1C4; PatchEntity при instantiate рекурсивно копирует parent Property Sets. World load патчит placed entity по creator stamp, не через CreateFromTemplate.
 - docs/re/hierarchy/README.md — file parent/child и retail ReadDependency → AttachChild.
 - docs/re/worldgraph/README.md — confirmed / assumed / unknown связи мира.
+- docs/re/worldgraph/WORLD_LOAD_PATCH.md — `.lrentdat` creator stamp резолвится в TPLE; retail Read@eCDynamicEntity вызывает PatchWithTemplate. CPT Goblin stamp Ambiguous на двух .tple. .node корпус creator flags не ставит.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
 - docs/re/stringtable-ini/README.md — паспорт stringtable.ini. Loose UTF-16, pak отличается. World subset UTF-8 German hex.

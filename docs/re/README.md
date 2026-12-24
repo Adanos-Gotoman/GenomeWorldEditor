@@ -47,6 +47,7 @@
 - **Property Sets evidence** — размеры, enum values, контрольные поля. См. [propertysets/README.md](propertysets/README.md).
 - **Hierarchy evidence** — parent/child, NPC parts, NavZone owners, retail `ReadDependency` / `AttachChild`. См. [hierarchy/README.md](hierarchy/README.md).
 - **World Graph** — confirmed / assumed / unknown связи. См. [worldgraph/README.md](worldgraph/README.md).
+- **World load patch** — creator stamp, `Read@eCDynamicEntity` / `PatchWithTemplate`. См. [worldgraph/WORLD_LOAD_PATCH.md](worldgraph/WORLD_LOAD_PATCH.md).
 - **SECDAT passport** — первый проход `.secdat`. См. [secdat/README.md](secdat/README.md).
 - **LRGEODAT passport** — первый проход `.lrgeodat`. См. [lrgeodat/README.md](lrgeodat/README.md).
 - **PRJ passport** — первый проход `.prj` / `.prjdat`. См. [prj/README.md](prj/README.md).
@@ -60,7 +61,7 @@
 - **LRGEO passport** — первый проход `.lrgeo`. См. [lrgeo/README.md](lrgeo/README.md).
 - **SEC passport** — первый проход `.sec` / `gCSector`. См. [sec/README.md](sec/README.md).
 - **PAK listing** — тома открыты текущим `G3PakArchive`; hash-census мира, шаблонов и workspace записан. `Projects_compiled.pak33` / `.p00_33` / `.cp33` — переименованные оригиналы. См. [pak/README.md](pak/README.md).
-- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases, контрольные инварианты unwrapped walk и retail `Engine.dll` runtime bytes.
+- Статус A не ставится без покрытия тестами и независимого подтверждения. `tests/GenomeWorldEditor.Vortice.Formats.Tests` на 2026-12-24 проходит proxy cases, format-gap cases, контрольные инварианты unwrapped walk, retail `Engine.dll` runtime bytes и creator stamp / world-load patch.
 
 ## Правила
 

@@ -8,7 +8,7 @@
 **Reader эталона:** `WorldFile.Open` после коммитов `3ce4095` / `5486d12`.  
 **Правило:** рабочий `.lrentdat` с таблицей заново не разбирался. Паспорт сводит уже используемую раскладку, корпус и failure cases.
 
-Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md), Property Sets [../propertysets/README.md](../propertysets/README.md).
+Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md), Property Sets [../propertysets/README.md](../propertysets/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 
 ## 1. Scope и варианты
 
@@ -92,7 +92,7 @@
 | class blocks | … | до `DEADC0DE` | B для границ; семантика свойств в основном R |
 
 Контроль entity 0: span 152..455, GUID offset 161, name `RootEntity`, matrix offset 200, classes=0.  
-Контроль entity 1: span 455..6984, creator=20 байт, GUID offset 484, name `CPT_Goblin_01`, 16 классов, каждый закрыт `DEADC0DE`.
+Контроль entity 1: span 455..6984, creator=20 байт, GUID offset 484, name `CPT_Goblin_01`, 16 классов, каждый закрыт `DEADC0DE`. Stamp16 `820947DF2C02CC4DA0C14BAB3EAC3072` совпадает с двумя `.tple` и остаётся Ambiguous. См. [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 
 ### 4.3 Class block
 
@@ -114,6 +114,7 @@
 
 - Entity GUID: 16 байт.
 - Creator stamp: 20 байт при flag ≠ 0; смысл последних 4 байт на контроле `00 00 00 00` не доказан.
+- На 97 успешных файлах 34974 stamp; первые 16 байт указывают на non-helper TPLE GUID: 34916 unique path, 58 Ambiguous, missing 0. Retail `Read@eCDynamicEntity` после `Read@eCEntity` вызывает `PatchWithTemplate` по этому stamp. Файл уже хранит Property Sets.
 - Parent/child: список индексов сущностей после массива.
 - Resource refs живут внутри Property Sets и этим паспортом как семантика не закрыты.
 - Payload `eCEntityProxy` / `eCTemplateEntityProxy` измерен отдельно. См. [../proxy/README.md](../proxy/README.md).
@@ -148,7 +149,7 @@
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub, локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`, entityCount/GUID Faring, Lights и SysDyn. Прогон 2026-12-24 прошёл. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub, локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`, entityCount/GUID Faring, Lights и SysDyn, CPT Root без stamp и Ambiguous Goblin stamp. Прогон 2026-12-24 прошёл. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
 
 `WorldFile.Bytes` умеет переписать count/links/table и сохранить сырые span. Byte-identical round-trip в этом проходе не измерялся.
 
@@ -169,3 +170,4 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-24: три файла без `GENOMFLE` измерены в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md). Парсер не менялся.
 - 2026-12-24: Faring VFX и MoraSul Lights `0x38` пройдены до EOF. StartUp SysDyn walk остаётся открытым.
 - 2026-12-24: StartUp SysDyn unwrapped `eCEntityDynamicContext` пройден до EOF, leftover 0.
+- 2026-12-24: creator stamp census и retail `Read@eCDynamicEntity` / `PatchWithTemplate` записаны в [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).

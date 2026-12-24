@@ -66,6 +66,12 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | NPC part → NPC | link parent + Interaction.Owner |
 
+| `.lrentdat` creator stamp → non-helper TPLE GUID | 34974 stamp; 34916 unique path; 58 Ambiguous; missing 0 |
+
+| World `.lrentdat` load → `PatchWithTemplate` | `Read@eCDynamicEntity` читает stamp и при флаге патчит; `CreateFromTemplate` на этом пути нет |
+
+| World `.node` load path | `ReadNodesV83` / `Read@eCSpatialEntity`; на корпусе creator flags 0, патч не берётся |
+
 
 
 ## 3. Assumed
@@ -78,7 +84,9 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | Игра загружает слой в том же порядке, что `.secdat` | runtime не трассировался |
 
-| World `.node` / `.lrentdat` entity повторно патчится из template после `Read` | файлы уже несут Property Sets; вызов `CreateFromTemplate` на этом пути не найден |
+| Какие поля world snapshot сохраняются после `PatchEntity` | Goblin already stores sets; 276/299 raw equal, override policy не измерялась |
+
+| `DoLoadData@gCGeometryLayer` напрямую вызывает `ReadNodes` | доказаны `DoLoadData` activate и отдельно `ReadNodesV83` |
 
 | Unwrapped `.node` / `.lrentdat` / TPLE `02` читаются тем же runtime API | DLL экспортируют `eCEntity::Read` / `GetRefTemplate`, раскладка этих файлов другая, загрузка не трассировалась |
 
@@ -124,7 +132,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 
 
-Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes. Прогон 2026-12-24 прошёл.
+Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md). Прогон 2026-12-24 прошёл.
 
 
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.
