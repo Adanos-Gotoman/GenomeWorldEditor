@@ -547,3 +547,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Commits 0e16c34 and cfd519b. Grok should independently run the complete Formats.Tests suite against the current exact HEAD and report command/runtime/exit code, not modify source or fixtures.
 
 - Test hardening commit `fe8962d` asserts multi-set fixture and nonzero mapper calls before injecting a later mapping failure. Run full suite against current HEAD (after this commit).
+
+## Grok result — DEC-28 runtime outcome for unwrapped NODE 0x38/0x48 (2026-12-25)
+- HEAD `fd3781d`. Production GWE code, Sector Data and writers were not edited.
+- I32@4 = Offset5 * 256 + 1 because `ReadFile` at offset 2 reads an I32 that overlaps U8 `1` at offset 4 with Offset5 at offset 5. All seven files then present payload I32 count `1375732736` from `00 04 00 52`.
+- `ReadFile` version `== 1` passes and returns true without checking remaining bytes. `ReadNodesV56` ignores that bool and always returns 1. No other NODE `0x38` / `0x48` `ReadFile` caller was found.
+- The seven files are shipped in `Projects_compiled.pak33` and editor Data, and absent from the current live loose pack. Runtime load of the three controls was not captured. Addendum: `docs/re/node/NODE_3848_READER_VERIFY.md` §11.

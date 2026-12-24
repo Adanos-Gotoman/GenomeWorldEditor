@@ -276,3 +276,7 @@ Harness проверяет retail bytes Open / `ReadNodes` / `CacheIn` / `ReadFi
 ## 8. DEC-25 dated note (2026-12-24)
 
 Open and `ReadNodes` seek unwrapped NODE to 0 and read U16 version from the raw file start. `ReadNodesV56` then calls `ReadFile` at offset 2, not at the raw file start. On Faring VFX Spat, Nordmar ADD and Landscape_02, U16@2 is 1, so the `ReadFile` version check passes. I32@4 remains Offset5 * 256 + 1, and the copied payload still starts with `00` + lp `Root`. Successful runtime load remains unproven. Details: [../node/NODE_3848_READER_VERIFY.md](../node/NODE_3848_READER_VERIFY.md) §10. Previous §4 text is unchanged.
+
+## 9. DEC-28 dated note (2026-12-25)
+
+After the DEC-25 offset-2 `ReadFile` call, I32@4 equals Offset5 * 256 + 1 because U8 `1` at offset 4 overlaps Offset5 at offset 5. `ReadFile` version `== 1` passes and returns true without checking remaining bytes. `ReadNodesV56` ignores that bool and reads I32 count `1375732736` from payload `00 04 00 52`. `ReadNodesV56` always returns 1. No other NODE `0x38` / `0x48` `ReadFile` caller was found. The seven files are present in `Projects_compiled.pak33` and editor Data, and absent from the current live loose pack. Runtime load of the three controls was not captured. Details: [../node/NODE_3848_READER_VERIFY.md](../node/NODE_3848_READER_VERIFY.md) §11. Previous §4 text is unchanged.

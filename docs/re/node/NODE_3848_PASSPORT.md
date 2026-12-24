@@ -254,3 +254,9 @@ Native `Write@eCCollisionShape_PS` emits version `0x3F`. Native `Write@eCCollisi
 Dated evidence only. Sections 1–11 are unchanged.
 
 Open / `ReadNodes` seek to 0 and consume U16 version. `ReadNodesV56` then calls `ReadFile` at file offset 2. U16@2 `== 1` passes on Faring VFX Spat, Nordmar ADD and Landscape_02. Remaining mismatch: I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`. `UnwrappedNode3848File` models the on-disk unwrapped file. Runtime load and writer remain unproven. Details: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §10.
+
+## 13. DEC-28 addendum (2026-12-25)
+
+Dated evidence only. Sections 1–12 are unchanged.
+
+I32@4 = Offset5 * 256 + 1 because `ReadFile` at offset 2 reads an I32 that overlaps U8 `1` at offset 4 with Offset5 at offset 5. Payload I32 count is `1375732736`. No other runtime NODE `0x38` / `0x48` reader was found. The seven files are shipped in `Projects_compiled.pak33`. Runtime load was not captured. Details: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §11.

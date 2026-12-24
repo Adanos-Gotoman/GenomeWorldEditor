@@ -100,3 +100,5 @@
 - **DEC-27 static creation outside Genome UI** — scanned retail/editor runtime APIs and relocated Genome IL. No no-donor compiled-`.xcmsh` constructor found. Closest path is ASE/BSE/SCE import-compile `RunGeomEntityPass`. Factory remains blocked. См. [static_entity_factory/README.md](static_entity_factory/README.md) §17.
 
 - **DEC-29 Formats.Tests execution** — HEAD `22b3091`, full harness exit 0, eight passed suite lines, zero skips. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-29.
+
+- **DEC-28 NODE 0x38/0x48 runtime outcome** — offset-2 `ReadFile` size is Offset5 * 256 + 1; V56 count is `1375732736`. No other NODE runtime reader found. Runtime load not captured. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md) §11.

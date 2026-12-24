@@ -567,3 +567,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Commits: 0e16c34 (implementation), cfd519b (tests). Await independent full suite run on this new HEAD.
 
 - Test hardening follow-up `fe8962d`: explicitly asserts the Paladin fixture has multiple Property Sets and the first set actually invokes the destination string mapper, ensuring the atomic-failure test fails after a genuinely converted first block rather than at its first mapping call.
+
+
+2026-12-25 — Grok DEC-28 runtime outcome for unwrapped NODE 0x38/0x48
+- Measured why `ReadFile` payload size Offset5 * 256 + 1 does not yield a valid V56 entity count: offset-4 I32 overlaps U8 `1` and Offset5, then payload starts `00 04 00 52` / count `1375732736`.
+- Searched retail/editor `ReadNodesV56`, `ReadFile`, CacheIn/occlusion callers, Genome IL and Sector Data. No other NODE `0x38` / `0x48` runtime reader was found. No fallback parser was added.
+- Pak33 and editor Data contain the seven shipped files. Live loose pack does not. Runtime load of the three controls was not captured. `docs/re/node/NODE_3848_READER_VERIFY.md` §11.

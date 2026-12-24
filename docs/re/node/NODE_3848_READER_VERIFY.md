@@ -9,6 +9,7 @@
 **Правило:** `UnwrappedNode3848File.cs` и `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` не редактировались.  
 **DEC-22 addendum:** 2026-12-24 runtime framing / writer parity. См. §9.
 **DEC-25 addendum:** 2026-12-24 outer-open framing. `ReadFile` получает offset 2. См. §10.
+**DEC-28 addendum:** 2026-12-25 runtime outcome after offset-2 `ReadFile`. См. §11.
 
 Связанные документы: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md), [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
 
@@ -369,3 +370,141 @@ Native writer investigation stays deferred. The stream boundary is now resolved,
 ### 10.8 Conclusion
 
 `ReadFile` does not receive the raw file start. After Open / unwrapped seek / U16 version, `ReadNodesV56` calls `ReadFile` at offset 2. U16@2 `== 1` passes on the three controls. The remaining mismatch is I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`. `UnwrappedNode3848File` models the on-disk unwrapped file. Runtime load, writer parity, Sector Data integration and DEC-17 acceptance remain open.
+
+## 11. DEC-28 runtime outcome (2026-12-25)
+
+**HEAD measurement:** `fd3781d`  
+**Rule:** previous §§1–10 are unchanged. `UnwrappedNode3848File.cs`, Formats.Tests `Program.cs`, Sector Data and the `0x53` writer were not edited. No `0x38` / `0x48` writer and no Sector Data fallback parser were added.
+
+DEC-25 left the remaining mismatch after the corrected offset-2 `ReadFile` call: I32@4 = Offset5 * 256 + 1, and the copied payload starts with `00` + lp `Root`. This pass measures why that I32 is not a V56 payload size, searches other runtime callers, and records that live game load of the three controls was not captured.
+
+### 11.1 Binaries
+
+Retail hashes unchanged:
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\Gothic 3\Engine.dll` | 6901760 | `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` |
+| `D:\Gothic 3\Game.dll` | 4640768 | `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` |
+| `D:\Gothic 3\SharedBase.dll` | 937984 | `3087BB4E6C8C7F3BFCF87F79BA889A8C9DF223CB71D977963E97DFB51206D4A4` |
+
+Editor binaries now live at `D:\GenomeOriginal`. Hashes match the previously measured editor set:
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\GenomeOriginal\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` |
+| `D:\GenomeOriginal\Game.dll` | 9706496 | `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11` |
+| `D:\GenomeOriginal\SharedBase.dll` | 1144320 | `564DE19356495F713CDCED3FAE3E8B49F17B6C25DFF3070C16B5FD915ECD9309` |
+| `D:\GenomeOriginal\Genome.exe` | 4343296 | `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7` |
+
+`D:\Data\Data\Genome.exe` is absent. Image bases remain retail `0x10000000`, editor Engine/Game/SharedBase `0x180000000`, Genome.exe `0x140000000`.
+
+### 11.2 Why I32@4 is Offset5 * 256 + 1
+
+On-disk unwrapped layout after the U16 version is U16 `1`, U8 `1`, I32 Offset5, then length-prefixed `Root`. After Open / `ReadNodes` consume the version, `ReadFile` sees offset 2. It reads U16@2 `== 1`, then I32 at offset 4.
+
+Offset 4 is U8 `1`. Offset5 is the I32 at offset 5. The little-endian I32 at offset 4 is therefore `1 + Offset5 * 256`. This identity holds on all seven corpus files.
+
+| File | Ver | Size | Offset5 | U8@4 | I32@4 | Offset5*256+1 | Remain after 8 | Size fits | Payload@8 | I32 count |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|---:|
+| Faring VFX Spat | `0x38` | 330 | 1 | 1 | 257 | 257 | 322 | yes | `00 04 00 52 6f 6f 74` | 1375732736 |
+| Nordmar ADD | `0x38` | 3136 | 49 | 1 | 12545 | 12545 | 3128 | no | `00 04 00 52 6f 6f 74` | 1375732736 |
+| Landscape_02 | `0x48` | 516793 | 689 | 1 | 176385 | 176385 | 516785 | yes | `00 04 00 52 6f 6f 74` | 1375732736 |
+| Water Depth | `0x48` | 40210 | 148 | 1 | 37889 | 37889 | 37889 | 40202 | yes | `00 04 00 52 6f 6f 74` | 1375732736 |
+| watertest | `0x48` | 2702 | 43 | 1 | 11009 | 11009 | 2694 | no | `00 04 00 52 6f 6f 74` | 1375732736 |
+| Vangard Barrier | `0x48` | 3244 | 53 | 1 | 13569 | 13569 | 3236 | no | `00 04 00 52 6f 6f 74` | 1375732736 |
+| MoraSul Lights Spat | `0x48` | 419 | 1 | 1 | 257 | 257 | 411 | yes | `00 04 00 52 6f 6f 74` | 1375732736 |
+
+Three-control hashes remain Faring `234FF1D28A4DC9AB9C6EC9D1F42AA7B788AAA94D4B4E4E53C3AD8FDA772FFCA1`, Nordmar `DE370BCCA8D872871A5DC4259171507E4593FC86052E7ADF5563459B828BDB4A`, Landscape_02 `37F32CF597DCD6BB1FF54AAAA2C5BFB9A21F287D2326EEE9EB35E576F3204792`.
+
+`1375732736` is the little-endian I32 of payload bytes `00 04 00 52`. It is not the corpus entity count. Passport entity counts remain 1 / 3 / 286 for the three controls.
+
+### 11.3 ReadFile contract
+
+Retail `ReadFile@bCPOStream` `0x57B50`:
+
+- if `[this+0x14] == 0`, return false;
+- read U16 from the input stream;
+- if that U16 `!= 1`, log `bCPOStream::ReadFile warning - illegal version in file detected !` and return false;
+- read I32 size;
+- grow the memory stream if needed;
+- request `size` bytes from the input stream into the memory-stream buffer;
+- seek the memory stream to 0;
+- return true.
+
+The function does not compare the requested size with remaining input length, and it does not check the byte count returned by the inner Read. After U16 `== 1`, it returns true even when the I32 size exceeds remaining file bytes.
+
+Editor `ReadFile@bCPOStream` `0x6EAB0` uses the same contract with `[this+0x28]`. Editor SharedBase has no `illegal version` string; a version mismatch just returns false.
+
+Retail ctor `0x578A0` writes `[this+0x14]` from a global singleton check. Editor ctor `0x6E4F0` writes `[this+0x28]` the same way.
+
+`bCMemoryStream::Read` retail `0x57D00` / editor `0xEAA0` clamps to remaining memory-stream bytes. After `ReadFile`, the memory-stream count is set from the requested size even if the inner Read short-read. If at least four payload bytes were copied, the later I32 count read is still `1375732736`. If the inner Read copied nothing, the buffer contents remain unmeasured.
+
+`Read@eCArchiveFile` retail `0xDEE50` / editor `0x3CBF60` is a thunk to the inner stream vtable Read. `Read@eCVirtualFile` retail `0x29B3C0` / editor `0x3DB6C0` is a thunk to `IFFVirtualFile`. SharedBase KERNEL32 `ReadFile` IAT sites (retail 3, editor 3) look like CRT stdio, not the Genome physical-file reader. Deepest `IFFVirtualFile` disk Read short-read fill/zero behavior was not dumped and remains unmeasured.
+
+### 11.4 ReadNodesV56 after ReadFile
+
+Retail `ReadNodesV56` `0x21BC30`: construct `bCPOStream`, call `ReadFile` at `0x21BC62` (result ignored), read I32 count from the memory stream, if count `> 0` allocate a pointer array through `0x27B110` (`lea eax, [esi*4]` then Realloc), loop count times reading two Bools and entity `Read`. Always returns `eax = 1` at `0x21BE5B`.
+
+Editor `ReadNodesV56` `0x3205D0`: same ignore of `ReadFile` at `0x320612`, read count, if count `> 0` Realloc `(count+8)*8`, loop, always return 1 at `0x18032094C`.
+
+On the seven files, that ignored `ReadFile` result is not the failure point: U16@2 is 1, so `ReadFile` returns true. The next I32 is `1375732736`. Retail alloc helper `0x27B110` would request `count * 4` bytes, about 5.1 GB for that count. This pass did not execute that allocation.
+
+`ReadNodesV56` E8 callers: retail only `0x21C38C` inside `ReadNodes`; editor only `0x321286` inside `ReadNodes`. No other V56 caller was found.
+
+Retail Engine `cmp ax, 0x38` occurs only at `0x21C366` in `ReadNodes`. Editor uses `cmp ax, 0x38` at `0x32126F`. No `cmp ax, 0x48` dispatch was found. Versions `0x38` / `0x48` enter V56 because they are `>= 0x38` and `< 0x53`.
+
+### 11.5 Other ReadFile callers
+
+`ReadFile@bCPOStream` IAT call sites:
+
+| Binary | Site | Nearest export |
+|---|---|---|
+| retail Engine | `0x21BC62` | `ReadNodesV56` |
+| retail Engine | `0x21FA7C` | `Read@eCEntityTemplateContext` |
+| retail Engine | `0x22CF98` | `ReadAll@eCTemplateEntity` |
+| retail Game | `0x19C4A5` | `OnLoadDynamicContext@gCWorld` |
+| editor Engine | `0x320612` | `ReadNodesV56` |
+| editor Engine | `0x31D039` | `Read@eCEntityTemplateContext` |
+| editor Engine | `0x334BF8` | `ReadAll@eCTemplateEntity` |
+| editor Game | `0x7DFD94` | accessor / LRENTDAT path |
+
+No other NODE `0x38` / `0x48` `ReadFile` caller was found. The template and dynamic-layer callers are not a NODE `0x38` / `0x48` reader.
+
+### 11.6 CacheIn and occlusion
+
+Retail `ReadNodes` E8 caller: only `CacheIn` `0x21C869`. Editor `ReadNodes` E8 callers: `CacheIn` `0x321E63` and `Process@eCOcclusionProcessor` `0x28B710`.
+
+Retail `CacheIn` `0x21C830`: if no graph, call `ReadNodes`, `cmp eax, 1`, `setne al`, store fail flag at `[esi+0x59]`. Editor `CacheIn` `0x321E20` stores the same fail flag at `[rbx+0x79]`. Editor occlusion `0x28B6E3`–`0x28B71B` repeats the CacheIn-like sequence: `[rbx+0x78]`, graph at `+0x50`, `ReadNodes`, `cmp eax, 1`, `setne`, fail flag at `+0x79`.
+
+Because `ReadNodesV56` always returns 1, CacheIn / occlusion would not mark failure from that constant return. This does not prove a successful entity graph. It only shows that the measured V56 return is not the fail-flag source.
+
+`CacheInStaticContexts@eCPVSPrefetcherJob` retail `0x1A6B70` / editor `0x28D680` calls vtable `+0x60` (CacheIn), not `ReadNodes` directly.
+
+### 11.7 Shipped corpus versus live pack
+
+Original shipped archive `D:\Gothic 3\Data\Projects_compiled.pak33` size 180390899 SHA `8FE5E3F5810F3648E527FE275A5FF45089B8FA91E1A90ED4B019FA97FFFD2307`, 8100 entries, 2421 `.node`. Pak NODE census: 2408 `GENOMFLE` `0x53`, 6 unwrapped `0x1E`, 2 unwrapped `0x38`, 5 unwrapped `0x48`. All seven `0x38` / `0x48` pak entries are byte-identical to editor Data hashes. Landscape_02 is zlib packed 89836; Water Depth packed 8543. These seven files are shipped retail resources, not editor-only leftovers.
+
+Editor Data `D:\Data\Data\Projects_compiled` census matches the pak: 2408 / 6 / 2 / 5.
+
+Live `D:\Gothic 3\Data\Projects_compiled` has 0 unwrapped `0x38` / `0x48` files and 0 copies of the three control names. Live loose NODE census is only 2 `GENOMFLE` `0x53` files. Live listing is StartUp/World headers, SysDyn, testLevel01, Projects.prj, stringtable.
+
+Pak `.secdat` token search: only two of the seven names appear in any `.secdat`. `G3_Myrtana_01_Faring_VFX.secdat` contains `G3_Myrtana_01_Faring_VFX_Spat`. `G3_Varant_01_MoraSul_Temple_Lights_01.secdat` contains `G3_Varant_01_MoraSul_Temple_Lights_01_Spat`. Landscape_02_SpG, Nordmar ADD, watertest, Water Depth and Vangard Barrier names appear in sibling `.lrgeo` files, not in secdat. Those landscape folders in the pak contain `.lrgeo` + `.node` and no sibling `.secdat` / `.sec`.
+
+### 11.8 Genome IL and GWE Sector Data
+
+`D:\GenomeOriginal\Genome.exe` IL: HITCOUNT 0 for `ReadNodes`. `ReadFile` IL callers are `eCConfigFile.ReadFile` only (11). `CacheIn` IL callers: `aCFormTemplateAdmin::Redraw` → `eCEntity.CacheIn`; `aCFormDialogLogicalEditor::CollectEntities` → `eCGeometrySpatialContext.CacheIn`. No user-string hits for `.node`, `0x38`, or `Landscape_02`. No `UnwrappedNode3848` string in retail/editor Engine/Game/SharedBase.
+
+GWE Sector Data dispatches only unwrapped `0x1E` via `UnwrappedNodeFile.Read` at `MainWindow.SectorData.cs:2682-2683` / `2877`. `UnwrappedNode3848File` is used only by Formats.Tests, not Sector Data. This pass did not add a fallback parser.
+
+`UnwrappedNode3848File` remains a GWE bounded file reader of the on-disk unwrapped file. It is not a runtime path.
+
+### 11.9 Runtime capture
+
+Live Gothic 3 last log `C:\Users\Adanos Gotoman\Documents\gothic3\Lastlog_GE3.log` is dated Tuesday, December 22, 2026, 23:15:33. FATAL `eCArchiveFile::Open` security token test failed. The game was not running this pass. Runtime load of Faring VFX Spat, Nordmar ADD and Landscape_02 was not captured. No attach/inject. Original Genome GUI was not launched.
+
+The measured static path does not yield a valid V56 entity count. Successful runtime load remains unproven because it was not captured. The files are not classified as malformed solely from that static mismatch.
+
+### 11.10 Conclusion
+
+`ReadFile` payload size Offset5 * 256 + 1 is the I32 that overlaps U8 `1` at offset 4 with Offset5 at offset 5. After the version check passes, `ReadNodesV56` ignores the `ReadFile` bool and reads I32 count `1375732736` from payload `00 04 00 52`. No other runtime NODE `0x38` / `0x48` reader was found. The seven files are shipped retail resources. Live loose Projects_compiled does not contain them. Runtime error/return state for the three controls was not captured. Writer parity, Sector Data integration and DEC-17 acceptance remain open.
