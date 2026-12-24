@@ -644,3 +644,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact current `gwe_projectStruct` HEAD after `8ec76d7` / `4f5e596`; run no-incremental build and full Formats.Tests.
 - Confirm creator flag `2` takes no-stamp branch, preserves GUID offset and byte-identical round-trip; confirm zero/duplicate/deleted GUID rejection, unchanged destination Table/StrIdx, and DEC-32/33/34 preparation assertions.
 - Report commands, SDK/runtime, exit codes, diagnostics, full suite output and skips. No source/fixture edits.
+
+
+### Dynamic preparation follow-up — retain source creator identity
+- Prepared model retains the exact 20-byte non-helper TPLE header identity as `TemplateCreatorStamp`, based on DEC-38 native `SetCreator` behavior and Paladin's measured TPLE-header / LRENTDAT-stamp byte equality.
+- This is source provenance only; optional stamp presence and serialization policy remain unresolved. No writer code added.
+- Regression checks: 20-byte preservation, Paladin TPLE-to-record byte equality, defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
