@@ -465,3 +465,7 @@ DEC-20/21/22 evidence passports are delivered. Do not repeat their static analys
 - Open / `ReadNodes` seek unwrapped NODE to 0 and consume U16 version. `ReadNodesV56` then calls `ReadFile` at file offset 2, not at the raw file start.
 - On Faring VFX Spat, Nordmar ADD and Landscape_02, U16@2 `== 1` passes. Remaining mismatch: I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`.
 - `UnwrappedNode3848File` models the on-disk unwrapped file. Successful runtime load, writer parity and Sector Data integration remain unproven. Addendum: `docs/re/node/NODE_3848_READER_VERIFY.md` §10.
+
+## Grok result — DEC-24 static mesh placement command discovery (2026-12-24)
+- Genome.exe has no Data Browser form and no `CreateSpatialEntity` IL caller. Measured UI paths fall back to ASE/BSE import, dynamic mesh template creation, clone-retarget, convert-existing-type, vegetation mesh list, collision cook, or hierarchy move.
+- `G3_Object_Crystal_01.xcmsh` was not placed. No-donor static factory remains blocked. Addendum: `docs/re/static_entity_factory/README.md` §16.

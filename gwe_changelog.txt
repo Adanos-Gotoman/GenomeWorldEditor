@@ -494,3 +494,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-24 — Grok DEC-25 NODE 0x38/0x48 outer-open framing
 - Open / `ReadNodes` seek unwrapped NODE to 0 and consume U16 version. `ReadNodesV56` then calls `ReadFile` at offset 2. U16@2 `== 1` passes on Faring VFX Spat, Nordmar ADD and Landscape_02. Remaining mismatch: I32@4 = Offset5 * 256 + 1 and payload `00` + lp `Root`. `UnwrappedNode3848File` models the on-disk unwrapped file. Runtime load and writer remain unproven. `docs/re/node/NODE_3848_READER_VERIFY.md` §10.
+
+2026-12-24 — Grok DEC-24 Genome static mesh command chain
+- Genome has no Data Browser form and no `CreateSpatialEntity` IL caller. Measured mesh/UI paths import ASE/BSE, create a dynamic mesh template, clone-retarget, convert an existing entity, add vegetation meshes, cook collision, or move hierarchy.
+- Crystal was not placed. No-donor static factory remains blocked. `docs/re/static_entity_factory/README.md` §16.

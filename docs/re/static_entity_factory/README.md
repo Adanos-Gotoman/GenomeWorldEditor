@@ -9,7 +9,8 @@
 **Implementation owner:** ChatGPT after evidence review.
 
 Dynamic TPLE instantiation remains exclusively in [../entity_factory/README.md](../entity_factory/README.md) (DEC-18). Shared GUID / stamp / `PatchEntity` facts are recorded there and linked here.  
-**DEC-21 addendum:** 2026-12-24 editor PE32+ create/save path and Genome IL placement. No-donor factory remains blocked. See §15.
+**DEC-21 addendum:** 2026-12-24 editor PE32+ create/save path and Genome IL placement. No-donor factory remains blocked. See §15.  
+**DEC-24 addendum:** 2026-12-24 Genome UI static mesh command chain. No-donor factory remains blocked. See §16.
 
 ## 1. Goal
 
@@ -243,3 +244,71 @@ Factory remains blocked. Ordinary mesh and collision-bearing no-donor creation a
 - Save/reopen of a newly created static object. U
 - Collision cook/layout for a newly created static object. U
 - Whether a no-donor writer must emit retail Root/helper tree. C
+
+## 16. DEC-24 addendum — Genome UI static mesh command chain (2026-12-24)
+
+**Ticket:** DEC-24  
+**HEAD measurement:** `6e341a7`  
+**Rule:** previous DEC-19 / DEC-21 sections are unchanged. Production GWE code and donor-clone insertion were not edited. `CreateSpatialEntity` save-time Root creation is not re-measured here.
+
+### 16.1 Genome forms and strings
+
+Genome.exe SHA-256 `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7`. Mixed-mode IL was dumped with `System.Reflection.Metadata`. PDB placement RVAs remain IL, not native x64.
+
+Genome has no type named Data Browser / `aCFormBrowser` / `aCFormFile`. ASCII / UTF-16 `Data Browser` search returned not found. Closest forms: Template Admin, Import Admin, Vegetation Admin, New Template, Scene Compiler, Sector Admin, Entity Collection, Insert Admin.
+
+Measured UI strings: `Load Project`, `Save World`, `Template Admin`, `Insert Admin`, `Import Mesh`, `.xcmsh`. No `Insert Mesh` / `Place Entity` command string.
+
+IL scan of `CreateSpatialEntity`: no Genome caller. Genome.exe has no `CreateSpatialEntity` import.
+
+### 16.2 Measured UI command / event chain
+
+| UI entry | IL method | Measured create / insert | Classification |
+|---|---|---|---|
+| Template Admin tree select | `aCFormTemplateAdmin::OnTVAfterSelect` `0xEE2A0` IL 1221 | `ActiveDynamicLayer.CreateDynamicEntity`, `eCEntity.CreateFromTemplate`, copy world matrix, `DoInsertEntity`, then `SetInsertMode` / `SetClipboardMode` | dynamic TPLE instantiate |
+| Template Admin Place | `OnPlace` `0xEEAF0` IL 54 | `CancelInsert`, re-fire `OnTVAfterSelect` | same dynamic path |
+| Template Admin drag | `OnTVMouseMove` starts `DoDragDrop`; `OnTVDragOver` validates drop inside Template Admin | no mesh-from-resource create | template-tree drag |
+| New Template Create Mesh | `aCFormNewTemplate::CreateMesh` | `gCWorld.CreateDynamicEntity`, `eCVisualMeshDynamic_PS.SetResourceFilePath` | dynamic mesh template |
+| Scene Compiler | `CreateVisualEntity` IL 175 | `eCNode.Clone`, `RemoveAllPropertySets`, add `eCVisualMeshDynamic_PS` or `eCVisualMeshStatic_PS`, `DoInsertEntity` | clone-then-retarget |
+| Convert Entity Type | `aCLEOperation_ConvertEntityType.ExecuteOperation` | `g_CreatePropertyObject<eCVisualMeshDynamic_PS>` or `eCVisualMeshStatic_PS` on an existing entity | retarget |
+| Import Mesh | `aCFormImportAdmin::ImportMesh` IL 1868 | file dialog `*.ase;*.bse`, `iCMeshImporter.SetWriteStaticEntities`, `Process` | ASE/BSE resource import, not `.xcmsh` placement |
+| Vegetation Admin Add Mesh | `OnAddMeshClicked` | `eCVegetation_PS.CreateMesh`, `SetMeshFilePath` | vegetation mesh list |
+| Physics Admin Create Mesh | `OnButtonCreateMesh` | collision cook | not world placement |
+| Entity Collection drop | `OnDragDrop` | `MoveToWorldNode`, `DoChangeHierachy` | hierarchy move of existing entities |
+| Sector Admin tree drop | `OnTreeViewDragDrop` IL length 1; `OnTreeViewDragOver` sets drag effect | no create | stub / hit-test |
+| Insert Admin | `LoadConfig` / picking / moving / placing listboxes | no create / clone / mesh placement | UI state |
+| Default insert / place | `DoInsert` / `OnPlaceEntity` / `DoPlaceEntity` / `DoInsertEntity` | place, clone, or raise insert of an already constructed entity | placement, not factory |
+| Clipboard | `SetClipboardMode` `0x14805C` IL 3803 | `CreateHelperParent`, `CloneEntities`, `gCWorld.CreateDynamicEntity` | copy / clone |
+| Add children | `aCLEOperation_AddChildren.ExecuteOperation` | `CreateDynamicEntity` + `CreateFromTemplate`, or `eCNode.Clone` | dynamic or clone |
+
+IL callers of `CreateDynamicEntity`: AddChildren, Template Admin `OnTVAfterSelect`, `CloneSubgraphFrom`, `CreateHelperParent`, DefaultInsertMode `SetClipboardMode`, GrapTemplate Ok, NewTemplate CreateMesh / Navigation / Animation / Label / Empty.
+
+IL callers of `CreateFromTemplate`: AddChildren, Template Admin Redraw, Template Admin `OnTVAfterSelect`.
+
+IL callers of `eCVisualMeshStatic_PS`: Scene Compiler `CreateVisualEntity` and ConvertEntityType only.
+
+IL callers of `SetResourceFilePath`: Scene Compiler Preview (dynamic), NewTemplate CreateMesh (dynamic), NewTemplate CreateAnimation.
+
+### 16.3 Exact fallback point
+
+No measured Genome UI path constructs a new `eCSpatialEntity` from `G3_Object_Crystal_01.xcmsh` or another compiled mesh without cloning an existing node.
+
+The chain falls back as follows:
+
+1. Compiled `.xcmsh` is not an Import Mesh input. Import Mesh accepts `*.ase;*.bse` and writes resources.
+2. New Template Create Mesh creates a **dynamic** entity and sets `eCVisualMeshDynamic_PS`.
+3. Scene Compiler and Convert Entity Type add `eCVisualMeshStatic_PS` only after cloning or retargeting an existing node.
+4. Viewport place / insert / clipboard paths place or clone an already constructed entity.
+5. Native `CreateSpatialEntity` remains the save-time Root path from DEC-21. Genome IL does not call it.
+
+A hidden native editor path outside these IL methods remains U. Donor-clone / clone-retarget does not count as no-donor creation.
+
+### 16.4 Crystal corpus and disposable copy
+
+`G3_Object_Crystal_01.xcmsh` size 49212 SHA-256 `DCD70B18A9B9F540158E70385DD722C0D7FE247DB070A7BEB7BBAA08FBB579F0`. Absent from `testLevel01.node` (name hit -1).
+
+Disposable copy `D:\Data\testLevel_DEC24`: 33 files, hash mismatch 0 versus `D:\Data\testLevel`. Original `D:\Data\testLevel` was not modified. Crystal was not placed. No before/after placement hashes exist.
+
+### 16.5 Conclusion
+
+No genuine Genome static placement path from a compiled mesh resource was found. The measured UI chain falls back to ASE/BSE import, dynamic mesh template creation, clone-retarget, convert-existing-type, vegetation mesh list, collision cook, or hierarchy move. Controlled Crystal placement, save/reopen and original-game load were not performed. No-donor static factory remains blocked. DEC-24 does not close factory acceptance.
