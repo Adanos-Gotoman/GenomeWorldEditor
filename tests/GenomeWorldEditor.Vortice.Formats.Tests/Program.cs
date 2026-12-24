@@ -290,6 +290,16 @@ var goblinStampBytes = new byte[20];
 Buffer.BlockCopy(Convert.FromHexString(goblinStamp), 0, goblinStampBytes, 0, 16);
 Check(stampResolver.Resolve(goblinStampBytes).Resolution == TemplateCreatorStampResolver.Status.Ambiguous,
       "CPT Goblin creator stamp resolver preserves two-template ambiguity");
+var uniqueStampTarget = templateStampTargets
+    .Where(t => t.GuidHex.Length >= 32)
+    .GroupBy(t => t.GuidHex.Substring(0, 32), StringComparer.OrdinalIgnoreCase)
+    .First(g => g.Count() == 1).First();
+var uniqueStampBytes = new byte[20];
+Buffer.BlockCopy(Convert.FromHexString(uniqueStampTarget.GuidHex.Substring(0, 32)), 0, uniqueStampBytes, 0, 16);
+var uniqueStampResult = stampResolver.Resolve(uniqueStampBytes);
+Check(uniqueStampResult.Resolution == TemplateCreatorStampResolver.Status.Unique &&
+      uniqueStampResult.TemplatePath == uniqueStampTarget.Path,
+      "creator stamp resolver returns unique TPLE from real corpus");
 var invalidStamp = stampResolver.Resolve(new byte[19]);
 Check(invalidStamp.Resolution == TemplateCreatorStampResolver.Status.Invalid,
       "creator stamp resolver rejects non-20-byte payload");
