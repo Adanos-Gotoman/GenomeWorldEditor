@@ -926,3 +926,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Corpus docs currently show every one of 100 `.lrent` has same-stem `.lrentdat`; 100 named `.lrentdat` have headers, while 15 GUID `.lrentdat` lack `.lrent` (8 tableOff=0, 7 ten-byte stubs). For geometry, 2405 `.lrgeo` have same-stem `.lrgeodat`, while 8 GUID `.lrgeodat` lack `.lrgeo`. Verify counts against actual manifest corpus and include missing/ambiguous path counts.
 - Prove whether each stem resolves in the manifest's containing directory or another runtime root; capture actual path construction and case/Unicode handling. Reconcile the two KapDun Unicode path anomalies and do not silently normalize names.
 - Recommend a safe UI design distinguishing Dynamic layer (`.lrent` + `.lrentdat`) from Geometry layer (`.lrgeo` + `.lrgeodat`) and do not mislabel geometry stems as `.node`. No source changes in this audit.
+
+
+## ChatGPT implementation follow-up — correct SECDAT diagnostic terminology
+- `DescribePayloadRead` counts parsed entity records via `PayloadRow.SourceIndex`; `.secdat` rows are manifest stems and intentionally have no entity SourceIndex. Logging the generic summary for `.secdat` misleadingly emitted `entities=0` even when the manifest contained layer entries.
+- Split diagnostics: `.secdat` now logs `manifest layer stems=N`; only `.node` and `.lrentdat` use the entity/property-set summary. Commit `00c2175`.
+- Grok DEC-47 remains read-only and must validate the current HEAD including this diagnostic-only change.
