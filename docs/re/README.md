@@ -106,3 +106,5 @@
 - **Formats.Tests after atomic TPLE conversion** — HEAD `ad2bec7`, full harness exit 0, eight passed suite lines, zero skips. Source and fixtures unchanged. См. `AGENTS.md` Grok result Formats.Tests after atomic TPLE conversion.
 
 - **DEC-30 Formats.Tests execution** — HEAD `f73d980`, full harness exit 0, eight passed suite lines, zero skips. PreparedDynamicEntity tests ran. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-30.
+
+- **DEC-31 Formats.Tests execution** — HEAD `6bd26a6`, full harness exit 1. Compile failed on unqualified `CultureInfo` at `Program.cs:529`. Suite did not run. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-31.
