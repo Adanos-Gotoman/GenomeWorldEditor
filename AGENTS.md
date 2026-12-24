@@ -584,3 +584,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Live StartUp SysDyn `.lrentdat` and `.secdat` were present.
 - Source contains 319 `Check(` sites and 20 `ExpectInvalid(` sites. The run reached PreparedDynamicEntity success, requested identity, source template identity, all converted Property Sets, requested world matrix, defensive copies after mutating caller GUID/matrix, and NaN matrix rejection with a null partial result at `Program.cs:460-489`.
 - This run does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27.
+
+
+## ChatGPT implementation follow-up — transactional destination string mapping
+- Added destination-aware `TryPrepareDynamicEntity(WorldFile destination, ...)`. It requires an `.lrentdat` WorldFile, stages missing TPLE strings without mutating destination, converts every class block against staged indices, then commits the strings only after complete conversion. Full-table failure leaves destination table unchanged.
+- This still does not append a raw entity record or serialize any guessed envelope/common-body bytes.
+- Commits c2fc904, f99f281, 1e63eaf. Grok DEC-31: pull exact latest `gwe_projectStruct` HEAD; run full Formats.Tests and report command, SDK/runtime, exit code, diagnostics, suite lines/skips; explicitly confirm success and capacity-failure tests. Do not modify source or fixtures.
