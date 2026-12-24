@@ -508,3 +508,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - WPF Debug build: 0 errors, 90 existing warnings; Formats.Tests exit 0 on the pre-DEC-16 HEAD. Interactive Sector Data acceptance remains open (`docs/re/node/NODE_1E_SECTORDATA_VERIFY.md`).
 - Seven unwrapped NODE `0x38` / `0x48` samples independently walked to EOF, leftover 0. Passport status B; nested collision layout and unknown fields recorded in `NODE_3848_PASSPORT.md`, `NODE_3848_CORPUS.md`, `NODE_3848_UNKNOWN.md`. No reader or editor integration.
 - New DEC-16 NavExtract 0x1E implementation was committed after this build/test; it requires a fresh validation run.
+
+
+### DEC-17-NODE-3848-BOUNDED-READER — first read-only parser pass (2026-12-24)
+- Added a distinct bounded `UnwrappedNode3848File.Read` for versions `0x38` / `0x48`, preserving raw entity/property data and links; `0x1E` and `0x53` readers remain separate and unchanged (`5ecc077`, `327e039`, `7f7b683`).
+- Added synthetic fixtures and seven-file corpus count/EOF assertions (`6e2cf86`, `9938692`). Nested collision shapes remain opaque. No Sector Data, scene, runtime loading, or writer integration.
+- Grok validation pending. Even a structurally passing reader does not establish retail runtime compatibility: the passport's `ReadNodesV56` / `bCPOStream::ReadFile` framing mismatch remains open.
