@@ -598,3 +598,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact latest `gwe_projectStruct` HEAD after bd162e9 and run full Formats.Tests against the local Gothic 3 corpus and retail DLLs.
 - Report command, SDK/runtime, exit code, compile diagnostics, all suite lines/skips and explicit execution of destination preflight, template-default retention and LocalMatrix defensive-copy assertions.
 - Do not modify source or fixtures. This remains preparation, not a record writer.
+
+
+### DEC-35 — Capture a native editor-created Dynamic record (Grok)
+- On a disposable copy/project, instantiate a known TPLE in Genome as a genuinely new Dynamic Entity, save, close and reopen in Genome; attempt retail runtime load if practical.
+- Preserve original/result `.lrentdat`, `.lrent`, `.secdat`, TPLE and logs. Record hashes/sizes, GUID/name, template identity, parent, transform, sector, counts/link changes and exact new record byte span.
+- Compare against no-edit control and current parser/native writer evidence; classify bytes measured/copied/derived/unresolved. Never modify original game data or synthesize missing bytes. If blocked, document blocker and repeatable manual procedure.
+- DEC-34 full Formats.Tests validation remains separate. No writer code until evidence is captured.
