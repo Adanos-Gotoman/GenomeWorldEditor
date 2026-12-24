@@ -199,7 +199,7 @@ finally
     try { File.Delete(syntheticNavPath); } catch { }
 }
 // Synthetic empty-entity controls for the separately bounded unwrapped NODE 0x38/0x48 reader.
-byte[] BuildSyntheticNode3848(ushort version)
+byte[] BuildSyntheticNode3848(ushort version, bool withStringTable = false)
 {
     var bytes = new List<byte>();
     void U16(ushort v) => bytes.AddRange(BitConverter.GetBytes(v));
@@ -210,7 +210,8 @@ byte[] BuildSyntheticNode3848(ushort version)
         var b = System.Text.Encoding.Latin1.GetBytes(value);
         U16((ushort)b.Length); bytes.AddRange(b);
     }
-    U16(version); U16(1); bytes.Add(1); I32(1); Lp("Root");
+    U16(version); U16(1); bytes.Add(1); I32(withStringTable ? 2 : 1); Lp("Root");
+    if (withStringTable) Lp("SyntheticEntity");
     int remainingAt = bytes.Count; I32(0);
     I32(1); U16(0);
     if (version == 0x38)
@@ -218,14 +219,14 @@ byte[] BuildSyntheticNode3848(ushort version)
         U16(0x22); bytes.Add(0); U16(0x3B); U16(1);
         bytes.AddRange(Convert.FromHexString("00112233445566778899AABBCCDDEEFF"));
         bytes.AddRange(new byte[4]); bytes.AddRange(new byte[] { 1, 1, 0, 1, 0, 0, 1, 1 });
-        bytes.Add(0); F32(1f); bytes.AddRange(new byte[6]); Lp("");
+        bytes.Add(0); F32(1f); bytes.AddRange(new byte[6]); if (withStringTable) U16(1); else Lp("");
     }
     else
     {
         U16(0x23); bytes.Add(0); bytes.AddRange(new byte[84]); U16(0x3F); U16(1);
         bytes.AddRange(Convert.FromHexString("00112233445566778899AABBCCDDEEFF"));
         bytes.AddRange(new byte[4]); bytes.AddRange(new byte[] { 1, 1, 0, 1, 0, 1, 1, 0 });
-        F32(1f); bytes.AddRange(new byte[6]); Lp("");
+        F32(1f); bytes.AddRange(new byte[6]); if (withStringTable) U16(1); else Lp("");
     }
     for (int i = 0; i < 32; i++) F32(i % 16 == 0 ? 1f : 0f);
     bytes.AddRange(new byte[113]); I32(-1);
@@ -244,6 +245,17 @@ foreach (ushort version3848 in new ushort[] { 0x38, 0x48 })
           "synthetic bounded unwrapped NODE " + version3848.ToString("X2") + " entity");
     Check(parsed3848.ConsumedBytes == synthetic3848.Length && parsed3848.Links.Count == 0,
           "synthetic bounded unwrapped NODE " + version3848.ToString("X2") + " exact EOF");
+}
+
+foreach (ushort version3848 in new ushort[] { 0x38, 0x48 })
+{
+    byte[] syntheticWithTable = BuildSyntheticNode3848(version3848, withStringTable: true);
+    var parsedWithTable = UnwrappedNode3848File.Read(syntheticWithTable, "synthetic-table-" + version3848.ToString("X2") + ".node");
+    Check(parsedWithTable.StringTable.Count == 1 && parsedWithTable.StringTable[0] == "SyntheticEntity",
+          "synthetic NODE " + version3848.ToString("X2") + " Offset5 counts string-table entries");
+    Check(parsedWithTable.Entities.Count == 1 && parsedWithTable.Entities[0].Name == "SyntheticEntity" &&
+          parsedWithTable.ConsumedBytes == syntheticWithTable.Length,
+          "synthetic NODE " + version3848.ToString("X2") + " indexed name and exact EOF");
 }
 ExpectInvalid(() => UnwrappedNode3848File.Read(new byte[] { 0x1E, 0x00 }, "synthetic-wrong-3848.node"),
     "expected 0x38 or 0x48", "0x38/0x48 reader rejects 0x1E");
