@@ -698,3 +698,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - PreparedDynamicEntity now retains the exact 20-byte non-helper TPLE header identity as `TemplateCreatorStamp`. DEC-38 measured native SetCreator copies template PropertyID into the optional Dynamic creator stamp; Paladin's TPLE identity matches its persisted stamp byte-for-byte.
 - Added tests for 20-byte retention, Paladin TPLE-to-record stamp equality, and defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
 - This does not choose stamp-presence or tail-writing policy and does not create serialized record bytes.
+
+- DEC-41 validation scope updated to latest branch HEAD: include TemplateCreatorStamp retention, Paladin TPLE-to-record stamp equality and defensive-copy tests (`19043ea`, `33073f5`, `2fa8b79`) in addition to creator flag 2 and GUID collision checks.
