@@ -510,3 +510,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Current GWE `ReadLrentEntity` already consumes that `0x40` as the first envelope U16, then `0x53`, creator stamp, then `ReadEntityCommon` `0x53`. Paladin entity 1 offsets 455 / 457 / 459 / 460 / 480.
 - Creator-stamp last 4 bytes are the `bCPropertyID` DWORD at `+0x10`. `Read` consumes them then zeros memory; `Write` emits the live DWORD. Measured corpus tails are `00000000`. Semantic name of a nonzero tail remains U. Tails were not normalized.
 - Editor-produced Paladin record was not obtained. Production writer was not changed. Addendum: `docs/re/entity_factory/README.md` §17.
+
+
+## ChatGPT implementation follow-up — dynamic envelope metadata
+- DEC-26 confirmed the dynamic record begins with persisted gCEntity U16 0x40 followed by eCDynamicEntity U16 0x53. WorldFile.Entity now retains both values; WorldFile.BodyOf propagates them to EntityBody. The parser does not impose a new hard-coded 0x40 rejection because native Read@gCEntity has a special-case check for version 2 and otherwise continues to eCDynamicEntity.
+- Regression tests cover Paladin/CPT envelope versions, BodyOf propagation, a synthetic nonzero 4-byte creator-stamp tail preserved verbatim, and identity versus non-identity TPLE string-index remapping for each Paladin Property Set.
+- Commits: 1fccfb8, 90cc9c3, d8f9d33, 78dc4b8, 6e7e0c7, 856cc40, ea13477. Tests have not been executed in this session; do not report them passing.
