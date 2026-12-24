@@ -321,7 +321,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                      t.IndexOf("PropertyContainer", StringComparison.Ordinal) >= 0)
             {
                 field.ValueKind = FieldValueKind.Enumeration;
-                if (size == 6)
+                if (size == 6 && raw[offset] == 0x01 && raw[offset + 1] == 0x00)
                 {
                     int value = ReadI32(raw, offset + 2);
                     field.EnumValue = value;
