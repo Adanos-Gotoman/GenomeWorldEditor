@@ -672,3 +672,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 ### Sector Data — remove unused scene source indexes
 - Removed unused per-source `LoadedScene.Item` indexes and accessors after their only payload consumers were removed. The remaining scene-derived state is limited to viewport overlays (hidden/visibility and unassigned-object indication), not file inventory membership or payload construction. Commit `6854e73`.
+
+
+### Sector Data — expose `.sec` and `.lrent`
+- Added `.sec` and `.lrent` to the file-tree filter, expandability, and sector-payload classification. The existing readers are reused: `.sec` through `SecDat.Read`, `.lrent` through `WorldFile.Open` / LrentdatExtractor metadata. No new parser semantics introduced. Commit `071dc0d`.
+- Grok DEC-43 assigned to validate exact latest HEAD, build/tests, and remaining scene-overlay boundaries. UI acceptance remains open.
