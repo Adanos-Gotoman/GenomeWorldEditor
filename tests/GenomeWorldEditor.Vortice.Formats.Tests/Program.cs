@@ -437,12 +437,16 @@ for (int i = 0; i < convertedPaladinBatch.Count; i++)
         "atomic batch conversion preserves each converted class block: " + i);
 }
 
+Check(paladinTple.EntityHeader.PropertySetData.Length > 1,
+    "Paladin fixture contains multiple Property Sets for atomic failure coverage");
+
 int firstSetMapCalls = 0;
 Check(WorldFile.TryConvertTemplatePropertySet(
     paladinTple.EntityHeader.PropertySetData[0],
     paladinTple.StringTable,
     index => { firstSetMapCalls++; return index; },
     out _), "first Paladin Property Set conversion measures mapper calls");
+Check(firstSetMapCalls > 0, "first Paladin Property Set exercises destination string mapping");
 int batchMapCalls = 0;
 Check(!WorldFile.TryConvertTemplatePropertySets(
     paladinTple.EntityHeader.PropertySetData,
