@@ -1,6 +1,7 @@
 # Native Entity Factory — evidence task
 
-**Status:** queued for Grok runtime evidence after DEC-16/17 parser validation.  
+**Ticket:** DEC-18-DYNAMIC-ENTITY-FACTORY-EVIDENCE  
+**Status:** queued for Grok runtime evidence after DEC-17 parser validation. Static creation is tracked separately in `docs/re/static_entity_factory/README.md` (DEC-19).  
 **Implementation owner:** ChatGPT after the evidence passport is reviewed.  
 **Scope:** create a genuinely new Entity from an original TPLE in the native Gothic 3 world formats.
 
@@ -17,6 +18,8 @@ This is useful and already supports existing static-object workflows, but it is 
 \`TemplateFileReader\` already retains parsed TPLE headers, property rows and exact \`PropertySetBlob.RawData\`. No writer/factory currently turns these into a new native NODE/LRENTDAT entity.
 
 ## 2. Required independent evidence (Grok)
+
+This ticket is exclusively the dynamic TPLE-instantiation path. Do not fold static geometry-layer creation into this passport; report shared lower-level structures separately and link to DEC-19 where relevant.
 
 Inspect retail \`Engine.dll\` / \`Game.dll\` and independent implementations around:
 
