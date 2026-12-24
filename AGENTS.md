@@ -396,3 +396,9 @@ The DEC-18 and DEC-19 retail passports are delivered. Do not repeat their alread
 - ChatGPT owns factory contracts, code audit and GWE implementation after the relevant gate. Existing static donor-clone insertion must remain intact.
 - Grok may work DEC-20, DEC-21 and DEC-22 independently. Keep commits small, in the single `gwe_projectStruct` branch, and do not rewrite previous evidence; append dated results.
 - These assignments supersede earlier AGENTS lines that say Grok is still waiting to begin DEC-18/DEC-19 runtime evidence.
+
+
+### Additional validation request — WorldFile 0x53 serializer baseline
+- Run the updated Formats.Tests harness on the local game corpus and report the four new byte-identical `WorldFile.Bytes()` assertions: SHyb static NODE, CStat static NODE, CPT dynamic LRENTDAT and Paladin dynamic LRENTDAT.
+- If any assertion fails, capture the first differing offset and classify whether it is entity framing, links, string-table offset/content or trailing data. Do not silently relax the assertion or modify the writer; report evidence to ChatGPT.
+- This is a read/write baseline for the existing 0x53 path only. It does not validate new no-donor entity creation or NODE 0x38/0x48.
