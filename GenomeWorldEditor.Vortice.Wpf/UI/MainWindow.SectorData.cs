@@ -2227,6 +2227,7 @@ public partial class MainWindow
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrent"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrentdat"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".node"))) n++;
+        if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrgeo"))) n++;
         if (System.IO.File.Exists(System.IO.Path.Combine(dir, stem + ".lrgeodat"))) n++;
         return n > 1 ? name : stem;
     }
