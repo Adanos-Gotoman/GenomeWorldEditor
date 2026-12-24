@@ -120,6 +120,57 @@ var tple02 = new byte[48];
 tple02[0] = 0x02; tple02[4] = 0x2A; tple02[42] = 0x04;
 ExpectInvalid(() => TemplateFileReader.Parse(tple02, "synthetic-02.tple"), "Not a Genome TPLE file", "TPLE 02 header rejected");
 
+// Minimal synthetic unwrapped NODE 0x1E with one property set/property. This validates
+// bounded class/property framing independently of the user's local retail corpus.
+var syntheticNodeBytes = new List<byte>();
+void AddU16(ushort value) => syntheticNodeBytes.AddRange(BitConverter.GetBytes(value));
+void AddI32(int value) => syntheticNodeBytes.AddRange(BitConverter.GetBytes(value));
+void AddF32(float value) => syntheticNodeBytes.AddRange(BitConverter.GetBytes(value));
+void AddLp(string value)
+{
+    byte[] bytes = System.Text.Encoding.Latin1.GetBytes(value);
+    AddU16((ushort)bytes.Length);
+    syntheticNodeBytes.AddRange(bytes);
+}
+AddU16(0x1E); AddI32(1); AddU16(0);
+AddU16(0x22); syntheticNodeBytes.Add(0); AddU16(0x2A); AddU16(1);
+syntheticNodeBytes.AddRange(Convert.FromHexString("00112233445566778899AABBCCDDEEFF"));
+syntheticNodeBytes.AddRange(new byte[4]); syntheticNodeBytes.AddRange(new byte[8]);
+syntheticNodeBytes.Add(0); AddF32(1f); syntheticNodeBytes.AddRange(new byte[5]);
+AddLp("SyntheticRoot");
+for (int i = 0; i < 32; i++) AddF32(i % 16 == 0 ? 1f : 0f);
+syntheticNodeBytes.AddRange(new byte[104]); AddF32(1f); syntheticNodeBytes.Add(0); AddF32(1f);
+AddI32(1); // class count
+var propertyBody = new List<byte>();
+propertyBody.AddRange(BitConverter.GetBytes((ushort)1));
+propertyBody.AddRange(BitConverter.GetBytes(1)); // property count
+void AddBodyLp(string value)
+{
+    byte[] bytes = System.Text.Encoding.Latin1.GetBytes(value);
+    propertyBody.AddRange(BitConverter.GetBytes((ushort)bytes.Length));
+    propertyBody.AddRange(bytes);
+}
+AddBodyLp("ResourceFileName"); AddBodyLp("bCString");
+propertyBody.AddRange(BitConverter.GetBytes((ushort)0));
+propertyBody.AddRange(BitConverter.GetBytes(3));
+propertyBody.AddRange(new byte[] { 0x41, 0x42, 0x43 });
+propertyBody.AddRange(BitConverter.GetBytes((ushort)0));
+AddU16(1); syntheticNodeBytes.AddRange(new byte[6]); AddLp("eCVisualMeshStatic_PS");
+syntheticNodeBytes.AddRange(new byte[5]); AddU16(0); AddI32(propertyBody.Count);
+syntheticNodeBytes.AddRange(propertyBody);
+AddI32(unchecked((int)0xDEADC0DE)); AddI32(-1); AddI32(-1);
+var syntheticNode = UnwrappedNodeFile.Read(syntheticNodeBytes.ToArray(), "synthetic-1e.node");
+Check(syntheticNode.Entities.Count == 1 && syntheticNode.Entities[0].Name == "SyntheticRoot",
+      "synthetic bounded unwrapped NODE entity");
+Check(syntheticNode.Entities[0].PropertySets.Count == 1 &&
+      syntheticNode.Entities[0].PropertySets[0].Name == "eCVisualMeshStatic_PS",
+      "synthetic bounded unwrapped NODE property set");
+Check(syntheticNode.Entities[0].PropertySets[0].Properties.Count == 1 &&
+      syntheticNode.Entities[0].PropertySets[0].Properties[0].RawData.SequenceEqual(new byte[] { 0x41, 0x42, 0x43 }),
+      "synthetic bounded unwrapped NODE raw property payload");
+Check(syntheticNode.ConsumedBytes == syntheticNodeBytes.Count,
+      "synthetic bounded unwrapped NODE exact EOF");
+
 Console.WriteLine("Synthetic format-gap rejection tests passed.");
 
 var dataRoot = @"D:\Data\Data";
