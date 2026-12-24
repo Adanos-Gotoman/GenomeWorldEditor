@@ -25,6 +25,8 @@ public sealed class UnwrappedNode3848File
         public ushort Version { get; init; }
         public int ClassId { get; init; }
         public string Name { get; init; } = "";
+        public string SecondName { get; init; } = "";
+        public string InnerName { get; init; } = "";
         public ushort BodyVersion { get; init; }
         public IReadOnlyList<Property> Properties { get; init; } = Array.Empty<Property>();
         public byte[] BodyPrefix { get; init; } = Array.Empty<byte>();
@@ -197,7 +199,7 @@ public sealed class UnwrappedNode3848File
         int classId = r.I32();
         string name = ReadName(r, table, indexedNames, "property-set name");
         r.Skip(6, "property-set marker");
-        _ = ReadName(r, table, indexedNames, "property-set second name");
+        string secondName = ReadName(r, table, indexedNames, "property-set second name");
         r.Skip(5, "property-set header");
         ushort bodyVersion = r.U16();
         int bodySize = r.I32();
@@ -206,8 +208,9 @@ public sealed class UnwrappedNode3848File
         int bodyStart = r.Position;
         int bodyEnd = checked(bodyStart + bodySize);
 
-        if (bodyVersion == 1)
-            _ = ReadNameWithin(r, table, indexedNames, bodyEnd, "property-set inner name");
+        string innerName = bodyVersion == 1
+            ? ReadNameWithin(r, table, indexedNames, bodyEnd, "property-set inner name")
+            : "";
         byte[] bodyPrefix = Array.Empty<byte>();
         if (bodyVersion <= 0x51)
         {
@@ -245,7 +248,8 @@ public sealed class UnwrappedNode3848File
         int end = r.Position;
         return new PropertySet
         {
-            Version = version, ClassId = classId, Name = name, BodyVersion = bodyVersion,
+            Version = version, ClassId = classId, Name = name, SecondName = secondName,
+            InnerName = innerName, BodyVersion = bodyVersion,
             Properties = properties, BodyPrefix = bodyPrefix, OpaqueTail = tail,
             RawData = Slice(r.Data, start, end - start)
         };
