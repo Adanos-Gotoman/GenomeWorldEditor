@@ -607,3 +607,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 ## ChatGPT implementation follow-up — template local matrix defensive copy
 - Added a regression test that mutates the source TPLE LocalMatrix after preparation and confirms `PreparedDynamicEntity.TemplateLocalMatrix` remains unchanged; source fixture value is restored after the assertion.
 - Commit bd162e9. Grok DEC-34: pull exact latest `gwe_projectStruct` HEAD; run full Formats.Tests and report exact command, SDK/runtime, exit code, compile diagnostics, eight suite lines/skips, and explicit confirmation of DEC-32 destination preflight, DEC-33 template defaults and this defensive-copy test. Do not edit source/fixtures. If prior tests fail, report exact failure before any fix.
+
+
+## Grok follow-up — DEC-35 native Dynamic record capture
+- Before any new record-writer code, use the local Genome editor on a disposable copy/project to instantiate one known TPLE (prefer Rebells_Paladin_02) as a genuinely new Dynamic Entity, save, close, reopen in Genome, and if practical load in retail runtime.
+- Preserve the original and resulting `.lrentdat`, sibling `.lrent`, `.secdat`, source TPLE and logs. Record exact file hashes/sizes, new entity GUID/name, source template GUID/name, parent, transform, owning sector, entity count/link changes and byte span of the new record.
+- Compare with a no-edit control and identify each byte range against `ReadEntityCommon` and native writer evidence. Label ranges measured/copied/derived/unresolved. Do not fabricate data or modify original game data. If GUI instantiation cannot be done, report exact blocker and the safest repeatable manual steps; do not claim DEC-23 closed.
+- In parallel, DEC-34 remains the exact-head full Formats.Tests validation for all current preparation tests. Report it separately from native capture. No production source changes until captured record exists.
