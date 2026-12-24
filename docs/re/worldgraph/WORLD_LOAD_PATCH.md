@@ -132,3 +132,7 @@ Harness проверяет CPT creator flags, Ambiguous Goblin stamp на дву
 ## 9. Editor-side creator stamp resolver
 
 `TemplateCreatorStampResolver` compares the first 16 bytes of the measured 20-byte world creator stamp with non-helper TPLE header GUIDs. It returns `Unique`, `Missing`, `Ambiguous`, or `Invalid`; duplicate GUIDs never select the first file. The last four stamp bytes are not interpreted. The CPT Goblin control stamp is intentionally Ambiguous across `Easteregg_CPT_Goblin_01.tple` and `Easteregg_Goblin.tple`. The resolver is a format-layer lookup primitive; it is not yet wired into Entity Admin or world-load simulation. Corpus regression added; execution pending.
+
+## 10. Entity Admin integration
+
+The existing project `EntityProxyCatalog` now builds `TemplateCreatorStampResolver` from the same already parsed, de-duplicated non-helper TPLE headers used by template proxy resolution. It does not perform a second template scan. Entity Admin displays `EntityCreatorStamp` resolution as Unique/Missing/Ambiguous/Invalid, shows the unique template name/path or ambiguous candidate count, and displays `OuterCreatorStamp` separately as RAW. The 20-byte stamp is matched by its first 16 bytes only; the remaining four bytes stay opaque. This is inspection/navigation evidence only: it does not simulate `PatchWithTemplate`, determine per-field override policy, or modify the entity. Tests include a unique real-corpus target and the known ambiguous CPT Goblin stamp. Build/UI acceptance pending.
