@@ -725,3 +725,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - File/folder counts, hidden flags and loose rows still come from `LoadedScene`. Parse failure stays a read-error row.
 - CPT/Ardea/Faring VFX/Start_Points/Dummy Water manifests and layers reconciled. Faring VFX `0x38` / GENOMEDL layers fail `WorldFile.Open`. Ardea folder has one unreferenced malformed `.lrentdat`.
 - Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — Sector Data inventory/overlay separation
+- Removed LoadedScene-derived counts from folder and source-file labels. Disk inventory rows now show names only. Loose session objects are explicitly labelled `unassigned (viewport: N)`; visibility eye state remains a separate viewport overlay. Commit `451132d`.
