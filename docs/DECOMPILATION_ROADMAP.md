@@ -623,3 +623,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Continue GWE-only reverse engineering using local retail/editor DLLs and existing real `.lrentdat` corpus; separate original-Genome assignment is not a dependency.
 - Reconcile `gCEntity` 0x40, `eCDynamicEntity` 0x53, optional 20-byte `bCPropertyID`, shared-body boundary, native read/write byte order and conditional presence. Compare multiple real Dynamic records (Paladin/CPT), show exact offsets/lengths/hex evidence, and label measured vs inferred.
 - Establish final four creator-stamp bytes semantics or explicitly mark unknown; do not normalize or select a generation policy without evidence. No production writer or fixture edits. Keep Static Factory and NODE runtime acceptance separate.
+
+
+### DEC-39 — Validate Dynamic instance identity preflight (Grok)
+- Pull exact current `gwe_projectStruct` HEAD after `6fe936d` / `5b54cca` and run no-incremental build plus full Formats.Tests.
+- Explicitly confirm all-zero GUID rejection, existing destination GUID collision rejection, and unchanged destination Table/StrIdx on collision. Report command, SDK/runtime, exit codes, diagnostics, complete suite output and skips.
+- No source/fixture edits. This is preparation-input validation only; no Dynamic record writer is implied.
