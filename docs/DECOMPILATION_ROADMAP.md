@@ -652,3 +652,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Regression checks: 20-byte preservation, Paladin TPLE-to-record byte equality, defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
 
 - DEC-41 scope update: validation target is the exact current branch HEAD, including `TemplateCreatorStamp` provenance commits `19043ea` / `33073f5` / `2fa8b79`. Explicitly verify 20-byte retention, Paladin TPLE-to-record stamp equality and defensive copy in addition to the creator flag 2 test and GUID collision tests.
+
+
+### Sector Data — strict disk-authoritative payload rows
+- `ReadPayloadRows` parses selected source-file bytes. Removed the subsequent merge of session-inserted `LoadedScene` items (`MergeAssigned`), which previously made the displayed file tree contain unsaved scene-only objects.
+- Sector Data now represents records physically present in the selected file. Session insertions become visible after successful save and payload refresh. Commit `3ecaa25`.
+- Grok DEC-40 audit remains read-only and must verify exact-HEAD behavior, source path selection, all supported file formats, and any remaining scene-derived display path.
