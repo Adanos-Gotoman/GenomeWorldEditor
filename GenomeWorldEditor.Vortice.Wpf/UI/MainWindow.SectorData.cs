@@ -2509,8 +2509,7 @@ public partial class MainWindow
                     + "\nArtifact: " + rec.ArtifactPath
                     + "\nResolution: " + (exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
                 var artifactRow = new EyeRow(label, rowKey, -1,
-                    exists ? EyeRow.Kind.SourceFile : EyeRow.Kind.Entity,
-                    false, depth, rec.ArtifactPath, false, false,
+                    EyeRow.Kind.Entity, false, depth, rec.ArtifactPath, false, false,
                     exists ? "manifest-artifact" : "manifest-missing", detail);
                 MarkAssign(artifactRow);
                 SectorDataList.Items.Insert(end + i, artifactRow);
