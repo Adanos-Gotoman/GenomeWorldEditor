@@ -611,3 +611,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact HEAD after 3d80e51; run full Formats.Tests and no-incremental build; report SDK/runtime, command, exit code, diagnostics, suite lines/skips, and explicit DEC-32/33/34 assertion coverage. No source/fixture edits.
 - Diagnose original Genome launch crash (`0xe0434352` / `0xc000041d`, dump HRESULT `E_INVALIDARG`) through reversible checks of working directory, command line, config, dependencies, logs and dump stack. Do not patch/inject/replace Genome or modify original game data.
 - If Genome stays open safely, perform DEC-35 only on disposable `testLevel_DEC23`; otherwise report blocker, no claims of success.
+
+
+### DEC-37 — GWE Formats.Tests independent validation (Grok)
+- This task is strictly the GWE workstream. The user's separate original-Genome assignment is not a GWE dependency or blocker.
+- Pull exact current `gwe_projectStruct` HEAD and run no-incremental build plus full Formats.Tests. Report commands, SDK/runtime, exit codes, diagnostics, complete suite lines/skips, and explicit coverage of DEC-32/33/34 assertions.
+- No source/fixture edits. Report failures verbatim; do not silently fix them. `TryPrepareDynamicEntity` remains preparation-only.
