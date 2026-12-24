@@ -469,3 +469,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 ### Optional media scope — BIK
 - BIK/Bink is a media playback concern, not a dependency of world decompilation, Entity/Property Set reconstruction, World Graph or world serialization. Keep it outside critical path; revisit only for a dedicated media browser/cutscene workflow.
+
+
+### DEC-12-CREATOR-STAMP-UI — Entity Admin integration (2026-12-24)
+- The project-wide `EntityProxyCatalog` now builds `TemplateCreatorStampResolver` from the same de-duplicated non-helper TPLE headers already parsed for template proxies; no second TPLE scan is performed (`fbbcb39`).
+- Entity Admin shows the entity-level 20-byte creator stamp resolution (Unique/Missing/Ambiguous/Invalid), unique TPLE name/path or ambiguous candidate count, and outer creator stamp separately as RAW (`983fbfa`). The 4-byte tail remains opaque; this is not a simulation of runtime `PatchWithTemplate` and does not infer field override policy.
+- Corpus regression covers one unique target and the CPT Goblin duplicate/ambiguous stamp (`68d30ef`). Local build, full harness and UI acceptance remain pending.
