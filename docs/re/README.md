@@ -42,6 +42,10 @@
 - **NODE passport** — первый проход `.node`. См. [node/README.md](node/README.md).
 - **NODE unwrapped gap** — 13 `.node` без `GENOMFLE`. См. [node/NODE_UNWRAPPED_GAP.md](node/NODE_UNWRAPPED_GAP.md).
 - **NODE 0x1E reader failure** — отказ и исправление `UnwrappedNodeFile.Read`. См. [node/NODE_1E_READER_FAILURE.md](node/NODE_1E_READER_FAILURE.md).
+- **NODE 0x1E Sector Data verification** — независимая проверка интеграции. См. [node/NODE_1E_SECTORDATA_VERIFY.md](node/NODE_1E_SECTORDATA_VERIFY.md).
+- **NODE 0x38 / 0x48 passport** — независимое измерение семи unwrapped файлов. См. [node/NODE_3848_PASSPORT.md](node/NODE_3848_PASSPORT.md).
+- **NODE 0x38 / 0x48 corpus** — hashes, offsets и контрольные количества. См. [node/NODE_3848_CORPUS.md](node/NODE_3848_CORPUS.md).
+- **NODE 0x38 / 0x48 unknown fields** — измеренные, но не интерпретированные поля. См. [node/NODE_3848_UNKNOWN.md](node/NODE_3848_UNKNOWN.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
 - **TPLE legacy gap** — 51 отказ reader. См. [tple/TPLE_LEGACY_GAP.md](tple/TPLE_LEGACY_GAP.md).
 - **TPLE RefTemplate evidence** — файловые цепочки и runtime `PatchEntity`. См. [tple/TPLE_REFTEMPLATE_EVIDENCE.md](tple/TPLE_REFTEMPLATE_EVIDENCE.md).

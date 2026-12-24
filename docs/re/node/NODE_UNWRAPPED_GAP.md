@@ -14,7 +14,7 @@
 
 
 
-Связанные документы: [README.md](README.md), [../lrentdat/LRENTDAT_UNWRAPPED_GAP.md](../lrentdat/LRENTDAT_UNWRAPPED_GAP.md), [../hierarchy/README.md](../hierarchy/README.md).
+Связанные документы: [README.md](README.md), [../lrentdat/LRENTDAT_UNWRAPPED_GAP.md](../lrentdat/LRENTDAT_UNWRAPPED_GAP.md), [../hierarchy/README.md](../hierarchy/README.md), [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md), [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md).
 
 
 
@@ -293,6 +293,8 @@ Inner `0x2A` не хранит I32 extra перед classCount.
 
 Writer по-прежнему не доказан. Runtime: `0x1E` совпадает с `ReadNodesOld`; `0x38`/`0x48` не совпадают с `ReadFile`. См. [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
 
+Поправки независимого переизмерения 2026-12-24 записаны в §15. Паспорт семейства: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md). Корпус: [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md). Неизвестные поля: [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md).
+
 
 ## 9. Separate bounded reader — 0x1E only (2026-12-24)
 
@@ -331,3 +333,21 @@ Sector Data's expanded child Entity rows now receive their own `PropertySetDetai
 ## 14. NavZone selection fallback
 
 Sector Data's `SelectNavZone` previously returned `true` when polygon lookup was pending or yielded no unique polygon. That consumed the double-click and prevented `FocusPayloadEntity` from moving the camera to the source Entity's measured world-matrix origin. Commit `d84f6d5` now returns `false` in those two cases after retaining the pending asynchronous scan, allowing the normal Entity focus to run immediately. A later successful scan may still focus the polygon. This is a navigation fallback only; it does not decode NavZone geometry or mark empty polygon data as valid.
+
+## 15. Independent remeasure 0x38 / 0x48 and Sector Data 0x1E check (2026-12-24)
+
+Grok independently remeasured the seven `0x38` / `0x48` files from original bytes. Declared counts in §8.2 remain valid. All seven files still reach EOF leftover 0. Readers were not changed. Editor integration for `0x38` / `0x48` was not created.
+
+Corrections to earlier gap text:
+
+- Header lp `Root` is not the name of entity 0. Entity 0 is empty on all 7 files. The §2 sentence that the first entity is named `Root` is therefore false for this family.
+- Remaining I32 equals the number of bytes after the remaining field.
+- String indexes are 1-based; index 0 is reserved empty even when stored `table[0]` is a real name. Landscape_02 `table[0]='G3_Myrtana_Landscape_02_0'`.
+- The 6-byte pad is not always zeros. Water Depth named entities use `00 00 00 01 00`.
+- `0x48` extra after the trailer is I32 `-1`, then F32 `1.0`, then U16 `0`, then classCount. §8.2 omitted the I32 `-1`.
+- Collision class tails contain nested shape records without class version, class id, or `DEADC0DE`. Nested counts are in [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md).
+
+Format passport: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md).  
+Unknown fields: [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md).
+
+Sector Data `0x1E` verification after `c8c1049` / `20498f3` / `d84f6d5` is in [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md). WPF Debug build finished with 0 errors. Dummy Water and Landscape_03 reader counts match §8.1. Interactive UI acceptance remains open. `MainWindow.SectorData.cs` was not edited in this pass.

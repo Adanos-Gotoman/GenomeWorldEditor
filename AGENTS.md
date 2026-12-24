@@ -287,3 +287,16 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Follow-up `20498f3`: when expanding a child Entity row in Sector Data, pass its `PropertySetDetails` into the child `EyeRow` too. This keeps RAW field inspection available at every hierarchy depth, not only top-level entities. WPF compile/UI validation still pending.
 
 - Follow-up `d84f6d5`: Sector Data's NavZone double-click no longer swallows the normal Entity focus when polygon lookup is missing/ambiguous or still scanning. It continues the asynchronous polygon scan, returns control to the caller, and lets `FocusPayloadEntity` focus the source Entity matrix as an immediate fallback. This does not create or decode NavZone polygons. WPF compile/UI validation pending.
+
+## Grok follow-up — DEC-14-SECTORDATA-UNWRAPPED-1E verification (2026-12-24)
+- Independent check after `c8c1049`, `20498f3`, and `d84f6d5`. `MainWindow.SectorData.cs` was not edited.
+- WPF Debug build: 0 errors, 90 existing warnings. Formats.Tests harness exit 0.
+- Dummy Water: `UnwrappedNodeFile.Read` 3 / 3 / 17 / 2, leftover 0. Landscape_03: 182 / 432 / 2030 / 181, leftover 0. `WorldFile.Open` still rejects both with `need GENOMFLE`.
+- Nested child `PropertySetDetails` is present at `MainWindow.SectorData.cs:3054-3057` after `20498f3`. No remaining confirmed code defect. Interactive UI acceptance remains open. Report: `docs/re/node/NODE_1E_SECTORDATA_VERIFY.md`.
+
+## Grok assignment — NODE 0x38 / 0x48 format passport (2026-12-24)
+- Independent remeasure of the seven unwrapped `0x38` / `0x48` files listed in `docs/re/node/NODE_UNWRAPPED_GAP.md`. All seven files walked to EOF leftover 0. Nested collision schema measured. Passport status B. No reader, no editor integration, existing readers unchanged.
+- Evidence: `docs/re/node/NODE_3848_PASSPORT.md`, `docs/re/node/NODE_3848_CORPUS.md`, `docs/re/node/NODE_3848_UNKNOWN.md`.
+- Do not fit `0x38` / `0x48` to `UnwrappedNodeFile` `0x1E` or `WorldFile` `0x53`. Do not wire Sector Data to these versions until a bounded reader reproduces the corpus counts.
+- ChatGPT: keep Sector Data `0x1E` UI acceptance open. Do not start `0x38` / `0x48` integration until this passport is reviewed.
+

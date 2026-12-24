@@ -4,11 +4,11 @@
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
 **Статус тикета:** паспорт первого прохода. Раскладка рабочего `.node` на 2408 локальных файлах имеет статус B. Статус A не ставится: нет независимого подтверждения вне корпуса.  
-**Gap 2026-12-24:** 13 файлов без `GENOMFLE` разобраны в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). Отказ и исправление `UnwrappedNodeFile.Read` — в [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md).  
+**Gap 2026-12-24:** 13 файлов без `GENOMFLE` разобраны в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). Отказ и исправление `UnwrappedNodeFile.Read` — в [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md). Проверка Sector Data `0x1E` — в [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md). Паспорт `0x38` / `0x48` — в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md).  
 **Reader эталона:** `WorldFile.Open`. `NodeFile.Read` — отдельный extractor картинки сцены, не эталон полной раскладки.  
 **Правило:** известная раскладка `WorldFile` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), динамический слой [../lrentdat/README.md](../lrentdat/README.md), unwrapped gap [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), отказ ридера `0x1E` [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md), Property Sets [../propertysets/README.md](../propertysets/README.md), иерархия [../hierarchy/README.md](../hierarchy/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md), unwrapped runtime [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), динамический слой [../lrentdat/README.md](../lrentdat/README.md), unwrapped gap [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), отказ ридера `0x1E` [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md), проверка Sector Data `0x1E` [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md), паспорт `0x38` / `0x48` [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), корпус `0x38` / `0x48` [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), неизвестные поля `0x38` / `0x48` [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md), Property Sets [../propertysets/README.md](../propertysets/README.md), иерархия [../hierarchy/README.md](../hierarchy/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md), unwrapped runtime [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
 
 ## 1. Scope и варианты
 
@@ -192,7 +192,7 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 
 ## 10. Open questions
 
-- Отдельный вход для 13 `.node` без `GENOMFLE` нужен: текущий `WorldFile` их не читает. Измерительный walk всех 13 файлов до EOF записан в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
+- Отдельный вход для 13 `.node` без `GENOMFLE` нужен: текущий `WorldFile` их не читает. Измерительный walk всех 13 файлов до EOF записан в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). `0x1E` читает `UnwrappedNodeFile.Read`. Паспорт `0x38` / `0x48` записан в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md); reader и интеграция в редактор ещё не создавались.
 - Почему `*_SHyb.node` не держат retail helper tree.
 - Hash-census `Projects_compiled.pak33`: pak `.node` совпали с loose по содержимому. См. [../pak/README.md](../pak/README.md).
 - Согласование creator skip и эвристики матрицы между `NodeFile` и `WorldFile` — предложение для владельца readers, код здесь не менялся.
@@ -205,3 +205,5 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-24: полный walk сущностей всех 13 unwrapped `.node` до EOF записан в том же gap-отчёте.
 - 2026-12-24: нулевые creator flags корпуса и runtime `ReadNodesV83` / `Read@eCSpatialEntity` записаны в [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
 - 2026-12-24: отказ `UnwrappedNodeFile.Read` разобран по offsets в [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md); после исправления class header/body полный harness завершился с кодом 0.
+- 2026-12-24: независимая проверка Sector Data `0x1E` записана в [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md). Интерактивный UI acceptance остаётся открытым.
+- 2026-12-24: независимое переизмерение семи файлов `0x38` / `0x48` записано в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md) и [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md). Reader не создавался.
