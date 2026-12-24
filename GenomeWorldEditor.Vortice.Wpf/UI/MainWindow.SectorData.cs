@@ -2742,11 +2742,19 @@ public partial class MainWindow
                     for (int fi = 0; fi < cls.Fields.Count; fi++)
                     {
                         var field = cls.Fields[fi];
-                        detail.Append("\n  ").Append(field.Name).Append(" : ").Append(field.Type);
+                        detail.Append("\n  ").Append(field.Name).Append(" : ").Append(field.Type)
+                            .Append(" [").Append(field.ValueKind).Append(", offset=").Append(field.DataOffset)
+                            .Append(", size=").Append(field.DataSize).Append("]");
                         if (!string.IsNullOrWhiteSpace(field.Text))
                             detail.Append(" = ").Append(field.Text);
-                        else if (field.RawData != null && field.RawData.Length > 0)
-                            detail.Append(" = <").Append(field.RawData.Length).Append(" raw bytes>");
+                        if (field.RawData != null && field.RawData.Length > 24)
+                        {
+                            detail.Append(" | RAW ");
+                            int preview = Math.Min(24, field.RawData.Length);
+                            for (int ri = 0; ri < preview; ri++)
+                                detail.Append(field.RawData[ri].ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+                            detail.Append("… (").Append(field.RawData.Length).Append(" bytes)");
+                        }
                     }
                 }
                 allRows[i].PropertySetDetails = detail.ToString();
