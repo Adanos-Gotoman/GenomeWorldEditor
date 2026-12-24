@@ -350,6 +350,26 @@ var paladinTask = paladin.BodyOf(1).Classes.First(c => c.Name == "gCScriptRoutin
 Check(paladinTask.RawData.Length == 2 && paladin.Table[BitConverter.ToUInt16(paladinTask.RawData, 0)] == "ZS_Guard", "Paladin_02 world CurrentTask ZS_Guard");
 var paladinTple = TemplateFileReader.Parse(File.ReadAllBytes(paladinTplePath), paladinTplePath);
 var paladinTpleTask = paladinTple.EntityHeader!.Properties.First(r => r.PropertySet == "gCScriptRoutine_PS" && r.Name == "CurrentTask");
+
+var convertedPaladinSets = 0;
+foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
+{
+    Check(WorldFile.TryConvertTemplatePropertySet(
+        propertySet,
+        paladinTple.StringTable,
+        index => index,
+        out var convertedBlock), "Paladin TPLE Property Set converts: " + propertySet.Name);
+    Check(convertedBlock.Length == propertySet.RawData.Length - 6,
+        "Paladin TPLE Property Set wrapper removed exactly once: " + propertySet.Name);
+    var expectedClassBlock = propertySet.RawData.AsSpan(0, 2).ToArray()
+        .Concat(propertySet.RawData.AsSpan(8).ToArray()).ToArray();
+    Check(convertedBlock.AsSpan().SequenceEqual(expectedClassBlock),
+        "Paladin TPLE identity string mapping preserves class payload: " + propertySet.Name);
+    convertedPaladinSets++;
+}
+Check(convertedPaladinSets == paladinTple.EntityHeader.PropertySetData.Length && convertedPaladinSets > 0,
+    "all Paladin TPLE Property Sets have conversion coverage");
+
 Check(paladinTpleTask.RawData.Length == 2 && paladinTple.StringTable[BitConverter.ToUInt16(paladinTpleTask.RawData, 0)] == "", "Paladin_02 TPLE CurrentTask empty");
 
 Check(!shyb.Ents[0].HasEntityCreatorStamp && !shyb.Ents[1].HasEntityCreatorStamp, "SHyb controls have no creator stamp");
