@@ -738,3 +738,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-25 — Sector Data index diagnostics
 - Replaced silent catches in `ReadStems` and `EnsureStemMap` with path-aware diagnostic logging. Commit `d1d4eb6`.
+
+
+2026-12-25 — Sector Data read diagnostics
+- Extended payload read summary logging to `.sec`, `.secdat`, and `.lrent`. Commit `7094b08`.
+- Grok DEC-44 assigned to validate manifest entry representation, referenced-file integrity, legacy LRENT behavior, NODE dispatch, exact-HEAD build/tests.
