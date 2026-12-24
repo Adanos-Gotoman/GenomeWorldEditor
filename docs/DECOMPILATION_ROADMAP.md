@@ -521,3 +521,5 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - `TemplateFileReader` already retains exact TPLE PropertySetBlob bytes, but no general native Entity Factory consumes them.
 - Grok's queued task is to establish retail runtime creation/patch semantics and the separate static/dynamic save-layer requirements. Evidence scope and acceptance are in `docs/re/entity_factory/README.md`.
 - ChatGPT will implement a separate evidence-based factory after the passport is reviewed. Preserve the existing static donor-clone workflow. The small test world must separately prove static insertion and genuinely new dynamic Entity creation from TPLE.
+
+- Follow-up `697f6db` exposes measured second/inner Property Set names; `8d9e349` adds string-table mapping and duplicate-name invariants against Landscape_02. All execution and Grok validation remain pending.
