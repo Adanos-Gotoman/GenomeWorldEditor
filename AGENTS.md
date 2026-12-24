@@ -740,3 +740,15 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Native read consumes a stamp only when the creator byte `== 1`. Native write emits the stamp when `HasCreator` or `+0x1B8`/`+0x230` `IsValid`. Shared `eCEntity` body starts immediately after the optional stamp. `Read@bCPropertyID` zeros `+0x10` after reading the tail; `Write` emits the live DWORD. Nonzero-tail meaning remains U. `CreateRandom` zeros a new entity GUID tail at construction; that is not a selected writer policy.
 - Unwrapped `0x38` Faring/MoraSul records and G3_StartUp SysDyn are separate envelopes. Faring GUID tail `EAB00000` was recorded and not normalized.
 - No-donor writer remains blocked by the missing editor-produced record and by unproven GUID/stamp tails, common-body R fields, matrices, bounds, class payloads, parent link and string-table growth. `TryPrepareDynamicEntity` remains preparation only. DEC-17, DEC-23, DEC-28 and DEC-35 are not accepted. Static Factory remains blocked per DEC-27. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## ChatGPT implementation follow-up — exact native Dynamic creator flag
+- DEC-38 proved native `Read@eCDynamicEntity` reads the optional 20-byte `bCPropertyID` only when the creator byte is exactly `1`; GWE previously treated every nonzero byte as present.
+- Changed `WorldFile.ReadLrentEntity` to `r.U8() == 1`. Added a regression using a no-stamp Paladin RootEntity with its creator byte mutated to `2`; parser must take the native no-stamp branch, preserve the GUID offset, and round-trip bytes unchanged.
+- Commits `8ec76d7` (parser) and `4f5e596` (test).
+
+## Grok DEC-41 — Validate exact creator-flag parity and outstanding GWE tests
+- Pull exact current `gwe_projectStruct` HEAD after `4f5e596`; verify clean source/fixture tree and branch/HEAD.
+- Run no-incremental build and full Formats.Tests. Report exact commands, SDK/runtime, exit codes, diagnostics, all suite lines/skips.
+- Explicitly confirm: creator flag 2 takes no-stamp branch and preserves GUID offset/byte-identical round trip; zero/duplicate/deleted GUID rejection and unchanged destination Table/StrIdx; all DEC-32/33/34 checks.
+- No source/fixture edits. Report any failure verbatim; ChatGPT owns fixes. Separately report whether DEC-38 evidence is fully represented in §19 and whether DEC-40 read-only Sector Data audit has started; do not modify those reports or source.
