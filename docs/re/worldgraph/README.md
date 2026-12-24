@@ -136,3 +136,5 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.
+
+- Follow-up `49d7c4b` / `f7640fb`: added `TemplateCreatorStampResolver` for measured 20-byte `.lrentdat` creator stamps against non-helper TPLE header GUIDs. Only first 16 bytes are identity-matched; 4-byte tail remains opaque. States: Unique/Missing/Ambiguous/Invalid. Added full loose-template-corpus regression preserving the CPT Goblin's two-template ambiguity. Resolver is not yet connected to Entity Admin or any world-load writer/simulator. Build/test execution pending.
