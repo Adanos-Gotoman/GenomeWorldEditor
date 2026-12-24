@@ -717,3 +717,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Remove legacy scene-derived Sector Data payload builder
 - Removed unused `ScenePayload` (no call sites), a legacy alternative that built hierarchy from LoadedScene items and ProjectContext. Commit `84fde71`.
 - DEC-40 remains a read-only audit of all other scene-state dependencies.
+
+
+2026-12-25 — Grok DEC-40 Sector Data disk-authority audit
+- Exact HEAD `4c0be05`. Evidence `docs/re/secdat/SECTOR_DATA_DISK_AUTHORITY.md`. Source and fixtures unchanged.
+- `BeginPayload` now stores disk `ReadPayloadRows` only; `MergeAssigned` and unused `ScenePayload` are gone.
+- File/folder counts, hidden flags and loose rows still come from `LoadedScene`. Parse failure stays a read-error row.
+- CPT/Ardea/Faring VFX/Start_Points/Dummy Water manifests and layers reconciled. Faring VFX `0x38` / GENOMEDL layers fail `WorldFile.Open`. Ardea folder has one unreferenced malformed `.lrentdat`.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.

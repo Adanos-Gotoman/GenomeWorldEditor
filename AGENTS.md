@@ -803,3 +803,15 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Commit `84fde71`. DEC-40 remains Grok's read-only audit; its exact-HEAD target must include this commit as well as `3ecaa25`.
 
 - DEC-40 target refresh: include `84fde71` (removal of unused `ScenePayload`) and the follow-up documentation commits. Confirm the deleted builder had no call sites; inspect the full latest `MainWindow.SectorData.cs` for any remaining scene-derived source inventory or fallback. Do not edit source.
+
+
+## Grok result — DEC-40 Sector Data disk-authority audit (2026-12-25)
+- Exact HEAD `4c0be052b08d314c752c279bb790a804350cc937` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log`. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_DISK_AUTHORITY.md`.
+- `3ecaa25` verified: `BeginPayload` stores `ReadPayloadRows(key)` directly; `MergeAssigned` is gone. `84fde71` verified: `ScenePayload` is gone. `SceneItemsForSource` / `InsertedItemsForSource` remain with no call sites.
+- Expanded `.secdat` / `.node` / `.lrentdat` payload rows are disk-backed. Parse failure returns `(read error: ...)` and does not substitute scene rows.
+- Remaining invalid inventory dependencies: file/folder counts, hidden flags and `no sector (N)` still come from `LoadedScene` via `CollectSectorStats` / `LooseSceneCount` / `StampSectorRow`. Scene absence or rebuild still changes those counts.
+- Folder/file listing is disk enumeration, not secdat membership. `.lrent` and `.sec` are not listed. NODE `0x38`/`0x48` is not dispatched; Faring VFX referenced layers fail `WorldFile.Open` and would show read-error rows.
+- Manifest reconciliation: CPT 1 lrent / 2 entities; Ardea 78 + 2 plus unreferenced 10-byte `{6D10B5AD-...}.lrentdat`; Faring VFX raw secdat, both layers fail `WorldFile.Open`, Spat.node is `0x38` with 1 entity via `UnwrappedNode3848File`; Start_Points 32 node entities; Faring Levelmesh has Dummy Water `0x1E` and no secdat.
+- Commands: solution Debug build exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- DEC-17 is not accepted. Interactive Sector Data UI was not run. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.

@@ -123,3 +123,5 @@
 - **DEC-38 Dynamic envelope/creator-stamp audit** — wrapped `0x40`/`0x53` prefix, optional 20-byte stamp and shared-body boundary reconciled on 35437 retail records plus Paladin/CPT/SysDyn controls. Stamp/GUID tails measured `00000000`; nonzero meaning U. No-donor writer still blocked. См. [entity_factory/README.md](entity_factory/README.md) §19.
 
 - **DEC-39 / DEC-41 Formats.Tests execution** — HEAD `fb8d3c2`, full harness exit 0, eight passed suite lines, zero skips. Creator flag 2, zero/duplicate/deleted GUID rejection, unchanged destination `Table` / `StrIdx`, `TemplateCreatorStamp` provenance, and DEC-32/33/34 assertions ran and passed. Source and fixtures unchanged. DEC-40 audit had not started. См. `AGENTS.md` Grok result DEC-41.
+
+- **DEC-40 Sector Data disk-authority audit** — HEAD `4c0be05`. Expanded payload rows are disk-backed after `3ecaa25` / `84fde71`. File/folder counts, hidden flags and loose rows still come from `LoadedScene`. CPT/Ardea/Faring VFX/Start_Points/Dummy Water reconciled. См. [secdat/SECTOR_DATA_DISK_AUTHORITY.md](secdat/SECTOR_DATA_DISK_AUTHORITY.md).
