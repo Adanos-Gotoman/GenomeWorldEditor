@@ -161,3 +161,10 @@ The following are confirmed code facts on the current branch; they are not claim
 ### Consequence for implementation
 
 Do not bolt a new factory directly into `SectorSaveService.Write`. First isolate format-specific builders/writers and a multi-file save plan. Reuse the current template parser, stamp resolver, class-block converter and sector index reader/writer behind explicit validation. Keep the existing donor insertion path as a separate fallback/compatibility operation, not as the factory implementation.
+
+### `WorldFile.Bytes()` — an important existing serialization boundary
+
+- `WorldFile.Bytes()` is the current serializer for the already-parsed 0x53 `.node` / `.lrentdat` model. It rebuilds the entity count, emits each non-deleted raw entity record, remaps and emits parent-child link indices, writes the link terminator, and preserves or rebuilds the string-table tail depending on `TableChanged`.
+- This is a useful native-format persistence primitive, but it does **not** construct a new entity record. It only emits bytes from the existing `Raw` list. `CloneLike`, `AdoptRoot`, `AdoptForeign` and `TakeNodeEntities` still obtain entity bytes from a donor record.
+- Consequently, a no-donor factory may be able to target `WorldFile`'s in-memory model and `Bytes()` once it has an evidence-backed entity-record builder. The builder must populate all framing fields, raw entity bytes, spans, identity, transforms, class payloads and link entries consistently; simply adding an `Entity` object to `Ents` is insufficient.
+- Added corpus regression assertions for unchanged byte-identical `Bytes()` round trips across SHyb static NODE, CStat static NODE, CPT dynamic LRENTDAT and Paladin dynamic LRENTDAT (91cfe3b). These tests are committed but have not yet been executed in this session; Grok/local harness validation is required before relying on them.
