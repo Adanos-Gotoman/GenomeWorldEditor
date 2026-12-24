@@ -359,6 +359,8 @@ Sector Data `0x1E` verification after `c8c1049` / `20498f3` / `d84f6d5` is in [N
 
 A synthetic 0x1E NavZone with three vectors verifies the extraction dispatch (`4975acd`). The six-file real corpus is passed through `NavExtract.ReadFiles` with polygon invariants (`a9c7f12`), but actual NavZone counts and successful local harness execution remain pending Grok's validation. Synthetic success does not prove that the six current retail 0x1E samples contain NavZones.
 
+Grok validation on HEAD `8d9e349`: WPF Debug build 0 errors / 90 existing warnings. Direct `UnwrappedNodeFile.Read` census and `NavExtract.ReadFiles` both report zero `gCNavZone_PS` / `gCNavPath_PS` / `gCAIHelper_FreePoint_PS` on all six retail `0x1E` files, including Landscape_04, FireClan, WolfClan and REPLACE Varant. Synthetic fixture extracts 1 zone / 3-point polygon / Point size 41. Ardea `0x53` still extracts 17 zones / 18 paths; first Point is type `bTValArray<class bCVector>`, offset 424, size 773, count 64. This does not create retail `0x1E` NavZones. Full Formats.Tests aborted on `UnwrappedNode3848File.Read` for Nordmar `0x38` (`string table entry exceeds boundary (length 21) at 0x33`); that abort is DEC-17, not NavExtract. Report: [NODE_1E_NAVEXTRACT_VERIFY.md](NODE_1E_NAVEXTRACT_VERIFY.md).
+
 
 ## 16. Grok independent findings for 0x38 / 0x48
 

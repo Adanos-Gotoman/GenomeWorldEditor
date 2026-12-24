@@ -331,3 +331,17 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Grok owns local reverse-engineering evidence after finishing the current parser validation. Inspect retail `Engine.dll` / `Game.dll` creation paths around the already identified `OnCreateFromTemplate` / `PatchEntity` / `PatchWithTemplate` / dynamic layer creation, and compare with g3dit or other independent implementations. Determine exact source/target records, GUID generation, creator stamps, flags, matrices, parent links, dynamic-vs-static differences, required LRENTDAT/NODE wrappers and save order. Record offsets, function callers, byte-level examples, and unknowns in `docs/re/entity_factory/README.md` (create folder/file if absent).
 - Do not write a production factory or modify the existing save path from hypotheses. First deliver a measured factory passport and a minimal fixture plan. Do not equate runtime template patching with serialization of a new entity.
 - ChatGPT owns design/implementation after evidence: a separate `EntityFactory` / writer path with bounded tests, exact TPLE source blob preservation, new unique identity generation only where proven, and save/reopen regression. Do not break the existing static donor-clone workflow. The final acceptance world must separately contain a user-created static object and a user-created dynamic Entity.
+
+## Grok result — DEC-16-NAVEXTRACT-UNWRAPPED-1E (2026-12-24)
+- Independent validation on HEAD `8d9e349`. `NavExtract.cs` and Formats.Tests `Program.cs` were not edited.
+- WPF Debug build: 0 errors, 90 existing warnings. Formats.Tests aborted on `UnwrappedNode3848File.Read` for Nordmar `0x38`: `string table entry exceeds boundary (length 21) at 0x33` (`Program.cs:680`). Proxy, PropertyID, synthetic `0x1E` NavZone and six-file `0x1E` corpus checks ran before that abort.
+- All six retail `0x1E` files: reader and NavExtract both report `gCNavZone_PS` = 0, `gCNavPath_PS` = 0, `gCAIHelper_FreePoint_PS` = 0, Point fields = 0. Landscape_04, FireClan, WolfClan and REPLACE Varant also have no NavZone.
+- Synthetic 0x1E fixture: 1 zone, 3-point polygon, Point type `bTValArray<class bCVector>`, RAW size 41.
+- Ardea `0x53` control unchanged: 17 zones, 18 paths, first polygon 64, Point offset 424 size 773. This pass does not fix empty NavZones. Report: `docs/re/node/NODE_1E_NAVEXTRACT_VERIFY.md`.
+
+## Grok result — DEC-17-NODE-3848-BOUNDED-READER (2026-12-24)
+- Independent validation on HEAD `8d9e349`. `UnwrappedNode3848File.cs` and Formats.Tests `Program.cs` were not edited.
+- WPF Debug build: 0 errors, 90 existing warnings. Formats.Tests aborted at `Program.cs:680` on Nordmar `0x38`: `string table entry exceeds boundary (length 21) at 0x33`.
+- Reader accepts the two no-table Spat files to EOF. The five table files fail before entity records.
+- Independent measurement: `Offset5 - 1` equals string-table entry count, not byte size. Nordmar Offset5 49, walked 48 entries / 1134 bytes, remaining at 1149, entity 0 at 1159.
+- Landscape_02 stored `table[0] = G3_Myrtana_Landscape_02_0`; nested collision second-name index 1 resolves to that entry. Report: `docs/re/node/NODE_3848_READER_VERIFY.md`. ChatGPT owns the reader fix.

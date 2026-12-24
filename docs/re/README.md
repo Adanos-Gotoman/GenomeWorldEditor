@@ -46,6 +46,8 @@
 - **NODE 0x38 / 0x48 passport** — независимое измерение семи unwrapped файлов. См. [node/NODE_3848_PASSPORT.md](node/NODE_3848_PASSPORT.md).
 - **NODE 0x38 / 0x48 corpus** — hashes, offsets и контрольные количества. См. [node/NODE_3848_CORPUS.md](node/NODE_3848_CORPUS.md).
 - **NODE 0x38 / 0x48 unknown fields** — измеренные, но не интерпретированные поля. См. [node/NODE_3848_UNKNOWN.md](node/NODE_3848_UNKNOWN.md).
+- **NODE 0x1E NavExtract verification** — независимая проверка извлечения NavZone. См. [node/NODE_1E_NAVEXTRACT_VERIFY.md](node/NODE_1E_NAVEXTRACT_VERIFY.md).
+- **NODE 0x38 / 0x48 reader verification** — независимая проверка bounded reader. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
 - **TPLE legacy gap** — 51 отказ reader. См. [tple/TPLE_LEGACY_GAP.md](tple/TPLE_LEGACY_GAP.md).
 - **TPLE RefTemplate evidence** — файловые цепочки и runtime `PatchEntity`. См. [tple/TPLE_REFTEMPLATE_EVIDENCE.md](tple/TPLE_REFTEMPLATE_EVIDENCE.md).
