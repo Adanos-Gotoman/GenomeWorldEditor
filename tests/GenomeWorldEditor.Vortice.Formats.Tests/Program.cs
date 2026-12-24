@@ -457,6 +457,38 @@ Check(!WorldFile.TryConvertTemplatePropertySets(
 Check(rejectedPaladinBatch.Count == 0,
     "atomic batch conversion returns no partial list after a later Property Set fails");
 
+var requestedDynamicGuid = Convert.FromHexString("102132435465768798A9BACBDCEDFE0F");
+var requestedDynamicMatrix = (float[])paladinTple.EntityHeader.WorldMatrix.Clone();
+Check(WorldFile.TryPrepareDynamicEntity(
+    paladinTple,
+    "GWE_Test_Dynamic",
+    requestedDynamicGuid,
+    requestedDynamicMatrix,
+    index => index,
+    out var preparedDynamic), "TPLE prepares validated Dynamic Entity input");
+Check(preparedDynamic.Name == "GWE_Test_Dynamic" &&
+      preparedDynamic.Guid.SequenceEqual(requestedDynamicGuid),
+    "prepared Dynamic Entity retains requested instance identity");
+Check(preparedDynamic.TemplateName == paladinTple.EntityHeader.Name &&
+      preparedDynamic.TemplateGuid == paladinTple.EntityHeader.Guid,
+    "prepared Dynamic Entity retains source template identity");
+Check(preparedDynamic.PropertySets.Count == paladinTple.EntityHeader.PropertySetData.Length,
+    "prepared Dynamic Entity contains all converted TPLE Property Sets");
+Check(preparedDynamic.WorldMatrix.SequenceEqual(requestedDynamicMatrix),
+    "prepared Dynamic Entity retains requested world matrix");
+requestedDynamicGuid[0] ^= 0xFF;
+requestedDynamicMatrix[12] += 1000;
+Check(preparedDynamic.Guid[0] != requestedDynamicGuid[0] &&
+      preparedDynamic.WorldMatrix[12] != requestedDynamicMatrix[12],
+    "prepared Dynamic Entity owns defensive copies of identity and transform");
+var invalidDynamicMatrix = (float[])paladinTple.EntityHeader.WorldMatrix.Clone();
+invalidDynamicMatrix[0] = float.NaN;
+Check(!WorldFile.TryPrepareDynamicEntity(
+    paladinTple, "GWE_Invalid", new byte[16], invalidDynamicMatrix, index => index, out var invalidPreparedDynamic) &&
+    invalidPreparedDynamic == null,
+    "prepared Dynamic Entity rejects non-finite matrix without partial result");
+
+
 
 foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
 {
