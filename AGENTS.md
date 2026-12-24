@@ -790,3 +790,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Inspection of `MainWindow.SectorData.cs` found that `ReadPayloadRows` already parses the selected `.node` / `.lrentdat` bytes from disk, but `BeginPayload` then called `MergeAssigned`, appending unsaved session-inserted scene items into the same rows. This mixed file facts with scene state and violated the requested disk-authoritative inspection model.
 - Removed `MergeAssigned` and its call. Expanded Sector Data now displays only records parsed from the selected source file. An unsaved insertion appears after it is actually saved to that file and the payload is refreshed. No scene fallback or synthetic scene rows are used for file inspection.
 - Commit `3ecaa25`. Grok DEC-40 remains read-only: audit source selection, disk path authority, all supported file families and UI behavior; verify this change on exact HEAD, build/tests, and report any other scene-derived data path. No edits by Grok.
+
+
+## Grok DEC-40 — exact-HEAD audit handoff update (2026-12-25)
+- Start the previously assigned read-only audit now against the latest `gwe_projectStruct` HEAD containing `3ecaa25` and the documentation follow-ups. Do not use the older `fb8d3c2` test snapshot as the target.
+- Specifically verify `BeginPayload` now stores `ReadPayloadRows(key)` directly and no longer merges `LoadedScene` insertions; confirm there is no remaining scene fallback in the disk inventory. Audit every other Sector Data use of scene state under the categories already listed above.
+- Run WPF Debug build and full Formats.Tests on exact HEAD, report SDK/runtime, exact commands, exit codes, warnings, all suite lines/skips. Validate `.secdat` manifest plus its referenced `.node` / `.lrentdat` files and report parsed counts, missing/duplicate paths, malformed records. Do not edit source, fixtures, or reports; ChatGPT owns follow-up changes.
