@@ -1716,8 +1716,6 @@ public partial class MainWindow
     {
         public string FileKey = "";
         public string CellKey = "";
-        public string SourceKey = "";
-        public string PayloadSourceKey = "";
         public string[] DirectoryKeys = System.Array.Empty<string>();
         public bool Hidden;
         public bool IsLoose;
@@ -1730,8 +1728,6 @@ public partial class MainWindow
     private readonly System.Collections.Generic.Dictionary<LoadedScene.Item, SectorStatEntry> _sectorStatsByItem = new();
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsFilesCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Collections.Generic.Dictionary<string, (int count, int hidden)> _sectorStatsDirsCache = new(StringComparer.OrdinalIgnoreCase);
-    private readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<LoadedScene.Item>> _sectorItemsBySource = new(StringComparer.OrdinalIgnoreCase);
-    private readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<LoadedScene.Item>> _sectorInsertedBySource = new(StringComparer.OrdinalIgnoreCase);
 
     private void InvalidateSectorStatsCache()
     {
@@ -1742,8 +1738,6 @@ public partial class MainWindow
         _sectorStatsByItem.Clear();
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
-        _sectorItemsBySource.Clear();
-        _sectorInsertedBySource.Clear();
         _sectorStatFiles = null;
         _sectorStatDirs = null;
     }
@@ -1764,8 +1758,6 @@ public partial class MainWindow
         _sectorStatsByItem.Clear();
         _sectorStatsFilesCache.Clear();
         _sectorStatsDirsCache.Clear();
-        _sectorItemsBySource.Clear();
-        _sectorInsertedBySource.Clear();
         _sectorLooseCountCache = 0;
         _sectorStatsScene = scene;
         _sectorStatsRoot = root;
@@ -1786,12 +1778,10 @@ public partial class MainWindow
     {
         var entry = new SectorStatEntry { Hidden = item.Hidden };
         string file = NormPath(item.SourceFile);
-        entry.SourceKey = file;
         string sourceLeaf = System.IO.Path.GetFileName(item.SourceFile ?? "");
         entry.IsLoose = sourceLeaf.Length == 0
             || sourceLeaf.Equals("unassigned.node", StringComparison.OrdinalIgnoreCase)
             || sourceLeaf.Equals("unassigned.lrentdat", StringComparison.OrdinalIgnoreCase);
-        if (item.Inserted) entry.PayloadSourceKey = file;
         if (file.Length == 0) return entry;
 
         string? walk = null;
@@ -1844,51 +1834,6 @@ public partial class MainWindow
         foreach (string key in entry.DirectoryKeys)
             ChangeSectorStatCount(_sectorStatsDirsCache, key, entry.Hidden, delta);
 
-        if (entry.SourceKey.Length > 0)
-        {
-            if (delta > 0)
-            {
-                if (!_sectorItemsBySource.TryGetValue(entry.SourceKey, out var allItems))
-                    _sectorItemsBySource[entry.SourceKey] = allItems = new System.Collections.Generic.List<LoadedScene.Item>();
-                if (!allItems.Contains(item)) allItems.Add(item);
-            }
-            else if (_sectorItemsBySource.TryGetValue(entry.SourceKey, out var allItems))
-            {
-                allItems.Remove(item);
-                if (allItems.Count == 0) _sectorItemsBySource.Remove(entry.SourceKey);
-            }
-        }
-
-        if (entry.PayloadSourceKey.Length == 0) return;
-        if (delta > 0)
-        {
-            if (!_sectorInsertedBySource.TryGetValue(entry.PayloadSourceKey, out var items))
-                _sectorInsertedBySource[entry.PayloadSourceKey] = items = new System.Collections.Generic.List<LoadedScene.Item>();
-            if (!items.Contains(item)) items.Add(item);
-        }
-        else if (_sectorInsertedBySource.TryGetValue(entry.PayloadSourceKey, out var items))
-        {
-            items.Remove(item);
-            if (items.Count == 0) _sectorInsertedBySource.Remove(entry.PayloadSourceKey);
-        }
-    }
-
-    private System.Collections.Generic.IReadOnlyList<LoadedScene.Item> SceneItemsForSource(string source)
-    {
-        EnsureSectorStatsCache();
-        string key = NormPath(source);
-        return key.Length > 0 && _sectorItemsBySource.TryGetValue(key, out var items)
-            ? items
-            : System.Array.Empty<LoadedScene.Item>();
-    }
-
-    private System.Collections.Generic.IReadOnlyList<LoadedScene.Item> InsertedItemsForSource(string source)
-    {
-        EnsureSectorStatsCache();
-        string key = NormPath(source);
-        return key.Length > 0 && _sectorInsertedBySource.TryGetValue(key, out var items)
-            ? items
-            : System.Array.Empty<LoadedScene.Item>();
     }
 
     private void AddSectorStatItemCore(LoadedScene.Item item)
