@@ -321,3 +321,8 @@ After that layout was applied, the unmodified full harness exited 0. All six `0x
 `MainWindow.SectorData.ReadPayloadRows` now dispatches `.node` files whose leading U16 is `0x1E` to `UnwrappedNodeFile.Read` (`c8c1049`). It displays entity name/GUID, world-matrix position, ordered Property Set names, field type/flags/size and RAW payload preview, opaque class tails, and the entity tree from measured link pairs. This bypasses `WorldFile.Open` only for this exact version; `0x53` remains unchanged.
 
 This is not mesh/scene import, semantic field decoding, transform editing, or a writer. `SectorSaveService` and `NodeFile` save offsets must not be used for unwrapped `0x1E`. WPF compile and interactive acceptance are pending. First manual checks should use Faring Dummy Water (3 entities / 3 classes / 17 properties / 2 links) and Landscape_03 (182 / 432 / 2030 / 181), confirming child expansion, selection, and coordinate focus.
+
+
+## 13. Hierarchy detail propagation follow-up
+
+Sector Data's expanded child Entity rows now receive their own `PropertySetDetails` payload (`20498f3`). Before this fix, top-level entities showed the RAW Property Set detail text, but clicking into a nested child created an `EyeRow` without that detail string. This is a UI data-propagation fix only; no format/parser behavior changed. WPF build and UI verification remain pending.
