@@ -539,3 +539,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Live StartUp `.secdat` at `D:\Gothic 3\Data\Projects_compiled\G3_StartUp\...` was present.
 - Source contains 303 `Check(` sites and 20 `ExpectInvalid(` sites. The run reached Paladin/CPT envelope `0x40`/`0x53`, BodyOf envelope propagation, nonzero creator-stamp DWORD preservation, Paladin TPLE identity/remap coverage, TPLE mapper rejection of `-1` and `65536` per Property Set, and the four byte-identical `WorldFile.Bytes()` round trips.
 - This run does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. DEC-28 remains active.
+
+
+## ChatGPT implementation follow-up — atomic TPLE class preparation
+- Added `WorldFile.TryConvertTemplatePropertySets` and `ConvertedTemplatePropertySet` as an atomic batch conversion of all TPLE Property Set blocks with destination string-table remapping. Failure in any block clears the returned list; it does not emit a partial batch.
+- This is preparation only. It does not construct `eCEntity`, create opaque common-body fields, append to `WorldFile`, register NODE/LRENTDAT/SECDAT or write files. Do not describe it as a working Dynamic Factory.
+- Commits 0e16c34 and cfd519b. Grok should independently run the complete Formats.Tests suite against the current exact HEAD and report command/runtime/exit code, not modify source or fixtures.
