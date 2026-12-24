@@ -682,3 +682,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Sector Data — report broken index reads
 - `ReadStems` now logs `.secdat` parse failures with file path and exception; `EnsureStemMap` logs directory enumeration failures with root and exception. Previously both were silently swallowed. Commit `d1d4eb6`.
 - This is diagnostic visibility only; structured parse status in the disk inventory remains open.
+
+
+### Sector Data — manifest and legacy read diagnostics
+- `DescribePayloadRead` summaries now log for `.sec`, `.secdat`, and `.lrent` alongside `.node` and `.lrentdat`, so manifest counts and legacy payload outcomes are visible. Commit `7094b08`.
+- This is not yet a claim that manifest entries are navigable file rows or that `.lrent` is fully validated. Grok DEC-44 owns exact-HEAD validation and corpus evidence.
