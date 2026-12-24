@@ -50,8 +50,12 @@ Gothic 3 — структура проекта и секторных файло�
 - .node — слой статических / spatial сущностей. Полный reader WorldFile читает сущности, их GUID, матрицы, связи, Property Sets и сохраняемые RAW-области. NodeFile — отдельный облегчённый extractor для данных сцены/геометрии; он не заменяет WorldFile.
   - В проекте .node подключается через список stems в .secdat.
   - Не все варианты с суффиксами Spat / SpG / SHyb / CStat одинаковы; суффикс не следует трактовать как доказательство полной семантики без анализа содержимого.
+  - 13 .node без GENOMFLE имеют version 0x1E / 0x38 / 0x48 и length-prefixed имена. Текущий WorldFile их отвергает. docs/re/node/NODE_UNWRAPPED_GAP.md.
+  - Рабочий CStat держит Root -> helper -> objects. Рабочий SHyb вешает объекты сразу на Root. docs/re/hierarchy/README.md.
 - .lrentdat — слой динамических сущностей, включая NPC и объекты, состояние которых может меняться. Полный reader — WorldFile. Соседний .lrent обычно является stub/сопутствующим файлом, а не содержимым слоя.
   - Payload eCEntityProxy / eCTemplateEntityProxy измерен отдельно в NODE/LRENTDAT/TPLE. Пустой scalar 01 00 00, непустой 01 00 01 + 16 байт GUID + 4 байта. Decoder не включён. docs/re/proxy/README.md.
+  - 18 отказов .lrentdat: 7 stubs, 8 tableOff=0, 3 без GENOMFLE. Unwrapped 0x38 хранит inline string list. docs/re/lrentdat/LRENTDAT_UNWRAPPED_GAP.md.
+  - BodyOf: long на корпусе size 4, bCPropertyID size 20 с нулевым хвостом, enum size 6. docs/re/propertysets/README.md.
 - .lrent — соседний заголовок динамического слоя класса gCDynamicLayer. На локальном корпусе 100 файлов. Рабочий wrapped файл имеет размер 217 байт, tableOff=78 и свойства EntityType, SectorPtr, IsPersistable. Список сущностей лежит в соседнем .lrentdat.
   - Паспорт первого прохода: docs/re/lrent/README.md
 - .lrgeo — соседний заголовок слоя класса gCGeometryLayer. На локальном корпусе 2424 файла. Рабочий wrapped файл имеет размер 264 байта, tableOff=90 и свойства OriginImportName, GeometryType, SectorPtr, IsPersistable. Строк ContextBox и HybridContext в .lrgeo нет; коробка лежит в соседнем .lrgeodat.
@@ -142,6 +146,9 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/gui/README.md — паспорт g3.gui.res / theme_g3.thm. Loose res отличается от gui.pak. Theme совпал.
 - docs/re/fx/README.md — паспорт .fx / .fxge / .fxc. Loose editor tree: 8 .fx, 12 .fxge, 36 .fxc. Materials.pak: 16 .fx, без .fxge/.fxc. Все 8 общих ge_* отличаются от loose. Это не GENOMFLE.
 - docs/re/proxy/README.md — evidence eCEntityProxy / eCTemplateEntityProxy.
+- docs/re/tple/TPLE_LEGACY_GAP.md — 51 отказ TemplateFileReader: 50 файлов 02 00 00 00 и waterfall desync.
+- docs/re/tple/TPLE_REFTEMPLATE_EVIDENCE.md — 5690 RefTemplate уникально резолвятся; child не хранит Property Sets.
+- docs/re/worldgraph/README.md — confirmed / assumed / unknown связи мира.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
 - docs/re/stringtable-ini/README.md — паспорт stringtable.ini. Loose UTF-16, pak отличается. World subset UTF-8 German hex.

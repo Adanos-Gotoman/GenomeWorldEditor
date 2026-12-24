@@ -1,0 +1,218 @@
+# NODE — 13 файлов без ведущего GENOMFLE
+
+
+
+**Дата:** 2026-12-24  
+
+**Ветка:** `gwe_projectStruct`  
+
+**Владелец:** Grok  
+
+**Reader под проверкой:** `WorldFile.Open`, `NodeFile.Read`  
+
+**Правило:** парсеры не менялись. Новый reader не создавался. RAW байты файлов не переписывались.
+
+
+
+Связанные документы: [README.md](README.md), [../lrentdat/LRENTDAT_UNWRAPPED_GAP.md](../lrentdat/LRENTDAT_UNWRAPPED_GAP.md), [../hierarchy/README.md](../hierarchy/README.md).
+
+
+
+## 1. Корпус отказа
+
+
+
+Прогон 2026-12-24 на `Formats.dll` 341504 байт, SHA-256 `3042714C12182294897E733E64D837B284C3DE6634FE63BCB2A8C867B9E455B4`.
+
+
+
+Loose `D:\Data\Data\Projects_compiled`: 2421 `.node`. `WorldFile.Open`: 2408 Success, 13 Failure. Все 13 отказов: `old/unsupported format (need GENOMFLE)`.
+
+
+
+`WorldFile.Open` сначала требует длину ≥ 22 и первые 8 байт `GENOMFLE`. Эти 13 файлов до проверки version `0x53` не доходят.
+
+
+
+Общий `WorldFile` без изменения входного контракта эти файлы не читает: нет `GENOMFLE`, нет таблицы `DEADBEEF`, version не `0x53`.
+
+
+
+## 2. Три семейства заголовка
+
+
+
+На всех 13 файлах маркера `DEADBEEF` нет. Первая сущность во всех измеренных заголовках называется `Root`.
+
+
+
+### 2.1 Version `0x1E` — 6 файлов
+
+
+
+| Offset | Size | Поле | Контроль Faring dummy water | Status |
+
+|---|---:|---|---|---|
+
+| 0 | 2 | U16 version | `0x1E` | B |
+
+| 2 | 4 | I32 entityCount | 3 | B |
+
+| 6 | 2 | `00 00` | `00 00` | R |
+
+| 8 | 2 | U16 spatial | `0x22` | B для значения; смысл C |
+
+| 10 | 1 | U8 | 0 | R |
+
+| 11 | 2 | U16 inner version | `0x38` | B для значения |
+
+| 13 | 2 | `01 00` | `01 00` | R |
+
+| 15 | 16 | GUID | `FAF11EFFD4861E4E81E38A1BCFCA3183` | B |
+
+| 31 | 4 | хвост после GUID | `FB 3B 0E 00` | R |
+
+| 53 | 2+4 | length-prefixed name | `Root` | B |
+
+
+
+Пять остальных `0x1E` файлов имеют inner version `0x2A`, spatial `0x22`, имя `Root` на offset 53.
+
+
+
+| Relative path | Size | SHA-256 | Count | Inner |
+
+|---|---:|---|---:|---|
+
+| `.../G3_Test_Faring_Dummy_Water_01_SpG.node` | 3052 | `86A557CBD0B33D23DDBBAD09385263AD92584CF83210810271DD68AFA462AC4A` | 3 | `0x38` |
+
+| `.../G3_Myrtana_Landscape_03_SpG.node` | 530233 | `54D67EE165F0F411D3329B45107E4592E4BED183D3CE5B82E22FCF67562BE3C2` | 182 | `0x2A` |
+
+| `.../G3_Myrtana_Landscape_04_SpG.node` | 525406 | `9F81153CB294B577B6AEB0DCB9A6512523B182C95F767C7AD107A4E5B1F17861` | 175 | `0x2A` |
+
+| `.../G3_Nordmar_City_FireClan_01_SpG.node` | 40194 | `B882F4745A9A4DFEBD181E762172BF01D120EEF76EB0A0ADE0C32C31A5993CB3` | 11 | `0x2A` |
+
+| `.../G3_Nordmar_City_WolfClan_01_SpG.node` | 35642 | `9D0A118B2A7ADFF2E15241608F5799168536BB7957DAF069CA3A1D67AE12670B` | 10 | `0x2A` |
+
+| `.../REPLACE_G3_Varant_Locations_01_ADD_SpG.node` | 314555 | `FBE9002859B55BB5F1374741194A4B28F83EB55455FEF117012E5CC9EBBE26E0` | 71 | `0x2A` |
+
+
+
+Контроль Landscape_03: GUID `20BC728A1A394A4AB0D80E4B47454926`, хвост `E6 1B 00 00`. Entity 1 начинается около offset 300, имя `CellRoot_G3_Myrtana_Landscape_03`.
+
+
+
+### 2.2 Version `0x38` — 2 файла и `0x48` — 5 файлов
+
+
+
+| Offset | Size | Поле | Контроль Faring VFX Spat | Status |
+
+|---|---:|---|---|---|
+
+| 0 | 2 | U16 version | `0x38` | B |
+
+| 2 | 3 | `01 00 01` | `01 00 01` | R |
+
+| 5 | 4 | I32 entityCount | 1 | B |
+
+| 9 | 2+4 | length-prefixed name | `Root` | B |
+
+
+
+| Relative path | Size | SHA-256 | Version | Count |
+
+|---|---:|---|---|---:|
+
+| `.../G3_Myrtana_01_Faring_VFX_Spat.node` | 330 | `234FF1D28A4DC9AB9C6EC9D1F42AA7B788AAA94D4B4E4E53C3AD8FDA772FFCA1` | `0x38` | 1 |
+
+| `.../G3_Nordmar_Landscape_Locations_01_ADD_SpG.node` | 3136 | `DE370BCCA8D872871A5DC4259171507E4593FC86052E7ADF5563459B828BDB4A` | `0x38` | 49 |
+
+| `.../G3_Myrtana_City_Vangard_Magic_Barrier_01_SpG.node` | 3244 | `9053F3257548B4C5DB2B2998FDB68CC8853A9888187A397F34C8FB758F8360B6` | `0x48` | 53 |
+
+| `.../G3_Myrtana_Landscape_02_SpG.node` | 516793 | `37F32CF597DCD6BB1FF54AAAA2C5BFB9A21F287D2326EEE9EB35E576F3204792` | `0x48` | 689 |
+
+| `.../G3_Myrtana_watertest_01_SpG.node` | 2702 | `847325DB2BA57DF9E5463D1B1E03BC4F5637813CB243025D64ACDEA29965BA6E` | `0x48` | 43 |
+
+| `.../G3_Myrtana_Water_01_Depth_01_SpG.node` | 40210 | `86E5BAE33F54C0D0BDCDE0645D24EFE933B6C5BBCAA2271429F5E0BC97EB2D7F` | `0x48` | 148 |
+
+| `.../G3_Varant_01_MoraSul_Temple_Lights_01_Spat.node` | 419 | `A99C4F8F5ACAE5247AAD15FC7908CD33ABB2ECB543732B6F21DF39CD2308F867` | `0x48` | 1 |
+
+
+
+Faring VFX Spat: одна сущность `Root`, identity matrices, visual bounds `FF`, links `-1 -1`, `DEADC0DE` 0. После `Root`: GUID `F50AC1B55466F0429B53A85E8A006858`.  
+
+MoraSul Lights Spat: одна сущность `Root`, GUID `01933E10FF7DFC458FF3F3C613F09B97`.
+
+
+
+## 3. Отличие от рабочего `0x53`
+
+
+
+Рабочий контроль `G3_Nordmar_Landscape_Locations_01_COL_ADD_SpG.node`: `GENOMFLE`, tableOff 415, version `0x53`, count 1, spatial `0x23`.  
+
+Рабочий SHyb: version `0x53`, spatial `0x23`, indexed table.
+
+
+
+Unwrapped файлы хранят length-prefixed имена и более старые version. Spatial на `0x1E` равен `0x22`, не `0x23`.
+
+
+
+Суффикс `SpG` / `Spat` сам по себе отказ не объясняет: 4 `*_SpG.node` и 17 `*_Spat.node` открываются как обычный `GENOMFLE` `0x53`.
+
+
+
+## 4. Почему падает текущий reader
+
+
+
+1. `WorldFile.Open` отвергает файл до разбора сущностей, потому что нет `GENOMFLE`.
+
+2. `NodeFile.Read` принимает отсутствие `GENOMFLE` за начало payload: U16 version + I32 entityCount на offset 2. Для `0x38`/`0x48` count читается не с того offset и даёт `bad entityCount`. Для `0x1E` count на offset 2 совпадает, затем разбор срывается на другой раскладке сущности.
+
+3. Даже если снять проверку `GENOMFLE`, walker `0x53` + U16-индексы эти файлы не пройдёт.
+
+
+
+## 5. Общий reader и необходимые изменения
+
+
+
+Общий `WorldFile` в текущем виде использовать нельзя. Нужен отдельный входной путь:
+
+
+
+- распознать version `0x1E` / `0x38` / `0x48` без `GENOMFLE`;
+
+- читать length-prefixed строки;
+
+- сохранить весь исходный буфер как RAW;
+
+- не подменять эти файлы рабочей раскладкой `0x53`.
+
+
+
+Полный walk сущностей после измеренного заголовка остаётся U. Writer для этих вариантов не доказан. Игра эти unwrapped `.node` в текущем live `Projects_compiled` не показывает: live-копии Faring VFX / MoraSul Lights отсутствуют.
+
+
+
+## 6. Что доказано и что неизвестно
+
+
+
+Доказано: 13 отказов, три семейства заголовка, `Root` на измеренных offsets, отсутствие `DEADBEEF`, невозможность текущего `WorldFile`/`NodeFile` прочитать файлы без потери контракта.
+
+
+
+Неизвестно: полная раскладка сущности после заголовка; смысл 4 байт после GUID; runtime-загрузка игрой; нужно ли сохранять эти файлы тем же writer, что `0x53`.
+
+
+
+## 7. Tests
+
+
+
+`tests/GenomeWorldEditor.Vortice.Formats.Tests`: synthetic отказ `0x1E`/`0x38`/`0x48`; локальный отказ `G3_Test_Faring_Dummy_Water_01_SpG.node`. Прогон 2026-12-24: `Local corpus format-gap tests passed.`
+

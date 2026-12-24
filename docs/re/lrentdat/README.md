@@ -3,11 +3,12 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода. Раскладка рабочего `.lrentdat` на 97 локальных файлах имеет статус B. Статус A не ставится: нет test project.  
+**Статус тикета:** паспорт первого прохода. Раскладка рабочего `.lrentdat` на 97 локальных файлах имеет статус B. Статус A не ставится: нет независимого подтверждения вне корпуса.  
+**Gap 2026-12-24:** 3 файла без `GENOMFLE` разобраны в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md).  
 **Reader эталона:** `WorldFile.Open` после коммитов `3ce4095` / `5486d12`.  
 **Правило:** рабочий `.lrentdat` с таблицей заново не разбирался. Паспорт сводит уже используемую раскладку, корпус и failure cases.
 
-Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md).
+Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md), Property Sets [../propertysets/README.md](../propertysets/README.md).
 
 ## 1. Scope и варианты
 
@@ -141,20 +142,20 @@
 - Поля сущности между version и GUID, 4 байта после GUID, блок до имени, 32 байта после node box, хвост перед classCount.
 - Семантика большинства Property Sets.
 - Происхождение пустой table[5] в `G3_Myrtana_01_Ardea_NPC_02.lrentdat`.
-- Раскладка трёх `.lrentdat` без ведущего `GENOMFLE`.
+- Полный walk трёх `.lrentdat` без ведущего `GENOMFLE`. Заголовок измерен в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md).
 
 Неизвестные байты успешного `Open` сохраняются в `Entity.Span` / `Raw`.
 
 ## 9. Tests and round-trip
 
-Отдельного test project нет. Локальный прогон этого паспорта: 97 успешных открытий и 18 ожидаемых отказов на текущем `WorldFile`.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub и локальный отказ Faring VFX `.lrentdat`. Прогон 2026-12-24 прошёл. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
 
 `WorldFile.Bytes` умеет переписать count/links/table и сохранить сырые span. Byte-identical round-trip в этом проходе не измерялся.
 
 ## 10. Open questions
 
 - Где должна была лежать таблица 8 обрезанных файлов.
-- Нужен ли отдельный reader для `.lrentdat` без `GENOMFLE`.
+- Отдельный вход для `.lrentdat` без `GENOMFLE` нужен. См. [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md).
 - Восемь tableless слоёв внутри `Projects_compiled.pak33` совпали с loose обрезанными копиями. См. [../pak/README.md](../pak/README.md).
 - Согласование skip creator 16/20 между `LrentdatExtractor` и `WorldFile` — предложение для владельца readers, код здесь не менялся.
 
@@ -165,3 +166,4 @@
 - 2026-12-23: первый паспорт `.lrentdat`.
 - 2026-12-23: соседний `.lrent` измерен как property-object `gCDynamicLayer`. См. [../lrent/README.md](../lrent/README.md).
 - 2026-12-23: proxy payload `.lrentdat` измерен в [../proxy/README.md](../proxy/README.md). Раскладка `.lrentdat` не пересматривалась.
+- 2026-12-24: три файла без `GENOMFLE` измерены в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md). Парсер не менялся.

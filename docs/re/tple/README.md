@@ -3,11 +3,12 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода. Раскладка рабочего wrapped `.tple` на 6129 локальных файлах имеет статус B. Статус A не ставится: нет test project.  
+**Статус тикета:** паспорт первого прохода. Раскладка рабочего wrapped `.tple` на 6129 локальных файлах имеет статус B. Статус A не ставится: нет независимого подтверждения вне корпуса.  
+**Gap 2026-12-24:** 51 отказ разобран в [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md). `RefTemplate` — в [TPLE_REFTEMPLATE_EVIDENCE.md](TPLE_REFTEMPLATE_EVIDENCE.md).  
 **Reader эталона:** `TemplateFileReader.Parse`.  
 **Правило:** известная раскладка `TemplateFileReader` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), слой шаблонов [../lrtpl/README.md](../lrtpl/README.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), слой шаблонов [../lrtpl/README.md](../lrtpl/README.md), legacy gap [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md), RefTemplate [TPLE_REFTEMPLATE_EVIDENCE.md](TPLE_REFTEMPLATE_EVIDENCE.md).
 
 ## 1. Scope и варианты
 
@@ -167,7 +168,7 @@ Unwrapped `GENOMETP` хранит length-prefixed Latin1 строки сразу
 
 ### 7.2 50 файлов без `GENOMETP`
 
-Все 50 начинаются с `02 00 00 00`. Внутри нет ни `GENOMETP`, ни `DEADBEEF`. 25 из них лежат в `Templates/_deleted/`. Текущий reader отвергает их как `Not a Genome TPLE file`. Раскладка этих 50 файлов остаётся U; отдельный reverse в этом проходе не делался.
+Все 50 начинаются с `02 00 00 00`. Внутри нет ни `GENOMETP`, ни `DEADBEEF`. 25 из них лежат в `Templates/_deleted/`. Текущий reader отвергает их как `Not a Genome TPLE file`. Заголовок и имя на offset 42 измерены в [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md).
 
 Пример: `EditorTest_ForceFieldTest.tple`, size 3105, SHA-256 `4BBC70454573AB0153D6AB3969977B9FE65C40512B7F5400AE593F9963E23CC4`, tail `FF FF FF FF FF FF FF FF`.
 
@@ -179,23 +180,23 @@ Unwrapped `GENOMETP` хранит length-prefixed Latin1 строки сразу
 - 4 байта после 16-байтного GUID.
 - Семантика большинства Property Sets и значений.
 - Правила inheritance/override.
-- Раскладка 50 файлов с началом `02 00 00 00`.
+- Полный walk 50 файлов с началом `02 00 00 00`. Заголовок измерен в [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md).
 - Почему первая длина таблицы waterfall равна 39.
 
 Неизвестные payload Property Sets сохраняются в `PropertySetBlob.RawData` / `PropertyRow.RawData`.
 
 ## 9. Tests and round-trip
 
-Отдельного test project нет. Локальный прогон этого паспорта: 6244 успешных parse и 51 отказ.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ `02 00 00 00`, локальный отказ ForceField/waterfall и контрольную цепочку RefTemplate. Прогон 2026-12-24 прошёл. Локальный census: 6244 успешных parse и 51 отказ.
 
 Writer целого `.tple` в решении нет. Round-trip не измерялся. `TryConvertTemplatePropertySet` на корпусе в этом проходе не гонялся.
 
 ## 10. Open questions
 
-- Нужен ли reader для 50 файлов с началом `02 00 00 00`.
+- Отдельный вход для 50 файлов с началом `02 00 00 00` нужен. См. [TPLE_LEGACY_GAP.md](TPLE_LEGACY_GAP.md).
 - Нужно ли unwrapped reader съедать второй `-1`.
 - Hash-census `Templates.pak`: 7264 файла совпали с loose по пути; 4 пути `Küstenregion*` в pak соответствуют loose `Kьstenregion*` с теми же байтами; 5 `.tple` отличаются содержимым и оба варианта читает `TemplateFileReader`. См. [../pak/README.md](../pak/README.md).
-- Доказательство inheritance на реальных цепочках NPC / static / dynamic — отдельный DEC-06, не этот паспорт.
+- Файловые цепочки `RefTemplate` измерены в [TPLE_REFTEMPLATE_EVIDENCE.md](TPLE_REFTEMPLATE_EVIDENCE.md). Runtime copy/override не доказаны.
 
 ## 11. История
 
@@ -204,4 +205,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - 2026-12-23: паспорт соседнего слоя `.lrtpl` записан в [../lrtpl/README.md](../lrtpl/README.md).
 - 2026-12-23: GUID строк `.lrtpldatasc` сверен с helper header 0. См. [../lrtpl/LRTPL_GUID_EVIDENCE.md](../lrtpl/LRTPL_GUID_EVIDENCE.md).
 - 2026-12-23: proxy payload `.tple` измерен в [../proxy/README.md](../proxy/README.md). Непустой `eCTemplateEntityProxy` указывает на non-helper header GUID.
+- 2026-12-24: 51 отказ и файловые цепочки `RefTemplate` записаны в gap/evidence. Reader не менялся.
 

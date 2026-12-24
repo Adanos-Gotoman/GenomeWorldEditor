@@ -1,0 +1,124 @@
+# World Graph — подтверждённые связи
+
+
+
+**Дата:** 2026-12-24  
+
+**Ветка:** `gwe_projectStruct`  
+
+**Владелец:** Grok  
+
+**Правило:** связь помечается confirmed только если она измерена на файлах или уже закрытом паспорте. Runtime-загрузка без дизассемблирования остаётся assumed или unknown.
+
+
+
+## 1. Цепочка
+
+
+
+```
+
+PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Sets → Proxy → TPLE → Resources
+
+```
+
+
+
+## 2. Confirmed
+
+
+
+| Связь | Доказательство |
+
+|---|---|
+
+| `.prj` → ActiveWorld | `ProjectChain` читает `G3_World_01`; `.prjdat` перечисляет миры |
+
+| World → `.wrldatasc` sector list | compiled `G3_World_01.wrldatasc` 446 секторов |
+
+| Sector folder → `.secdat` layer stems | `.secdat` перечисляет stems `.lrentdat` и `.node` |
+
+| Layer stem → `.node` / `.lrentdat` | соседние файлы того же stem |
+
+| `.lrent` / `.lrgeo` / `.lrgeodat` / `.sec` | соседние заголовки слоя/сектора, не список сущностей |
+
+| `.node` / `.lrentdat` → Entity | `WorldFile.Open` на 2408 / 97 файлах |
+
+| Entity → parent/child | links внутри того же файла |
+
+| Entity → Property Sets | class blocks до `DEADC0DE` |
+
+| Property Set → typed fields | `BodyOf` имена/типы/размеры |
+
+| `eCEntityProxy` / `eCTemplateEntityProxy` | 3-byte null / 23-byte GUID payload |
+
+| `.tple` helper GUID → `.lrtpldatasc` | LRTPL GUID evidence |
+
+| `.tple` `RefTemplate` → non-helper GUID | 5690/5690 unique resolve |
+
+| Resource string → leaf name | `ResourceFileName` / `ResourceFilePath` U16 → `.xcmsh` / `.FXA` |
+
+| NavZone Owner → SysDyn entity | 710 owners, контроль Ardea → SysDyn `Ardea` |
+
+| NPC part → NPC | link parent + Interaction.Owner |
+
+
+
+## 3. Assumed
+
+
+
+| Связь | Почему ещё не confirmed |
+
+|---|---|
+
+| Игра загружает слой в том же порядке, что `.secdat` | runtime не трассировался |
+
+| `RefTemplate` child получает Property Sets parent в памяти | файл child пуст, runtime copy не доказан |
+
+| Unwrapped `.node` / `.lrentdat` / TPLE `02` читаются тем же runtime API | DLL содержат `eCEntity::Read` / `RefTemplate`, раскладка этих файлов другая |
+
+| Resource leaf резолвится через path cache игры | в Property Set доказано только имя |
+
+| ContextBox управляет загрузкой сектора | коробка измерена, алгоритм загрузки нет |
+
+
+
+## 4. Unknown
+
+
+
+| Связь | Состояние |
+
+|---|---|
+
+| 13 unwrapped `.node` → полный entity walk | заголовок измерен, тела нет |
+
+| 3 unwrapped `.lrentdat` → полный entity walk | Faring count 1 измерен; Lights 92 не разобраны целиком |
+
+| 50 TPLE `02` → Property Sets | имя на offset 42 доказано, остальное R |
+
+| 8 tableless `.lrentdat` → имена | таблица отсутствует |
+
+| Lago Owner `1AD286F8...` → entity | цели нет в корпусе |
+
+| Enum integer → symbolic name | значения сняты, имена не назначались |
+
+| Запись изменений обратно в unwrapped варианты | writer не доказан |
+
+
+
+## 5. Разрывы текущего reader
+
+
+
+Текущие readers закрывают confirmed путь для wrapped `0x53` `.node`/`.lrentdat` и для `GENOMETP` `.tple`. Они не закрывают 13+18+51 отказ. Карта выше не требует нового parser в этом проходе; она фиксирует, какие рёбра ещё нельзя строить из текущих readers.
+
+
+
+## 6. Tests
+
+
+
+Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent. Прогон 2026-12-24 прошёл.
+
