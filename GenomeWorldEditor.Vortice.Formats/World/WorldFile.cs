@@ -26,6 +26,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public byte[] OuterCreatorStamp = new byte[20];
             public bool HasOuterCreatorFlag;
             public bool HasOuterCreatorStamp;
+            // Persisted dynamic LRENTDAT envelope versions (gCEntity then eCDynamicEntity).
+            public int LrentEntityVersion;
+            public int DynamicEntityVersion;
             public bool DisablePatch;
             public float[] World = new float[16];
             public string Mesh;
@@ -160,7 +163,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         private static void ReadLrentEntity(R r, Entity e)
         {
-            r.U16(); r.U16();
+            e.LrentEntityVersion = r.U16();
+            e.DynamicEntityVersion = r.U16();
             bool creator = r.U8() != 0;
             e.HasEntityCreatorStamp = creator;
             if (creator)
