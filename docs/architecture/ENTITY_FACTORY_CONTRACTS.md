@@ -137,3 +137,27 @@ No production implementation may skip a boundary by directly editing opaque byte
 - **Grok DEC-21:** static editor PE32+ placement/creation path; find a genuine no-donor static placement route or explicitly document why it cannot be produced; do not modify GWE production code.
 - **Grok DEC-22:** NODE 0x38/0x48 runtime framing parity and writer contract, including nested collision tails; keep separate from Factory implementation.
 - **ChatGPT:** audit current model/layer/save abstractions, design factory service boundaries, implement only after evidence gates are met. Preserve donor-clone insertion.
+
+## 8. Current GWE code audit (2026-12-24)
+
+The following are confirmed code facts on the current branch; they are not claims of native factory completion.
+
+### Existing reusable pieces
+
+- `TemplateFileReader.Document` exposes non-helper/helper headers, template GUID/name/RefTemplate, world/local matrices, Property Set names and exact `PropertySetBlob.RawData`. The reader is read-only and preserves source payload bytes.
+- `WorldFile.TryConvertTemplatePropertySet` converts one TPLE Property Set block to the WorldFile class-block layout: it removes the six-byte TPLE wrapper, remaps known string-table references and requires the remapper to consume the converted block exactly. Unknown class tails remain opaque unless a class-specific remapper exists.
+- `WorldFile.EntityBody` models entity name, 16-byte GUID, parent GUID/name, entity creator stamp, outer creator flag/stamp, disable-patch flag and parsed class bodies. `BodyOf(index)` extracts this information from an existing entity. It is an inspection/conversion model, not yet a complete standalone Entity constructor or writer.
+- `TemplateCreatorStampResolver.Resolve` explicitly distinguishes Unique, Missing, Ambiguous and Invalid. Duplicate TPLE GUIDs must not be resolved by selecting the first candidate.
+- `SecDat.Read/Write` handles sector lists for dynamic `.lrentdat` stems and static `.node` stems. Its current writer emits a GENOMFLE wrapper and string table, but it does not by itself create or serialize either entity kind.
+
+### Existing save path and limits
+
+- `SectorSaveService.Write` handles `.node` and `.lrentdat` source files. A `.lrent` is logged as a stub; dynamic entities are stored in the sibling `.lrentdat`.
+- For a non-empty `.node` / `.lrentdat`, new scene objects are inserted by `InsertMissing`; for a small/empty file, `SeedEmpty` tries to adopt a donor. The code audit in DEC-19 shows these insertion paths depend on existing donor records.
+- The service also patches matrices, bounds, local transforms, links, collision-related data and writes a single selected file. This is not yet a transaction across all files required by a complete new-entity operation.
+- `TryConvertTemplatePropertySet` is a useful bridge for future dynamic creation, but it does not supply entity framing, correct dynamic layer root/parent, creator stamp selection, `.lrentdat` wrapper or `.secdat` registration.
+- Static creation additionally needs a real no-donor static Property Set construction path and geometry-layer/NODE serialization; no such path is established by the current audited pieces.
+
+### Consequence for implementation
+
+Do not bolt a new factory directly into `SectorSaveService.Write`. First isolate format-specific builders/writers and a multi-file save plan. Reuse the current template parser, stamp resolver, class-block converter and sector index reader/writer behind explicit validation. Keep the existing donor insertion path as a separate fallback/compatibility operation, not as the factory implementation.
