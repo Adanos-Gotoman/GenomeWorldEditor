@@ -605,3 +605,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Preserve original/result `.lrentdat`, `.lrent`, `.secdat`, TPLE and logs. Record hashes/sizes, GUID/name, template identity, parent, transform, sector, counts/link changes and exact new record byte span.
 - Compare against no-edit control and current parser/native writer evidence; classify bytes measured/copied/derived/unresolved. Never modify original game data or synthesize missing bytes. If blocked, document blocker and repeatable manual procedure.
 - DEC-34 full Formats.Tests validation remains separate. No writer code until evidence is captured.
+
+
+### DEC-36 — Revalidate preparation tests and diagnose Genome launch (Grok)
+- Pull exact HEAD after 3d80e51; run full Formats.Tests and no-incremental build; report SDK/runtime, command, exit code, diagnostics, suite lines/skips, and explicit DEC-32/33/34 assertion coverage. No source/fixture edits.
+- Diagnose original Genome launch crash (`0xe0434352` / `0xc000041d`, dump HRESULT `E_INVALIDARG`) through reversible checks of working directory, command line, config, dependencies, logs and dump stack. Do not patch/inject/replace Genome or modify original game data.
+- If Genome stays open safely, perform DEC-35 only on disposable `testLevel_DEC23`; otherwise report blocker, no claims of success.
