@@ -366,3 +366,33 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Measured dynamic factory passport: `docs/re/entity_factory/README.md`. Retail GUID is `CreateRandom` / `CoCreateGuid`. Dynamic instantiate path is `CreateDynamicEntity` + `CreateFromTemplate` + `PatchEntity(entity, 1, 0)`. Goblin stamp remains Ambiguous. Production factory and save path were not written.
 - Measured static factory passport: `docs/re/static_entity_factory/README.md`. `CreateSpatialEntity` measured E8 caller is save-time Root creation. CStat/SHyb crystals have no creator stamp and differ from Crystal TPLE. No-donor static factory is not proven. Existing donor-clone insertion was not changed.
 - Shared runtime facts are recorded once in the DEC-18 passport and cross-linked from DEC-19. ChatGPT owns factory design after evidence review.
+
+
+## DEC-20 / DEC-21 / DEC-22 — next Grok assignments (2026-12-24; supersedes queued DEC-18/19 evidence assignment)
+The DEC-18 and DEC-19 retail passports are delivered. Do not repeat their already-measured runtime analysis. ChatGPT has published the design boundary in `docs/architecture/ENTITY_FACTORY_CONTRACTS.md`.
+
+### DEC-20 — Dynamic writer and editor parity
+- Investigate the **unmeasured gap after runtime instantiate**: exact editor PE32+ `Engine.dll` / `Game.dll` create/save path and the writer contract for a newly instantiated Dynamic Entity.
+- Use a copied project/world only. Prefer a uniquely resolved TPLE stamp; do not use ambiguous Goblin stamp as the sole test.
+- Establish exact record prefix/wrappers, creator stamp source, GUID, root/parent, dynamic layer registration, `.secdat` / `.lrent` / `.lrentdat` modifications, save ordering, dependency records, and any editor-vs-retail differences.
+- If a controlled editor/runtime placement can be made, capture before/after hashes and byte ranges, close/reopen, then load in original Gothic 3. If not possible, document the blocker and measured code path; do not invent a successful experiment.
+- Do not edit production GWE code, serializer contracts or existing save paths. Update `docs/re/entity_factory/README.md` with a dated addendum, exact evidence, confidence and open questions.
+
+### DEC-21 — Static editor placement / no-donor creation
+- Continue from measured retail DEC-19. Investigate editor PE32+ binaries and actual editor placement path for a static mesh/resource; retail `CreateSpatialEntity` save-time Root call is not a placement factory.
+- Determine whether editor placement constructs a new `eCSpatialEntity` from resource metadata, transforms a template, or uses another object creation service. Measure callers, module/RVA, arguments, property-set construction, GUID, static visual/collision data, bounds, geometry-layer/sector registration and dependencies.
+- Try a copied project with a static mesh that has no instance in the target sector. A donor-clone result does not count. Compare ordinary mesh and collision-bearing object if possible.
+- Capture changed files, close/reopen and original-game load where possible. If no-donor placement cannot be reproduced, state precisely why and leave Factory blocked.
+- Do not edit production GWE code or claim no-donor creation from existing corpus samples. Update `docs/re/static_entity_factory/README.md` with a dated addendum.
+
+### DEC-22 — NODE 0x38/0x48 runtime framing and writer parity
+- Continue after the seven-file bounded reader pass. Determine retail `ReadNodesV56` / `bCPOStream::ReadFile` framing and reconcile it with the unwrapped samples and current reader API.
+- Investigate nested collision tails and the native writer contract. Use exact retail file controls and bounded experiments; do not guess offsets.
+- Do not integrate `UnwrappedNode3848File` into production Sector Data/world loading or modify the `0x53` writer until parity and round-trip are demonstrated.
+- Update `docs/re/node/NODE_3848_READER_VERIFY.md` and relevant passport with a dated evidence addendum.
+
+### Ownership and coordination
+- Grok owns local-binary/runtime investigation and reports only evidence; do not modify ChatGPT-owned production code.
+- ChatGPT owns factory contracts, code audit and GWE implementation after the relevant gate. Existing static donor-clone insertion must remain intact.
+- Grok may work DEC-20, DEC-21 and DEC-22 independently. Keep commits small, in the single `gwe_projectStruct` branch, and do not rewrite previous evidence; append dated results.
+- These assignments supersede earlier AGENTS lines that say Grok is still waiting to begin DEC-18/DEC-19 runtime evidence.
