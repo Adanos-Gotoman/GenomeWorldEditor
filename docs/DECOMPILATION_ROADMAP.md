@@ -638,3 +638,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Deliver exact source-line audit, data-flow diagram and safe implementation/test plan. No production source edits in this audit. No invented parser behavior.
 
 - Follow-up regression `da9f323`: destination-aware preparation also rejects a GUID found in a record marked deleted; verifies the destination string table remains unchanged. This tests the intentionally conservative identity-lifecycle policy.
+
+
+### DEC-41 — Validate native Dynamic creator-flag parity (Grok)
+- Pull exact current `gwe_projectStruct` HEAD after `8ec76d7` / `4f5e596`; run no-incremental build and full Formats.Tests.
+- Confirm creator flag `2` takes no-stamp branch, preserves GUID offset and byte-identical round-trip; confirm zero/duplicate/deleted GUID rejection, unchanged destination Table/StrIdx, and DEC-32/33/34 preparation assertions.
+- Report commands, SDK/runtime, exit codes, diagnostics, full suite output and skips. No source/fixture edits.
