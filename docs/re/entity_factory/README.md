@@ -11,6 +11,7 @@
 **DEC-20 addendum:** 2026-12-24 editor PE32+ writer/save path, unique Paladin stamp control, copied-project blocker. See §15.  
 **DEC-23 addendum:** 2026-12-24 disposable copy, baseline hashes and manual Paladin instantiate procedure. Experiment not passed. See §16.
 **DEC-23 Genome launch note:** 2026-12-25 original editor binaries now live at `D:\GenomeOriginal`. Shortcut `-compiledprojects` crashes. Experiment still not passed. See §16.7.
+**DEC-26 addendum:** 2026-12-25 `gCEntity` U16 `0x40` is persisted `.lrentdat` data. Creator-stamp last 4 bytes remain opaque. See §17.
 
 Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
 
@@ -439,3 +440,178 @@ Open questions after this note:
 - Actual before/after hashes of a newly instantiated Paladin. U
 - Close/reopen persistence. U
 - Original Gothic 3 load of a saved copy. U
+
+## 17. DEC-26 addendum — `0x40` prefix and creator-stamp tail (2026-12-25)
+
+**Ticket:** DEC-26  
+**HEAD measurement:** `feb5a49`  
+**Rule:** previous §§1–16 are unchanged. Production GWE code, serializer contracts and save paths were not edited. Editor binaries were read from `D:\GenomeOriginal`. Original game/editor files were not modified.
+
+### 17.1 Question
+
+DEC-20 left C: whether a GWE writer must emit `gCEntity` U16 `0x40`. Current GWE `ReadLrentEntity` consumes two U16s, then the creator flag, then `ReadEntityCommon`, which requires `eCEntity` U16 `0x53`. This addendum measures whether `0x40` is outer stream framing or persisted `.lrentdat` bytes, and records the last four bytes of the 20-byte creator stamp without normalizing them.
+
+### 17.2 Binaries
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\Gothic 3\Engine.dll` | 6901760 | `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` |
+| `D:\Gothic 3\Game.dll` | 4640768 | `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` |
+| `D:\Gothic 3\SharedBase.dll` | 937984 | `3087BB4E6C8C7F3BFCF87F79BA889A8C9DF223CB71D977963E97DFB51206D4A4` |
+| `D:\GenomeOriginal\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` |
+| `D:\GenomeOriginal\Game.dll` | 9706496 | `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11` |
+| `D:\GenomeOriginal\SharedBase.dll` | 1144320 | `564DE19356495F713CDCED3FAE3E8B49F17B6C25DFF3070C16B5FD915ECD9309` |
+
+Retail image base `0x10000000`. Editor Engine/Game/SharedBase image base `0x180000000`. Editor Game.dll exports are incremental-link `E9` thunks.
+
+### 17.3 File controls: `0x40` is on disk
+
+Paladin control `G3_Myrtana_01_Vangard_NPC_01.lrentdat` size 741029 SHA-256 `D4ED28FCAF026262C84E59E84EC36638D598679339B7B75C20C87B72F9298A6B`. Header `GENOMFLE` + `tableOff=726082` + `GENOMEDL` + version `0x53`. entityCount at offset 148 = 212. Prefix `40 00 53 00` hits = 212, first offsets 152 and 455.
+
+Entity 0 span starts at 152, creator flag 0:
+
+```
+152: 40 00 53 00 00 53 00 01 00 ED 68 AE C6 63 5B CD 45 96 55 31 4B 3C 7E 0B 3E 00 00 00 00
+```
+
+Entity 1 `Paladin_02` span starts at 455, creator flag 1:
+
+```
+455: 40 00 53 00 01 8D C4 D8 3E 7F 43 C6 48 8D 13 B2 A0 8B 1A 2C C4 00 00 00 00 53 00 01 00 9C 67 9A 3B 7F 82 1E 4D 96 E2 25 5E CF FB 86 DB 00 00 00 00
+```
+
+Measured fields on entity 1:
+
+| Offset | Bytes | Field |
+|---:|---|---|
+| 455 | `40 00` | `gCEntity` version `0x40` |
+| 457 | `53 00` | `eCDynamicEntity` version `0x53` |
+| 459 | `01` | creator flag |
+| 460 | `8DC4D83E7F43C6488D13B2A08B1A2CC400000000` | 20-byte creator stamp |
+| 480 | `53 00` | `eCEntity` version `0x53` |
+| 482 | `01 00` | next U16 `1` |
+| 484 | `9C679A3B7F821E4D96E2255ECFFB86DB` | entity GUID |
+| 500 | `00000000` | GUID tail |
+
+CPT control size 15476 SHA-256 `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557`. Prefix hits at 152 flag 0 and 455 flag 1. Entity 1 stamp `820947DF2C02CC4DA0C14BAB3EAC307200000000`.
+
+Disposable `D:\Data\testLevel_DEC23\...\testLevel01.lrentdat` size 8636 SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E` has entityCount 0 at offset 148 and zero `40 00 53 00` hits. It is not an editor-produced Paladin record.
+
+Corpus `D:\Data\Data\Projects_compiled\*.lrentdat`: 115 files, 105 `GENOMFLE`, 10 other. Five 124-byte `GENOMFLE` stubs have `tableOff=0` and no `40 00 53 00`. They are truncated wrappers, not a second entity envelope.
+
+Status B: `0x40` is present in persisted `.lrentdat` entity records. It is not removed by the `GENOMFLE` / `GENOMEDL` wrapper.
+
+### 17.4 Save chain writes `0x40` into the layer stream
+
+Retail `DoSaveData@gCDynamicLayer` `0xC5BC0` writes `GENOMEDL` DWORDs `0x4F4E4547` / `0x4C44454D`, U16 `0x53`, then accessor-writes the context. It does not write a separate outer `0x40`.
+
+Retail `Write@eCEntityDynamicContext` `0x21DE50` writes U16 `0x53`, context fields, `CollectNodes` `0x219DC0`, entityCount of nodes without flag `0x20000000`, then for each remaining node:
+
+```
+0x1021E0AE  mov eax, dword ptr [ecx]
+0x1021E0B4  mov eax, dword ptr [eax + 8]
+0x1021E0B8  call eax
+```
+
+Retail `gCEntity` vtable `??_7gCEntity@@6B@` RVA `0x2CAB94`: `+0x08` = `Write@gCEntity` `0x66980`, `+0x10` = `Read@gCEntity` `0x66910`.
+
+Retail `GetVersion@gCEntity` `0x1A7DC0`: `mov ax, 0x40; ret`.  
+Retail `Write@gCEntity` `0x66980`: `push 0x40`, write U16, then `Write@eCDynamicEntity` IAT `0x1024CC00`.  
+Retail `Write@eCDynamicEntity` `0x229660`: `push 0x53`, write U16, HasCreator / optional 20-byte stamp, then `Write@eCEntity` `0x226400`.  
+Retail `Write@eCEntity` writes U16 `0x53`, U16 `1`, then PropertyID at `+0x18`.
+
+Editor `DoSaveData@gCDynamicLayer` export `0x2C7E2D` → `0x58B1C0` writes the two magic DWORDs through helpers `0x2F0DA0` / `0x2C82D3`, then U16 version from helper `0x2C955C` (`mov eax, 0x53; ret`), then accessor-writes the context.
+
+Editor `gCEntity` vtable RVA `0x8E7628`: `+0x00` `GetVersion@gCEntity` `0x475AC0` (`mov eax, 0x40; ret`), `+0x10` `Write@gCEntity` `0x476DE0`, `+0x20` `Read@gCEntity` `0x476110`. Slot widths are 8 bytes.
+
+Editor `Write@eCEntityDynamicContext` `0x31A4C0` writes U16 `0x53`, then for each node without flag `0x20000000`:
+
+```
+0x18031A80E  mov rax, qword ptr [rcx]
+0x18031A814  call qword ptr [rax + 0x10]
+```
+
+Editor `Write@gCEntity` `0x476DE0` calls `GetVersion@gCEntity` export `0x2F1200`, writes that U16, then `Write@eCDynamicEntity` `0x324860`. Editor `Write@eCDynamicEntity` writes U16 `0x53`, optional stamp, then `Write@eCEntity` `0x32DFD0`.
+
+Status B: both retail and editor save paths emit `0x40` as the first U16 of each persisted dynamic entity record.
+
+### 17.5 Load chain consumes `0x40` from the same stream
+
+Retail `DoLoadData@gCDynamicLayer` `0xC5A50` checks `GENOMEDL`, reads U16 layer version, then `OnLoadDynamicContext@gCWorld` `0x19C420`.
+
+Retail `Read@eCEntityDynamicContext` `0x21E120` creates each entity through vtable `+0x70`, then:
+
+```
+0x1021E202  mov edx, dword ptr [eax]
+0x1021E206  mov eax, dword ptr [edx + 0x10]
+0x1021E20A  call eax
+```
+
+That `+0x10` slot is `Read@gCEntity`. Retail `Read@gCEntity` `0x66910` reads U16 version, compares it with `2`, and only if equal reads an extra Bool / optional PropertyID. Version `0x40 != 2`, so those extra fields are skipped. It always calls `Read@eCDynamicEntity` IAT `0x1024CC0C`.
+
+Retail `Read@eCDynamicEntity` `0x2295C0` reads U16 and compares with `0x53`, then creator flag and optional 20-byte stamp at `+0x1B8`, then `Read@eCEntity` `0x2257F0`, which again requires U16 `0x53`.
+
+Editor `Read@eCEntityDynamicContext` `0x31A8A0` creates each entity through vtable `+0xE0`, then `0x18031A9A4` `call qword ptr [r8 + 0x20]`. Editor `+0x20` is `Read@gCEntity` `0x476110`, same version-`2` test, then `Read@eCDynamicEntity` `0x324780`.
+
+Status B: `0x40` is consumed by `Read@gCEntity` from the `.lrentdat` entity stream. It is not an accessor-only wrapper stripped before entity read.
+
+### 17.6 Current GWE reader
+
+`WorldFile.ReadLrentEntity` (`WorldFile.cs` 161–178) consumes two U16s, creator flag, optional 20-byte stamp, then `ReadEntityCommon`. `ReadEntityCommon` (205–208) requires the next U16 to be `0x53`.
+
+On Paladin entity 1 that cursor is:
+
+1. U16 `0x40` at 455  
+2. U16 `0x53` at 457  
+3. flag `1` at 459  
+4. stamp 460..479  
+5. U16 `0x53` at 480, accepted by `ReadEntityCommon`
+
+The current GWE reader therefore already consumes the persisted `0x40` as the first envelope U16. It does not treat `0x40` as `eCEntity` version. `ReadLrentEntity` does not itself assert that the first U16 equals `0x40`. This addendum does not change that parser.
+
+A future GWE writer that omitted `0x40` would desynchronize retail/editor `Read@gCEntity`. That writer implication is measured from the native save/load chain. No production writer was changed.
+
+### 17.7 Editor-produced Paladin record
+
+A controlled Genome save of a newly instantiated `Rebells_Paladin_02` was not obtained. DEC-23 GUI instantiate/save/reopen remains unperformed. Original Paladin_02 bytes above are the retail corpus control. They were not compared with a new editor-produced record.
+
+### 17.8 Creator-stamp last four bytes
+
+`bCPropertyID` is 16 GUID bytes plus DWORD at `+0x10`.
+
+| Function | Retail | Editor | Measured |
+|---|---|---|---|
+| `CreateRandom` | `0x5D830` | `0x6CD30` | `CoCreateGuid`, store 16 bytes, DWORD 0 at `+0x10` |
+| `IsValid` | `0x5D810` | `0x6CD10` | tests only the four DWORDs of the 16 GUID bytes |
+| `Read` | `0x5D9E0` | `0x6CFB0` | read 16, read 4 into `+0x10`, then store 0 at `+0x10` |
+| `Write` | `0x5DA10` | `0x6D000` | write 16, then write the live DWORD at `+0x10` |
+
+Retail `Read@bCPropertyID`:
+
+```
+0x1005D9ED  push 0x10
+0x1005D9F9  push 4
+0x1005DA03  mov dword ptr [edi], 0
+```
+
+Retail `Write@bCPropertyID`:
+
+```
+0x1005DA1D  push 0x10
+0x1005DA24  mov eax, dword ptr [edi + 0x10]
+0x1005DA30  push 4
+```
+
+On the measured corpus, 43593 creator stamps and 44059 entity GUID tails are all `00000000`. Nonzero stamp tails 0. Nonzero GUID tails 0. Paladin stamp tail `00000000`. Paladin TPLE non-helper GUID at offset 1114 is `8DC4D83E7F43C6488D13B2A08B1A2CC400000000`.
+
+The last four bytes are the serialized `bCPropertyID` DWORD at `+0x10`. After `Read`, that in-memory DWORD is zero even if the file bytes were nonzero. `Write` emits whatever DWORD is currently stored. `IsValid` ignores the DWORD. Stamp identity matching on the first 16 bytes remains the existing rule.
+
+The semantic name of a nonzero tail is unproven. Tails were not normalized. Status B for the 20-byte `bCPropertyID` layout and the measured zero tails. Status U for any nonzero-tail meaning.
+
+### 17.9 Open questions after DEC-26
+
+- Editor-produced Paladin_02 record after a real Genome save. U
+- Semantic name of a nonzero `bCPropertyID` `+0x10` DWORD. U
+- Whether a future GWE writer should copy stamp/GUID tails from a source record or emit `CreateRandom` zeros. Implementation owner: ChatGPT. This pass did not change a writer.
+
+DEC-26 does not close factory acceptance. Production factory is not written.

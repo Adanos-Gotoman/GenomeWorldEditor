@@ -504,3 +504,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 ### Coordination
 - One commit per evidence passport. Preserve previous addenda. If local GUI interaction is needed, provide exact manual steps and artifact checklist; never mark an unperformed test passed.
 - ChatGPT owns GWE implementation; Grok owns local runtime/binary evidence only.
+
+## Grok result — DEC-26 dynamic writer prefix and creator-stamp semantics (2026-12-25)
+- `gCEntity` U16 `0x40` is persisted `.lrentdat` entity data. Retail/editor save writes it through `Write@gCEntity`; load consumes it in `Read@gCEntity`. It is not stripped by the layer accessor.
+- Current GWE `ReadLrentEntity` already consumes that `0x40` as the first envelope U16, then `0x53`, creator stamp, then `ReadEntityCommon` `0x53`. Paladin entity 1 offsets 455 / 457 / 459 / 460 / 480.
+- Creator-stamp last 4 bytes are the `bCPropertyID` DWORD at `+0x10`. `Read` consumes them then zeros memory; `Write` emits the live DWORD. Measured corpus tails are `00000000`. Semantic name of a nonzero tail remains U. Tails were not normalized.
+- Editor-produced Paladin record was not obtained. Production writer was not changed. Addendum: `docs/re/entity_factory/README.md` §17.

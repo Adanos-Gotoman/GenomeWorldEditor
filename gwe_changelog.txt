@@ -525,3 +525,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Original editor binaries moved from `D:\Data\Data` to `D:\GenomeOriginal`; hashes unchanged. `D:\Data\Data\Genome.exe` is absent.
 - Shortcut launches with `-compiledprojects` crash with CLR `0xe0434352` / HRESULT `E_INVALIDARG`. Bare `Genome.exe` opened `Genome Editor v0.0.0 (Rev. 0)` in a diagnostic session and was closed.
 - DEC-23 GUI instantiate/save/reopen remains unperformed. Experiment not passed. User is not asked to run the Genome GUI procedure. `docs/re/entity_factory/README.md` §16.7.
+
+2026-12-25 — Grok DEC-26 dynamic writer prefix and creator-stamp tail
+- `gCEntity` U16 `0x40` is persisted `.lrentdat` entity data, written by `Write@gCEntity` and consumed by `Read@gCEntity`. Current GWE `ReadLrentEntity` already consumes that envelope U16.
+- Creator-stamp last 4 bytes are the `bCPropertyID` DWORD at `+0x10`. Measured corpus tails are `00000000`. Nonzero-tail meaning remains U. Tails were not normalized.
+- Editor-produced Paladin record was not obtained. Production writer was not changed. `docs/re/entity_factory/README.md` §17.
