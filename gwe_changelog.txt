@@ -375,3 +375,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.
 
 - Follow-up `49d7c4b` / `f7640fb`: added `TemplateCreatorStampResolver` for measured 20-byte `.lrentdat` creator stamps against non-helper TPLE header GUIDs. Only first 16 bytes are identity-matched; 4-byte tail remains opaque. States: Unique/Missing/Ambiguous/Invalid. Added full loose-template-corpus regression preserving the CPT Goblin's two-template ambiguity. Resolver is not yet connected to Entity Admin or any world-load writer/simulator. Build/test execution pending.
+
+
+2026-12-24 — DEC-12-CREATOR-STAMP-UI
+- Integrated `TemplateCreatorStampResolver` into the existing project `EntityProxyCatalog` (`fbbcb39`). The catalog reuses the already enumerated non-helper TPLE headers; no second TPLE scan or parser was introduced.
+- Entity Admin now shows the 20-byte EntityCreatorStamp, its resolution state, the unique TPLE name/path or ambiguous candidate count, and OuterCreatorStamp separately as RAW (`983fbfa`). It does not conflate the legacy Creator GUID with the runtime creator stamp and does not infer a world-load patch result.
+- Added real-corpus regression for a unique creator stamp while preserving the CPT Goblin two-template ambiguity (`68d30ef`).
+- Local build, full Formats.Tests run and UI verification pending.
