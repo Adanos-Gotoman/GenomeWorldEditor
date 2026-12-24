@@ -2678,6 +2678,9 @@ public partial class MainWindow
             }
             if (ext != ".node" && ext != ".lrentdat" && ext != ".lrent") return System.Array.Empty<PayloadRow>();
             byte[] data = System.IO.File.ReadAllBytes(path);
+            if (ext == ".node" && data.Length >= 2 &&
+                System.BitConverter.ToUInt16(data, 0) == 0x1E)
+                return ReadUnwrappedNodePayloadRows(data, path);
             var wf = GenomeWorldEditor.Dx11.Formats.World.WorldFile.Open(data, path);
             System.Collections.Generic.List<GenomeWorldEditor.Dx11.Formats.World.LrentdatExtractor.EntityRef>? refs = null;
             string extractorWarning = "";
@@ -2867,6 +2870,113 @@ public partial class MainWindow
             return roots.ToArray();
         }
         catch (Exception ex) { return new[] { new PayloadRow { Label = "(read error: " + ex.Message + ")" } }; }
+    }
+
+    private static PayloadRow[] ReadUnwrappedNodePayloadRows(byte[] data, string path)
+    {
+        var parsed = GenomeWorldEditor.Dx11.Formats.World.UnwrappedNodeFile.Read(data, path);
+        var allRows = new PayloadRow[parsed.Entities.Count];
+        for (int i = 0; i < parsed.Entities.Count; i++)
+        {
+            var entity = parsed.Entities[i];
+            string guid = Convert.ToHexString(entity.Guid);
+            var classNames = entity.PropertySets.Select(x => x.Name).ToArray();
+            var rec = new PayloadRow
+            {
+                Label = string.IsNullOrWhiteSpace(entity.Name) ? "(unnamed)" : entity.Name,
+                IsNavZone = classNames.Contains("gCNavZone_PS", StringComparer.Ordinal),
+                PropertySetCount = classNames.Length,
+                PropertySetNames = string.Join("\n", classNames),
+                Guid = guid,
+                SourceGuid = guid,
+                SourceIndex = entity.Index
+            };
+            if (TryRenderOrigin(entity.WorldMatrix, out float x, out float y, out float z))
+            {
+                rec.X = x;
+                rec.Y = y;
+                rec.Z = z;
+                rec.HasPos = true;
+            }
+
+            var detail = new System.Text.StringBuilder();
+            detail.Append("Source file: ").Append(System.IO.Path.GetFileName(path));
+            detail.Append("\nFormat: unwrapped NODE 0x1E (read-only)");
+            detail.Append("\nSource entity ordinal: ").Append(entity.Index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            detail.Append("\nEntity GUID: ").Append(guid);
+            detail.Append("\nInner version: 0x").Append(entity.InnerVersion.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+            detail.Append("\nProperty Sets: ").Append(entity.PropertySets.Count);
+            detail.Append("\nWorld matrix: ").Append(string.Join(", ", entity.WorldMatrix.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))));
+            detail.Append("\nLocal matrix: ").Append(string.Join(", ", entity.LocalMatrix.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))));
+            if (entity.ExtraValue.HasValue)
+                detail.Append("\nOpaque extra I32: ").Append(entity.ExtraValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            for (int ci = 0; ci < entity.PropertySets.Count; ci++)
+            {
+                var cls = entity.PropertySets[ci];
+                detail.Append("\n\n[").Append(cls.Name).Append("] (").Append(cls.Properties.Count).Append(" fields)");
+                for (int fi = 0; fi < cls.Properties.Count; fi++)
+                {
+                    var field = cls.Properties[fi];
+                    detail.Append("\n  ").Append(field.Name).Append(" : ").Append(field.Type)
+                        .Append(" [flags=0x").Append(field.Flags.ToString("X4", System.Globalization.CultureInfo.InvariantCulture))
+                        .Append(", size=").Append(field.RawData.Length).Append("] RAW ");
+                    int preview = Math.Min(24, field.RawData.Length);
+                    for (int ri = 0; ri < preview; ri++)
+                        detail.Append(field.RawData[ri].ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+                    if (field.RawData.Length > preview) detail.Append("…");
+                }
+                if (cls.OpaqueTail.Length > 0)
+                    detail.Append("\n  Opaque class tail: ").Append(cls.OpaqueTail.Length).Append(" bytes");
+            }
+            detail.Append("\nRaw entity record: ").Append(entity.RawRecord.Length).Append(" bytes");
+            rec.PropertySetDetails = detail.ToString();
+            allRows[i] = rec;
+        }
+
+        var parentOf = new int[allRows.Length];
+        for (int i = 0; i < parentOf.Length; i++) parentOf[i] = -1;
+        var isChild = new bool[allRows.Length];
+        foreach (var link in parsed.Links)
+        {
+            if (link.Parent < 0 || link.Child < 0 ||
+                link.Parent >= allRows.Length || link.Child >= allRows.Length ||
+                link.Parent == link.Child || parentOf[link.Child] >= 0)
+                continue;
+            parentOf[link.Child] = link.Parent;
+            isChild[link.Child] = true;
+        }
+
+        // Break malformed cycles deterministically before building the UI tree.
+        for (int start = 0; start < parentOf.Length; start++)
+        {
+            var seen = new System.Collections.Generic.Dictionary<int, int>();
+            var chain = new System.Collections.Generic.List<int>();
+            int at = start;
+            while (at >= 0)
+            {
+                if (seen.TryGetValue(at, out int cycleAt))
+                {
+                    int root = chain[cycleAt];
+                    for (int k = cycleAt + 1; k < chain.Count; k++)
+                        if (chain[k] < root) root = chain[k];
+                    parentOf[root] = -1;
+                    isChild[root] = false;
+                    break;
+                }
+                seen[at] = chain.Count;
+                chain.Add(at);
+                at = parentOf[at];
+            }
+        }
+
+        for (int i = 0; i < allRows.Length; i++)
+            if (parentOf[i] >= 0)
+                allRows[parentOf[i]].Children.Add(allRows[i]);
+
+        var roots = new System.Collections.Generic.List<PayloadRow>();
+        for (int i = 0; i < allRows.Length; i++)
+            if (parentOf[i] < 0) roots.Add(allRows[i]);
+        return roots.ToArray();
     }
 
     private static string DescribePayloadRead(PayloadRow[] roots)
