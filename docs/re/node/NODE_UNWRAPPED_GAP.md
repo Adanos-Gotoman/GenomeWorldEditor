@@ -351,3 +351,10 @@ Format passport: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md).
 Unknown fields: [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md).
 
 Sector Data `0x1E` verification after `c8c1049` / `20498f3` / `d84f6d5` is in [NODE_1E_SECTORDATA_VERIFY.md](NODE_1E_SECTORDATA_VERIFY.md). WPF Debug build finished with 0 errors. Dummy Water and Landscape_03 reader counts match §8.1. Interactive UI acceptance remains open. `MainWindow.SectorData.cs` was not edited in this pass.
+
+
+## 15. Navigation extraction for unwrapped NODE 0x1E
+
+`NavExtract.ReadFiles` now dispatches leading U16 `0x1E` to the bounded `UnwrappedNodeFile.Read` instead of trying to interpret it as a GENOMFLE `0x53` file (`404ebd0`). It recognizes only the measured class names `gCNavZone_PS` / `gCNavPath_PS` and the exact field signature `Point : bTValArray<class bCVector>`. The payload decoder requires marker `01`, a bounded count (0..512), and exact size `5 + count*12`; malformed payloads are ignored rather than partially decoded. Valid local vectors are transformed by the entity WorldMatrix and existing `FileToRender` conversion. Freepoint entities use their measured world matrix. The old `0x53` path is unchanged.
+
+A synthetic 0x1E NavZone with three vectors verifies the extraction dispatch (`4975acd`). The six-file real corpus is passed through `NavExtract.ReadFiles` with polygon invariants (`a9c7f12`), but actual NavZone counts and successful local harness execution remain pending Grok's validation. Synthetic success does not prove that the six current retail 0x1E samples contain NavZones.
