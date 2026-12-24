@@ -22,6 +22,23 @@ public partial class MainWindow
             if (row == null) return;
             if (!ReferenceEquals(SectorDataList.SelectedItem, row))
                 SectorDataList.SelectedItem = row;
+            if (string.Equals(row.Tag, "manifest-artifact", StringComparison.Ordinal))
+            {
+                string artifact = row.Leaf;
+                string artifactExt = System.IO.Path.GetExtension(artifact).ToLowerInvariant();
+                if (artifactExt == ".lrgeo" || artifactExt == ".lrgeodat")
+                {
+                    ShowGeometryFile(artifact);
+                }
+                else
+                {
+                    RevealSectorFile(artifact, false);
+                    if (artifactExt == ".lrentdat" && !_sectorExpanded.Contains(NormPath(artifact)))
+                        ToggleSectorPayload(artifact);
+                    SelectSectorKey(artifact);
+                }
+                return;
+            }
             if (row.Mode == EyeRow.Kind.Folder)
             {
                 ToggleSectorFolder(row.Key);
@@ -2486,18 +2503,15 @@ public partial class MainWindow
                 bool exists = rec.ManifestFound && System.IO.File.Exists(rec.ArtifactPath);
                 string artifactName = System.IO.Path.GetFileName(rec.ArtifactPath);
                 string label = exists ? artifactName : "[Missing] " + artifactName;
-                string rowKey = exists
-                    ? NormPath(rec.ArtifactPath)
-                    : key + "\u001fmanifest-missing\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string rowKey = key + "\u001fmanifest-artifact\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string detail = "SECDAT " + rec.ManifestRole + " layer"
                     + "\nOriginal stem: " + rec.ManifestStem
                     + "\nArtifact: " + rec.ArtifactPath
                     + "\nResolution: " + (exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
-                bool expandable = exists && CanExpandSectorFile(rec.ArtifactPath);
                 var artifactRow = new EyeRow(label, rowKey, -1,
                     exists ? EyeRow.Kind.SourceFile : EyeRow.Kind.Entity,
-                    false, depth, artifactName, false, expandable,
-                    exists ? "" : "manifest-missing", detail);
+                    false, depth, rec.ArtifactPath, false, false,
+                    exists ? "manifest-artifact" : "manifest-missing", detail);
                 MarkAssign(artifactRow);
                 SectorDataList.Items.Insert(end + i, artifactRow);
                 continue;
