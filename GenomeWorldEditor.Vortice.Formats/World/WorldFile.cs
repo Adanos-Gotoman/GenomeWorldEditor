@@ -165,7 +165,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             e.LrentEntityVersion = r.U16();
             e.DynamicEntityVersion = r.U16();
-            bool creator = r.U8() != 0;
+            // Native Read@eCDynamicEntity consumes bCPropertyID only when the creator
+            // byte is exactly 1. Do not treat arbitrary nonzero values as a present stamp.
+            bool creator = r.U8() == 1;
             e.HasEntityCreatorStamp = creator;
             if (creator)
             {
