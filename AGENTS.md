@@ -473,3 +473,29 @@ DEC-20/21/22 evidence passports are delivered. Do not repeat their static analys
 ## Grok result — DEC-23 dynamic TPLE instantiate / save / reopen (2026-12-24)
 - Disposable copy `D:\Data\testLevel_DEC23` matches source hashes. Baseline `testLevel01` hashes recorded. Genome GUI instantiate/save/reopen was not driven.
 - Manual Paladin_02 procedure and hash checklist: `docs/re/entity_factory/README.md` §16. Experiment not passed. Production factory was not written.
+
+
+## Next Grok assignments — DEC-26 / DEC-27 / DEC-28 (2026-12-25)
+
+DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tracing. No acceptance gate is waived by static analysis alone.
+
+### DEC-26 — Dynamic writer prefix and creator-stamp semantics
+- Resolve the editor gCEntity::Write U16 0x40 prefix versus current GWE ReadLrentEntity / ReadEntityCommon expecting the dynamic envelope then eCEntity U16 0x53.
+- Trace the full call chain and stream layering: determine whether 0x40 is an outer object version consumed by the owning layer/accessor, or bytes that must appear in .lrentdat. Reconcile a known original Paladin_02 record with a controlled editor-produced record if one can be obtained.
+- Resolve the final four bytes of the 20-byte creator stamp: determine whether they are a PropertyID type/tail or remain opaque. Do not normalize them.
+- Deliver exact offsets and before/after byte excerpts; distinguish measured from inferred. No production writer changes.
+
+### DEC-27 — Static creation outside Genome UI
+- Starting from DEC-24, search the retail/editor runtime APIs and available import/export tools for a real no-donor constructor of eCSpatialEntity + eCVisualMeshStatic_PS from a compiled .xcmsh resource.
+- Investigate public/native factories, RTTI construction paths, layer ownership and geometry-layer attach. A CreateSpatialEntity save-time Root call, clone/retarget, dynamic mesh template, or existing corpus record does not count.
+- If an actual constructor is found, produce one disposable-copy experiment with a new GUID, static property sets, NODE + SECDAT registration, save/reopen and game load. Otherwise provide a bounded negative result and keep Static Factory blocked.
+- No production GWE code changes.
+
+### DEC-28 — Runtime outcome for unwrapped NODE 0x38/0x48
+- Continue from DEC-25's corrected offset-2 ReadFile call. Identify why the ReadFile payload size (Offset5 * 256 + 1) does not yield a valid V56 entity count.
+- Determine whether these files are accepted by any other actual engine path or are malformed/alternate resources. Search all runtime callers of ReadNodesV56, ReadFile, and UnwrappedNode3848File-equivalent readers; if possible capture runtime error/return state for the three controls.
+- Do not add a fallback parser to production Sector Data. No writer changes until a native read/write contract is proven.
+
+### Coordination
+- One commit per evidence passport. Preserve previous addenda. If local GUI interaction is needed, provide exact manual steps and artifact checklist; never mark an unperformed test passed.
+- ChatGPT owns GWE implementation; Grok owns local runtime/binary evidence only.
