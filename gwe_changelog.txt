@@ -678,3 +678,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Audit found Sector Data parses `.secdat` / `.node` / `.lrentdat` payloads from files, but directory/file/folder counts, hidden flags and loose rows still derive from `MeshViewport.CurrentScene` / `LoadedScene` caches.
 - This is not yet a true disk-backed inventory. Target split: immutable authoritative disk inventory (manifest entries + source file + record ordinal + GUID) and optional viewport overlay (rendered, inserted, hidden, selected state). Scene load/unload/rebuild must not alter inventory or disk counts.
 - Grok assigned read-only audit DEC-40: exact source-line classification, manifest-to-layer reconciliation and implementation/test plan. No production edits until the audit establishes safe boundaries.
+
+- Follow-up test `da9f323`: GUID reuse from a record marked deleted is rejected; destination `Table` / `StrIdx` remain unchanged.
