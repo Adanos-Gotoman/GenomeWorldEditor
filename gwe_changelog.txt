@@ -700,3 +700,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - This does not choose stamp-presence or tail-writing policy and does not create serialized record bytes.
 
 - DEC-41 validation scope updated to latest branch HEAD: include TemplateCreatorStamp retention, Paladin TPLE-to-record stamp equality and defensive-copy tests (`19043ea`, `33073f5`, `2fa8b79`) in addition to creator flag 2 and GUID collision checks.
+
+
+2026-12-25 — Grok DEC-39 / DEC-41 Formats.Tests execution
+- Exact HEAD `fb8d3c2`. No-incremental build exit 0, 0 errors, 44 existing warnings. Full harness exit 0, eight passed suite lines, zero skips.
+- Creator flag 2 takes the native no-stamp branch and preserves GUID offset plus byte-identical round-trip. Zero / duplicate / deleted GUID rejection leaves destination `Table` / `StrIdx` unchanged. DEC-32/33/34 preparation assertions passed. `TemplateCreatorStamp` 20-byte retention, Paladin TPLE-to-record stamp equality and defensive copy passed.
+- DEC-39 was not run on `2b0b9d2`; identity checks executed on `fb8d3c2`. Source and fixtures unchanged. `TryPrepareDynamicEntity` remains preparation only.
+- DEC-38 §19 still contains the measured envelope evidence. §19.4 / §19.9 still describe the pre-fix nonzero creator-byte reader. DEC-40 audit had not started.

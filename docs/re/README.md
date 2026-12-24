@@ -121,3 +121,5 @@
 
 - **DEC-36 Formats.Tests execution** — PASS on exact code HEAD `3feb7ee`: 0 build errors, 44 existing warnings, eight passed suite lines, zero skips; DEC-32/33/34 assertions passed. Only documentation changed after this code HEAD, so evidence applies to current source. DEC-37 duplicate rerun closed.
 - **DEC-38 Dynamic envelope/creator-stamp audit** — wrapped `0x40`/`0x53` prefix, optional 20-byte stamp and shared-body boundary reconciled on 35437 retail records plus Paladin/CPT/SysDyn controls. Stamp/GUID tails measured `00000000`; nonzero meaning U. No-donor writer still blocked. См. [entity_factory/README.md](entity_factory/README.md) §19.
+
+- **DEC-39 / DEC-41 Formats.Tests execution** — HEAD `fb8d3c2`, full harness exit 0, eight passed suite lines, zero skips. Creator flag 2, zero/duplicate/deleted GUID rejection, unchanged destination `Table` / `StrIdx`, `TemplateCreatorStamp` provenance, and DEC-32/33/34 assertions ran and passed. Source and fixtures unchanged. DEC-40 audit had not started. См. `AGENTS.md` Grok result DEC-41.

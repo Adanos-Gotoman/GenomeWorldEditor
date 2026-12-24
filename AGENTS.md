@@ -760,3 +760,27 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Tests assert 20-byte preservation, byte-for-byte Paladin TPLE-to-record stamp correspondence, and that the prepared byte array is a defensive copy. Commits `19043ea`, `33073f5`, `2fa8b79`.
 
 - DEC-41 scope update: include the later TPLE creator-identity provenance commits `19043ea`, `33073f5`, `2fa8b79` and latest docs-only commits. Pull exact current branch HEAD, not the earlier `4f5e596` snapshot; explicitly validate `TemplateCreatorStamp` 20-byte retention, Paladin TPLE-to-record stamp equality, and defensive-copy assertion as well as creator-flag and GUID checks.
+
+
+## Grok result — DEC-39 Dynamic identity preflight (2026-12-25)
+- DEC-39 was not executed on the earlier identity-preflight HEAD `2b0b9d2`. Concurrent ChatGPT commits then advanced the branch through creator-flag and TPLE provenance work. The identity checks were executed on exact current HEAD `fb8d3c2` as part of DEC-41.
+- All-zero GUID rejection at `Program.cs:529-533`, destination GUID collision rejection at `Program.cs:546-553`, deleted-record GUID reuse rejection at `Program.cs:564-571`, and unchanged destination `Table` / `StrIdx` after those rejections at `Program.cs:554-556` and `Program.cs:572-574` ran and passed.
+- This remains preparation-input validation only. `TryPrepareDynamicEntity` is not a record writer.
+
+## Grok result — DEC-41 exact creator-flag parity and outstanding GWE tests (2026-12-25)
+- HEAD `fb8d3c23a7af97de3715cdce1b8e620bc5e41cd1` on `gwe_projectStruct`, matching `origin/gwe_projectStruct`. Working tree dirty only for `gwe_runtime.log`. Source and fixtures were not edited.
+- Commands from `D:\GWE\RisenEditor`: `dotnet build tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug --no-incremental` exit 0; `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` exit 0.
+- Host SDK `11.0.101`. Also installed SDK `6.0.418`. TargetFramework `net8.0`. Host runtime `Microsoft.NETCore.App 8.0.34`.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings (Formats CS8632; `Program.cs:56` and `Program.cs:858` CS8600).
+- Console harness printed eight passed suite lines and zero skip lines: proxy, PropertyID, synthetic format-gap, unwrapped NODE 0x38/0x48 corpus, local corpus format-gap, runtime Game.dll, runtime SharedBase.dll, runtime Engine.dll.
+- `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present.
+- Source contains 343 `Check(` occurrences and 20 `ExpectInvalid(` occurrences.
+- Creator flag 2 assertions ran and passed: no-stamp branch at `Program.cs:356-358`; preserved GUID offset and byte-identical round-trip at `Program.cs:359-361`. `WorldFile.ReadLrentEntity` now uses `r.U8() == 1`.
+- DEC-39 identity assertions ran and passed: all-zero GUID at `Program.cs:529-533`; existing destination GUID at `Program.cs:546-553`; deleted-record GUID reuse at `Program.cs:564-571`; unchanged `Table` / `StrIdx` at `Program.cs:554-556` and `Program.cs:572-574`.
+- TPLE creator-provenance assertions ran and passed: Paladin TPLE-to-record stamp equality at `Program.cs:392-393`; 20-byte `TemplateCreatorStamp` retention at `Program.cs:490-492`; defensive-copy assertion at `Program.cs:493-497`.
+- DEC-32 destination preflight assertions ran and passed: missing-string success at `Program.cs:577-590`, full-capacity no-partial-mutation at `Program.cs:592-606`, static NODE rejection at `Program.cs:608-618`, inconsistent `StrIdx` rejection at `Program.cs:620-632`.
+- DEC-33 template-default snapshot assertions ran and passed: local matrix at `Program.cs:500`, behavior flags at `Program.cs:507-513`, render alpha / insert type / last render priority at `Program.cs:514-517`.
+- DEC-34 LocalMatrix defensive-copy assertion at `Program.cs:502-505` ran and passed.
+- DEC-38 measured envelope evidence is present in `docs/re/entity_factory/README.md` §19: native write/read order, wrapped census, Paladin/CPT/Ardea/SysDyn controls, stamp-tail semantics, and remaining writer gaps. §19.4 and §19.9 still describe the pre-`8ec76d7` GWE reader that treated any nonzero creator byte as a stamp. This validation did not rewrite §19.
+- DEC-40 read-only Sector Data disk-authority audit had not started at the time of this report.
+- This run accepts the current preparation-test harness on HEAD `fb8d3c2`. It does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, DEC-35 native capture, or Static/Dynamic Factory. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27. Original Genome diagnosis was not performed in this GWE chat.
