@@ -897,3 +897,20 @@ A no-donor writer still lacks a measured editor-produced record and still lacks 
 - Semantic name of a nonzero `bCPropertyID` `+0x10` DWORD. U
 - Common-body flag / trailer semantics at Paladin offsets 504, 515 and 755. R
 - Whether a future writer copies measured tails, emits constructor zeros, or uses another proven rule. Implementation owner: ChatGPT. This pass did not choose a policy.
+
+
+## 20. DEC-41 / DEC-42 implementation corrections (2026-12-25)
+
+### 20.1 Creator flag reader correction
+
+DEC-41 changed `WorldFile.ReadLrentEntity` to consume the optional 20-byte creator stamp only when the creator byte is exactly `1`, matching native `Read@eCDynamicEntity`. Regression coverage mutates a no-stamp Paladin RootEntity flag to `2` and verifies the no-stamp branch, unchanged GUID offset and byte-identical round-trip. Commit `8ec76d7`; test `4f5e596`. DEC-41 independent build/harness validation is recorded in `AGENTS.md` and passed on `fb8d3c2`.
+
+The earlier §17.6 and §19.4/§19.9 statements describing the old `!= 0` GWE behavior are historical snapshots, not current source behavior. Current source uses `r.U8() == 1`.
+
+### 20.2 TPLE creator identity provenance
+
+`PreparedDynamicEntity.TemplateCreatorStamp` now retains the exact 20 bytes from the non-helper TPLE header identity. This reflects measured native `SetCreator` behavior and Paladin TPLE-to-LRENTDAT byte equality. It is provenance only; it does not select optional-stamp presence or tail serialization policy. Commits `19043ea`, `33073f5`, `2fa8b79`.
+
+### 20.3 Sector Data disk authority
+
+`BeginPayload` no longer merges unsaved scene insertions into parsed source-file rows. Sector Data displays only entities physically present in the selected file; unsaved objects appear after save and payload refresh. Commit `3ecaa25`. Independent DEC-40 audit remains open.
