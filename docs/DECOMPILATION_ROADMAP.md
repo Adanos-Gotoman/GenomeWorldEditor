@@ -475,3 +475,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - The project-wide `EntityProxyCatalog` now builds `TemplateCreatorStampResolver` from the same de-duplicated non-helper TPLE headers already parsed for template proxies; no second TPLE scan is performed (`fbbcb39`).
 - Entity Admin shows the entity-level 20-byte creator stamp resolution (Unique/Missing/Ambiguous/Invalid), unique TPLE name/path or ambiguous candidate count, and outer creator stamp separately as RAW (`983fbfa`). The 4-byte tail remains opaque; this is not a simulation of runtime `PatchWithTemplate` and does not infer field override policy.
 - Corpus regression covers one unique target and the CPT Goblin duplicate/ambiguous stamp (`68d30ef`). Local build, full harness and UI acceptance remain pending.
+
+
+### DEC-13-NODE-1E-READER — bounded structural reader (2026-12-24)
+- Added separate read-only `UnwrappedNodeFile.Read` for measured unwrapped NODE `0x1E`; it does not change `WorldFile.Open`, `NodeFile.Read`, or the `0x53` writer (`f10c595`). It preserves original file bytes, per-entity raw records, matrices, GUID tails, flags, bounds/trailer, property payloads, and opaque property-set tails.
+- Reader checks class/property boundaries, inter-entity separators, `DEADC0DE`, link indices/terminator and exact EOF (`5b2a298`, `4e104bd`, `c4459ba`).
+- Tests include a synthetic entity/property fixture (`68c329b`) plus local Faring dummy water and Landscape_03 corpus assertions (`483b6ce`). Execution still requires local Windows build and harness; no acceptance claim yet.
+- Not yet connected to `NodeFile.Read`, scene rendering, Entity Admin or saving. Do not extend this path to `0x38` / `0x48` until their runtime load contract is established.
