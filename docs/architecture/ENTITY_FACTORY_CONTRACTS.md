@@ -168,3 +168,73 @@ Do not bolt a new factory directly into `SectorSaveService.Write`. First isolate
 - This is a useful native-format persistence primitive, but it does **not** construct a new entity record. It only emits bytes from the existing `Raw` list. `CloneLike`, `AdoptRoot`, `AdoptForeign` and `TakeNodeEntities` still obtain entity bytes from a donor record.
 - Consequently, a no-donor factory may be able to target `WorldFile`'s in-memory model and `Bytes()` once it has an evidence-backed entity-record builder. The builder must populate all framing fields, raw entity bytes, spans, identity, transforms, class payloads and link entries consistently; simply adding an `Entity` object to `Ents` is insufficient.
 - Added corpus regression assertions for unchanged byte-identical `Bytes()` round trips across SHyb static NODE, CStat static NODE, CPT dynamic LRENTDAT and Paladin dynamic LRENTDAT (91cfe3b). Grok subsequently ran Formats.Tests successfully (exit 0) and independently dumped all four files: firstDiff = -1 for each, with matching sizes and SHA-256 values recorded in `AGENTS.md` under “Grok result — WorldFile 0x53 serializer baseline”. This validates only no-edit 0x53 round trips, not no-donor creation or NODE 0x38/0x48.
+
+## 9. Native WorldFile record framing audit — 0x53
+
+This section records the exact structure consumed by the current `WorldFile.Open` parser. Fields described as skipped/opaque are deliberately not assigned semantic names. These are parser observations, not proof that arbitrary new values may be emitted.
+
+### 9.1 Shared `eCEntity` body (after the format-specific envelope)
+
+The current `ReadEntityCommon` consumes:
+
+1. Entity version `U16` (currently required to be `0x53`).
+2. A second `U16` (currently opaque).
+3. GUID: 16 bytes.
+4. 20 opaque bytes.
+5. 7 opaque bytes.
+6. One `F32`.
+7. 6 opaque bytes.
+8. Length-prefixed string: entity name.
+9. World matrix: 16 `F32` values (64 bytes).
+10. 64 opaque bytes.
+11. Tree bounds: min/max `Vec3` (24 bytes).
+12. 24 opaque bytes.
+13. Node bounds: min/max `Vec3` (24 bytes).
+14. 32 opaque bytes.
+15. `F32`, `U8`, `F32`, `U32`, `F32`, then 2 opaque bytes.
+16. Property Set count `I32`, followed by that many class records.
+
+Each class record is parsed as: `U16`, 6 opaque bytes, length-prefixed class name, 5 opaque bytes, then a size-bounded class body. The class body contains `U16`, property count `U32`, then properties (name string, type string, `U16`, payload size `I32`, payload bytes), ending with `U16`. The current parser bounds the class body and each property payload, but the opaque bytes still require class/version-specific evidence before a constructor can emit them.
+
+### 9.2 Dynamic LRENTDAT envelope
+
+Before the shared body, `ReadLrentEntity` consumes:
+- `U16`, `U16`;
+- creator-present `U8`;
+- if set, a 20-byte entity creator stamp;
+- then the shared `eCEntity` body.
+
+The sibling `.lrent` is treated by `SectorSaveService` as a stub; dynamic records are written to `.lrentdat`. The `.secdat` sector index lists the dynamic `.lrentdat` stem.
+
+### 9.3 Static NODE envelope
+
+Before the shared body, `ReadNodeEntity` consumes:
+- outer-creator-present `U8`;
+- disable-patch `U8`;
+- spatial-record version `U16`;
+- entity-creator-present `U8`;
+- optional 20-byte entity creator stamp;
+- 24 + 60 opaque bytes;
+- then the shared `eCEntity` body;
+- optional 20-byte outer creator stamp when outer-creator-present is set and disable-patch is false.
+
+Static `.node` membership is indexed through the geometry-layer sector list in `.secdat`.
+
+### 9.4 File-level links and serializer constraints
+
+- The parser records each entity's exact raw span in `Raw`; `Bytes()` emits these raw spans in order for non-deleted entities.
+- Links are pairs of signed 32-bit entity indices, terminated by `(-1, -1)`. `Bytes()` remaps indices after deletion and omits links whose endpoints were deleted.
+- The string table is located through the absolute offset stored at byte offset 10. If `TableChanged` is false, `Bytes()` copies the original table tail; if true, it rebuilds the table and remaps only through the existing mutation helpers.
+- `CloneLike` changes the donor's GUID, matrices and spatial bounds but retains its entire class payload. It cannot prove a no-donor constructor.
+- `AdoptRoot` and `AdoptForeign` copy a donor record into another document, with table compatibility/remapping. They cannot prove a no-donor constructor.
+
+### 9.5 Consequence for factory implementation
+
+A future builder cannot be a single `EntityBody -> byte[]` routine. At minimum it needs:
+1. A format-specific envelope builder (`StaticNodeRecordBuilder` versus `DynamicLrentdatRecordBuilder`).
+2. A shared `eCEntity` builder only for fields proven identical and with explicit versioned/opaque-field policies.
+3. A Property Set builder that emits valid class headers, property records, class terminators and preserved opaque tails.
+4. A document mutation API that appends `Entity`, raw record, deleted=false and link entries atomically.
+5. A multi-file save plan for the matching `.node`/`.lrentdat` and `.secdat` registrations.
+
+Do not implement the builder by filling guessed zeroes for opaque fields. A new record must first be derived from a measured native creation/save experiment or a fully understood editor-produced record, and then pass save/reopen and original-game load.
