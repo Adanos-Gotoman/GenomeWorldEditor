@@ -290,6 +290,7 @@ var parentPath = Template("Objects", "Nature", "Nature_Trees_G3_Tree_M_CrepeMyrt
 Check(File.Exists(shybPath) && File.Exists(cstatPath) && File.Exists(cptPath), "control corpus files present");
 
 var shyb = WorldFile.Open(File.ReadAllBytes(shybPath), shybPath);
+Check(shyb.Bytes().AsSpan().SequenceEqual(File.ReadAllBytes(shybPath)), "SHyb unchanged WorldFile Bytes round-trip is byte-identical");
 Check(shyb.Ents.Count == 16 && shyb.Links.Count == 15, "SHyb control counts");
 Check(!shyb.HasRetailNodeTree(), "SHyb is not retail helper tree");
 Check(shyb.Ents[0].Name == "Root" && shyb.BodyOf(1).HasEntityParent, "SHyb child has parent");
@@ -300,11 +301,13 @@ var resource = visual.Fields.First(f => f.Name == "ResourceFileName");
 Check(resource.DataSize == 2 && resource.Text == "G3_Object_Crystal_01.xcmsh", "crystal resource string");
 
 var cstat = WorldFile.Open(File.ReadAllBytes(cstatPath), cstatPath);
+Check(cstat.Bytes().AsSpan().SequenceEqual(File.ReadAllBytes(cstatPath)), "CStat unchanged WorldFile Bytes round-trip is byte-identical");
 Check(cstat.HasRetailNodeTree(), "CStat retail helper tree");
 Check(cstat.Ents[1].Name == "" && cstat.Ents[1].Classes.Count == 0, "CStat helper empty");
 Check(Convert.ToHexString(cstat.BodyOf(2).ParentGuid) == Convert.ToHexString(cstat.Ents[1].Guid), "CStat object parent is helper");
 
 var cpt = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath);
+Check(cpt.Bytes().AsSpan().SequenceEqual(File.ReadAllBytes(cptPath)), "CPT dynamic WorldFile Bytes round-trip is byte-identical");
 Check(!cpt.Ents[0].HasEntityCreatorStamp && cpt.Ents[0].Name == "RootEntity", "CPT RootEntity has no creator stamp");
 Check(cpt.Ents[1].HasEntityCreatorStamp, "CPT Goblin has creator stamp");
 Check(Convert.ToHexString(cpt.Ents[1].EntityCreatorStamp.AsSpan(0, 16).ToArray()) == "820947DF2C02CC4DA0C14BAB3EAC3072", "CPT Goblin creator stamp16");
@@ -341,6 +344,7 @@ Check(BitConverter.ToUInt16(clothE, 0) == 0x53 && BitConverter.ToInt32(clothE, 2
 Check(cpt2.Table[BitConverter.ToUInt16(clothE, 12)] == "SpringDistCompressSaturate" && cpt2Tple.StringTable[BitConverter.ToUInt16(clothT, 12)] == "SpringDistCompressSaturate", "ClothEffector first nested name resolves equally");
 Check(clothE.AsSpan(clothE.Length - 6).SequenceEqual(new byte[] { 0x3E, 0x00, 0x27, 0x00, 0x01, 0x00 }) && clothT.AsSpan(clothT.Length - 6).SequenceEqual(new byte[] { 0x3E, 0x00, 0x27, 0x00, 0x01, 0x00 }), "ClothEffector nested tail");
 var paladin = WorldFile.Open(File.ReadAllBytes(paladinPath), paladinPath);
+Check(paladin.Bytes().AsSpan().SequenceEqual(File.ReadAllBytes(paladinPath)), "Paladin dynamic WorldFile Bytes round-trip is byte-identical");
 Check(paladin.Ents[1].Name == "Paladin_02", "Paladin_02 entity name");
 var paladinTask = paladin.BodyOf(1).Classes.First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
 Check(paladinTask.RawData.Length == 2 && paladin.Table[BitConverter.ToUInt16(paladinTask.RawData, 0)] == "ZS_Guard", "Paladin_02 world CurrentTask ZS_Guard");
