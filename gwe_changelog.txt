@@ -686,3 +686,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Wrapped corpus: 35437 entities, all `40 00 53 00`, stamp present only on flag 1. Paladin/CPT/Ardea/`PC_Hero`/`PC_Camera`/`World_MCP` offsets recorded. Stamp and GUID tails `00000000`; nonzero meaning U. Tails were not normalized.
 - No-donor writer still blocked. Source, fixtures and save path unchanged. DEC-35/DEC-23/DEC-17/DEC-28 not accepted. Static Factory remains blocked.
 
+
+
+2026-12-25 — Native Dynamic creator-flag parity
+- DEC-38 established native reader consumes optional creator stamp only when byte == 1. GWE previously used != 0. Updated `ReadLrentEntity` to exact equality.
+- Added regression: mutate a no-stamp Paladin RootEntity creator byte to 2; GWE must not consume 20 bytes, must preserve shared-body GUID offset and byte-identical round-trip. Commits `8ec76d7`, `4f5e596`.
+- Assigned Grok DEC-41 for exact-HEAD full Formats.Tests validation. No test result claimed yet.
