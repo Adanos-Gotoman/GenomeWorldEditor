@@ -11,7 +11,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             Unknown, Boolean, Float32, SignedInteger, UnsignedInteger,
             StringTableReference, Enumeration, EntityProxy, TemplateEntityProxy,
-            VectorOrStruct, PropertyId, OpaqueBytes
+            VectorOrStruct, PropertyId, PropertyIdArray, VectorArray, OpaqueBytes
         }
 
         /// <summary>One property on one property set. RawData is always the exact serialized payload.</summary>
@@ -33,6 +33,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public byte[] PropertyIdGuid = Array.Empty<byte>();
             public byte[] PropertyIdOpaqueTail = Array.Empty<byte>();
             public string PropertyIdGuidHex = "";
+            public readonly List<string> PropertyIdArrayGuidHex = new List<string>();
+            public readonly List<string> VectorArrayValues = new List<string>();
         }
 
         /// <summary>One property set on eCEntity. The ordered list of these is what the entity is.</summary>
@@ -340,6 +342,43 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     field.PropertyIdGuidHex = Convert.ToHexString(field.PropertyIdGuid);
                     field.Text = field.PropertyIdGuidHex + " [tail " +
                         Convert.ToHexString(field.PropertyIdOpaqueTail) + "]";
+                }
+                else field.Text = HexBytes(raw, offset, size);
+            }
+            else if (t == "bTValArray<class bCPropertyID>" ||
+                     t == "bTValArray<class bCVector>")
+            {
+                int stride = t == "bTValArray<class bCPropertyID>" ? 20 : 12;
+                if (size >= 5 && raw[offset] == 1)
+                {
+                    int count = ReadI32(raw, offset + 1);
+                    if (count >= 0 && count <= 1000000 && (long)count * stride == size - 5)
+                    {
+                        int itemOffset = offset + 5;
+                        if (stride == 20)
+                        {
+                            field.ValueKind = FieldValueKind.PropertyIdArray;
+                            for (int i = 0; i < count; i++, itemOffset += stride)
+                                field.PropertyIdArrayGuidHex.Add(Convert.ToHexString(raw, itemOffset, 16));
+                            field.Text = "[" + count.ToString(CultureInfo.InvariantCulture) + "] " +
+                                string.Join(", ", field.PropertyIdArrayGuidHex);
+                        }
+                        else
+                        {
+                            field.ValueKind = FieldValueKind.VectorArray;
+                            for (int i = 0; i < count; i++, itemOffset += stride)
+                            {
+                                float x = BitConverter.ToSingle(raw, itemOffset);
+                                float y = BitConverter.ToSingle(raw, itemOffset + 4);
+                                float z = BitConverter.ToSingle(raw, itemOffset + 8);
+                                field.VectorArrayValues.Add("(" + FormatFloat(x) + ", " +
+                                    FormatFloat(y) + ", " + FormatFloat(z) + ")");
+                            }
+                            field.Text = "[" + count.ToString(CultureInfo.InvariantCulture) + "] " +
+                                string.Join(", ", field.VectorArrayValues);
+                        }
+                    }
+                    else field.Text = HexBytes(raw, offset, size);
                 }
                 else field.Text = HexBytes(raw, offset, size);
             }
