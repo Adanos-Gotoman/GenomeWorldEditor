@@ -585,3 +585,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - HEAD `ad2bec7`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 0. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
 - Eight passed suite lines, zero skip lines. `D:\Data\Data` and retail Engine/Game/SharedBase DLLs were present. Source and fixtures were not edited.
 - Atomic Paladin batch conversion, multi-set mapper hardening, and later-failure empty-list tests ran as part of the full suite. This is not a Dynamic Factory.
+
+2026-12-25 — Grok DEC-30 Formats.Tests execution
+- HEAD `f73d980`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 0. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings. Eight passed suite lines, zero skip lines. `D:\Data\Data` and retail Engine/Game/SharedBase DLLs were present. Source and fixtures were not edited.
+- PreparedDynamicEntity success, identity/template/class/matrix retention, defensive copies, and NaN matrix rejection ran as part of the full suite. This is not a Dynamic Factory.

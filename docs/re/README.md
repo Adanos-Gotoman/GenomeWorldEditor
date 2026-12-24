@@ -104,3 +104,5 @@
 - **DEC-28 NODE 0x38/0x48 runtime outcome** — offset-2 `ReadFile` size is Offset5 * 256 + 1; V56 count is `1375732736`. No other NODE runtime reader found. Runtime load not captured. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md) §11.
 
 - **Formats.Tests after atomic TPLE conversion** — HEAD `ad2bec7`, full harness exit 0, eight passed suite lines, zero skips. Source and fixtures unchanged. См. `AGENTS.md` Grok result Formats.Tests after atomic TPLE conversion.
+
+- **DEC-30 Formats.Tests execution** — HEAD `f73d980`, full harness exit 0, eight passed suite lines, zero skips. PreparedDynamicEntity tests ran. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-30.

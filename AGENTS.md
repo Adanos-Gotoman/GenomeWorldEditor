@@ -574,3 +574,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Live StartUp SysDyn `.lrentdat` was present.
 - Source contains 312 `Check(` sites and 20 `ExpectInvalid(` sites. The run reached Paladin atomic batch conversion success, order/name/block preservation, multi-set fixture and first-set mapper-call hardening, later invalid mapping rejection with an empty result list, and the prior envelope / stamp-tail / mapper / byte-identical round-trip coverage.
 - This run does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. `TryConvertTemplatePropertySets` remains preparation only.
+
+## Grok result — DEC-30 Formats.Tests execution (2026-12-25)
+- HEAD `f73d980` on `gwe_projectStruct`, ahead of `origin/gwe_projectStruct` `31941b1` by 1. Working tree dirty only for `gwe_runtime.log`. Source and fixtures were not edited.
+- Command from `D:\GWE\RisenEditor`: `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`. Exit code 0.
+- Host SDK `11.0.101`. Also installed SDK `6.0.418`. TargetFramework `net8.0`. Host runtime `Microsoft.NETCore.App 8.0.34`.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings (Formats CS8632; `Program.cs:56` and `Program.cs:713` CS8600).
+- Console harness printed eight passed suite lines and zero skip lines: proxy, PropertyID, synthetic format-gap, unwrapped NODE 0x38/0x48 corpus, local corpus format-gap, runtime Game.dll, runtime SharedBase.dll, runtime Engine.dll.
+- `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Live StartUp SysDyn `.lrentdat` and `.secdat` were present.
+- Source contains 319 `Check(` sites and 20 `ExpectInvalid(` sites. The run reached PreparedDynamicEntity success, requested identity, source template identity, all converted Property Sets, requested world matrix, defensive copies after mutating caller GUID/matrix, and NaN matrix rejection with a null partial result at `Program.cs:460-489`.
+- This run does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27.
