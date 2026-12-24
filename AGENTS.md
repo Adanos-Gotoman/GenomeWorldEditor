@@ -523,3 +523,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Run the full `GenomeWorldEditor.Vortice.Formats.Tests` suite against the configured Gothic 3 data root, including the new TPLE invalid string-index rejection tests, dynamic envelope metadata tests, nonzero creator-stamp byte-preservation test, and prior static/dynamic byte-identical corpus round trips.
 - Report exact command, runtime/SDK version, exit code, test count, and any skipped tests. Do not edit source or fixtures to make failures pass. If the suite requires local-only corpus paths, report which tests ran and which were skipped with reasons.
 - Keep DEC-27 (true no-donor static constructor search) and DEC-28 (NODE 0x38/0x48 runtime acceptance) active; one evidence passport per commit. No production code changes.
+
+## Grok result — DEC-27 static creation outside Genome UI (2026-12-25)
+- HEAD `4988b6e`. Production GWE code was not edited.
+- Retail/editor Importer.dll is the only scanned importer of `CreateSpatialEntity` / `SetResourceFile@eCSpatialEntity`. Game.dll caller remains save-time Root. `CreateSpecificEntity` has no E8 callers.
+- Closest native path: `ImportFile` ASE/BSE/SCE → `RunAllGeomEntityPasses` → `iCGothic3Writer::RunGeomEntityPass` → `CreateSpatialEntity` + `SetResourceFile(stem.xcmsh|.xlmsh)`. This is import-compile, not no-donor placement of an existing compiled `.xcmsh`.
+- Relocated Genome.exe still has no `CreateSpatialEntity` IL caller. Import Mesh remains `*.ase;*.bse`. Crystal was not placed. Static Factory remains blocked. Addendum: `docs/re/static_entity_factory/README.md` §17.

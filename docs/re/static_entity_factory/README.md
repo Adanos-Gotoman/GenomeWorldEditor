@@ -12,6 +12,7 @@ Dynamic TPLE instantiation remains exclusively in [../entity_factory/README.md](
 **DEC-21 addendum:** 2026-12-24 editor PE32+ create/save path and Genome IL placement. No-donor factory remains blocked. See §15.  
 **DEC-24 addendum:** 2026-12-24 Genome UI static mesh command chain. No-donor factory remains blocked. See §16.
 **DEC-24 Genome path note:** 2026-12-25 original editor binaries now live at `D:\GenomeOriginal`. Crystal was still not placed. See §16.6.
+**DEC-27 addendum:** 2026-12-25 retail/editor runtime APIs outside Genome UI. No no-donor compiled-`.xcmsh` constructor found. See §17.
 
 ## 1. Goal
 
@@ -319,3 +320,127 @@ No genuine Genome static placement path from a compiled mesh resource was found.
 HEAD measurement: `7f0aba4`. Previous §§16.1–16.5 are unchanged. `CreateSpatialEntity` save-time Root creation is not re-measured here.
 
 `D:\Data\Data\Genome.exe` is absent. Measured editor binaries now live at `D:\GenomeOriginal` with the same hashes recorded in DEC-23 §16.7. Genome GUI Crystal placement was not performed. No-donor static factory remains blocked. DEC-24 does not close factory acceptance.
+
+## 17. DEC-27 addendum — static creation outside Genome UI (2026-12-25)
+
+**Ticket:** DEC-27  
+**HEAD measurement:** `4988b6e`  
+**Rule:** previous DEC-19 / DEC-21 / DEC-24 sections are unchanged. Production GWE code and donor-clone insertion were not edited. `CreateSpatialEntity` save-time Root creation is not re-measured as a placement factory. Crystal was not placed. Genome GUI was not launched.
+
+### 17.1 Scope
+
+DEC-27 searches retail and editor runtime APIs, plus import/export tools, for a real no-donor constructor of `eCSpatialEntity` + `eCVisualMeshStatic_PS` from a compiled `.xcmsh` resource. Save-time Root, clone/retarget, dynamic mesh template, and existing corpus records do not count.
+
+Original editor binaries remain at `D:\GenomeOriginal`. `D:\Data\Data\Genome.exe` is absent.
+
+### 17.2 Measured hashes
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `D:\Gothic 3\Importer.dll` | 667648 | `A8696074BA2B0FAFFD9B70F85FF32EAAF3D679B755386E69E3CCCAEFE268E606` |
+| `D:\Gothic 3\Engine.dll` | 6901760 | `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` |
+| `D:\Gothic 3\Game.dll` | 4640768 | `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` |
+| `D:\GenomeOriginal\Importer.dll` | 611328 | `0562AD354AEDAD66713C5115832EF5CA97EB3CEF4CAF23D5482D7C9FBBC2A45F` |
+| `D:\GenomeOriginal\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` |
+| `D:\GenomeOriginal\Game.dll` | 9706496 | `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11` |
+| `D:\GenomeOriginal\Genome.exe` | 4343296 | `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7` |
+| `D:\GenomeOriginal\genome_new\Release\Importer.dll` | 611328 | same as editor root Importer |
+| `D:\GenomeOriginal\genome_new_pc9\Release_PC9\Importer.dll` | 611328 | `F6E82F524D648051DDB3C469CBACBB37E3EABED3BC93FC975859CF60DD8FCF87` |
+| `D:\GenomeOriginal\genome_new\Debug\Importer_Debug.dll` | 1792000 | `52DED9669B79F21276B7D04676F28B0043CB355AC6CEC362B9D3BA6219005B33` |
+
+Image bases: retail `0x10000000`; editor Engine/Game/Importer `0x180000000`; Genome.exe `0x140000000`. Editor Game.dll exports are incremental-link JMP thunks; dumps follow `E9`.
+
+### 17.3 Import scan
+
+Root `*.dll` / `*.exe` scan of `D:\Gothic 3` and `D:\GenomeOriginal` found `CreateSpatialEntity@gCGeometryLayer` and `SetResourceFile@eCSpatialEntity` only in Importer.dll. The pc9 and Debug Importer copies import the same two APIs.
+
+Genome.exe imports `EnableGeomEntityWrite@iCImporterAdmin` and `ImportFile@iCImporterAdmin`. It does not import `CreateSpatialEntity`, `SetResourceFile@eCSpatialEntity`, `RunAllGeomEntityPasses`, `ProcessMeshOnly`, or `iCGothic3Writer`. Genome ASCII `SetResourceFile` hits are `SetResourceFilePath` / `SetResourceFileName` only.
+
+Game.dll `CreateSpatialEntity` E8 caller remains save-time Root: retail `0xC79AB` in `DoSaveData@gCGeometryLayer`; editor thunk `0x5916F0`. Body E8 callers 0.
+
+`CreateSpecificEntity@eCGeometrySpatialContext` retail Engine `0x21B610` / editor `0x31F9F0` allocates an `eCSpatialEntity`. E8 callers of export and body: 0. This is a virtual context factory, not a compiled-`.xcmsh` constructor.
+
+Engine.dll E8 caller count of `SetResourceFile@eCSpatialEntity` export/body: 0. Callers are Importer IAT sites.
+
+### 17.4 Importer `CreateSpatialEntity` sites
+
+Retail IAT `0x64694` FF15 sites (9):
+
+| Site | Classification | Counts as no-donor `.xcmsh` constructor |
+|---|---|---|
+| `0x1C534` | one-shot helper `0x1C520`, parent 0 | no |
+| `0x2118B` | `iCGothic3Writer::RunGeomEntityPass` start `0x210A0` | no; import-compile writer, see §17.5 |
+| `0x2DE53` | `ConvertDynamicToStaticEntity` `0x2DE20` | no; requires existing source entity |
+| `0x2E04C` | `ConvertDynamicToStaticLayer` `0x2DFF0` | no; requires existing dynamic layer |
+| `0x2FA31` | `OptimizeStaticGeometry` | no; existing world geometry |
+| `0x31E6B` | `CheckEntityForLowPoly` | no; existing entity |
+| `0x322AA` / `0x32330` | `iCSectorCompiler::Create` | no; sector compile |
+| `0x323D2` | `CreateHybridLayer` | no; hybrid layer |
+
+Editor IAT `0x6BC38` FF15 sites (16): `0x6F5B` one-shot helper `0x6F40` parent 0; `0xBFED` `RunGeomEntityPass` start `0xBF30`; remaining sites sit in convert / convert-layer / optimize / compile / sector / lowpoly / hybrid / `Process@iCSectorCompiler` windows. None of those remaining sites is a user-selected compiled-`.xcmsh` placement API.
+
+`CreateVisualEntity@iCMeshImporter` remains clone-retarget: retail `0x27C40`; editor `0x31B60`. E8 callers only from `Cellifier`. Genome IL Scene Compiler `CreateVisualEntity` `0x5A28C` still clones then adds visual PS.
+
+### 17.5 Closest native path: `RunGeomEntityPass`
+
+`iCGothic3Writer::RunGeomEntityPass` is the measured Importer path that calls `CreateSpatialEntity` and `SetResourceFile` with `.xcmsh`. Retail start `0x210A0`; editor start `0xBF30`. E8 callers of those starts: 0. The call is virtual.
+
+Retail Writer vtable starts `0x7BB9C`; slot `+0x24` at `0x7BBC0` = `0x210A0`. Editor Writer vtable starts `0x76268`; slot `+0x48` at `0x762B0` = `0xBF30`.
+
+`RunAllGeomEntityPasses@iCImporterAdmin` retail `0x391D0` / editor `0x2630`. E8 callers: retail `0x39E7D` inside `ImportFile`; editor `0x3235` inside `ImportFile`. Strings: `Preparing ...`, `Start to run all geometry entity passes (count %d)`, FileReader/Writer pass failures. Loop: FileReader vtable then Writer vtable.
+
+Call chain:
+
+`ImportFile` → geom-write flag → `RunAllGeomEntityPasses` → Writer vtable `RunGeomEntityPass` → `CreateSpatialEntity` → `SetResourceFile(stem + .xlmsh|.xcmsh)`.
+
+Retail `EnableGeomEntityWrite` `0x39810` stores bool at `+0x19`. Editor `0x2AA0` stores bool at `+0x2d`. Retail `ImportFile` checks `+0x19` or `+0x21` at `0x39E57`/`0x39E5D` then calls `RunAllGeomEntityPasses` at `0x39E7D`. Editor `ImportFile` checks `+0x2d` at `0x3212` then calls `RunAllGeomEntityPasses` at `0x3235`.
+
+`RunGeomEntityPass` input is a mesh stem on the writer (`0x10095C00` retail), not a user-selected compiled `.xcmsh` placement. It looks up stem+`.xlmsh` then stem+`.xcmsh` (and `.xmsh` fallback). Errors: `Can't find or use mesh resource` / `Undefined mesh type`. Collision uses `eCResourceCollisionMesh_PS` proprietary ext, with high-poly fallback warning. Water names `_Rivermesh_` / `_Oceanmesh_` / `_Lakemesh_` / `_Depth_` can add `gCWaterZone_PS`. Optional `gCNavOffset_PS` when flag `0x1009581C==1`. Correction Pass exists when `0x1009582F==1`.
+
+Retail `SetResourceFile` IAT `0x64070` sites: `0x21311` and `0x218D8`, both inside `RunGeomEntityPass`. Editor IAT `0x6B1B8` sites: `0xC164` and `0xC9CF`.
+
+This is ASE/BSE/SCE import-compile writer, not placement of an existing compiled `.xcmsh`.
+
+### 17.6 `SetResourceFile` constructs `eCVisualMeshStatic_PS`
+
+Retail Engine `SetResourceFile@eCSpatialEntity` `0x2287A0`; editor `0x3320A0`. Both `QueryNewObject` + `AddPropertySet`. Retail GetClassName helper `0x12B4D0` unmangles `.?AVeCVisualMeshStatic_PS@@` from Engine RVA `0x5F0448`. Editor helper `0x332DB0` unmangles the same from Engine RVA `0x9A59E0`. After add, `SetResourceFile` gets visual PS type `2` (`eCVisualMeshBase_PS`), `SplitPath`, sets `ResourceFilePath` and `ResourceFileName`, then `UpdateContents`.
+
+`RunGeomEntityPass` also `QueryNewObject` + `AddPropertySet` for extra sets:
+
+| Class | Retail typeinfo / helper | GetPropertySetType |
+|---|---|---|
+| `eCVisualMeshStatic_PS` | Engine `0x5F0448` / editor `0x9A59E0` | visual base `0x2` |
+| `eCCollisionShape_PS` | Importer `0x93F08`; helper `0x242D0`/`0x24330` | `0xE` |
+| `eCIlluminated_PS` | Importer `0x94230`; retail `0x21B07` | `0x4A` |
+| `gCWaterZone_PS` | Importer `0x9407C`; editor TLS `0x8FD28` | `0x6E` |
+| `gCNavOffset_PS` | Importer `0x93F2C`; editor TLS `0x8FD00` | `0x3D` |
+
+### 17.7 `ImportFile` accepts ASE / BSE / SCE only
+
+`ImportFile@iCImporterAdmin` retail `0x39940` / editor `0x2C20`. Editor compares `.ase` `.ASE` `.bse` `.BSE` `.sce` `.SCE` at `0x2D90`–`0x2E13`. Unsupported otherwise. Not a compiled `.xcmsh` placement API.
+
+`iCMeshImporter::Process` is ASE/BSE import: retail `0x276D0`; editor `0x31510`. `SetWriteStaticEntities` stores bool at retail `+0x22` / editor `+0x3e`. When WriteStaticEntities is set, Process may `InsertNewGeometryLayer`, then `Cellifier`.
+
+`ProcessMeshOnly@iCMeshImporter` retail `0x27530` / editor `0x313B0`. Empty path returns false. Otherwise constructs `iCImporterAdmin`, copies mesh-importer flags, `SplitPath`, then `ImportFile`. E8 callers: 0. Genome.exe does not import ProcessMeshOnly. `ConvertMeshes@iCResourceCompiler` retail `0x29AF0` / editor `0x347F0` calls `Process@iCMeshImporter` (retail `0x29BE9`, editor `0x3496D`), not ProcessMeshOnly.
+
+### 17.8 Relocated Genome.exe IL
+
+Genome.exe SHA-256 still `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7`. Mixed-mode IL dumped with `System.Reflection.Metadata`.
+
+`CreateSpatialEntity` IL callers: 0.
+
+`ImportMesh` `0x84150` IL 1868: `ldstr *.ase;*.bse` / `ASE file;BSE file` / `Import Mesh`, then `iCMeshImporter.Process` at IL_0581. `ImportNewScene` `0x84C24` IL 2262, same filter, `Process` at IL_067F. `UpdateScene` `0x858B8` reuses last imported path and `Process` at IL_0300.
+
+`g_AddPropertySet<eCVisualMeshStatic_PS>` only from Scene Compiler `CreateVisualEntity`. `g_CreatePropertyObject<eCVisualMeshStatic_PS>` only from ConvertEntityType. `SetWriteStaticEntities` callers: ImportNewScene, UpdateScene, ImportMesh. `CreateDynamicEntity` / `CreateFromTemplate` remain Template Admin / clone / New Template paths.
+
+Sole Genome IL caller of `EnableGeomEntityWrite` and `ImportFile`: `Genome.aCImporterSupporter::Process` `0x183E0C` IL 1462, at IL_031C and IL_03EC. Same method `InsertNewGeometryLayer` at IL_0131, `SetSpatialLayer` at IL_02B3/IL_02BD, `EnableDynamicEntityWrite` at IL_032C, then after ImportFile `DoSectorUpdate` at IL_056D. This is ASE/BSE/SCE scene import, not compiled `.xcmsh` placement.
+
+`Genome.AmbientContext::ImportFile` `0x3846C` is ambient-sound library import, called from `ImportFolder`.
+
+### 17.9 Conclusion
+
+No no-donor constructor of `eCSpatialEntity` + `eCVisualMeshStatic_PS` from a compiled `.xcmsh` resource was found in the scanned retail/editor runtime APIs, Importer copies, or relocated Genome.exe IL.
+
+The closest native path is import-compile `RunGeomEntityPass` after ASE/BSE/SCE `ImportFile`. It creates a spatial entity and sets the resource file to stem+`.xcmsh`/`.xlmsh`, but the source is an imported mesh stem, not placement of an existing compiled mesh.
+
+`G3_Object_Crystal_01.xcmsh` was not placed. Disposable save/reopen/game-load was not performed. No-donor static factory remains blocked. DEC-27 does not close factory acceptance.

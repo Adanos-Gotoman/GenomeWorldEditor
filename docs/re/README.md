@@ -96,3 +96,5 @@
 - **DEC-23 dynamic instantiate experiment** — disposable `testLevel_DEC23` copy, baseline hashes and manual Paladin_02 procedure. Experiment not passed. 2026-12-25: original Genome binaries now live at `D:\GenomeOriginal`; shortcut `-compiledprojects` crashes; GUI instantiate/save/reopen still not performed. См. [entity_factory/README.md](entity_factory/README.md) §16.7.
 
 - **DEC-26 dynamic writer prefix / creator-stamp tail** — `0x40` is persisted `.lrentdat` data consumed by `Read@gCEntity`. Stamp last 4 bytes are the `bCPropertyID` DWORD; measured tails `00000000`; nonzero meaning U. См. [entity_factory/README.md](entity_factory/README.md) §17.
+
+- **DEC-27 static creation outside Genome UI** — scanned retail/editor runtime APIs and relocated Genome IL. No no-donor compiled-`.xcmsh` constructor found. Closest path is ASE/BSE/SCE import-compile `RunGeomEntityPass`. Factory remains blocked. См. [static_entity_factory/README.md](static_entity_factory/README.md) §17.

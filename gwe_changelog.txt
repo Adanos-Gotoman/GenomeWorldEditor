@@ -549,3 +549,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — TPLE conversion rejection tests and Grok DEC-29
 - Added negative tests for each Paladin TPLE Property Set: destination string mapper values -1 and 65536 must fail conversion and return no partial class block. Commit c8512b9.
 - Assigned Grok DEC-29 to pull exact current branch head and run the complete Formats.Tests suite with a factual command/runtime/exit-code/test/skip report. DEC-27 and DEC-28 remain active. Grok is instructed not to change source/fixtures.
+
+2026-12-25 — Grok DEC-27 static creation outside Genome UI
+- Scanned retail/editor Importer.dll copies, Game/Engine factories, and relocated `D:\GenomeOriginal\Genome.exe` IL. No no-donor `eCSpatialEntity` + `eCVisualMeshStatic_PS` constructor from a compiled `.xcmsh` was found.
+- Closest native path is `iCGothic3Writer::RunGeomEntityPass` after ASE/BSE/SCE `ImportFile`. It calls `CreateSpatialEntity` and `SetResourceFile` with stem+`.xcmsh`/`.xlmsh`, but the source is an imported mesh stem, not placement of an existing compiled mesh.
+- Crystal was not placed. Static Factory remains blocked. `docs/re/static_entity_factory/README.md` §17.
