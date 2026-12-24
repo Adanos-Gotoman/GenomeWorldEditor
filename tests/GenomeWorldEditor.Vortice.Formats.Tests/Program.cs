@@ -500,8 +500,8 @@ Check(WorldFile.TryPrepareDynamicEntity(
     "destination-aware Dynamic Entity preparation succeeds for LRENTDAT");
 Check(stagedPreparedDynamic != null && stagedPreparedDynamic.PropertySets.Count == paladinTple.EntityHeader.PropertySetData.Length,
     "destination-aware preparation returns all converted Property Sets");
-Check(dynamicDestination.Table.Count >= dynamicDestinationCountBefore,
-    "destination-aware preparation does not shrink the destination string table");
+Check(dynamicDestination.Table.Count > dynamicDestinationCountBefore,
+    "destination-aware preparation commits missing strings only after conversion succeeds");
 Check(dynamicDestination.StrIdx.Count > 0,
     "destination string index remains populated after staged preparation");
 
@@ -520,6 +520,33 @@ Check(!WorldFile.TryPrepareDynamicEntity(
     "destination-aware preparation rejects a full destination string table");
 Check(fullDynamicDestination.Table.Count == fullTableCountBefore,
     "failed destination-aware preparation commits no partial string-table additions");
+
+var staticDestinationBefore = shyb.Table.Count;
+Check(!WorldFile.TryPrepareDynamicEntity(
+    shyb,
+    paladinTple,
+    "GWE_Invalid_Static_Destination",
+    Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(),
+    out var staticDestinationPrepared) && staticDestinationPrepared == null,
+    "destination-aware Dynamic preparation rejects static NODE documents");
+Check(shyb.Table.Count == staticDestinationBefore,
+    "rejected static destination remains unchanged");
+
+var inconsistentDestination = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath + "#inconsistent-string-index");
+inconsistentDestination.StrIdx.Clear();
+int inconsistentTableCountBefore = inconsistentDestination.Table.Count;
+Check(!WorldFile.TryPrepareDynamicEntity(
+    inconsistentDestination,
+    paladinTple,
+    "GWE_Invalid_Inconsistent_Destination",
+    Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(),
+    out var inconsistentPrepared) && inconsistentPrepared == null,
+    "destination-aware Dynamic preparation rejects inconsistent string index");
+Check(inconsistentDestination.Table.Count == inconsistentTableCountBefore,
+    "inconsistent destination index rejection commits no partial strings");
+
 
 
 
