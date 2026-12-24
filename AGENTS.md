@@ -602,3 +602,8 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `PreparedDynamicEntity` retains a defensive snapshot of template local matrix and behavior/render defaults: Enabled, RenderingEnabled, ProcessingDisabled, DeactivationEnabled, Pickable, CollisionEnabled, RenderAlpha, InsertType, LastRenderPriority.
 - These values are kept as source evidence for later mapping; do not claim a 1:1 serialized common-body mapping until proven. No record writer or file mutation added by this change.
 - Commits 4729be1 and 5db26a4. Grok DEC-33: pull exact latest HEAD; run full Formats.Tests and report command, SDK/runtime, exit code, diagnostics, suite lines/skips; confirm all template-default snapshot assertions. No source/fixture edits.
+
+
+## ChatGPT implementation follow-up — template local matrix defensive copy
+- Added a regression test that mutates the source TPLE LocalMatrix after preparation and confirms `PreparedDynamicEntity.TemplateLocalMatrix` remains unchanged; source fixture value is restored after the assertion.
+- Commit bd162e9. Grok DEC-34: pull exact latest `gwe_projectStruct` HEAD; run full Formats.Tests and report exact command, SDK/runtime, exit code, compile diagnostics, eight suite lines/skips, and explicit confirmation of DEC-32 destination preflight, DEC-33 template defaults and this defensive-copy test. Do not edit source/fixtures. If prior tests fail, report exact failure before any fix.
