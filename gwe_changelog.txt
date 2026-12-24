@@ -419,3 +419,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Retains raw entity records, 0x48 visual bytes, GUID tails, flags, matrices, bounds/trailer, property payloads, body prefixes/opaque tails, and parent-child links. Nested collision shape payloads remain RAW; no interpretation or writer is added (`5ecc077`, `327e039`, `7f7b683`).
 - Added synthetic `0x38` / `0x48` fixtures and seven-file corpus assertions for version/entity/class/declared-property/link counts and exact EOF (`6e2cf86`, `9938692`).
 - No UI, scene import, world-load or save integration. Full build/harness and corpus acceptance pending Grok. Runtime `ReadNodesV56` compatibility remains unproven.
+
+
+2026-12-24 — DEC-18-ENTITY-FACTORY-RUNTIME-EVIDENCE (queued)
+- Audit found current `SectorSaveService.SeedEmpty` / `InsertMissing` and `WorldFile.CloneLike` / `AdoptRoot` / `AdoptForeign` are donor-record clone/adoption mechanisms. They copy existing serialized entity records and preserve donor class bytes; they are not a general TPLE-to-Entity factory.
+- `TemplateFileReader` retains exact TPLE PropertySetBlob bytes, but no production factory currently builds a genuinely new entity from TPLE without a donor.
+- Grok will investigate retail runtime creation/patching and static-vs-dynamic layer differences after DEC-16/17 parser validation. Evidence task: `docs/re/entity_factory/README.md`. ChatGPT owns factory design/implementation after evidence review. Existing accepted static insertion must remain unchanged.
