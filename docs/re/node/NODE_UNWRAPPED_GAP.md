@@ -326,3 +326,8 @@ This is not mesh/scene import, semantic field decoding, transform editing, or a 
 ## 13. Hierarchy detail propagation follow-up
 
 Sector Data's expanded child Entity rows now receive their own `PropertySetDetails` payload (`20498f3`). Before this fix, top-level entities showed the RAW Property Set detail text, but clicking into a nested child created an `EyeRow` without that detail string. This is a UI data-propagation fix only; no format/parser behavior changed. WPF build and UI verification remain pending.
+
+
+## 14. NavZone selection fallback
+
+Sector Data's `SelectNavZone` previously returned `true` when polygon lookup was pending or yielded no unique polygon. That consumed the double-click and prevented `FocusPayloadEntity` from moving the camera to the source Entity's measured world-matrix origin. Commit `d84f6d5` now returns `false` in those two cases after retaining the pending asynchronous scan, allowing the normal Entity focus to run immediately. A later successful scan may still focus the polygon. This is a navigation fallback only; it does not decode NavZone geometry or mark empty polygon data as valid.
