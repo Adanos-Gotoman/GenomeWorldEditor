@@ -743,3 +743,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Sector Data read diagnostics
 - Extended payload read summary logging to `.sec`, `.secdat`, and `.lrent`. Commit `7094b08`.
 - Grok DEC-44 assigned to validate manifest entry representation, referenced-file integrity, legacy LRENT behavior, NODE dispatch, exact-HEAD build/tests.
+
+
+2026-12-25 — Grok DEC-42 Sector Data latest-head re-audit
+- Exact HEAD `4cdaa75`. Evidence `docs/re/secdat/SECTOR_DATA_LATEST_HEAD.md`. Source and fixtures unchanged.
+- File/folder labels remain disk names only. Hidden-all glyph and `unassigned (viewport: N)` remain viewport overlays.
+- `.sec` / `.lrent` are listed and expandable, but current readers fail the loose corpus. 197 `.sec`/`.secdat` pairs still share a stem label.
+- NODE `0x1E` dispatch remains; `0x38`/`0x48` still fail `WorldFile.Open`. Index parse failures and payload summaries are now logged.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.

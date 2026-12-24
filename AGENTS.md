@@ -865,3 +865,14 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Validate `.lrent` with real files and compare with `.lrentdat`; if only stubs/unsupported structures exist, report evidence and keep it read-only.
 - Inspect NODE 0x1E / 0x38 / 0x48 dispatch. Confirm only proven parser paths are enabled; do not force unknown versions into WorldFile. Report exact corpus examples, counts, parser outcomes, warnings and skips.
 - Re-audit scene-derived visibility/loose overlay versus disk inventory. Report exact HEAD, commands, SDK/runtime, exit codes, test suite lines/skips. Do not edit source, fixtures, or reports. Interactive UI test must be marked unperformed unless actually performed.
+
+## Grok result — DEC-42 Sector Data latest-head re-audit (2026-12-25)
+- Exact HEAD `4cdaa757ddc6e1ee5eb27bfcb4cc307f2dcbc01e` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_LATEST_HEAD.md`. DEC-40 `4c0be05` and the earlier DEC-42 `ee6da60` snapshot are not validation of this HEAD.
+- `451132d` / `6854e73` verified: file/folder labels are disk names only; unused scene source-index helpers are gone. Hidden-all glyph and `unassigned (viewport: N)` remain viewport overlays.
+- `071dc0d` verified in source: `.sec` / `.lrent` are listed and expandable. Loose corpus readers still fail: `.sec` `SecDat.Read` 0/297, `.lrent` `WorldFile.Open` 0/100. `SectorShownName` still omits `.sec`/`.lrent`, so 197 `.sec`/`.secdat` pairs share a stem label.
+- `d1d4eb6` verified: `ReadStems` and `EnsureStemMap` now log parse/enumeration failures. Failed parse is still cached as an empty set.
+- `7094b08` verified: `BeginPayload` logs `DescribePayloadRead` for `.sec` / `.secdat` / `.lrent` as well as `.node` / `.lrentdat`. Manifest name rows do not increment the entity summary.
+- NODE `0x1E` dispatch remains. `0x38`/`0x48` still go to `WorldFile.Open` and fail `need GENOMFLE`. `UnwrappedNode3848File` is not called from Sector Data.
+- Commands: solution Debug build exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
