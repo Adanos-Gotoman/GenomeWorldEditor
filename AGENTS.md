@@ -823,3 +823,8 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Commit `451132d`. Grok DEC-40 exact-HEAD audit must include this commit and verify inventory labels/counts remain independent of scene state.
 
 - DEC-40 target refresh: include `451132d` and the follow-up docs. Verify file/folder labels are now independent of `LoadedScene` counts; the explicitly named `unassigned (viewport: N)` row and eye/visibility state are overlays only. Audit that no other scene statistic changes disk membership, source paths, or displayed file counts. Run exact-HEAD WPF build and Formats.Tests; no source edits.
+
+
+## ChatGPT implementation follow-up — remove obsolete scene-to-file indexes
+- After removing `MergeAssigned` and `ScenePayload`, the per-source scene item indexes (`_sectorItemsBySource`, `_sectorInsertedBySource`) and their accessors had no remaining consumers. Removed those dictionaries and population paths; viewport overlay now retains only the scene-derived visibility/loose-object statistics it actually uses.
+- Commit `6854e73`. Grok DEC-40 target must include this commit and verify no stale references or build errors.
