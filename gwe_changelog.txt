@@ -672,3 +672,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Destination-aware preparation rejects GUID collisions with existing document entities before converting Property Sets or staging/committing destination strings. Conservative policy rejects collisions against all current records, including deleted entries, rather than assuming safe identity reuse.
 - Added tests for zero GUID, duplicate GUID, and no destination string-table mutation on duplicate rejection. Commits `6fe936d` and `5b54cca`. Local execution pending.
 - Assigned Grok DEC-39 for independent exact-HEAD full Formats.Tests validation; no source/fixture edits.
+
+
+2026-12-25 — DEC-40 opened: Sector Data disk authority
+- Audit found Sector Data parses `.secdat` / `.node` / `.lrentdat` payloads from files, but directory/file/folder counts, hidden flags and loose rows still derive from `MeshViewport.CurrentScene` / `LoadedScene` caches.
+- This is not yet a true disk-backed inventory. Target split: immutable authoritative disk inventory (manifest entries + source file + record ordinal + GUID) and optional viewport overlay (rendered, inserted, hidden, selected state). Scene load/unload/rebuild must not alter inventory or disk counts.
+- Grok assigned read-only audit DEC-40: exact source-line classification, manifest-to-layer reconciliation and implementation/test plan. No production edits until the audit establishes safe boundaries.
