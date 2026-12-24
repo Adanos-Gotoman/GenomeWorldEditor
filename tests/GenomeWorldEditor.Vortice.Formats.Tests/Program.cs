@@ -346,6 +346,19 @@ Check(clothE.AsSpan(clothE.Length - 6).SequenceEqual(new byte[] { 0x3E, 0x00, 0x
 var paladin = WorldFile.Open(File.ReadAllBytes(paladinPath), paladinPath);
 Check(paladin.Bytes().AsSpan().SequenceEqual(File.ReadAllBytes(paladinPath)), "Paladin dynamic WorldFile Bytes round-trip is byte-identical");
 Check(paladin.Ents[1].Name == "Paladin_02", "Paladin_02 entity name");
+
+// Native Read@eCDynamicEntity tests creator == 1, not merely nonzero.
+// Mutate a no-stamp RootEntity flag to 2; its shared body must remain at the same offset.
+var paladinUnknownCreatorFlagBytes = File.ReadAllBytes(paladinPath);
+paladinUnknownCreatorFlagBytes[paladin.Ents[0].Span.Start + 4] = 2;
+var paladinUnknownCreatorFlag = WorldFile.Open(
+    paladinUnknownCreatorFlagBytes, paladinPath + "#creator-flag-2");
+Check(!paladinUnknownCreatorFlag.Ents[0].HasEntityCreatorStamp &&
+      paladinUnknownCreatorFlag.Ents[0].Name == "RootEntity",
+    "LRENTDAT creator flag 2 follows native no-stamp branch");
+Check(paladinUnknownCreatorFlag.Ents[0].Span.Guid == paladin.Ents[0].Span.Guid &&
+      paladinUnknownCreatorFlag.Bytes().AsSpan().SequenceEqual(paladinUnknownCreatorFlagBytes),
+    "unknown creator flag preserves body offset and byte-identical round-trip");
 Check(paladin.Ents[0].LrentEntityVersion == 0x40 && paladin.Ents[0].DynamicEntityVersion == 0x53,
     "Paladin Root retains persisted gCEntity 0x40 and eCDynamicEntity 0x53 versions");
 Check(paladin.Ents[1].LrentEntityVersion == 0x40 && paladin.Ents[1].DynamicEntityVersion == 0x53,
