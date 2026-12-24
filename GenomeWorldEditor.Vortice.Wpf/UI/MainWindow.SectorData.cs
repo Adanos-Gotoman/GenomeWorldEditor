@@ -1935,9 +1935,10 @@ public partial class MainWindow
 
     private static bool ShowInSectorTree(string path)
     {
-        if (!IsSectorTreeFile(path)) return false;
-        string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext != ".lrgeo";
+        // Layer headers (.lrent/.lrgeo) and their data files are distinct
+        // disk artifacts. Keep both visible even when a dedicated reader is
+        // not available; expand only formats with a validated payload reader.
+        return IsSectorTreeFile(path);
     }
 
     private static bool CanExpandSectorFile(string path)
