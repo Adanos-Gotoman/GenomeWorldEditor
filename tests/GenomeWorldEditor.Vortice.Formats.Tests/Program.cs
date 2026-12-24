@@ -231,7 +231,6 @@ byte[] BuildSyntheticNode3848(ushort version)
     bytes.AddRange(new byte[113]); I32(-1);
     if (version == 0x48) { F32(1f); U16(0); }
     I32(0); I32(-1); I32(-1);
-    Buffer.BlockCopy(BitConverter.GetBytes(bytes.Count - remainingAt - 4), 0, bytes.ToArray(), 0, 0); // no-op; patch below
     byte[] result = bytes.ToArray();
     Buffer.BlockCopy(BitConverter.GetBytes(result.Length - remainingAt - 4), 0, result, remainingAt, 4);
     return result;
@@ -653,6 +652,44 @@ for (int i1e = 0; i1e < node1ePaths.Length; i1e++)
     Check(parsed1e.Links.Count == expected1e[i1e].Links, label1e + " reader link count");
     Check(parsed1e.ConsumedBytes == bytes1e.Length, label1e + " reader consumes to EOF");
 }
+var node3848Paths = new[]
+{
+    Compiled("G3_World_01", "Myrtana", "Faring_City", "G3_Myrtana_01_Faring_VFX", "G3_Myrtana_01_Faring_VFX_Spat.node"),
+    Compiled("G3_World_01", "Nordmar", "_Level", "G3_Nordmar_01_Levelmesh_02", "G3_Nordmar_Landscape_Locations_01_ADD_SpG.node"),
+    Compiled("G3_World_01", "Myrtana", "Vangard_City", "G3_Myrtana_01_Vangard_Levelmesh_02", "G3_Myrtana_City_Vangard_Magic_Barrier_01_SpG.node"),
+    Compiled("G3_World_01", "Myrtana", "_Level", "G3_Myrtana_01_Levelmesh_01", "G3_Myrtana_Landscape_02_SpG.node"),
+    Compiled("G3_World_01", "Myrtana", "_Level", "G3_Myrtana_01_Levelmesh_02", "G3_Myrtana_watertest_01_SpG.node"),
+    Compiled("G3_World_01", "Myrtana", "_Level", "G3_Myrtana_01_Levelmesh_02", "G3_Myrtana_Water_01_Depth_01_SpG.node"),
+    Compiled("G3_World_01", "Varant", "MoraSul_Temple", "G3_Varant_01_MoraSul_Temple_Lights_01", "G3_Varant_01_MoraSul_Temple_Lights_01_Spat.node")
+};
+var expected3848 = new (int Version, int Entities, int Classes, int Props, int Links)[]
+{
+    (0x38, 1, 0, 0, 0),
+    (0x38, 3, 3, 17, 2),
+    (0x48, 3, 3, 18, 2),
+    (0x48, 286, 747, 4698, 285),
+    (0x48, 3, 2, 11, 2),
+    (0x48, 38, 72, 396, 37),
+    (0x48, 1, 0, 0, 0)
+};
+for (int i3848 = 0; i3848 < node3848Paths.Length; i3848++)
+{
+    string path3848 = node3848Paths[i3848];
+    Check(File.Exists(path3848), "unwrapped NODE 0x38/0x48 present " + Path.GetFileName(path3848));
+    byte[] bytes3848 = File.ReadAllBytes(path3848);
+    var parsed3848 = UnwrappedNode3848File.Read(bytes3848, path3848);
+    var expected = expected3848[i3848];
+    Check(parsed3848.Version == expected.Version, Path.GetFileName(path3848) + " version");
+    Check(parsed3848.Entities.Count == expected.Entities, Path.GetFileName(path3848) + " entity count");
+    Check(parsed3848.Entities.Sum(e => e.PropertySets.Count) == expected.Classes, Path.GetFileName(path3848) + " class count");
+    Check(parsed3848.Entities.Sum(e => e.PropertySets.Sum(ps => ps.Properties.Count)) == expected.Props,
+          Path.GetFileName(path3848) + " declared property count");
+    Check(parsed3848.Links.Count == expected.Links, Path.GetFileName(path3848) + " link count");
+    Check(parsed3848.ConsumedBytes == bytes3848.Length, Path.GetFileName(path3848) + " exact EOF");
+    Check(parsed3848.Entities.All(e => e.RawRecord.Length > 0), Path.GetFileName(path3848) + " raw entity retention");
+}
+Console.WriteLine("Unwrapped NODE 0x38/0x48 bounded reader corpus tests passed.");
+
 Check(Convert.ToHexString(File.ReadAllBytes(dummyPath).AsSpan(15, 16)) == "FAF11EFFD4861E4E81E38A1BCFCA3183", "dummy water Root GUID");
 
 Check(vfxSpat.Length >= 14 && BitConverter.ToUInt16(vfxSpat, 2) == 1, "Faring VFX Spat ReadFile version 1");
