@@ -179,9 +179,8 @@ internal sealed class EntityAdminSource
                 return DisplayProxy(field.ProxyReference, proxyResolver);
             if (field.ProxyArray != null)
             {
-                if (proxyResolver != null) proxyResolver.Resolve(field.ProxyArray);
                 return $"[{field.ProxyArray.Items.Length}] " +
-                    string.Join("; ", field.ProxyArray.Items.Select(x => DisplayProxy(x, null)));
+                    string.Join("; ", field.ProxyArray.Items.Select(x => DisplayProxy(x, proxyResolver)));
             }
             return "RAW (unrecognized proxy layout): " + field.Text;
         }
