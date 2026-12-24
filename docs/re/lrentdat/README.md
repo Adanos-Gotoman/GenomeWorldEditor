@@ -8,7 +8,7 @@
 **Reader эталона:** `WorldFile.Open` после коммитов `3ce4095` / `5486d12`.  
 **Правило:** рабочий `.lrentdat` с таблицей заново не разбирался. Паспорт сводит уже используемую раскладку, корпус и failure cases.
 
-Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md), Property Sets [../propertysets/README.md](../propertysets/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+Связанные документы: [LRENTDAT_TABLELESS_GAP.md](LRENTDAT_TABLELESS_GAP.md), [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md), контейнер [../genomfle/README.md](../genomfle/README.md), соседний заголовок [../lrent/README.md](../lrent/README.md), Property Sets [../propertysets/README.md](../propertysets/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md), unwrapped runtime [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
 
 ## 1. Scope и варианты
 

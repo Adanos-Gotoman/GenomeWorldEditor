@@ -206,7 +206,9 @@ Unwrapped файлы хранят length-prefixed имена и более ст�
 
 Доказано дополнительно: полный walk всех 13 файлов до EOF, leftover 0.  
 
-Неизвестно: смысл 4 байт после GUID; смысл I32 extra перед classCount; runtime-загрузка игрой; нужно ли сохранять эти файлы тем же writer, что `0x53`.
+Доказано дополнительно: 4 байта после GUID — хвост `bCPropertyID` из retail `Read@eCNode`. Unwrapped `0x1E` проходится retail-порядком `ReadNodesOld` / `ReadV63` до EOF. Unwrapped `0x38`/`0x48` не совпадают с кадром `ReadNodesV56` / `ReadFile`. См. [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
+
+Неизвестно: смысл I32 extra перед classCount; нужно ли сохранять эти файлы тем же writer, что `0x53`.
 
 
 
@@ -214,7 +216,7 @@ Unwrapped файлы хранят length-prefixed имена и более ст�
 
 
 
-`tests/GenomeWorldEditor.Vortice.Formats.Tests`: synthetic отказ `0x1E`/`0x38`/`0x48`; локальный отказ dummy water, Landscape_03 и Faring VFX Spat; контрольные байты dummy water count 3 / Root на 53, Landscape_03 count 182, Faring remaining identity и GUID на 32, MoraSul Lights GUID на 116. Прогон 2026-12-24: `Local corpus format-gap tests passed.`
+`tests/GenomeWorldEditor.Vortice.Formats.Tests`: synthetic отказ `0x1E`/`0x38`/`0x48`; локальный отказ dummy water, Landscape_03 и Faring VFX Spat; контрольные байты dummy water count 3 / Root на 53, Landscape_03 count 182, Faring remaining identity и GUID на 32, MoraSul Lights GUID на 116; runtime walk шести `0x1E` leftover 0; `0x38`/`0x48` не совпадают с `ReadFile`. Прогон 2026-12-24: `Local corpus format-gap tests passed.`
 
 ## 8. Walk сущностей 2026-12-24
 
@@ -289,4 +291,4 @@ Inner `0x2A` не хранит I32 extra перед classCount.
 
 Между сущностями U16 0 только если дальше снова spatial `0x22`/`0x23`. Links до `-1 -1`. Все 7 файлов leftover 0.
 
-Writer и runtime load по-прежнему не доказаны.
+Writer по-прежнему не доказан. Runtime: `0x1E` совпадает с `ReadNodesOld`; `0x38`/`0x48` не совпадают с `ReadFile`. См. [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).

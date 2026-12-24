@@ -294,6 +294,149 @@ var invalidStamp = stampResolver.Resolve(new byte[19]);
 Check(invalidStamp.Resolution == TemplateCreatorStampResolver.Status.Invalid,
       "creator stamp resolver rejects non-20-byte payload");
 
+
+static int WalkUnwrappedNode1E(byte[] d, string label)
+{
+    int p = 0;
+    void Need(int n)
+    {
+        if (p + n > d.Length) throw new InvalidOperationException(label + " eof at " + p);
+    }
+    ushort U16() { Need(2); var v = BitConverter.ToUInt16(d, p); p += 2; return v; }
+    int I32() { Need(4); var v = BitConverter.ToInt32(d, p); p += 4; return v; }
+    uint U32() { Need(4); var v = BitConverter.ToUInt32(d, p); p += 4; return v; }
+    void Skip(int n) { Need(n); p += n; }
+    string Lp()
+    {
+        int n = U16();
+        Need(n);
+        var s = System.Text.Encoding.Latin1.GetString(d, p, n);
+        p += n;
+        return s;
+    }
+
+    Check(U16() == 0x1E, label + " version 0x1E");
+    int count = I32();
+    Check(count > 0 && count < 5000, label + " count");
+    string root = null;
+    for (int i = 0; i < count; i++)
+    {
+        Need(2);
+        byte b0 = d[p++];
+        byte b1 = d[p++];
+        if (b0 != 0 && b1 != 1) Skip(20);
+        ushort spatial = U16();
+        if (spatial != 0x1E)
+        {
+            Need(1);
+            byte creator = d[p++];
+            if (creator == 1) Skip(20);
+            if (spatial > 0x22) Skip(84);
+        }
+        ushort inner = U16();
+        Check(inner >= 31 && inner < 0x53, label + " inner ReadV63");
+        Skip(2);
+        Skip(20);
+        int flags = 5 + (inner < 0x3F ? 1 : 0) + 3;
+        Skip(flags);
+        Skip(4 + 2 + 1 + 1);
+        if (inner >= 0x3A) Skip(1);
+        if (inner >= 0x28) Skip(1);
+        var name = Lp();
+        if (i == 0) root = name;
+        Skip(64 + 64 + 72);
+        if (inner >= 0x29) Skip(32);
+        if (inner >= 0x22) Skip(4);
+        if (inner >= 0x26) Skip(1);
+        if (inner >= 0x27) Skip(4);
+        if (inner >= 0x38) Skip(4);
+        if (inner >= 0x3D) Skip(4);
+        if (inner >= 0x3E) Skip(2);
+        int nclass = I32();
+        Check(nclass >= 0 && nclass <= 200, label + " classCount");
+        for (int c = 0; c < nclass; c++)
+        {
+            Skip(2 + 4);
+            Lp();
+            Need(6);
+            Skip(6);
+            Lp();
+            Skip(5);
+            ushort ov = U16();
+            int osz = I32();
+            int oend = p + osz;
+            if (ov == 1) Lp();
+            if (ov <= 0x51) Skip(20);
+            Skip(2);
+            int pc = I32();
+            Check(pc >= 0 && pc <= 400, label + " propCount");
+            for (int k = 0; k < pc; k++)
+            {
+                Lp();
+                Lp();
+                Skip(2);
+                int psz = I32();
+                Skip(psz);
+            }
+            Check(p <= oend, label + " class overrun");
+            p = oend;
+            Check(U32() == 0xDEADC0DEu, label + " DEADC0DE");
+        }
+    }
+    while (true)
+    {
+        int a = I32();
+        int b = I32();
+        if (a == -1) { Check(b == -1, label + " link terminator"); break; }
+    }
+    Check(p == d.Length, label + " leftover 0");
+    Check(root == "Root", label + " Root");
+    return count;
+}
+
+var node1ePaths = new[]
+{
+    dummyPath,
+    landscape03Path,
+    Compiled("G3_World_01", "Myrtana", "_Level", "G3_Myrtana_01_Levelmesh_01", "G3_Myrtana_Landscape_04_SpG.node"),
+    Compiled("G3_World_01", "Nordmar", "FireClan_City", "G3_Nordmar_01_FireClan_Levelmesh_01", "G3_Nordmar_City_FireClan_01_SpG.node"),
+    Compiled("G3_World_01", "Nordmar", "WolfClan_City", "G3_Nordmar_01_WolfClan_Levelmesh_01", "G3_Nordmar_City_WolfClan_01_SpG.node"),
+    Compiled("G3_World_01", "Varant", "_Level", "G3_Varant_01_Levelmesh_02", "REPLACE_G3_Varant_Locations_01_ADD_SpG.node")
+};
+foreach (var path1e in node1ePaths)
+{
+    Check(File.Exists(path1e), "unwrapped 0x1E present " + Path.GetFileName(path1e));
+    WalkUnwrappedNode1E(File.ReadAllBytes(path1e), Path.GetFileName(path1e));
+}
+Check(Convert.ToHexString(File.ReadAllBytes(dummyPath).AsSpan(15, 16)) == "FAF11EFFD4861E4E81E38A1BCFCA3183", "dummy water Root GUID");
+
+Check(vfxSpat.Length >= 14 && BitConverter.ToUInt16(vfxSpat, 2) == 1, "Faring VFX Spat ReadFile version 1");
+Check(BitConverter.ToInt32(vfxSpat, 4) == 257, "Faring VFX Spat ReadFile size 257");
+Check(vfxSpat[8] == 0 && vfxSpat[9] == 4 && vfxSpat[10] == 0 && vfxSpat[11] == (byte)'R', "Faring VFX Spat payload starts with 00 + lp Root");
+Check(BitConverter.ToInt32(vfxSpat, 8) == 1375732736, "Faring VFX Spat V56 count misread");
+Check(BitConverter.ToInt32(vfxSpat, 8) != 1, "Faring VFX Spat payload is not V56 entityCount");
+var nordmar38Path = Compiled("G3_World_01", "Nordmar", "_Level", "G3_Nordmar_01_Levelmesh_02", "G3_Nordmar_Landscape_Locations_01_ADD_SpG.node");
+Check(File.Exists(nordmar38Path), "Nordmar 0x38 present");
+var nordmar38 = File.ReadAllBytes(nordmar38Path);
+Check(nordmar38[0] == 0x38 && BitConverter.ToUInt16(nordmar38, 2) == 1, "Nordmar 0x38 ReadFile version 1");
+Check(BitConverter.ToInt32(nordmar38, 4) == 12545 && 12545 > nordmar38.Length - 8, "Nordmar 0x38 ReadFile size exceeds file");
+Check(lightsSpat.Length >= 14 && BitConverter.ToUInt16(lightsSpat, 2) == 1 && BitConverter.ToInt32(lightsSpat, 4) == 257, "MoraSul Lights Spat ReadFile size 257");
+Check(lightsSpat[8] == 0 && lightsSpat[9] == 4 && lightsSpat[11] == (byte)'R', "MoraSul Lights Spat payload starts with 00 + lp Root");
+Check(BitConverter.ToInt32(lightsSpat, 8) == 1375732736, "MoraSul Lights Spat V56 count misread");
+
+Check(vfxLrent.Length == 551 && BitConverter.ToUInt16(vfxLrent, 10) == 1, "Faring VFX lrentdat ReadFile version 1");
+Check(BitConverter.ToInt32(vfxLrent, 12) == 1537 && 1537 > vfxLrent.Length - 16, "Faring VFX lrentdat ReadFile size exceeds file");
+Check(lightsLrent.Length == 42976 && BitConverter.ToUInt16(lightsLrent, 10) == 1, "MoraSul Lights lrentdat ReadFile version 1");
+Check(BitConverter.ToInt32(lightsLrent, 12) == 4097 && 16 + 4097 != lightsLrent.Length, "MoraSul Lights lrentdat ReadFile size is not file remainder");
+Check(sysDyn[0] == 1 && sysDyn[1] == 0 && sysDyn[2] == 1 && sysDyn[3] == 1 && sysDyn[4] == 0 && sysDyn[5] == 1, "StartUp SysDyn accessor prefix");
+Check(sysDyn[6] == 22 && sysDyn[7] == 0 && sysDyn[8] == (byte)'e' && sysDyn[29] == (byte)'t', "StartUp SysDyn class name eCEntityDynamicContext");
+var liveSysDyn = @"D:\Gothic 3\Data\Projects_compiled\G3_StartUp\SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}\SysDyn_{D9B95D54-7933-4A73-8494-23077065923F}.lrentdat";
+if (File.Exists(liveSysDyn))
+{
+    var liveBytes = File.ReadAllBytes(liveSysDyn);
+    Check(liveBytes.Length == 6229 && liveBytes.AsSpan().SequenceEqual(sysDyn), "live StartUp SysDyn byte-identical");
+}
+
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");
 Check(shyb.Links[0][0] == 0 && shyb.Links[0][1] == 1, "SHyb link 0->1");
@@ -358,7 +501,37 @@ else
     Check(game.Length == 4640768, "retail Game.dll size");
     Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(game)) == "4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4", "retail Game.dll SHA-256");
     Check(PeRvaBytes(game, 0x66910, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x18, 0x56, 0x8B, 0x74, 0x24, 0x20 }), "Read@gCEntity prologue");
+    Check(PeRvaBytes(game, 0xC5A50, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "DoLoadData@gCDynamicLayer prologue");
+    Check(PeRvaBytes(game, 0xC5B3A, 8).SequenceEqual(new byte[] { 0x6A, 0x01, 0x6A, 0x00, 0x8B, 0xCB, 0xFF, 0x15 }), "DoLoadData fallback Open unwrap");
+    Check(PeRvaBytes(game, 0xC7800, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF1, 0x83, 0x7E }), "DoLoadData@gCGeometryLayer prologue");
+    Check(PeRvaBytes(game, 0x19C420, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x8B, 0x45 }), "OnLoadDynamicContext prologue");
     Console.WriteLine("Runtime Game.dll control tests passed.");
+}
+
+Check(PeRvaBytes(engine, 0x2A7416, 12).SequenceEqual(new byte[] { 0x8B, 0x07, 0x8B, 0x50, 0x10, 0x53, 0x53, 0x53, 0x8B, 0xCF, 0xFF, 0xD2 }), "Open non-GENOMFLE seek 0");
+Check(PeRvaBytes(engine, 0x21C339, 8).SequenceEqual(new byte[] { 0x8B, 0x44, 0x24, 0x34, 0x8B, 0x50, 0x10, 0x53 }), "ReadNodes non-GENOMFLE seek 0");
+Check(PeRvaBytes(engine, 0x21C869, 5).SequenceEqual(new byte[] { 0xE8, 0x12, 0xF8, 0xFF, 0xFF }), "CacheIn calls ReadNodes");
+Check(PeRvaBytes(engine, 0x21C830, 8).SequenceEqual(new byte[] { 0x51, 0x56, 0x8B, 0xF1, 0x80, 0x7E, 0x58, 0x01 }), "CacheIn prologue");
+Check(PeRvaBytes(engine, 0x21B9C0, 8).SequenceEqual(new byte[] { 0x83, 0xEC, 0x54, 0x53, 0x55, 0x56, 0x8B, 0x74 }), "ReadNodesOld prologue");
+Check(PeRvaBytes(engine, 0x21BC30, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "ReadNodesV56 prologue");
+Check(PeRvaBytes(engine, 0x20DD50, 8).SequenceEqual(new byte[] { 0x51, 0x53, 0x8B, 0x5C, 0x24, 0x0C, 0x56, 0x57 }), "Read@eCNode prologue");
+Check(PeRvaBytes(engine, 0x228D69, 8).SequenceEqual(new byte[] { 0x66, 0x83, 0x7C, 0x24, 0x0C, 0x1E, 0xB3, 0x01 }), "Read@eCSpatialEntity version 0x1E");
+Check(PeRvaBytes(engine, 0x228DA0, 8).SequenceEqual(new byte[] { 0x66, 0x83, 0x7C, 0x24, 0x0C, 0x22, 0x76, 0x1C }), "Read@eCSpatialEntity bounds if version > 0x22");
+
+var sharedPath = @"D:\Gothic 3\SharedBase.dll";
+if (!File.Exists(sharedPath))
+{
+    Console.WriteLine("Runtime SharedBase.dll control tests skipped: D:\\Gothic 3\\SharedBase.dll is absent.");
+}
+else
+{
+    var shared = File.ReadAllBytes(sharedPath);
+    Check(shared.Length == 937984, "retail SharedBase.dll size");
+    Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(shared)) == "3087BB4E6C8C7F3BFCF87F79BA889A8C9DF223CB71D977963E97DFB51206D4A4", "retail SharedBase.dll SHA-256");
+    Check(PeRvaBytes(shared, 0x57B50, 8).SequenceEqual(new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC }), "ReadFile@bCPOStream prologue");
+    Check(PeRvaBytes(shared, 0x57B7D, 6).SequenceEqual(new byte[] { 0x66, 0x83, 0x7C, 0x24, 0x14, 0x01 }), "ReadFile requires version 1");
+    Check(PeRvaBytes(shared, 0x63670, 8).SequenceEqual(new byte[] { 0x51, 0x53, 0x56, 0x8B, 0x74, 0x24, 0x10, 0x8B }), "Read@bCAccessorPropertyObject prologue");
+    Console.WriteLine("Runtime SharedBase.dll control tests passed.");
 }
 
 Console.WriteLine("Runtime Engine.dll control tests passed.");

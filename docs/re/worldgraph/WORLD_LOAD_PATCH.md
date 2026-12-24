@@ -70,7 +70,7 @@ RVA `0x2295C0`, prologue `83 EC 08 53 56 57 8B 7C`.
 
 Контроли SHyb/CStat: prefix `hc/dp/u16/creator = 0/0/0x23/0`. На 2408 успешных `.node` и 195689 сущностях creator stamp, outer flag, `DisablePatch` и outer stamp равны 0. Runtime-путь патча для `.node` существует, на этом корпусе он не берётся.
 
-`DoLoadData@gCGeometryLayer` RVA `0xC7800` открывает archive и активирует `eCGeometrySpatialContext`. Прямой вызов `ReadNodes` из этой функции в данном проходе не разбирался; чтение нод доказано на `ReadNodes` / `ReadNodesV83`.
+`DoLoadData@gCGeometryLayer` RVA `0xC7800` читает входящий stream как property-object и вызывает `Activate@eCGeometrySpatialContext`. `Activate` только регистрирует context. `ReadNodes` вызывает `CacheIn@eCGeometrySpatialContext` RVA `0x21C830`. Unwrapped вход разобран в [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
 
 ## 5. Census creator stamp → TPLE
 
@@ -122,12 +122,12 @@ Stamp Goblin указывает на два non-helper header с тем же и�
 - Порядок загрузки слоёв относительно `.secdat`.
 - Меняет ли игра `ms_bEntityPatchingEnabled` после старта процесса.
 - Какие поля `PatchEntity` оставляет из world snapshot, а какие берёт из template.
-- Читает ли игра unwrapped `.node` / `.lrentdat` тем же `Read`.
-- Вызывает ли `DoLoadData@gCGeometryLayer` `ReadNodes` напрямую или через другой вход context.
+- Успешно ли retail `ReadFile` / `ReadNodesV56` загружает unwrapped NODE `0x38`/`0x48` и `GENOMEDL` `0x38` LRENTDAT. Кадр этих файлов не совпадает с `ReadFile`. См. [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
+- Unwrapped NODE `0x1E` и StartUp SysDyn accessor fallback разобраны в [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
 
 ## 8. Tests
 
-Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`.
+Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`. Unwrapped runtime controls: [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
 
 ## 9. Editor-side creator stamp resolver
 

@@ -160,7 +160,7 @@ Unwrapped `0x38` использует version `0x38` и встроенный len
 
 
 
-Synthetic отказ 10-байтного stub. Локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`. Контрольные entityCount 1/92/2 и GUID на offset 248/358/227. Прогон 2026-12-24 прошёл.
+Synthetic отказ 10-байтного stub. Локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`. Контрольные entityCount 1/92/2 и GUID на offset 248/358/227. StartUp accessor prefix и несовпадение `GENOMEDL` `0x38` с `ReadFile` см. [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md). Прогон 2026-12-24 прошёл.
 
 ## 7. Walk сущностей `0x38` 2026-12-24
 

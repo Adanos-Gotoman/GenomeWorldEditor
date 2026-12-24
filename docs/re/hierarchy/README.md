@@ -56,7 +56,7 @@ Retail `D:\Gothic 3\Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158
 
 Прямых E8-вызовов `AttachChild` в `Engine.dll` нет: callers идут через vtable. `ReadDependency` вызывают `ReadNodesOld` / `ReadNodesV56` / `ReadNodesV83`, `Read@eCEntityDynamicContext`, `ReadHeaders`, `ReadOldV2` и два места `Read@eCEntityTemplateContext`.
 
-Unwrapped `.node` / `.lrentdat` без `GENOMFLE` этим проходом не трассировались. `ReadV63` принимает version `31..0x53`, но раскладка unwrapped файлов другая; загрузка этих файлов игрой не доказана.
+Unwrapped NODE `0x1E` совпадает с retail `ReadNodesOld` / `ReadV63` и проходится до EOF. Unwrapped NODE `0x38`/`0x48` и `GENOMEDL` `0x38` LRENTDAT не совпадают с кадром `ReadFile`. StartUp SysDyn совпадает с accessor fallback. См. [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
 
 Retail `D:\Gothic 3\Game.dll` SHA-256 `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` экспортирует `CreateChildEntity@gCWorld`, `CreateChildEntityFromTemplate@gCWorld`, `GetEntityContext@gCDynamicLayer`.
 

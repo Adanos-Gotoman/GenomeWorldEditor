@@ -8,7 +8,7 @@
 **Reader эталона:** `WorldFile.Open`. `NodeFile.Read` — отдельный extractor картинки сцены, не эталон полной раскладки.  
 **Правило:** известная раскладка `WorldFile` заново не разбиралась. Паспорт сводит уже используемые offsets, корпус и failure cases.
 
-Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), динамический слой [../lrentdat/README.md](../lrentdat/README.md), unwrapped gap [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), Property Sets [../propertysets/README.md](../propertysets/README.md), иерархия [../hierarchy/README.md](../hierarchy/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), динамический слой [../lrentdat/README.md](../lrentdat/README.md), unwrapped gap [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), Property Sets [../propertysets/README.md](../propertysets/README.md), иерархия [../hierarchy/README.md](../hierarchy/README.md), world-load patch [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md), unwrapped runtime [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
 
 ## 1. Scope и варианты
 

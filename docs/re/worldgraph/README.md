@@ -72,6 +72,10 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | World `.node` load path | `ReadNodesV83` / `Read@eCSpatialEntity`; на корпусе creator flags 0, патч не берётся |
 
+| Unwrapped NODE `0x1E` → retail `ReadNodesOld` / `ReadV63` | 6 файлов пройдены runtime-порядком до EOF, leftover 0 |
+
+| StartUp SysDyn unwrapped → accessor fallback | live copy byte-identical; префикс совпадает с `Read@bCAccessorPropertyObject` |
+
 
 
 ## 3. Assumed
@@ -86,9 +90,11 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | Какие поля world snapshot сохраняются после `PatchEntity` | Goblin already stores sets; 276/299 raw equal, override policy не измерялась |
 
-| `DoLoadData@gCGeometryLayer` напрямую вызывает `ReadNodes` | доказаны `DoLoadData` activate и отдельно `ReadNodesV83` |
+| `DoLoadData@gCGeometryLayer` напрямую вызывает `ReadNodes` | `DoLoadData` читает property-object и вызывает `Activate`; `ReadNodes` вызывает `CacheIn` |
 
-| Unwrapped `.node` / `.lrentdat` / TPLE `02` читаются тем же runtime API | DLL экспортируют `eCEntity::Read` / `GetRefTemplate`, раскладка этих файлов другая, загрузка не трассировалась |
+| Unwrapped NODE `0x38`/`0x48` и `GENOMEDL` `0x38` LRENTDAT читаются тем же runtime API | `ReadNodes` / `DoLoadData` принимают вход без `GENOMFLE`, но кадр файлов не совпадает с `ReadFile` |
+
+| TPLE `02` читается тем же runtime API | загрузка TPLE этим проходом не трассировалась |
 
 | Resource leaf резолвится через path cache игры | в Property Set доказано только имя |
 
@@ -132,7 +138,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 
 
-Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md). Прогон 2026-12-24 прошёл.
+Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md) и [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md). Прогон 2026-12-24 прошёл.
 
 
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.

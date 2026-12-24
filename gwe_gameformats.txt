@@ -151,6 +151,7 @@ Gothic 3 — структура проекта и секторных файло�
 - docs/re/hierarchy/README.md — file parent/child и retail ReadDependency → AttachChild.
 - docs/re/worldgraph/README.md — confirmed / assumed / unknown связи мира.
 - docs/re/worldgraph/WORLD_LOAD_PATCH.md — `.lrentdat` creator stamp резолвится в TPLE; retail Read@eCDynamicEntity вызывает PatchWithTemplate. CPT Goblin stamp Ambiguous на двух .tple. .node корпус creator flags не ставит.
+- docs/re/worldgraph/UNWRAPPED_RUNTIME.md — retail Open/ReadNodes принимают файл без GENOMFLE. Unwrapped NODE 0x1E читается ReadNodesOld/ReadV63 до EOF. NODE 0x38/0x48 и GENOMEDL 0x38 не совпадают с ReadFile. StartUp SysDyn совпадает с accessor fallback.
 - docs/re/xnav/README.md — паспорт .xnav.
 - docs/re/stringtable/README.md — паспорт stringtable.bin.
 - docs/re/stringtable-ini/README.md — паспорт stringtable.ini. Loose UTF-16, pak отличается. World subset UTF-8 German hex.
