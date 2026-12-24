@@ -128,3 +128,7 @@ Stamp Goblin указывает на два non-helper header с тем же и�
 ## 8. Tests
 
 Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`.
+
+## 9. Editor-side creator stamp resolver
+
+`TemplateCreatorStampResolver` compares the first 16 bytes of the measured 20-byte world creator stamp with non-helper TPLE header GUIDs. It returns `Unique`, `Missing`, `Ambiguous`, or `Invalid`; duplicate GUIDs never select the first file. The last four stamp bytes are not interpreted. The CPT Goblin control stamp is intentionally Ambiguous across `Easteregg_CPT_Goblin_01.tple` and `Easteregg_Goblin.tple`. The resolver is a format-layer lookup primitive; it is not yet wired into Entity Admin or world-load simulation. Corpus regression added; execution pending.
