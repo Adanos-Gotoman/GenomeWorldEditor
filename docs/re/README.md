@@ -48,6 +48,7 @@
 - **Hierarchy evidence** — parent/child, NPC parts, NavZone owners, retail `ReadDependency` / `AttachChild`. См. [hierarchy/README.md](hierarchy/README.md).
 - **World Graph** — confirmed / assumed / unknown связи. См. [worldgraph/README.md](worldgraph/README.md).
 - **World load patch** — creator stamp, `Read@eCDynamicEntity` / `PatchWithTemplate`. См. [worldgraph/WORLD_LOAD_PATCH.md](worldgraph/WORLD_LOAD_PATCH.md).
+- **PatchEntity override** — timestamp skip и политика world snapshot. См. [worldgraph/PATCH_ENTITY_OVERRIDE.md](worldgraph/PATCH_ENTITY_OVERRIDE.md).
 - **Unwrapped runtime load** — retail Open / `ReadNodes` / accessor для файлов без `GENOMFLE`. См. [worldgraph/UNWRAPPED_RUNTIME.md](worldgraph/UNWRAPPED_RUNTIME.md).
 - **SECDAT passport** — первый проход `.secdat`. См. [secdat/README.md](secdat/README.md).
 - **SECDAT runtime load order** — retail `DoLoadData@gCSector` читает stems в порядке `.secdat`. См. [secdat/SECDAT_RUNTIME.md](secdat/SECDAT_RUNTIME.md).

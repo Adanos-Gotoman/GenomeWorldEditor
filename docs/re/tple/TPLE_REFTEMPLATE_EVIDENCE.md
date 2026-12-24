@@ -140,13 +140,13 @@ Retail `Engine.dll` SHA-256 `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC
 `OnPatchWithTemplate` RVA `0x2242C0`:
 
 - если у template `+0x1C0` mask 2, ставит entity flag `0x400000`, `SetCreator(0)`, `Kill`, возвращает true;
-- иначе при нулевом втором аргументе, выключенном `ms_bForceEntityPatching` и равных creator stamp `+0x130` вызывает только `SetCreator`;
+- иначе при нулевом втором аргументе, выключенном `ms_bForceEntityPatching` и равных `GetDataChangedTimeStamp` `+0x130` вызывает только `SetCreator`; `+0x130` не creator stamp;
 - иначе при `ms_bEntityPatchingEnabled` вызывает `PatchEntity@eCTemplateEntity` RVA `0x22BF30`.
 
 `PatchEntity`:
 
 - если `this+0x1C4 != 0`, резолвит parent тем же lookup, что `GetRefTemplate`, рекурсивно вызывает `PatchEntity` parent, затем `CopyEntityPrivateData` текущего template;
-- если ссылки нет, обходит Property Sets template `+0x13E/+0x140`: существующий set патчит через vtable `+0x148`, иначе клонирует и добавляет; sets entity, которых нет у template, удаляет; затем `CopyEntityPrivateData`.
+- если ссылки нет, обходит Property Sets template `+0x13E/+0x140`: vtable property-set `+0x74` `IsReferencedByTemplate` или второй аргумент `1` удаляет entity set и при `IsCopyable` клонирует template set; иначе существующий set остаётся и вызывается property-set `+0x148` `OnCustomPatch`. `+0x148` здесь слот Property Set, не entity vtable. Sets entity, которых нет у template, удаляет; затем `CopyEntityPrivateData`. World-load политика: [../worldgraph/PATCH_ENTITY_OVERRIDE.md](../worldgraph/PATCH_ENTITY_OVERRIDE.md).
 
 `CreateFromTemplate` передаёт второй аргумент `1`, поэтому путь equal-stamp skip не берётся. Retail `Game.dll` SHA-256 `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` импортирует `CreateFromTemplate(entity)` и вызывает его из `CreateChildEntityFromTemplate`, `SpawnEntity`, `gCEntity::CreateFromTemplate(name)` и `GetTreasureSet`. `GetRefTemplate` / `SetRefTemplate` в `Game.dll` вызываются из `InsertNewTemplateEntity`.
 

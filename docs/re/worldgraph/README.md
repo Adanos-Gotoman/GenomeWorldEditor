@@ -78,6 +78,8 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 | `.secdat` → порядок загрузки слоёв | `DoLoadData@gCSector` читает lrent stems, затем node stems; Insert добавляет в конец массива; `OnActivate` обходит dynamic, затем geometry. См. [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md) |
 
+| World `.lrentdat` `PatchEntity` override | equal `+0x130` может пропустить patch; иначе referenced sets берут clone template, non-referenced держат snapshot. См. [PATCH_ENTITY_OVERRIDE.md](PATCH_ENTITY_OVERRIDE.md) |
+
 
 
 ## 3. Assumed
@@ -87,8 +89,6 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 | Связь | Почему ещё не confirmed |
 
 |---|---|
-
-| Какие поля world snapshot сохраняются после `PatchEntity` | Goblin already stores sets; 276/299 raw equal, override policy не измерялась |
 
 | `DoLoadData@gCGeometryLayer` напрямую вызывает `ReadNodes` | `DoLoadData` читает property-object и вызывает `Activate`; `ReadNodes` вызывает `CacheIn` |
 
@@ -138,7 +138,7 @@ PRJ → World → Sector → Layer → NODE/LRENTDAT → Entity → Property Set
 
 
 
-Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md), [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md) и [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md). Прогон 2026-12-24 прошёл.
+Связанные harness cases: control SHyb/CStat/CPT, отказ unwrapped samples, RefTemplate child/parent, retail `Engine.dll` runtime bytes, creator stamp / world-load patch. См. [WORLD_LOAD_PATCH.md](WORLD_LOAD_PATCH.md), [PATCH_ENTITY_OVERRIDE.md](PATCH_ENTITY_OVERRIDE.md), [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md) и [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md). Прогон 2026-12-24: override-проверки прошли; полный harness остановился на `UnwrappedNodeFile.Read` dummy water.
 
 
 - Follow-up `e040c4f` / `1339ef8`: added a separate `PropertyIdCandidateIndex` for cautious cross-catalog GUID comparison. It returns `UniqueCandidate`, `Missing`, `Ambiguous`, or `Invalid`; it never calls a match a resolved reference. This reflects the corpus evidence that some `bCPropertyID` GUIDs match entity GUIDs and others do not. Added synthetic regression coverage. Not yet wired into UI or treated as a World Graph edge; build/test pending.

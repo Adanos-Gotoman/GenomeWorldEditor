@@ -72,7 +72,7 @@
 
 | `bCRange3` | 24 | 17127 | 6×float | B для размера |
 
-| `bTPropertyObject<…eCSpringAndDamperEffector…>` | 214 | 16604 | opaque | R |
+| `bTPropertyObject<…eCSpringAndDamperEffector…>` | 214 | 16604 | nested 13 props on 5 controls | B на контроле; корпус R |
 
 | `bTValArray<class bCVector>` | зависит от count | | `01` + I32 count + 12×N | B на NavZone Point |
 
@@ -246,7 +246,7 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 ### 4.6 World entity snapshot и template
 
-Успешный `.lrentdat` уже хранит Property Sets сущности. Контроль `CPT_Goblin_01` против `Easteregg_CPT_Goblin_01.tple`: 16 классов, compared=299, equal=276, diff=23, extraOnEntity=46. Stamp Goblin Ambiguous на двух `.tple`. Runtime `PatchWithTemplate` может обновить поля из template; политика override этим документом не закрыта. См. [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+Успешный `.lrentdat` уже хранит Property Sets сущности. Контроль `CPT_Goblin_01` против `Easteregg_CPT_Goblin_01.tple`: 16 классов, compared=299, equal=276, diff=23, extraOnEntity=46 с Rest / 31 без Rest. Stamp Goblin Ambiguous на двух `.tple`. После string table эти 23 сырых отличия на первом tple совпали по значению, включая вложенный `ClothEffector`. Unique контроль `CPT_Goblin_02` дал тот же rawDiff=23 и semantic=0 после резолва. Runtime override: equal `+0x130` может пропустить `PatchEntity`; иначе referenced sets берут clone template, non-referenced держат world snapshot. См. [../worldgraph/PATCH_ENTITY_OVERRIDE.md](../worldgraph/PATCH_ENTITY_OVERRIDE.md).
 
 
 
@@ -258,7 +258,7 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 - Семантика `Rest` tails.
 
-- Вложенный `eCSpringAndDamperEffector` 214 байт.
+- Полный корпус вложенного `eCSpringAndDamperEffector` вне пяти контролей override.
 
 - Полная раскладка редких массивов кроме измеренных контролей.
 
@@ -272,7 +272,7 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 
 
-Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 как SignedInteger 0, `WorkingPoint` size 20 с нулевым хвостом и CPT Goblin creator stamp. Прогон 2026-12-24 прошёл.
+Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 как SignedInteger 0, `WorkingPoint` size 20 с нулевым хвостом, CPT Goblin creator stamp и unique `CPT_Goblin_02` timestamp/ClothEffector. Прогон 2026-12-24: эти проверки прошли; полный harness остановился на `UnwrappedNodeFile.Read` dummy water.
 
 
 

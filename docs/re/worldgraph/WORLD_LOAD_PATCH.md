@@ -43,7 +43,7 @@ RVA `0x2295C0`, prologue `83 EC 08 53 56 57 8B 7C`.
 
 В образе retail `Engine.dll` байт RVA `0x5E3485` равен `01`. Runtime может изменить флаг после загрузки DLL; этот проход измеряет только байт образа.
 
-`PatchWithTemplate(PropertyID)` резолвит template через scene admin `+0x34`, затем вызывает vtable `+0x104` `OnPatchWithTemplate(template, 0, flag)`. Второй аргумент здесь `0`. `OnPatchWithTemplate` RVA `0x2242C0` при нулевом втором аргументе может пропустить `PatchEntity`, если creator stamp совпал; иначе при `ms_bEntityPatchingEnabled` вызывает `PatchEntity` RVA `0x22BF30`.
+`PatchWithTemplate(PropertyID)` резолвит template через scene admin `+0x34`, затем вызывает vtable `+0x104` `OnPatchWithTemplate(template, 0, flag)`. Второй аргумент здесь `0`. `OnPatchWithTemplate` RVA `0x2242C0` при нулевом втором аргументе может пропустить `PatchEntity`, если DWORD `+0x130` `GetDataChangedTimeStamp` совпал и не равен `-1`, а `ms_bForceEntityPatching` выключен; иначе при `ms_bEntityPatchingEnabled` вызывает `PatchEntity` RVA `0x22BF30`. `+0x130` не является creator stamp. Политика override: [PATCH_ENTITY_OVERRIDE.md](PATCH_ENTITY_OVERRIDE.md).
 
 `CreateFromTemplate` на пути `Read@eCDynamicEntity` не вызывается. World load патчит уже прочитанную сущность по creator stamp.
 
@@ -115,19 +115,19 @@ Stamp Goblin указывает на два non-helper header с тем же и�
 
 Это Ambiguous. Сравнение Property Sets ниже сделано с первым из двух файлов только как контроль совпадения байт, не как разрешение ссылки.
 
-На `Easteregg_CPT_Goblin_01.tple`: compared=299, equal=276, diff=23, missingOnEntity=0, extraOnEntity=46. Entity уже хранит Property Sets. Среди отличающихся полей: `gCNavigation_PS.Routine`, `gCNPC_PS.Voice`, `gCInventory_PS.TreasureSet*`. Runtime patch может перезаписать поля template; какие именно поля сохраняют world override, этот проход не измерял.
+На `Easteregg_CPT_Goblin_01.tple`: compared=299, equal=276, diff=23, missingOnEntity=0, extraOnEntity=46 с Rest / 31 без Rest. Entity уже хранит Property Sets. После string table сырые отличия `Routine` / `Voice` / `TreasureSet*` на этом контроле совпали по значению; timestamp world и первого tple равны `0x0000005C`, второго tple `0x00000026`. Политика override: [PATCH_ENTITY_OVERRIDE.md](PATCH_ENTITY_OVERRIDE.md).
 
 ## 7. Что остаётся неизвестным
 
 - Порядок загрузки слоёв относительно `.secdat` закрыт в [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md).
 - Меняет ли игра `ms_bEntityPatchingEnabled` после старта процесса.
-- Какие поля `PatchEntity` оставляет из world snapshot, а какие берёт из template.
+- Playtest загруженного NPC после equal-timestamp skip или `PatchEntity`. Политика override записана в [PATCH_ENTITY_OVERRIDE.md](PATCH_ENTITY_OVERRIDE.md).
 - Успешно ли retail `ReadFile` / `ReadNodesV56` загружает unwrapped NODE `0x38`/`0x48` и `GENOMEDL` `0x38` LRENTDAT. Кадр этих файлов не совпадает с `ReadFile`. См. [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
 - Unwrapped NODE `0x1E` и StartUp SysDyn accessor fallback разобраны в [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md).
 
 ## 8. Tests
 
-Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`. Unwrapped runtime controls: [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md). Secdat load order: [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md).
+Harness проверяет CPT creator flags, Ambiguous Goblin stamp на двух `.tple`, нулевые NODE creator flags на SHyb/CStat и retail bytes `Read@eCDynamicEntity` / `PatchWithTemplate` / `Read@eCSpatialEntity` / `ms_bEntityPatchingEnabled` / `Read@gCEntity`. Override timestamp/skip/slots: [PATCH_ENTITY_OVERRIDE.md](PATCH_ENTITY_OVERRIDE.md). Unwrapped runtime controls: [UNWRAPPED_RUNTIME.md](UNWRAPPED_RUNTIME.md). Secdat load order: [../secdat/SECDAT_RUNTIME.md](../secdat/SECDAT_RUNTIME.md).
 
 ## 9. Editor-side creator stamp resolver
 

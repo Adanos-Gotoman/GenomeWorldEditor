@@ -87,7 +87,7 @@
 | local matrix | 64 | | B как размер; запись world без local недостаточна по DEC-00R |
 | WorldTreeBoundary | 24 + Skip(24) | min/max | B для 24 байт координат |
 | WorldNodeBoundary | 24 + Skip(32) | min/max | B для 24 байт координат |
-| F32, U8, F32, U32, F32, Skip(2) | 19 | | R |
+| F32, U8, F32, U32, F32, Skip(2) | 19 | U32 = `GetDataChangedTimeStamp` `+0x130`; контроль Goblin offset 764 = `0x0000005C` | B для U32; соседние поля R |
 | I32 classCount | 4 | | B |
 | class blocks | … | до `DEADC0DE` | B для границ; семантика свойств в основном R |
 
@@ -140,7 +140,7 @@
 
 ## 8. Opaque / unknown
 
-- Поля сущности между version и GUID, 4 байта после GUID, блок до имени, 32 байта после node box, хвост перед classCount.
+- Поля сущности между version и GUID, 4 байта после GUID, блок до имени, 32 байта после node box, F32/U8/F32 вокруг timestamp.
 - Семантика большинства Property Sets.
 - Происхождение пустой table[5] в `G3_Myrtana_01_Ardea_NPC_02.lrentdat`.
 - Смысл creator/stamp и хвостов unwrapped SysDyn кроме измеренного walk. Faring VFX, MoraSul Lights `0x38` и StartUp SysDyn разобраны до EOF в [LRENTDAT_UNWRAPPED_GAP.md](LRENTDAT_UNWRAPPED_GAP.md).
@@ -149,7 +149,7 @@
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub, локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`, entityCount/GUID Faring, Lights и SysDyn, CPT Root без stamp и Ambiguous Goblin stamp. Прогон 2026-12-24 прошёл. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ 10-байтного stub, локальный отказ Faring VFX, MoraSul Lights и StartUp SysDyn `.lrentdat`, entityCount/GUID Faring, Lights и SysDyn, CPT Root без stamp и Ambiguous Goblin stamp. Прогон 2026-12-24: эти LRENTDAT-проверки прошли; полный harness остановился на `UnwrappedNodeFile.Read` dummy water. Локальный census: 97 успешных открытий и 18 ожидаемых отказов.
 
 `WorldFile.Bytes` умеет переписать count/links/table и сохранить сырые span. Byte-identical round-trip в этом проходе не измерялся.
 

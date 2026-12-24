@@ -105,7 +105,7 @@
 | world/local matrix | 128 | | B как размер |
 | 3× bounds | 72 | tree/local/world | B как размер |
 | F32 + 2×Bool | 6 | LOD / unknown / deleted | C |
-| version ≥ 40/56/58/61/62 | … | дополнительные поля | B для наличия на version 62 |
+| version ≥ 40/56/58/61/62 | … | version `>= 56` включает U32 `GetDataChangedTimeStamp`; контроль Goblin_02 offset 1346 = `0x0000007C` | B для наличия и U32 |
 | property sets | … | только если `RefTemplate` пуст | B |
 
 На успешном корпусе header version: 62 у 17954 headers, 59 у 6, 58 у 2. Файлы version 58/59: два `_deleted` шаблона и два `SFX_Env_Ambience_*`.
@@ -187,7 +187,7 @@ Unwrapped `GENOMETP` хранит length-prefixed Latin1 строки сразу
 
 ## 9. Tests and round-trip
 
-Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ `02 00 00 00`, локальный отказ ForceField/waterfall/Nomad/Broadleaf/World_MCP, name-at-42, World_MCP `DEADC0DE`/classCount и контрольную цепочку RefTemplate. Прогон 2026-12-24 прошёл. Локальный census: 6244 успешных parse и 51 отказ.
+Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synthetic отказ `02 00 00 00`, локальный отказ ForceField/waterfall/Nomad/Broadleaf/World_MCP, name-at-42, World_MCP `DEADC0DE`/classCount и контрольную цепочку RefTemplate. Прогон 2026-12-24: эти TPLE-проверки прошли; полный harness остановился на `UnwrappedNodeFile.Read` dummy water. Локальный census: 6244 успешных parse и 51 отказ.
 
 Writer целого `.tple` в решении нет. Round-trip не измерялся. `TryConvertTemplatePropertySet` на корпусе в этом проходе не гонялся.
 
@@ -210,4 +210,5 @@ Writer целого `.tple` в решении нет. Round-trip не измер
 - 2026-12-24: Property Set walk закрыт для всех 5 TPLE `0x38`, leftover 0.
 - 2026-12-24: retail `ReadHeader` / `PatchEntity` доказали хранение `RefTemplate` и recursive copy parent Property Sets при instantiate.
 - 2026-12-24: world-load `PatchWithTemplate` по creator stamp записан в [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+- 2026-12-24: `PatchEntity` override и timestamp skip записаны в [../worldgraph/PATCH_ENTITY_OVERRIDE.md](../worldgraph/PATCH_ENTITY_OVERRIDE.md).
 
