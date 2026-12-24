@@ -2366,7 +2366,9 @@ public partial class MainWindow
         public bool IsNavZone;
         public int PropertySetCount;
         public string PropertySetNames = "";
+        public string ReadWarning = "";
         public string PropertySetDetails = "";
+        public string ReadWarning = "";
         public int SourceIndex = -1;
         public readonly System.Collections.Generic.List<PayloadRow> Children = new();
     }
@@ -2679,10 +2681,11 @@ public partial class MainWindow
             byte[] data = System.IO.File.ReadAllBytes(path);
             var wf = GenomeWorldEditor.Dx11.Formats.World.WorldFile.Open(data, path);
             System.Collections.Generic.List<GenomeWorldEditor.Dx11.Formats.World.LrentdatExtractor.EntityRef>? refs = null;
+            string extractorWarning = "";
             if (ext == ".lrentdat" || ext == ".lrent")
             {
                 try { refs = GenomeWorldEditor.Dx11.Formats.World.LrentdatExtractor.ExtractRefs(data); }
-                catch { refs = null; }
+                catch (Exception ex) { refs = null; extractorWarning = "LrentdatExtractor: " + ex.GetType().Name + ": " + ex.Message; }
             }
             var refsByGuid = new System.Collections.Generic.Dictionary<string, LrentdatExtractor.EntityRef>(StringComparer.OrdinalIgnoreCase);
             var duplicateRefGuids = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -2720,6 +2723,7 @@ public partial class MainWindow
                     Guid = guid,
                     SourceGuid = wfGuid,
                     SourceIndex = i,
+                    ReadWarning = extractorWarning,
                     AltGuid = guid.Length == 32 && wfGuid.Length == 32 && !string.Equals(guid, wfGuid, StringComparison.OrdinalIgnoreCase) ? wfGuid : ""
                 };
                 if (TryRenderOrigin(mat, out float x, out float y, out float z))
@@ -2733,8 +2737,19 @@ public partial class MainWindow
                 var body = wf.BodyOf(i);
                 parentGuids[i] = body.HasEntityParent ? GuidHex(body.ParentGuid) : "";
                 var detail = new System.Text.StringBuilder();
-                detail.Append("Entity GUID: ").Append(guid);
+                detail.Append("Source file: ").Append(System.IO.Path.GetFileName(path));
+                detail.Append("\nSource entity ordinal: ").Append(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                detail.Append("\nEntity GUID: ").Append(guid);
+                if (body.HasEntityParent)
+                    detail.Append("\nParent: ").Append(body.ParentName).Append(" [").Append(GuidHex(body.ParentGuid)).Append("]");
+                else
+                    detail.Append("\nParent: <root in this file>");
+                detail.Append("\nDisablePatch: ").Append(body.DisablePatch ? "true" : "false");
+                detail.Append("\nCreator stamp: ").Append(body.HasEntityCreatorStamp ? Convert.ToHexString(body.EntityCreatorStamp) : "<absent>");
+                detail.Append("\nOuter creator stamp: ").Append(body.HasOuterCreatorStamp ? Convert.ToHexString(body.OuterCreatorStamp) : "<absent>");
                 detail.Append("\nProperty Sets: ").Append(body.Classes.Count);
+                if (!string.IsNullOrEmpty(extractorWarning))
+                    detail.Append("\nWARNING: ").Append(extractorWarning);
                 for (int ci = 0; ci < body.Classes.Count; ci++)
                 {
                     var cls = body.Classes[ci];
