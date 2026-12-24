@@ -185,6 +185,9 @@ internal sealed class EntityAdminSource
             return "RAW (unrecognized proxy layout): " + field.Text;
         }
 
+        if (field.ValueKind == WorldFile.FieldValueKind.PropertyId)
+            return field.Text;
+
         var source = row.Owner.Raw[row.Index];
         int offset = field.DataOffset;
         if (offset < 0 || field.DataSize < 0 || offset > source.Length - field.DataSize)
