@@ -68,6 +68,63 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly List<ClassBody> Classes = new List<ClassBody>();
         }
 
+        /// <summary>
+        /// Validated in-memory input for a future Dynamic LRENTDAT record writer.
+        /// This is deliberately not a serialized record and contains no guessed envelope bytes.
+        /// </summary>
+        public sealed class PreparedDynamicEntity
+        {
+            public string Name = "";
+            public byte[] Guid = Array.Empty<byte>();
+            public float[] WorldMatrix = Array.Empty<float>();
+            public string TemplateName = "";
+            public string TemplateGuid = "";
+            public List<ConvertedTemplatePropertySet> PropertySets = new List<ConvertedTemplatePropertySet>();
+        }
+
+        /// <summary>
+        /// Prepare identity, transform and converted TPLE classes as one validated in-memory object.
+        /// No WorldFile is mutated and no LRENTDAT envelope/common-body bytes are synthesized.
+        /// </summary>
+        public static bool TryPrepareDynamicEntity(
+            TemplateFileReader.Document template,
+            string instanceName,
+            byte[] guid16,
+            float[] worldMatrix,
+            Func<int, int> mapStringIndex,
+            out PreparedDynamicEntity prepared)
+        {
+            prepared = null;
+            if (template == null || string.IsNullOrWhiteSpace(instanceName)
+                || guid16 == null || guid16.Length != 16
+                || worldMatrix == null || worldMatrix.Length != 16
+                || mapStringIndex == null)
+                return false;
+
+            for (int i = 0; i < worldMatrix.Length; i++)
+                if (float.IsNaN(worldMatrix[i]) || float.IsInfinity(worldMatrix[i]))
+                    return false;
+
+            TemplateFileReader.Header header = template.EntityHeader;
+            if (header == null || header.PropertySetData == null || header.PropertySetData.Length == 0)
+                return false;
+
+            if (!TryConvertTemplatePropertySets(
+                header.PropertySetData, template.StringTable, mapStringIndex, out var propertySets))
+                return false;
+
+            prepared = new PreparedDynamicEntity
+            {
+                Name = instanceName,
+                Guid = (byte[])guid16.Clone(),
+                WorldMatrix = (float[])worldMatrix.Clone(),
+                TemplateName = header.Name ?? "",
+                TemplateGuid = header.Guid ?? "",
+                PropertySets = propertySets
+            };
+            return true;
+        }
+
         /// <summary>One converted class block ready for a future, evidence-backed entity record builder.</summary>
         public sealed class ConvertedTemplatePropertySet
         {
