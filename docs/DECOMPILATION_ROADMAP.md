@@ -668,3 +668,7 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Sector Data — disk identity vs viewport overlay
 - File and folder labels no longer append counts derived from `LoadedScene`. The primary tree shows disk-backed path/name identity only. The optional loose-object row is explicitly marked `unassigned (viewport: N)`; hidden-eye state remains an optional viewport overlay.
 - Commit `451132d`. This avoids presenting scene counts as file-record counts; actual parsed record counts remain in the expanded file payload diagnostics.
+
+
+### Sector Data — remove unused scene source indexes
+- Removed unused per-source `LoadedScene.Item` indexes and accessors after their only payload consumers were removed. The remaining scene-derived state is limited to viewport overlays (hidden/visibility and unassigned-object indication), not file inventory membership or payload construction. Commit `6854e73`.
