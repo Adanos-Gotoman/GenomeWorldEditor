@@ -431,3 +431,6 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Grok DEC-16 validation on `8d9e349` / docs HEAD `b5c0d12`: WPF Debug 0 errors / 90 warnings. Six retail 0x1E files have zero NavZone/NavPath/FreePoint. Synthetic 0x1E extracts 1 zone; Ardea 0x53 still extracts 17 zones. Empty NavZones are not fixed. Formats.Tests aborted on NODE 0x38 reader string-table boundary. Report `docs/re/node/NODE_1E_NAVEXTRACT_VERIFY.md`.
 
 - Grok DEC-17 validation on `8d9e349` / docs HEAD `b5c0d12`: WPF Debug 0 errors / 90 warnings. Formats.Tests aborted on Nordmar 0x38 string-table boundary. Two no-table Spat files read to EOF. Five table files fail because Offset5-1 is entry count, not byte size. Report `docs/re/node/NODE_3848_READER_VERIFY.md`.
+
+
+- ChatGPT follow-up DEC-17: fixed the measured `Offset5 - 1` interpretation in `UnwrappedNode3848File.Read` as a string-table entry count (not byte length), with a file-bounded count sanity check. Added synthetic table/index/EOF regressions for both `0x38` and `0x48` (`f6277ac`, `de43c2c`). Local build and seven-file retail corpus validation are still required; do not mark DEC-17 accepted or wire into Sector Data/world loading until Grok reports full harness results.
