@@ -490,10 +490,12 @@ Check(preparedDynamic.TemplateName == paladinTple.EntityHeader.Name &&
 Check(preparedDynamic.TemplateCreatorStamp.Length == 20 &&
       preparedDynamic.TemplateCreatorStamp.SequenceEqual(Convert.FromHexString(paladinTple.EntityHeader.Guid)),
     "prepared Dynamic Entity retains exact 20-byte TPLE header identity for creator provenance");
-var originalTemplateCreatorStampByte = paladinTple.EntityHeader.Guid;
-var preparedTemplateCreatorStamp = (byte[])preparedDynamic.TemplateCreatorStamp.Clone();
-Check(preparedTemplateCreatorStamp.SequenceEqual(Convert.FromHexString(originalTemplateCreatorStampByte)),
-    "prepared Dynamic Entity creator provenance is independent of later TPLE parsing");
+byte originalPreparedCreatorByte = preparedDynamic.TemplateCreatorStamp[0];
+preparedDynamic.TemplateCreatorStamp[0] ^= 0xFF;
+Check(Convert.FromHexString(paladinTple.EntityHeader.Guid)[0] == originalPreparedCreatorByte &&
+      preparedDynamic.TemplateGuid == paladinTple.EntityHeader.Guid,
+    "prepared Dynamic Entity owns a separate creator-provenance byte array");
+preparedDynamic.TemplateCreatorStamp[0] = originalPreparedCreatorByte;
 
 Check(preparedDynamic.TemplateLocalMatrix.SequenceEqual(paladinTple.EntityHeader.LocalMatrix),
     "prepared Dynamic Entity retains template local matrix snapshot");
