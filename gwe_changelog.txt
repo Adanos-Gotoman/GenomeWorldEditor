@@ -412,3 +412,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 - Grok `fae94c6`: independently built WPF Debug (0 errors, 90 existing warnings) and ran Formats.Tests (exit 0) for the prior Sector Data 0x1E integration; interactive UI acceptance remains open. Also published a measured B-status passport/corpus/unknown-field report for seven NODE 0x38/0x48 files; all seven independent walks reach EOF, but no reader exists yet.
 - ChatGPT `404ebd0` + `4975acd` + `a9c7f12`: added unwrapped 0x1E NavExtract input and synthetic + corpus invariants. Grok validation of this new change is pending.
+
+
+2026-12-24 — DEC-17-NODE-3848-BOUNDED-READER (first implementation pass)
+- Added separate read-only `UnwrappedNode3848File.Read` for the measured unwrapped `0x38` / `0x48` family; it is deliberately separate from `UnwrappedNodeFile` (`0x1E`) and `WorldFile` (`0x53`).
+- Retains raw entity records, 0x48 visual bytes, GUID tails, flags, matrices, bounds/trailer, property payloads, body prefixes/opaque tails, and parent-child links. Nested collision shape payloads remain RAW; no interpretation or writer is added (`5ecc077`, `327e039`, `7f7b683`).
+- Added synthetic `0x38` / `0x48` fixtures and seven-file corpus assertions for version/entity/class/declared-property/link counts and exact EOF (`6e2cf86`, `9938692`).
+- No UI, scene import, world-load or save integration. Full build/harness and corpus acceptance pending Grok. Runtime `ReadNodesV56` compatibility remains unproven.
