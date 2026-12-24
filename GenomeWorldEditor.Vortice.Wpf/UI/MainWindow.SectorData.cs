@@ -1943,8 +1943,7 @@ public partial class MainWindow
     private static bool CanExpandSectorFile(string path)
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
-            || ext == ".secdat";
+        return ext == ".node" || ext == ".lrentdat" || ext == ".secdat";
     }
 
     private static bool IsSectorTreeFile(string path)
@@ -1979,8 +1978,7 @@ public partial class MainWindow
     private static bool IsSectorPayload(string? path)
     {
         string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
-        return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
-            || ext == ".secdat";
+        return ext == ".node" || ext == ".lrentdat" || ext == ".secdat";
     }
 
     private void FocusSectorScope(EyeRow row)
@@ -2440,8 +2438,6 @@ public partial class MainWindow
                 string payloadExt = System.IO.Path.GetExtension(key);
                 if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
                     || payloadExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase)
-                    || payloadExt.Equals(".lrent", StringComparison.OrdinalIgnoreCase)
-                    || payloadExt.Equals(".sec", StringComparison.OrdinalIgnoreCase)
                     || payloadExt.Equals(".secdat", StringComparison.OrdinalIgnoreCase))
                     Log(System.IO.Path.GetFileName(key) + ": " + DescribePayloadRead(rows));
                 if (!_sectorExpanded.Contains(key)) return;
@@ -2496,7 +2492,7 @@ public partial class MainWindow
                 for (int i = 0; i < sec.NodeFiles.Count; i++) list.Add(new PayloadRow { Label = sec.NodeFiles[i] });
                 return list.ToArray();
             }
-            if (ext != ".node" && ext != ".lrentdat" && ext != ".lrent") return System.Array.Empty<PayloadRow>();
+            if (ext != ".node" && ext != ".lrentdat") return System.Array.Empty<PayloadRow>();
             byte[] data = System.IO.File.ReadAllBytes(path);
             if (ext == ".node" && data.Length >= 2 &&
                 System.BitConverter.ToUInt16(data, 0) == 0x1E)
