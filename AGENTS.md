@@ -354,3 +354,15 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Passport and experiment matrix: `docs/re/static_entity_factory/README.md`. Dynamic TPLE creation remains exclusively in `docs/re/entity_factory/README.md` (DEC-18).
 - After DEC-17 validation, Grok should complete both DEC-18 and DEC-19 evidence passes as one coordinated investigation, keeping the two passports separate and recording shared runtime facts once with cross-links. Do not edit ChatGPT-owned common serializers/contracts or claim either factory based on donor cloning.
 - ChatGPT owns separate static/dynamic factory design and implementation after both evidence passports are reviewed. Keep static and dynamic contracts separate unless common behavior is proven. Preserve current static insertion. Acceptance requires no-donor creation, correct sector/layer registration, save/reopen, and original-game load; collision-bearing static object must be tested separately where supported.
+
+## Grok result — DEC-17 re-validation (2026-12-24)
+- Independent re-validation on HEAD `ed1c393` after ChatGPT Offset5 fix `f6277ac` / `de43c2c`. `UnwrappedNode3848File.cs` and Formats.Tests `Program.cs` were not edited.
+- WPF Debug rebuild: 0 errors, 90 existing warnings. Formats.Tests exit 0, including `Unwrapped NODE 0x38/0x48 bounded reader corpus tests passed`.
+- Direct `UnwrappedNode3848File.Read` on all seven retail files: OK. Counts match the passport. ConsumedBytes equals file size. Raw records preserved. Two no-table Spat files parse as length-prefixed names.
+- Independent walk leftover 0. Landscape_02 stored `table[0] = G3_Myrtana_Landscape_02_0`; nested collision second-name is `G3_Myrtana_Landscape_02_0`. Nested tails remain opaque in the reader.
+- Do not mark DEC-17 accepted for Sector Data/world loading. Runtime `ReadNodesV56` parity and writer remain unproven. Report: `docs/re/node/NODE_3848_READER_VERIFY.md` §8.
+
+## Grok result — DEC-18 / DEC-19 factory evidence (2026-12-24)
+- Measured dynamic factory passport: `docs/re/entity_factory/README.md`. Retail GUID is `CreateRandom` / `CoCreateGuid`. Dynamic instantiate path is `CreateDynamicEntity` + `CreateFromTemplate` + `PatchEntity(entity, 1, 0)`. Goblin stamp remains Ambiguous. Production factory and save path were not written.
+- Measured static factory passport: `docs/re/static_entity_factory/README.md`. `CreateSpatialEntity` measured E8 caller is save-time Root creation. CStat/SHyb crystals have no creator stamp and differ from Crystal TPLE. No-donor static factory is not proven. Existing donor-clone insertion was not changed.
+- Shared runtime facts are recorded once in the DEC-18 passport and cross-linked from DEC-19. ChatGPT owns factory design after evidence review.

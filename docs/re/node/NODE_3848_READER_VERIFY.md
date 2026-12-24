@@ -4,7 +4,8 @@
 **Ветка:** `gwe_projectStruct`  
 **Владелец проверки:** Grok  
 **Тикет:** `DEC-17-NODE-3848-BOUNDED-READER`  
-**HEAD проверки:** `8d9e349`  
+**HEAD первой проверки:** `8d9e349`  
+**HEAD повторной проверки:** `ed1c393`  
 **Правило:** `UnwrappedNode3848File.cs` и `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` не редактировались.
 
 Связанные документы: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md), [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
@@ -139,3 +140,70 @@ Harness assertion `landscape02Parsed.StringTable[0] == "G3_Myrtana_Landscape_02_
 ChatGPT владеет исправлением reader и harness. После исправления нужна повторная независимая проверка семи файлов: counts, EOF, raw records, table mapping, no-table lp names и полный Formats.Tests.
 
 Runtime `ReadNodesV56` parity и writer остаются недоказанными. Интеграция в Sector Data не выполнялась.
+
+## 8. Повторная проверка после исправления Offset5
+
+**Дата:** 2026-12-24  
+**HEAD:** `ed1c393`  
+**Правило:** `UnwrappedNode3848File.cs` и `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` не редактировались.
+
+ChatGPT исправил reader в `f6277ac`: `Offset5 - 1` теперь читается как число length-prefixed записей таблицы, с проверкой, что это число помещается в оставшийся файл. Синтетические table/index/EOF fixture для `0x38` и `0x48` добавлены в `de43c2c`. Docs commit `3791d40`. Входящие коммиты `ad3d664` / `429cd9c` / `ed1c393` меняли только `docs/re/static_entity_factory/README.md` и `gwe_changelog.txt`.
+
+Первый проход §1–§7 остаётся историей отказа на HEAD `8d9e349`.
+
+### 8.1 Сборка и harness
+
+| Проверка | Результат |
+|---|---|
+| WPF Debug rebuild | exit 0, 0 ошибок, 90 существующих предупреждений |
+| Formats.Tests compile | 2 существующих предупреждения CS8600 в `Program.cs:56` и `Program.cs:552` |
+| Formats.Tests run | exit 0 |
+
+Harness напечатал:
+
+```
+Proxy parser/resolver tests passed.
+PropertyID candidate index tests passed.
+Synthetic format-gap rejection tests passed.
+Unwrapped NODE 0x38/0x48 bounded reader corpus tests passed.
+Local corpus format-gap tests passed.
+Runtime Game.dll control tests passed.
+Runtime SharedBase.dll control tests passed.
+Runtime Engine.dll control tests passed.
+```
+
+Corpus pass стоит на `Program.cs:717`. Harness assertion `landscape02Parsed.StringTable[0] == "G3_Myrtana_Landscape_02_0"` на этом HEAD исполняется.
+
+### 8.2 Reader на семи файлах
+
+Прямой вызов `UnwrappedNode3848File.Read` на тех же байтах. Counts совпали с паспортом. `ConsumedBytes` равен размеру файла. Каждый `RawRecord` найден в исходных байтах. `SecondName == Name`. `InnerName == Name` при `BodyVersion == 1`. Имена Latin1/printable. Entity 0 пустой.
+
+| Файл | Ver | Table | Ents | Classes | Props | Links | EOF | Reader |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| Faring VFX Spat | `0x38` | 0 | 1 | 0 | 0 | 0 | 330/330 | OK, empty name |
+| Nordmar ADD | `0x38` | 48 | 3 | 3 | 17 | 2 | 3136/3136 | OK |
+| Vangard Barrier | `0x48` | 52 | 3 | 3 | 18 | 2 | 3244/3244 | OK |
+| Landscape_02 | `0x48` | 688 | 286 | 747 | 4698 | 285 | 516793/516793 | OK |
+| watertest | `0x48` | 42 | 3 | 2 | 11 | 2 | 2702/2702 | OK |
+| Water Depth | `0x48` | 147 | 38 | 72 | 396 | 37 | 40210/40210 | OK |
+| MoraSul Lights Spat | `0x48` | 0 | 1 | 0 | 0 | 0 | 419/419 | OK, empty name |
+
+Два Spat-файла без таблицы: `StringTable` пустой, entity 0 хранит length-prefixed пустое имя.
+
+Landscape_02 stored `table[0] = 'G3_Myrtana_Landscape_02_0'`, last table `{67C84967-02B5-4E9C-B7A8-F7E22F674F2B}_99.xnvmsh`, entity 0 empty, last entity `G3_Myrtana_Landscape_02_99`.
+
+### 8.3 Независимый walk
+
+Независимый walk тех же семи файлов: leftover 0, hashes не изменились, entity 0 offsets 25 / 1159 / 1234 / 27011 / 956 / 5004 / 25. Remaining offsets table-файлов: Nordmar 1149/1983, Vangard 1224/2016, Landscape_02 27001/489788, watertest 946/1752, Depth 4994/35212.
+
+Nested counts: Nordmar 2/26, Vangard 1/15, Landscape_02 835/12525, watertest 1/15, Depth 36/540.
+
+Landscape_02 первая nested collision: name `eCCollisionShape`, second-name `G3_Myrtana_Landscape_02_0`. Это подтверждено независимым walk. Reader оставляет nested collision tails opaque, поэтому nested second-name через API reader не проверялся.
+
+Контрольный dump `OpaqueTail` Landscape_02 напечатал `tail=1686 bodyPrefix=20`, затем ложный nested parse `ver=63 shapes=6 nameIdx=257`. Этот dump невалиден: nested layout не начинается с U16 version на offset 0 хвоста и не хранит индексы на offsets 8/10. Авторитет — независимый walk.
+
+### 8.4 Вывод повторной проверки
+
+После `f6277ac` reader читает все семь retail-файлов до EOF и воспроизводит паспортные counts, raw records, table mapping и no-table length-prefixed names.
+
+DEC-17 не принимается для Sector Data / world loading. Runtime `ReadNodesV56` parity и writer остаются недоказанными. Nested collision tails остаются opaque. Интеграция в редактор не выполнялась.

@@ -3,7 +3,7 @@
 **Дата:** 2026-12-24  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус структуры:** B на семи локальных файлах. Статус A не ставится: нет reader, нет независимого runtime load, нет writer.  
+**Статус структуры:** B на семи локальных файлах. Bounded reader `UnwrappedNode3848File.Read` после `f6277ac` воспроизводит корпус. Статус A не ставится: нет независимого runtime load и нет writer.  
 **Правило:** раскладка измерена по исходным байтам. Эти файлы не подгонялись под reader `0x1E` или `0x53`. Существующие readers не менялись. Интеграция в редактор не создавалась.
 
 Связанные документы: [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md), [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md), [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md), [README.md](README.md).
@@ -237,6 +237,6 @@ Opaque remainder начинается с U16, затем U16 mesh index. Mesh in
 
 ## 10. Tests
 
-Reader для `0x38` / `0x48` не создавался. Текущий harness проверяет отказ `WorldFile.Open` на этих файлах. Измерительный walk этого паспорта — отдельный скрипт по исходным байтам, не production reader.
+Первый проход паспорта выполнялся без reader. После `f6277ac` / `de43c2c` bounded reader `UnwrappedNode3848File.Read` читает все семь файлов до EOF и воспроизводит контрольные количества [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md). Повторная независимая проверка: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §8.
 
-Минимальный будущий reader должен воспроизвести контрольные количества [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md) и дойти до EOF на всех семи файлах.
+`WorldFile.Open` по-прежнему отвергает эти файлы (`need GENOMFLE`). Nested collision tails reader оставляет opaque. Runtime `ReadNodesV56` parity, writer и интеграция в Sector Data не доказаны.

@@ -47,7 +47,7 @@
 - **NODE 0x38 / 0x48 corpus** — hashes, offsets и контрольные количества. См. [node/NODE_3848_CORPUS.md](node/NODE_3848_CORPUS.md).
 - **NODE 0x38 / 0x48 unknown fields** — измеренные, но не интерпретированные поля. См. [node/NODE_3848_UNKNOWN.md](node/NODE_3848_UNKNOWN.md).
 - **NODE 0x1E NavExtract verification** — независимая проверка извлечения NavZone. См. [node/NODE_1E_NAVEXTRACT_VERIFY.md](node/NODE_1E_NAVEXTRACT_VERIFY.md).
-- **NODE 0x38 / 0x48 reader verification** — независимая проверка bounded reader. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md).
+- **NODE 0x38 / 0x48 reader verification** — независимая проверка bounded reader. Первый проход на `8d9e349` зафиксировал отказ Offset5. Повторная проверка на `ed1c393` после `f6277ac`: все семь файлов читаются до EOF. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md).
 - **TPLE passport** — первый проход `.tple`. См. [tple/README.md](tple/README.md).
 - **TPLE legacy gap** — 51 отказ reader. См. [tple/TPLE_LEGACY_GAP.md](tple/TPLE_LEGACY_GAP.md).
 - **TPLE RefTemplate evidence** — файловые цепочки и runtime `PatchEntity`. См. [tple/TPLE_REFTEMPLATE_EVIDENCE.md](tple/TPLE_REFTEMPLATE_EVIDENCE.md).
@@ -80,5 +80,5 @@
 - Неизвестные поля остаются RAW/opaque.
 - Локальные пути Data/игры указываются как источники; содержимое файлов в git не кладётся.
 
-- **Dynamic Entity Factory evidence (DEC-18)** — creation of a genuinely new dynamic Entity from TPLE. См. [entity_factory/README.md](entity_factory/README.md).
-- **Static Entity Factory evidence (DEC-19)** — creation of a genuinely new static world object from resources without donor cloning. См. [static_entity_factory/README.md](static_entity_factory/README.md).
+- **Dynamic Entity Factory evidence (DEC-18)** — измеренный runtime/file паспорт instantiate из TPLE. Production factory не писался. См. [entity_factory/README.md](entity_factory/README.md).
+- **Static Entity Factory evidence (DEC-19)** — измеренный static create/save паспорт. No-donor factory не доказан. См. [static_entity_factory/README.md](static_entity_factory/README.md).

@@ -1,55 +1,207 @@
-# Native Entity Factory — evidence task
+# Native Dynamic Entity Factory — measured passport
 
 **Ticket:** DEC-18-DYNAMIC-ENTITY-FACTORY-EVIDENCE  
-**Status:** queued for Grok runtime evidence after DEC-17 parser validation. Static creation is tracked separately in `docs/re/static_entity_factory/README.md` (DEC-19).  
-**Implementation owner:** ChatGPT after the evidence passport is reviewed.  
-**Scope:** create a genuinely new Entity from an original TPLE in the native Gothic 3 world formats.
+**Date:** 2026-12-24  
+**Branch:** `gwe_projectStruct`  
+**Evidence owner:** Grok  
+**HEAD measurement:** `ed1c393`  
+**Status:** measured runtime/file evidence. Production factory is not written. Save path is not modified.  
+**Implementation owner:** ChatGPT after this passport is reviewed.  
+**Scope:** create a genuinely new dynamic Entity from an original TPLE. Static creation is tracked separately in [../static_entity_factory/README.md](../static_entity_factory/README.md) (DEC-19).
+
+Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
+
+Related documents: [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md), [../worldgraph/PATCH_ENTITY_OVERRIDE.md](../worldgraph/PATCH_ENTITY_OVERRIDE.md), [../tple/TPLE_REFTEMPLATE_EVIDENCE.md](../tple/TPLE_REFTEMPLATE_EVIDENCE.md), [../lrentdat/README.md](../lrentdat/README.md), [../lrent/README.md](../lrent/README.md), [../secdat/README.md](../secdat/README.md), [../node/README.md](../node/README.md).
 
 ## 1. Why this is a separate task
 
-The current \`SectorSaveService\` can insert a scene object by copying an existing serialized entity record:
+The current `SectorSaveService` can insert a scene object by copying an existing serialized entity record:
 
-- \`SeedEmpty\` searches a donor \`.node\` / \`.lrentdat\` and calls \`WorldFile.AdoptRoot\`.
-- \`InsertMissing\` uses \`WorldFile.CloneLike\`, \`AdoptForeign\`, or a visual donor fallback.
-- \`WorldFile.CloneLike\` copies the donor raw entity record, changes its GUID and matrices, adjusts bounds/cull spheres, and carries donor class bytes/links.
+- `SeedEmpty` searches a donor `.node` / `.lrentdat` and calls `WorldFile.AdoptRoot`.
+- `InsertMissing` uses `WorldFile.CloneLike`, `AdoptForeign`, or a visual donor fallback.
+- `WorldFile.CloneLike` copies the donor raw entity record, changes its GUID and matrices, adjusts bounds/cull spheres, and carries donor class bytes/links.
 
 This is useful and already supports existing static-object workflows, but it is not a general Entity Factory. It cannot prove how to construct a new entity solely from a TPLE when no matching donor exists.
 
-\`TemplateFileReader\` already retains parsed TPLE headers, property rows and exact \`PropertySetBlob.RawData\`. No writer/factory currently turns these into a new native NODE/LRENTDAT entity.
+`TemplateFileReader` already retains parsed TPLE headers, property rows and exact `PropertySetBlob.RawData`. No writer/factory currently turns these into a new native NODE/LRENTDAT entity.
 
-## 2. Required independent evidence (Grok)
+`WorldFile.TryConvertTemplatePropertySet` is a Property Set serialization bridge, not an Entity Factory.
 
-This ticket is exclusively the dynamic TPLE-instantiation path. Do not fold static geometry-layer creation into this passport; report shared lower-level structures separately and link to DEC-19 where relevant.
+## 2. Retail binaries
 
-Inspect retail \`Engine.dll\` / \`Game.dll\` and independent implementations around:
+| File | Size | SHA-256 | PE |
+|---|---:|---|---|
+| `D:\Gothic 3\Engine.dll` | 6901760 | `AC0FB50520DEB4E9ACDE483D15F257492FC8158ADC0CB7357DC88363A8ECE54C` | PE32 `0x10B` |
+| `D:\Gothic 3\Game.dll` | 4640768 | `4491A10CDD5908A6F6D9111E0BD5406ADD7A79901EEEB8D80F769858147A6CA4` | PE32 `0x10B` |
+| `D:\Gothic 3\SharedBase.dll` | 937984 | `3087BB4E6C8C7F3BFCF87F79BA889A8C9DF223CB71D977963E97DFB51206D4A4` | PE32 `0x10B` |
 
-- \`OnCreateFromTemplate\`
-- \`PatchEntity\`
-- \`PatchWithTemplate\` / property-set behavior
-- \`gCDynamicLayer\` creation and save/load
-- \`gCGeometryLayer\` / static entity creation and save/load
-- sector/layer import and activation order
+Image base `0x10000000`. Editor `D:\Data\Data\Engine.dll` is PE32+ (`0x20B`), SHA-256 `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667`, size 10809344. Editor `D:\Data\Data\Game.dll` is PE32+, SHA-256 `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11`, size 9706496. Editor DLLs were not used for disassembly. `D:\Data\Data\Genome.exe` exists. Local g3dit / genome-re trees were not found.
 
-For each relevant function record module, RVA, callers, relevant branches and exact byte evidence. Compare with g3dit or another independent implementation where possible.
+Hashes were reconfirmed on HEAD `ed1c393`.
 
-Measure separately for static and dynamic entities:
+## 3. GUID generation
 
-1. Required entity record/header fields and version.
-2. Entity GUID creation and helper/template identity.
-3. EntityCreatorStamp / OuterCreatorStamp / DisablePatch flags and opaque tails.
-4. TPLE header and PropertySetBlob selection/copy rules.
-5. Property Set ordering, class IDs/versions, \`DEADC0DE\` and class-specific tails.
-6. World/local matrices, bounds, cull spheres and transform conventions.
-7. Parent/child links and sector/layer placement.
-8. Required \`.secdat\`, \`.node\`, \`.lrentdat\`, \`.lrent\` relationships and save order.
-9. Whether runtime template patching mutates the entity, merges property values, or only initializes missing sets.
-10. Exact unknowns and evidence confidence; never infer a writer from a reader alone.
+Entity GUID is `bCPropertyID` at `eCEntity+0x18`.
 
-Use only local copies for experiments. Do not commit game binaries or private project data.
+Constructor `??0eCEntity` RVA `0x221030` calls `CreateRandom@bCPropertyID` IAT `0x396F6C` at `0x22105B`.
 
-## 3. ChatGPT implementation boundary
+SharedBase `CreateRandom` RVA `0x5D830` calls `ole32!CoCreateGuid` at `0x5D840`, stores 16 GUID bytes, and writes DWORD 0 at `+0x10` (`0x5D861`). File controls confirm 16-byte GUID + 4 zero tail.
 
-After the evidence passport is complete, design a separate \`EntityFactory\` / writer path. Preserve the existing donor-clone path and accepted static insertion behavior. Do not replace donor cloning with speculative generic serialization.
+A new dynamic entity therefore receives a random GUID at construction. Instantiate does not copy the template GUID into `+0x18`.
+
+## 4. Dynamic create path
+
+| Function | Module | RVA | Measured role |
+|---|---|---|---|
+| `CreateDynamicEntity@gCDynamicLayer` void | Game.dll | `0xC59D0` | create/attach a dynamic entity |
+| `CreateDynamicEntity@gCDynamicLayer` name | Game.dll | `0xC57F0` | wrap one name and call array overload |
+| `CreateDynamicEntity@gCDynamicLayer` array | Game.dll | `0xC5900` | create entity, then `AddPropertySet` per named class |
+| `CreateDynamicEntity@gCWorld` void | Game.dll | `0x19A210` | `GetSystemLayer` then layer void create |
+| `CreateSpecificEntity@eCEntityDynamicContext` | Engine.dll | `0x21D410` | allocate `0x1D0`, construct `eCDynamicEntity`, vtable `+0x18`, `RegisterEntity` |
+| `Create@gCEntity` | Game.dll | `0x669D0` | jumps to `Create@eCDynamicEntity` |
+| `Create@eCDynamicEntity` | Engine.dll | `0x229E20` | vtable `+0x18` |
+
+`CreateDynamicEntity` void first checks vtable `+0x4`. If context `+0x40` is missing, it returns null. It gets the graph via `GetGraph`. If there is no graph, it creates a root via context `+0x70`, attaches via `+0x64`, then vtable `+0x24`. Then it creates the entity via context `+0x70`, `AttachChild` via graph `+0x7C`, then entity vtable `+0x24`.
+
+The name overload does not instantiate a TPLE. The array overload first creates an empty dynamic entity, then adds named Property Sets through `bCAccessorCreator`.
+
+`CreateSpecificEntity@eCEntityDynamicContext` allocates `0x1D0` and constructs `eCDynamicEntity`. Static geometry create is a different function; see DEC-19.
+
+## 5. Instantiate from TPLE
+
+`CreateFromTemplate@eCEntity` template RVA `0x224520` calls vtable `+0x100` then `+0x14C`.
+
+PropertyID overload `0x224550` resolves via scene admin `+0x34`. Name overload `0x2245A0` warns `Use game specific method in gCEntity` and returns false.
+
+Game.dll IAT `CreateFromTemplate@eCEntity` `0x24CC44` callers measured this pass:
+
+- `CreateFromTemplate@gCEntity` `0x66628`
+- `SpawnEntity` `0x1730EB`
+- `CreateChildEntityFromTemplate` `0x19A204`
+- `GetTreasureSet` `0x1B6B6F`
+
+`OnCreateFromTemplate` RVA `0x224450` calls `OnPatchWithTemplate(template, 1, 0)`, then for each child template creates a child via context vtable `+0x70`, `AttachChild`, recursive `OnCreateFromTemplate`. Engine RTTI at `0x105EB2F0` / `0x105F8474` is `.?AVeCEntity@@` / `.?AVeCNode@@`.
+
+`SpawnEntity@gCSession` RVA `0x173070`:
+
+1. `GetTemplateEntityByName`
+2. `GetCurrentWorld`
+3. `GetSystemLayer`
+4. `CreateDynamicEntity@gCDynamicLayer` void at `0x1730C1`
+5. `CreateFromTemplate` IAT `0x24CC44` at `0x1730EB`
+
+If the third `SpawnEntity` argument is 0, position is overwritten from the world camera/matrix after instantiate. Instantiate itself copies template matrices because `CopyEntityPrivateData` second argument is 1.
+
+`CreateChildEntityFromTemplate@gCWorld` `0x19A1C0` first calls `CreateChildEntity`, then dynamic_cast. If the cast succeeds, it calls child vtable `+0x1C` `CopyFrom`; otherwise `CreateFromTemplate`. Game RTTI: `0x103DA710` `.?AVeCEntity@@`, `0x103DA728` `.?AVeCTemplateEntity@@`.
+
+World load does not call `CreateFromTemplate`. `Read@eCDynamicEntity` patches an already read entity by creator stamp. See [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+
+## 6. PatchEntity and CopyEntityPrivateData
+
+`OnPatchWithTemplate` RVA `0x2242C0`:
+
+- if template `+0x1C0` mask 2: flag `0x400000`, `SetCreator(0)`, `Kill`;
+- else if second arg `0`, timestamps equal and not `-1`: only `SetCreator`;
+- else if `ms_bEntityPatchingEnabled` (`0x5E3485`) is 1: `PatchEntity(entity, arg2, arg3)` at `0x22433E`.
+
+Instantiate second arg `1` closes the timestamp skip.
+
+`PatchEntity@eCTemplateEntity` RVA `0x22BF30`, `ret 0xC`. If `+0x1C4` RefTemplate is present, it recursively `PatchEntity`s the parent with third arg `0`, then `CopyEntityPrivateData` with the second PatchEntity arg. No-ref path: for each template set, `IsReferencedByTemplate` or second arg `== 1` removes the existing entity set and, if `IsCopyable`, clones the template set; otherwise the existing set stays and `OnCustomPatch` is called. Then it removes entity sets absent from the template, calls vtable `+0x114` `CopyEntityPrivateData(template, [ebp+0xc])` at `0x22C1FA`, sets flag `0x400000`, `SetCreator(template)` via `+0x108`. If third arg `0`, it walks sets and calls `OnChildrenAvailable`.
+
+Instantiate: `PatchEntity(entity, 1, 0)`, so matrices/name are copied from the template. World load: `PatchEntity(entity, 0, true)`, matrices are not copied.
+
+`CopyEntityPrivateData@eCEntity` RVA `0x223370` always copies selected flags `+0x3C`, F32 `+0x34`, U8 `+0x38`, F32 `+0x128/+0x12C`. Only if second arg `== 1` (`0x22348A`) it copies world/local matrices `+0x40/+0x80` and boxes/spheres, then `SetName` via vtable `+0x90` from source `+0x138`. Remaining bytes after `0x22358A`: `mov edx,[eax+0x90]; call edx; ret 8`. GUID `+0x18` is not copied in the visible body.
+
+`CopyEntityPrivateData@eCDynamicEntity` RVA `0x2295B0` is `jmp 0x223370`. Spatial vtable `+0x114` is the same `eCEntity` function. `gCEntity` vtable `+0x114` jumps to dynamic `CopyEntityPrivateData`.
+
+`CopyFrom@eCEntity` `0x2235C0` calls `CopyEntityPrivateData(source, 1)`, removes referenced sets, clones copyable source sets, then `CopyFrom@bCObjectBase`. Whether `CopyFrom@bCObjectBase` copies GUID was not measured.
+
+Runtime template patching mutates the in-memory entity: it can replace copyable Property Sets, copy private data, and set creator. It is not itself a serializer of a new file record.
+
+## 7. Creator stamps
+
+`SetCreator@eCDynamicEntity` `0x229E50` stores the template pointer at `+0x1B4` and copies template PropertyID `+0x18` into entity `+0x1B8`. `HasCreator` `0x229E40` is `+0x1B4 != 0`. `GetCreator` `0x228A80` returns `+0x1B4`. `Invalidate@eCDynamicEntity` `0x229DB0` clears `+0x1B4` and `Destroy`s `+0x1B8`. `SetCreator@eCEntity` `0x224270` is a pure-virtual warning stub.
+
+`Write@eCDynamicEntity` `0x229660` writes U16 `0x53`, then HasCreator via `+0x110`. If HasCreator is false, it also checks `IsValid@bCPropertyID` IAT `0x396F70` on `+0x1B8`. It writes Bool 1 if either is true. If creator pointer `+0x1B4 != 0`, it writes PropertyID from creator `+0x18`, then `Write@eCEntity`. No-creator path `0x2296CB`: if `+0x1B8` is valid, it writes that PropertyID, then `Write@eCEntity`.
+
+`Write@eCEntity` `0x226400` writes U16 `0x53`, U16 1, PropertyID `+0x18`, flag Bools from `+0x3C`, F32 `+0x34`, name `+0x138`, world matrix `+0x40`, local matrix `+0x80`, boxes/spheres, timestamp `+0x130`, then property sets.
+
+`Write@gCEntity` `0x66980` writes U16 `0x40`, then `Write@eCDynamicEntity`. This matches NPC control prefix `40 00 53 00`.
+
+Creator stamp is 20 bytes: 16-byte template GUID + 4-byte tail. Entity GUID remains 16 bytes. Stamp identity is matched on the first 16 bytes. Ambiguous stamps are not resolved by picking the first file.
+
+## 8. Dynamic save order
+
+`Write@eCEntityDynamicContext` writes U16 `0x53`, context fields, `CollectNodes`, entityCount of nodes without flag `0x20000000`, then for each such node vtable `+0x8` Write, then `WriteDependency`. Dynamic context does not write a NODE-style outer `hc/dp` prefix.
+
+`DoSaveData@gCDynamicLayer` `0xC5BC0` creates `RootEntity` if there is no graph, writes `GENOMEDL` as DWORDs `0x4F4E4547` / `0x4C44454D`, U16 `0x53`, then accessor-writes the context.
+
+`DoSaveData@gCSector` `0x193FB0` writes U16 `0x1B`, persistable dynamic count (`+0xC==1`), geometry count, then persistable dynamic stems, then geometry stems. This matches the secdat passport order.
+
+`Create@gCDynamicLayer` `0xC5E20` with EntityType==1 sets persistable byte `+0xC=0`.
+
+Required compiled files for a dynamic layer: `.secdat` lists the `.lrentdat` stem; `.lrent` is the `gCDynamicLayer` header; `.lrentdat` holds the entity records. `.node` is the static/spatial layer, not the dynamic TPLE instance file.
+
+## 9. File controls
+
+`CPT_Quest_NPC_01.lrentdat` size 15476 SHA-256 `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557`.
+
+- Entity 0 prefix `400053000053000100`, GUID `48E81CE7A816EB4DB3D2BA34B81D9D85`, tail 0, name `RootEntity`, classes 0, span 152..455, guidOff 161.
+- Entity 1 start `4000530001`, creator flag 1 at 459, stamp at 460 `820947DF2C02CC4DA0C14BAB3EAC307200000000`.
+- Entity 1 GUID `7C3593F96AE78F4C9C0585EEEC1B1A22`, tail 0, name `CPT_Goblin_01`, 16 classes matching the Goblin TPLE class list, parent `RootEntity`, span 455..6984, guidOff 484.
+- Entity GUID is absent from both Goblin tples.
+
+Goblin tples:
+
+| Path | Size | SHA-256 | Helper name | Non-helper GUID |
+|---|---:|---|---|---|
+| `Templates/NPC/_NPCs/Easteregg_CPT_Goblin_01.tple` | 15679 | `1F9C216EF2B4698964E9AD7058538A1008C34F87F9E92E9C13F79A4C1A33E5E8` | `CPT_Goblin_01` | `820947DF2C02CC4DA0C14BAB3EAC307200000000` |
+| `Templates/NPC/_NPCs/Easteregg_Goblin.tple` | 15725 | `29E9B5C60186672A2C7E91DC6D07B6FB70228D908CA1DE7AEF035A31A39E6B6F` | `Goblin` | `820947DF2C02CC4DA0C14BAB3EAC307200000000` |
+
+Both non-helper headers have 16 sets: `gCNavigation_PS,eCRigidBody_PS,eCCollisionShape_PS,gCCharacterMovement_PS,gCNPC_PS,gCInventory_PS,gCScriptRoutine_PS,gCInteraction_PS,gCDamage_PS,gCDamageReceiver_PS,gCFocus_PS,gCDialog_PS,eCIlluminated_PS,gCParty_PS,gCEffect_PS,eCVisualAnimation_PS`. Stamp is Ambiguous across the two files. First file is not selected.
+
+Helper GUID of both files: `99AF6FE7179FBE4FB2BEA4F3ACFF3CC800000000`.
+
+`CPT_Quest_NPC_01.secdat` size 53 SHA-256 `B9829B82C18AB6B0F39BB5315A2011CE9C66F480FD9B518CFB4D6383E3BF7F1A`.  
+`CPT_Quest_NPC_01.lrent` size 217 SHA-256 `13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8`.
+
+Crystal TPLE / SHyb comparison belongs to DEC-19: placed static crystals have no creator stamp and a different class list from the Crystal TPLE.
+
+## 10. Vtables used by instantiate/save
+
+Spatial `0x47585C`: `+0x08 Write@eCSpatialEntity`, `+0x10 Read@eCSpatialEntity`, `+0x18 Create@eCDynamicEntity`, `+0x1C CopyFrom@eCSpatialEntity`, `+0x100 OnCreateFromTemplate`, `+0x104 OnPatchWithTemplate`, `+0x108 SetCreator@eCSpatialEntity`, `+0x10C GetCreator`, `+0x110 HasCreator`, `+0x114 CopyEntityPrivateData@eCEntity`, `+0x14C OnChildrenAvailable`.
+
+Dynamic `0x475AD4`: same except `+0x08 Write@eCDynamicEntity`, `+0x10 Read@eCDynamicEntity`, `+0x1C CopyFrom@eCDynamicEntity`, `+0x108 SetCreator@eCDynamicEntity`, `+0x114 CopyEntityPrivateData@eCDynamicEntity`.
+
+## 11. Unknowns
+
+- Whether `CopyFrom@bCObjectBase` copies entity GUID. U
+- Meaning of the 4-byte GUID/stamp tail. U
+- Whether a GWE writer must emit the `gCEntity` `0x40` prefix. Retail Game `Write@gCEntity` does; Engine `Write@eCDynamicEntity` does not. C
+- Editor PE32+ save path versus retail `DoSaveData`. U
+- g3dit comparison unavailable.
+- Playtest of a newly instantiated entity was not performed.
+- Ambiguous Goblin stamp remains Ambiguous.
+
+Runtime instantiate is measured. Serialization of a newly created dynamic entity, save/reopen and original-game load are not measured.
+
+## 12. Minimal fixture plan
+
+Use a copied project only.
+
+1. Empty native test world with `.secdat` / persistable `.lrent` / `.lrentdat`.
+2. Instantiate one dynamic TPLE with a unique non-helper GUID, for example a uniquely resolved template. Do not use the Ambiguous Goblin stamp as the only control.
+3. Record new entity GUID, creator stamp, class list, matrices, parent `RootEntity`.
+4. Save through a future factory/writer path, not donor clone.
+5. Reopen and compare GUID, stamp, Property Sets and parent.
+6. Load in original Gothic 3.
+7. Keep a separate static object from DEC-19 in the same acceptance world.
+
+Do not treat donor clone, visual appearance, or runtime in-memory patch as factory acceptance.
+
+## 13. ChatGPT implementation boundary
+
+After the evidence passport is complete, design a separate `EntityFactory` / writer path. Preserve the existing donor-clone path and accepted static insertion behavior. Do not replace donor cloning with speculative generic serialization.
 
 Implementation gates:
 
@@ -61,7 +213,7 @@ Implementation gates:
 - Save → reopen → compare semantic and raw fields.
 - Validate static and dynamic entities separately in GWE and original game.
 
-## 4. Minimal test-world acceptance
+## 14. Minimal test-world acceptance
 
 The small native-format test world must contain:
 

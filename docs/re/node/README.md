@@ -192,7 +192,7 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 
 ## 10. Open questions
 
-- Отдельный вход для 13 `.node` без `GENOMFLE` нужен: текущий `WorldFile` их не читает. Измерительный walk всех 13 файлов до EOF записан в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). `0x1E` читает `UnwrappedNodeFile.Read`. Паспорт `0x38` / `0x48` записан в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md); reader и интеграция в редактор ещё не создавались.
+- Отдельный вход для 13 `.node` без `GENOMFLE` нужен: текущий `WorldFile` их не читает. Измерительный walk всех 13 файлов до EOF записан в [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md). `0x1E` читает `UnwrappedNodeFile.Read`. Паспорт `0x38` / `0x48` записан в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md). Bounded reader после `f6277ac` воспроизводит корпус; интеграция в редактор не выполнялась.
 - Почему `*_SHyb.node` не держат retail helper tree.
 - Hash-census `Projects_compiled.pak33`: pak `.node` совпали с loose по содержимому. См. [../pak/README.md](../pak/README.md).
 - Согласование creator skip и эвристики матрицы между `NodeFile` и `WorldFile` — предложение для владельца readers, код здесь не менялся.
@@ -209,3 +209,4 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-24: независимое переизмерение семи файлов `0x38` / `0x48` записано в [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md) и [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md). Reader не создавался.
 - 2026-12-24: независимая проверка NavExtract `0x1E` записана в [NODE_1E_NAVEXTRACT_VERIFY.md](NODE_1E_NAVEXTRACT_VERIFY.md). На шести retail-файлах NavZone нет. Синтетический fixture и контроль Ardea `0x53` прошли.
 - 2026-12-24: независимая проверка reader `0x38` / `0x48` записана в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md). Два Spat-файла без таблицы читаются. Пять table-файлов отвергаются: Offset5 считает записи, reader принимает байты.
+- 2026-12-24: повторная проверка reader `0x38` / `0x48` на HEAD `ed1c393` записана в [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §8. Все семь файлов читаются до EOF. Runtime `ReadNodesV56` parity и Sector Data интеграция остаются открытыми.

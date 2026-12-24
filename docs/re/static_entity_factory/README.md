@@ -1,17 +1,20 @@
-# Native Static Entity Factory — evidence task
+# Native Static Entity Factory — measured passport
 
 **Ticket:** DEC-19-STATIC-ENTITY-FACTORY-EVIDENCE  
-**Status:** queued immediately after DEC-17 reader validation; run alongside DEC-18 dynamic factory evidence when local runtime investigation begins.  
-**Evidence owner:** Grok (local Gothic 3 installation, Engine.dll/Game.dll, retail Data and runtime tools).  
-**Implementation owner:** ChatGPT after evidence review.  
-**Branch:** `gwe_projectStruct`.
+**Date:** 2026-12-24  
+**Branch:** `gwe_projectStruct`  
+**Evidence owner:** Grok  
+**HEAD measurement:** `ed1c393`  
+**Status:** measured runtime/file evidence. No-donor static factory is not proven. Production factory is not written.  
+**Implementation owner:** ChatGPT after evidence review.
+
+Dynamic TPLE instantiation remains exclusively in [../entity_factory/README.md](../entity_factory/README.md) (DEC-18). Shared GUID / stamp / `PatchEntity` facts are recorded there and linked here.
 
 ## 1. Goal
 
 Establish how Gothic 3 creates, registers, serializes, reloads and activates a genuinely new **static world object** that did not previously exist in the target world. The intended source may be a static visual/resource selected from Data Browser; do not assume that a static object must be instantiated from a dynamic TPLE.
 
 This is separate from DEC-18 dynamic Entity creation from TPLE. It is also separate from the already working donor-clone insertion path.
-
 
 ## 2. Current GWE code audit (confirmed implementation behavior, not runtime proof)
 
@@ -36,26 +39,126 @@ The current `SectorSaveService.SeedEmpty`, `InsertMissing`, `WorldFile.CloneLike
 
 Preserve current insertion behavior. Do not replace it or claim a native factory until a no-donor creation path is proven.
 
-## 3. Required runtime and file evidence
+## 4. Retail binaries and shared facts
 
-Inspect retail `Engine.dll` / `Game.dll`, callers and relevant runtime classes around `gCGeometryLayer`, static entity creation, sector import/activation and save/load. Compare with g3dit or another independent implementation where possible.
+Retail hashes and PE type are the same as DEC-18 §2. Editor PE32+ DLLs were not disassembled. g3dit was not found.
 
-Measure and document:
+Shared measured facts, recorded once in DEC-18:
 
-1. Exact static object creation entry point, caller chain, module/RVA, arguments and relevant branches.
-2. Source identity: mesh/resource path, resource GUID, optional template reference, material/collision dependencies. Establish whether a TPLE is required, optional or not involved.
-3. Entity identity and record layout: GUID generation, class/property-set list, required fields, versions, creator stamps, flags and opaque tails.
-4. Transform and spatial data: world/local matrices, bounds, cull spheres, static spatial/visual fields and coordinate conventions.
-5. Sector ownership: how sector is chosen, which layer owns the object, how parent/child links and sector indexes are updated.
-6. Native persistence: exact relationship and save order among PRJ, SECDAT, NODE, LRENTDAT, LRENT or any additional files. Do not assume every format participates.
-7. Resource resolution after reload: how the saved entity points to mesh, material, collision and other dependencies.
-8. Static-vs-dynamic differences demonstrated with matched examples, not guessed from class names.
-9. Round-trip evidence: before/after byte ranges, parsed field values, GUID uniqueness, reopen behavior and original-game load.
-10. Unknown fields and confidence (A/B/C/R/U); explicitly separate measured facts from hypotheses.
+- Entity GUID generation: DEC-18 §3.
+- `PatchEntity` / `CopyEntityPrivateData`: DEC-18 §6.
+- Creator stamp write rules: DEC-18 §7.
+- Sector save order: DEC-18 §8.
 
-Use only copies of projects/world files for experiments. Never commit game binaries, private Data, dumps or user project content.
+Static-specific create/write/save is measured below.
 
-## 4. Controlled experiment matrix
+## 5. Static create path
+
+| Function | Module | RVA | Measured role |
+|---|---|---|---|
+| `CreateSpatialEntity@gCGeometryLayer` | Game.dll | `0xC7A10` | create `eCSpatialEntity` via context `+0x70` |
+| `CreateSpecificEntity@eCGeometrySpatialContext` | Engine.dll | `0x21B610` | allocate `0x20C`, construct spatial entity |
+| `??0eCEntity` | Engine.dll | `0x221030` | constructor used by geometry create; random GUID |
+| `SetCreator@eCSpatialEntity` | Engine.dll | `0x228A10` | store creator pointer at `+0x1B4`; PropertyID is not copied |
+| `Write@eCSpatialEntity` | Engine.dll | `0x228E20` | write U16 `0x23`, HasCreator Bool, optional stamp, visual boxes, then `Write@eCEntity` |
+| `WriteNodes@eCGeometrySpatialContext` | Engine.dll | `0x21C4E0` | write GENOMFLE wrapper and spatial entity records |
+| `DoSaveData@gCGeometryLayer` | Game.dll | `0xC78E0` | save geometry layer |
+
+`CreateSpatialEntity` creates via context `+0x70` with RTTI `eCSpatialEntity` (`0x103DBCBC` `.?AVeCSpatialEntity@@`) and `eCNode` (`0x103DE5BC` `.?AVeCNode@@`), then attaches to parent or graph.
+
+Measured E8 caller count is 1: `DoSaveData@gCGeometryLayer` at `0xC79AB`. That call is used when the graph has no Root, then `WriteNodes`. This is save-time Root creation, not a measured mesh-placement factory.
+
+`CreateSpecificEntity@eCGeometrySpatialContext` allocates `0x20C`, constructs `eCEntity` via `??0eCEntity`, sets spatial vtable `0x1047585C`, flags `+0x3C` to `0x2C`, creator pointer `+0x1B4=0`, then vtable `+0x18` and `RegisterEntity`.
+
+`SetCreator@eCSpatialEntity` stores the pointer at `+0x1B4` and does not copy PropertyID. Dynamic `SetCreator` does copy PropertyID; see DEC-18 §7.
+
+No measured retail editor/runtime path places a new static mesh from a resource without donor clone. Original Gothic 3 is not a world editor. No UI path was used to create a new static object.
+
+## 6. Static save order
+
+`DoSaveData@gCGeometryLayer` `0xC78E0`:
+
+1. If there is no graph, create Root via context `+0x70` with the same spatial/node RTTI, attach, `SetName("Root")`.
+2. Write the layer property object.
+3. If the graph still has no Root, call `CreateSpatialEntity` at `0xC79AB` and attach.
+4. Call `WriteNodes`.
+
+`WriteNodes` `0x21C4E0` writes the GENOMFLE wrapper (`GENO`/`MFLE` DWORDs, U16 1, tableOff placeholder 0), U16 `0x53`, entityCount, then for each entity: HasCreator Bool, Bool 0, vtable `+0x8` Write, and if HasCreator an outer 20-byte stamp from `GetCreator()+0x18`. Then `WriteDependency`.
+
+`DoSaveData@gCSector` writes persistable dynamic stems first, then geometry stems. See DEC-18 §8 and [../secdat/README.md](../secdat/README.md).
+
+A compiled static object lives in a `.node` listed by `.secdat`. `.lrentdat` is the dynamic layer.
+
+## 7. File controls: ordinary mesh, collision-bearing static, TPLE
+
+### 7.1 CStat crystal, collision-bearing static
+
+`G3_World_01_x-105000y0z-165000_CStat.node` size 585840 SHA-256 `B5B529502DDF0CFB5CB07B6252E6B25714231F0249BAD103109AB6DE1487C6C7`. 191 entities.
+
+Five crystal instances: E179 / E181 / E183 / E185 / E187. Empty names, no creator stamp, 3 classes `eCVisualMeshStatic_PS,eCCollisionShape_PS,eCIlluminated_PS`, mesh `G3_Object_Crystal_01.xcmsh`. Collision `FileVersion=74`. File also contains `G3_Object_Crystal_01_CV.xnvmsh`.
+
+Control `G3_World_01_x-105000y0z-105000_CStat.node` SHA-256 `177C5D541C5DF7A11F90D1A0288EBEBF0FA60E27C9B098A5D7EE6B41DE2829B9` has `VisualMeshStatic` and `CollisionShape`, no crystal name.
+
+These are existing corpus records, not a created fixture.
+
+### 7.2 SHyb crystal, no stamp
+
+`G3_Myrtana_01_Outdoor_Montera_Dynamic_Objects_03_SHyb.node` size 22097 SHA-256 `E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C`. Prefix `0000230000`. Root GUID `5456D1A38F1D814DA20B41A91FB4857C`. 16 entities. E1..E15 are crystals, all stamp `-`, parent Root, 5 classes `eCVisualMeshStatic_PS,eCCollisionShape_PS,eCStaticPointLight_PS,eCIlluminated_PS,gCEffect_PS`. E1 name `G3_Object_Crystal_01` span 407..1745 guidOff 500 GUID `F2A9CBB498EC794EAA3B7623B5408C71`. E4/E9 are Crystal_02. Mesh `G3_Object_Crystal_01.xcmsh`. Collision `FileVersion=74`, ShapeType 6.
+
+SHyb crystal entity GUID is absent from the Crystal TPLE. No creator stamp.
+
+### 7.3 Crystal TPLE
+
+`Nature_Misc_G3_Object_Crystal_01.tple` size 3523 SHA-256 `4FB747ECBE54A7BB492B51383373E19C1EBD0CBA1E9D7C9906443537A1016814`. Helper GUID `D3FD7E24D0DB9146A6E74CA3C83FD8A100000000` at offset 199. Non-helper GUID `989E97F7645295469F6F30628DCC97E200000000` at offset 466. 6 sets `eCVisualMeshDynamic_PS,gCCollisionCircle_PS,eCCollisionShape_PS,eCStaticPointLight_PS,eCIlluminated_PS,gCEffect_PS`.
+
+Placed SHyb snapshot is not a byte copy of TPLE sets: 5 vs 6 classes, Static vs Dynamic visual, CollisionShape vs CollisionCircle+CollisionShape. Cause not proven. Status U.
+
+### 7.4 Dynamic contrast
+
+CPT Goblin in `.lrentdat` has creator stamp, 16 classes matching TPLE, prefix `0x40`. Static CStat/SHyb crystals have no stamp and Static visual. This isolates a measured static-vs-dynamic file difference. It does not prove a no-donor factory.
+
+Corpus census already recorded: 2408 successful `.node` files, 195689 entities, creator flags 0. See [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+
+## 8. Whether TPLE is required for static objects
+
+Measured:
+
+- CStat and SHyb crystal instances have no creator stamp.
+- Crystal entity GUIDs are absent from the Crystal TPLE.
+- Crystal TPLE class list differs from placed SHyb/CStat crystals.
+- Retail `.node` corpus creator flags are 0.
+
+This shows that existing static records can persist without a TPLE stamp. It does not prove that a new static object can be constructed from mesh metadata alone, and it does not prove that TPLE is never involved in editor placement.
+
+## 9. Experiment limitation
+
+Original Gothic 3 is not a world editor. No UI path was used to create a new static object. Retail `CreateSpatialEntity` measured caller is save-time Root creation. Editor PE32+ create/save path remains unmeasured. Round-trip of a newly created static object was not performed.
+
+This limitation is recorded instead of fabricating a round-trip.
+
+## 10. Unknowns
+
+- No measured retail path that places a new static mesh from a resource without donor clone. U
+- Editor PE32+ create/save path. U
+- Why SHyb crystal Property Sets differ from Crystal TPLE. U
+- Whether a no-donor writer must emit retail Root/helper tree. C, current GWE code copies donor shell.
+- Collision cook/layout for a newly created static object. U
+- 4-byte GUID tail. U
+- Playtest of a newly created static object. Not performed.
+
+## 11. Minimal fixture plan
+
+Use a copied project only.
+
+1. Choose a static mesh that has no instance in the copied target sector.
+2. Ordinary static mesh and a collision-bearing static object are separate cases. CStat crystal is the collision-bearing corpus control, not a created fixture.
+3. Create/place through a proven native path. If no such path is available, stop and keep this limitation.
+4. Capture changed files and byte ranges: `.secdat`, `.node`, resource names, GUID, matrices, bounds, collision.
+5. Reopen in GWE and original Gothic 3.
+6. Compare with an existing static donor and with a DEC-18 dynamic TPLE instance.
+7. Do not count donor clone or viewport mesh as acceptance.
+
+## 12. Controlled experiment matrix
 
 Use at least two representative static object families if the corpus permits (e.g. ordinary static mesh and a static object with collision). For each:
 
@@ -67,7 +170,7 @@ Use at least two representative static object families if the corpus permits (e.
 
 If the original game cannot create a test object through a UI path, find a runtime/API entry point or independent tool path and document the limitation rather than fabricating a result.
 
-## 5. Acceptance gates
+## 13. Acceptance gates
 
 Do not call this complete until:
 
@@ -78,6 +181,6 @@ Do not call this complete until:
 - A collision-bearing static object is separately tested if collision is part of the supported scope.
 - The result is compared against a dynamic factory case; static and dynamic contracts remain separate.
 
-## 6. ChatGPT implementation boundary
+## 14. ChatGPT implementation boundary
 
 After the evidence passport is reviewed, ChatGPT designs a separate static creation/writer path or a shared low-level serializer with explicit static/dynamic profiles only where commonality is proven. Preserve the existing donor-clone path and accepted static insertion behavior. Add bounded synthetic tests, retail corpus tests and save/reopen regression. Do not write speculative fields or modify the existing save path from hypotheses.

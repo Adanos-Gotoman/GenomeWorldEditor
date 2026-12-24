@@ -444,3 +444,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Commits: `1de0194` (static evidence passport), `2d353a8` (dynamic scope clarification), `68ae7ed` (agent assignments), `d6deedf` (roadmap split).
 
 - Static insertion code audit (`ad3d664`, section in `docs/re/static_entity_factory/README.md`): `InsertMissing` uses target-sector donors or `FindVisualDonor` + `CloneLike` + visual retargeting; `SeedEmpty` uses cross-file donor search + `AdoptRoot`/`AdoptForeign`; `NewNodeShell`/`TakeNodeEntities` copy an existing NODE shell/entity records and remap strings; Root/helper scaffolding is copied from a donor. These are confirmed implementation behaviors, not proof of retail runtime semantics. No no-donor static entity record serializer exists in the inspected paths.
+
+- Grok DEC-17 re-validation on `ed1c393`: WPF Debug rebuild 0 errors / 90 warnings. Formats.Tests exit 0. All seven retail 0x38/0x48 files read to EOF with passport counts. Landscape_02 table[0] and nested second-name confirmed. DEC-17 is not accepted for Sector Data. Report `docs/re/node/NODE_3848_READER_VERIFY.md` §8.
+
+- Grok DEC-18 measured passport: `docs/re/entity_factory/README.md`. Dynamic TPLE instantiate path, GUID generation, creator stamps and save order recorded. Goblin stamp remains Ambiguous. No production factory.
+
+- Grok DEC-19 measured passport: `docs/re/static_entity_factory/README.md`. Static create/save path and CStat/SHyb/TPLE crystal comparison recorded. No-donor static factory is not proven. Donor-clone insertion unchanged.
