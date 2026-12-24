@@ -170,14 +170,50 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 template, instanceName, guid16, worldMatrix, MapSourceIndex, out prepared))
                 return false;
 
-            // All class blocks are now converted. Commit the exact staged strings in their
-            // precomputed order; Intern must return the indexes used by those blocks.
+            // Preflight the complete commit before mutating the destination. Verify that every
+            // existing table entry is represented by a valid first-occurrence index and that each
+            // staged string still owns its predicted append index.
+            if (destination.Table.Count + stagedStrings.Count > 65535)
+            {
+                prepared = null;
+                return false;
+            }
+
+            for (int i = 0; i < destination.Table.Count; i++)
+            {
+                string value = destination.Table[i] ?? "";
+                if (!destination.StrIdx.TryGetValue(value, out int indexed)
+                    || indexed < 0 || indexed > i
+                    || !string.Equals(destination.Table[indexed], value, StringComparison.Ordinal))
+                {
+                    prepared = null;
+                    return false;
+                }
+            }
+
             for (int i = 0; i < stagedStrings.Count; i++)
             {
-                int actual = destination.Intern(stagedStrings[i]);
-                if (actual != destination.Table.Count - 1 || actual != stagedIndices[stagedStrings[i]])
-                    throw new InvalidOperationException("Destination string table changed during Dynamic Entity preparation.");
+                string value = stagedStrings[i];
+                if (destination.StrIdx.ContainsKey(value)
+                    || !stagedIndices.TryGetValue(value, out int predicted)
+                    || predicted != destination.Table.Count + i)
+                {
+                    prepared = null;
+                    return false;
+                }
             }
+
+            // The complete append is now known to be valid. Add directly so no per-item
+            // Intern failure can leave a partially committed table.
+            for (int i = 0; i < stagedStrings.Count; i++)
+            {
+                string value = stagedStrings[i];
+                int index = destination.Table.Count;
+                destination.Table.Add(value);
+                destination.StrIdx.Add(value, index);
+            }
+            if (stagedStrings.Count > 0)
+                destination.TableChanged = true;
 
             return true;
         }
