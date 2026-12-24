@@ -292,3 +292,12 @@ Inner `0x2A` не хранит I32 extra перед classCount.
 Между сущностями U16 0 только если дальше снова spatial `0x22`/`0x23`. Links до `-1 -1`. Все 7 файлов leftover 0.
 
 Writer по-прежнему не доказан. Runtime: `0x1E` совпадает с `ReadNodesOld`; `0x38`/`0x48` не совпадают с `ReadFile`. См. [../worldgraph/UNWRAPPED_RUNTIME.md](../worldgraph/UNWRAPPED_RUNTIME.md).
+
+
+## 9. Separate bounded reader — 0x1E only (2026-12-24)
+
+Added `UnwrappedNodeFile.Read` in `GenomeWorldEditor.Vortice.Formats/World/UnwrappedNodeFile.cs` (`f10c595`, follow-up boundary/tail fixes `5b2a298`, `4e104bd`). This is a separate read-only API; `WorldFile.Open` and the existing `0x53` writer are unchanged.
+
+The reader accepts only the measured unwrapped `0x1E` family with spatial `0x22` and inner `0x2A` / `0x38`. It bounds every read, parses length-prefixed entity/property-set/property names, validates class-body lengths and `DEADC0DE`, preserves property payloads, per-entity raw records, original file bytes, GUID tails, flags, matrices, bounds/trailer, extra values and links. Unknown property-set tail bytes remain opaque. It requires the link terminator to land exactly at EOF. It does not interpret unknown field semantics and has no writer.
+
+Corpus regression assertions were added for Faring dummy water and Landscape_03 (`483b6ce`): entity/property-set/property/link counts, ordered class names, GUID/name, raw-byte preservation, EOF consumption and truncated-input rejection. Local build and test execution are not yet available from this Git session; do not mark the reader accepted until the user runs the harness. `NodeFile.Read`, Entity Admin, scene import and world save are not wired to this reader yet.
