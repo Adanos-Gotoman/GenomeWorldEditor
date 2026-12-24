@@ -156,7 +156,9 @@ propertyBody.AddRange(BitConverter.GetBytes(3));
 propertyBody.AddRange(new byte[] { 0x41, 0x42, 0x43 });
 propertyBody.AddRange(BitConverter.GetBytes((ushort)0));
 AddU16(1); syntheticNodeBytes.AddRange(new byte[6]); AddLp("eCVisualMeshStatic_PS");
-syntheticNodeBytes.AddRange(new byte[5]); AddU16(0); AddI32(propertyBody.Count);
+syntheticNodeBytes.AddRange(new byte[5]); AddU16(0);
+int syntheticBodySizeOffset = syntheticNodeBytes.Count;
+AddI32(propertyBody.Count);
 syntheticNodeBytes.AddRange(propertyBody);
 AddI32(unchecked((int)0xDEADC0DE)); AddI32(-1); AddI32(-1);
 var syntheticNode = UnwrappedNodeFile.Read(syntheticNodeBytes.ToArray(), "synthetic-1e.node");
@@ -170,6 +172,10 @@ Check(syntheticNode.Entities[0].PropertySets[0].Properties.Count == 1 &&
       "synthetic bounded unwrapped NODE raw property payload");
 Check(syntheticNode.ConsumedBytes == syntheticNodeBytes.Count,
       "synthetic bounded unwrapped NODE exact EOF");
+var malformedNode = syntheticNodeBytes.ToArray();
+Buffer.BlockCopy(BitConverter.GetBytes(8), 0, malformedNode, syntheticBodySizeOffset, 4);
+ExpectInvalid(() => UnwrappedNodeFile.Read(malformedNode, "synthetic-bad-class-boundary.node"),
+      "class boundary", "unwrapped NODE property parser cannot cross declared class body");
 
 Console.WriteLine("Synthetic format-gap rejection tests passed.");
 
