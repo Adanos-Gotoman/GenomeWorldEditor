@@ -267,3 +267,11 @@ This table is an implementation boundary, not a claim that similarly named field
 4. Only then implement a record builder. A successful WorldFile.Bytes() round trip of existing records is not evidence that a newly synthesized record is valid.
 
 No source-code writer is authorized by this audit. Static NODE has a separate envelope and geometry-layer registration path and must not reuse the Dynamic writer.
+
+
+## 11. Dynamic preparation identity preflight (not record serialization)
+
+- A prepared new instance GUID must be exactly 16 bytes and must not be all zero.
+- When preparing against a destination `.lrentdat`, the requested GUID must not match any existing entity GUID in that document. Current policy deliberately includes records marked deleted: reuse is not considered safe until identity lifecycle and link/reference semantics are proven.
+- Collision rejection happens before Property Set conversion and before destination string-table mutation. Tests assert both the rejection and unchanged `Table` / `StrIdx` counts.
+- This check establishes only an in-memory preparation invariant. It does not generate GUIDs, write creator stamps, serialize a Dynamic envelope, append a record, or register a sector.
