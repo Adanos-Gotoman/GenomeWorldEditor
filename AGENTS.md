@@ -963,3 +963,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Interactive UI acceptance is still required: CPT Dynamic, Ardea/Lowpoly Geometry, and both KapDun missing references. Do not claim DEC-17 accepted unless actually launched and clicked.
 
 - Verification scope includes follow-up 77c41d0: manifest artifact rows must not participate in viewport hide/show statistics, file assignment, or disk row-key indexing; confirm their eye control is inert and double-click dispatches only through the manifest role.
+
+
+## Grok result — DEC-47 typed manifest navigation verification (2026-12-25)
+- Exact HEAD `b522606a205c1c76a2af10ee008b487574980fb6` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_TYPED_MANIFEST.md`. DEC-47 `1a43556` is not validation of this HEAD.
+- Typed rows: first list exposes `.lrent` + `.lrentdat`; second list exposes `.lrgeo` + `.lrgeodat`. Resolution is containing-directory `File.Exists` only. Corpus 297 `.secdat`, 5010 artifact rows. Hits 98/100 dynamic and 2403/2405 geometry. Misses are only KapDun U+00E4. No `.node` fallback and no Unicode normalize.
+- Double-click: resolved `.lrent` reveals the disk header; `.lrentdat` reveals and expands the real disk payload path; geometry uses `ShowGeometryFile`; Missing logs and does not fall back. `.node` parsing and NavZone entity path are unchanged.
+- Defects, source not edited: `BeginPayload` logs artifact-row count as `manifest layer stems=`; `StampSectorRow` rewrites Entity labels to full `ArtifactPath` and drops `[Missing]`; eye click hides 0 scene items but still toggles the artifact glyph; synthetic keys are indexed in `_sectorRowByKey` without overwriting disk keys.
+- Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.

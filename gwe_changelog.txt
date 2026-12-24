@@ -806,3 +806,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Commits: 56b5262, d4968f7. Exact-HEAD build, Formats.Tests, full harness and interactive UI acceptance are assigned to Grok; DEC-17 remains open until UI acceptance.
 
 - Follow-up commit 77c41d0 keeps manifest artifact rows as logical Entity rows with explicit manifest tags, preventing synthetic artifact keys from entering the viewport file/hidden-state overlay and assignment path. Double-click remains role-dispatched to the exact artifact.
+
+
+2026-12-25 — Grok DEC-47 typed manifest navigation verification
+- Exact HEAD `b522606`. Evidence `docs/re/secdat/SECTOR_DATA_TYPED_MANIFEST.md`. Source and fixtures unchanged.
+- Typed `.secdat` rows expose Dynamic `.lrent`/`.lrentdat` and Geometry `.lrgeo`/`.lrgeodat` from the containing directory. KapDun U+00E4 stays Missing. No `.node` fallback.
+- Defects recorded: stem log now counts artifact rows; Entity stamp rewrites labels to full paths; eye glyph still toggles with hide count 0.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
