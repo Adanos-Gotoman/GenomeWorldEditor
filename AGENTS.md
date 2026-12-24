@@ -828,3 +828,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 ## ChatGPT implementation follow-up — remove obsolete scene-to-file indexes
 - After removing `MergeAssigned` and `ScenePayload`, the per-source scene item indexes (`_sectorItemsBySource`, `_sectorInsertedBySource`) and their accessors had no remaining consumers. Removed those dictionaries and population paths; viewport overlay now retains only the scene-derived visibility/loose-object statistics it actually uses.
 - Commit `6854e73`. Grok DEC-40 target must include this commit and verify no stale references or build errors.
+
+
+## Grok DEC-42 — re-audit Sector Data after disk-inventory cleanup (2026-12-25)
+- Pull exact current `gwe_projectStruct` HEAD, including `451132d`, `6854e73` and latest docs. DEC-40 report at `4c0be05` is an earlier snapshot; do not describe it as validation of later changes.
+- Read-only: inspect current `MainWindow.SectorData.cs`, `SectorSaveService.cs`, `EntityAdminSource.cs`, `ProjectContext.cs` and relevant readers. Verify file/folder labels no longer show scene counts, no unused source-index helpers remain, and distinguish remaining viewport-only hidden/loose indicators from disk membership. Identify whether hidden-all glyph is still scene-derived and whether that is acceptable overlay or must be separated.
+- Re-run exact-HEAD solution Debug build, no-incremental Formats.Tests and full harness; report exact HEAD, commands, SDK/runtime, exit codes, diagnostics and suite lines/skips. Do not edit source, fixtures or reports. Interactive UI test remains unperformed; state that explicitly.
+- Extend the disk corpus audit for `.sec`/`.lrent` listing behavior and NODE `0x1E` / `0x38` / `0x48` dispatch gaps. Do not force unsupported `0x38`/`0x48` through `WorldFile`; report evidence and bounded recommendations only.
