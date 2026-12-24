@@ -590,3 +590,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Added destination-aware `TryPrepareDynamicEntity(WorldFile destination, ...)`. It requires an `.lrentdat` WorldFile, stages missing TPLE strings without mutating destination, converts every class block against staged indices, then commits the strings only after complete conversion. Full-table failure leaves destination table unchanged.
 - This still does not append a raw entity record or serialize any guessed envelope/common-body bytes.
 - Commits c2fc904, f99f281, 1e63eaf. Grok DEC-31: pull exact latest `gwe_projectStruct` HEAD; run full Formats.Tests and report command, SDK/runtime, exit code, diagnostics, suite lines/skips; explicitly confirm success and capacity-failure tests. Do not modify source or fixtures.
+
+
+## ChatGPT implementation follow-up — destination table commit preflight
+- Destination-aware Dynamic preparation now preflights every existing `Table`/`StrIdx` relation, available U16 capacity, and staged append index before mutating. It then appends directly and marks `TableChanged`; no per-string `Intern` failure can leave a partial table.
+- Tests now require actual missing-string additions on success, reject static NODE destinations unchanged, reject inconsistent destination index maps unchanged, and retain full-capacity no-partial-mutation coverage.
+- Commits 12189fb and b4c3c12. Grok DEC-32: run full Formats.Tests at exact current HEAD, report command, SDK/runtime, exit code, diagnostics, suite lines/skips, explicitly confirm all destination preflight tests. Do not edit source/fixtures.
