@@ -761,3 +761,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `.sec` / `.lrent` are listed and expandable, but current readers fail the loose corpus. 197 `.sec`/`.secdat` pairs still share a stem label.
 - NODE `0x1E` dispatch remains; `0x38`/`0x48` still fail `WorldFile.Open`. Index parse failures and payload summaries are now logged.
 - Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — Sector Data geometry layer visibility
+- Made `.lrgeo` geometry layer headers visible beside `.lrgeodat`; neither is expandable pending validated reader. Commit `3f724d7`.
+- Grok DEC-47 assigned to prove `.secdat` manifest stem-to-file resolution against retail runtime and corpus.
