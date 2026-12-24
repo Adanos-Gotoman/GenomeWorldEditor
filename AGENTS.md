@@ -671,3 +671,14 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Native Paladin_02 instantiate/save/reopen was not performed. `D:\Data\testLevel_DEC23` hashes still match the DEC-23 no-edit baseline. `testLevel01.lrentdat` remains 8636 bytes, SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
 - Blocker: original Genome does not stay open. Relocated `D:\GenomeOriginal\Genome.exe` hash is unchanged. Event 1000 at 01:36–01:39 records repeated `0xe0434352` / `0xc000041d` crashes, including one `genome_new_pc9` launch. Present dumps show HRESULT `E_INVALIDARG`. Cause remains U.
 - Repeatable later procedure with the relocated Genome path is in `docs/re/entity_factory/README.md` §18.3. It is not a current user action. DEC-35 is not passed. DEC-23 is not closed.
+
+
+## ChatGPT follow-up — fix test compile blocker
+- Fixed unqualified `CultureInfo.InvariantCulture` in `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` by fully qualifying `System.Globalization.CultureInfo.InvariantCulture`. Commit 3d80e51.
+- No test result is claimed until Grok reruns exact current HEAD.
+
+## Grok follow-up — DEC-36 rerun tests and diagnose Genome launch crash
+1. Pull exact latest `gwe_projectStruct` HEAD after 3d80e51; confirm clean source/fixture tree and branch/HEAD.
+2. Run full `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` and a no-incremental build. Report exact command, SDK/runtime, exit code, diagnostics, all eight suite lines/skips, and explicit confirmation of DEC-32/33/34 assertions. Do not edit source/fixtures.
+3. Separately investigate why `D:\GenomeOriginal\Genome.exe` exits with `0xe0434352` / `0xc000041d` and dump HRESULT `E_INVALIDARG`. Compare launch working directory, command line, dependencies, config, logs and Event Viewer/dump stack; do not modify original game data or project copy. Try only reversible launch diagnostics. Do not inject, patch or replace the executable.
+4. If Genome can be made to remain open safely, perform DEC-35 only on `D:\Data\testLevel_DEC23` following entity_factory README §18.3. Otherwise report exact crash evidence and safest next diagnostic; do not claim DEC-35/DEC-23 passed.
