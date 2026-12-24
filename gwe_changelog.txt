@@ -771,3 +771,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Sector Data geometry sibling labels
 - Fixed duplicate display names when `.lrgeo` and `.lrgeodat` share a stem: both extensions are now shown. Commit `c5cd636`.
 - No reader or parser changes; build/UI acceptance pending.
+
+
+2026-12-25 — Correct SECDAT diagnostic terminology
+- `.secdat` now logs `manifest layer stems=N` instead of generic `entities=0`; entity summaries remain for `.node` and `.lrentdat`. Commit `00c2175`.
