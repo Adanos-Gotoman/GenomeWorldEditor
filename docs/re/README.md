@@ -82,3 +82,5 @@
 
 - **Dynamic Entity Factory evidence (DEC-18)** — измеренный runtime/file паспорт instantiate из TPLE. Production factory не писался. См. [entity_factory/README.md](entity_factory/README.md).
 - **Static Entity Factory evidence (DEC-19)** — измеренный static create/save паспорт. No-donor factory не доказан. См. [static_entity_factory/README.md](static_entity_factory/README.md).
+
+- **Entity Factory design contracts** — separate Dynamic/Static creation boundaries, evidence gates and current code audit. См. [../architecture/ENTITY_FACTORY_CONTRACTS.md](../architecture/ENTITY_FACTORY_CONTRACTS.md).
