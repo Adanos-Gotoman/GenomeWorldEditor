@@ -475,3 +475,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - DEC-20: editor PE32+ dynamic create/save/write path recorded in `docs/re/entity_factory/README.md` §15. Paladin_02 stamp is Unique. Genome GUI save/reopen of a newly instantiated entity was not performed.
 - DEC-21: editor `CreateSpatialEntity` remains save-time Root creation. Genome IL placement paths are dynamic create or clone. No-donor static factory remains blocked. `docs/re/static_entity_factory/README.md` §15.
 - DEC-22: unwrapped `0x38`/`0x48` headers do not match `ReadFile`/`ReadNodesV56`. Native collision writer is not the unwrapped nested writer. `docs/re/node/NODE_3848_READER_VERIFY.md` §9. Reader integration and `0x53` writer were not changed.
+
+
+2026-12-24 — Next Grok evidence assignments
+- DEC-23: controlled Dynamic TPLE instantiate/save/close/reopen on disposable testLevel copy using uniquely resolved Paladin_02; collect all changed files and hashes. If GUI cannot be driven, provide a precise user-run manual procedure. No production code.
+- DEC-24: trace Genome UI static mesh placement command/event chain and test G3_Object_Crystal_01.xcmsh without donor cloning in a disposable copy. No-donor factory remains blocked until proven.
+- DEC-25: trace full NODE 0x38/0x48 file-open/decompression/seek/substream chain to resolve the apparent ReadNodesV56 framing mismatch. No reader integration/writer changes.
+- Ownership: Grok supplies binary/runtime evidence; ChatGPT owns GWE implementation. Assignments are in AGENTS.md and DECOMPILATION_ROADMAP.md.
