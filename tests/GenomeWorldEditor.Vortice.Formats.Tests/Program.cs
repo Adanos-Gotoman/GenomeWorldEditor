@@ -151,6 +151,9 @@ Check(level.ValueKind == WorldFile.FieldValueKind.SignedInteger && level.SignedV
 var nav = goblin.Classes.First(c => c.Name == "gCNavigation_PS");
 var working = nav.Fields.First(f => f.Name == "WorkingPoint");
 Check(working.Type == "bCPropertyID" && working.DataSize == 20, "bCPropertyID is 20 bytes");
+Check(working.ValueKind == WorldFile.FieldValueKind.PropertyId, "bCPropertyID has dedicated value kind");
+Check(working.PropertyIdGuidHex == Convert.ToHexString(working.RawData, 0, 16), "bCPropertyID GUID decoded from first 16 bytes");
+Check(working.PropertyIdOpaqueTail.SequenceEqual(working.RawData.Skip(16).Take(4)), "bCPropertyID opaque tail preserved");
 Check(working.RawData[16] == 0 && working.RawData[17] == 0 && working.RawData[18] == 0 && working.RawData[19] == 0, "bCPropertyID tail zeros");
 
 ExpectInvalid(() => WorldFile.Open(File.ReadAllBytes(dummyPath), dummyPath), "need GENOMFLE", "Faring dummy water rejected");
