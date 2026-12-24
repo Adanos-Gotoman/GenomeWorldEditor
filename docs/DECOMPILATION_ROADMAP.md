@@ -629,3 +629,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact current `gwe_projectStruct` HEAD after `6fe936d` / `5b54cca` and run no-incremental build plus full Formats.Tests.
 - Explicitly confirm all-zero GUID rejection, existing destination GUID collision rejection, and unchanged destination Table/StrIdx on collision. Report command, SDK/runtime, exit codes, diagnostics, complete suite output and skips.
 - No source/fixture edits. This is preparation-input validation only; no Dynamic record writer is implied.
+
+
+### DEC-40 — Make Sector Data inventory authoritative from game files (Grok audit)
+- Audit all `MainWindow.SectorData.cs` dependencies on `MeshViewport.CurrentScene` / `LoadedScene` and classify counts, hidden flags, loose rows, entity identity, focus, selection, inserted overlays and refresh behavior.
+- Target architecture: authoritative disk-backed inventory from `.secdat` manifests and referenced `.node` / `.lrentdat` records; optional scene overlay only for rendered/inserted/hidden state. Opening, closing or rebuilding the viewport must never change disk inventory or disk-derived counts.
+- Reconcile at least one real manifest with referenced files and parsed record counts; record missing/duplicate references and parse failures explicitly.
+- Deliver exact source-line audit, data-flow diagram and safe implementation/test plan. No production source edits in this audit. No invented parser behavior.
