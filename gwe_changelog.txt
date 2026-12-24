@@ -392,3 +392,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 - Follow-up `c4459ba`: tightened bounded parsing so property-name/type lengths, property headers and payloads cannot cross the declared class-body boundary.
 - Follow-up `68c329b`: added an independent synthetic 0x1E entity with one class/property, checking raw payload preservation and exact EOF. Still awaiting local execution.
+- Follow-ups `c4459ba`, `c703745`, `2e94f74`: class-body sub-boundaries are enforced, endian conversion is explicit, and the reader retains both outer/body Property Set versions plus the pre-name scalar without assigning unknown semantics.
+- Follow-up `8b5aa22`: synthetic malformed class-size case confirms a property read cannot cross its declared class boundary.
