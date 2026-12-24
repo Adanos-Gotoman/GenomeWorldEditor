@@ -12,7 +12,25 @@ Establish how Gothic 3 creates, registers, serializes, reloads and activates a g
 
 This is separate from DEC-18 dynamic Entity creation from TPLE. It is also separate from the already working donor-clone insertion path.
 
-## 2. Existing implementation boundary
+
+## 2. Current GWE code audit (confirmed implementation behavior, not runtime proof)
+
+The current source paths have been inspected on `gwe_projectStruct`:
+
+- `SectorSaveService.InsertMissing` first searches the target sector's donor index by explicit donor GUID, resource leaf/game name or mesh stem. If no exact donor exists, it calls `WorldFile.FindVisualDonor` for the resource extension and clones that entity with `WorldFile.CloneLike`; it then retargets the visual resource. If no suitable visual class exists in the target sector, it logs that the class block cannot be invented and skips insertion.
+- `WorldFile.FindVisualDonor` prefers `eCVisualMeshStatic_PS`, then `eCVisualMeshBase_PS`, then `eCVisualMeshDynamic_PS`; collision-aware selection prefers an entity with a richer collision setup where available. This is donor selection, not proof that the resulting record is a native no-donor creation.
+- `SectorSaveService.SeedEmpty` searches other `.node` / `.lrentdat` files for a matching resource and uses `WorldFile.AdoptRoot` or `AdoptForeign`. If no donor is found, the insertion is rejected because the class block cannot be invented.
+- `WorldFile.NewNodeShell` creates a target node shell by copying an existing NODE header. `TakeNodeEntities` copies existing donor records and remaps string-table indices. These are document-shell/adoption utilities, not a serializer for a new static entity.
+- `WorldFile.EnsureRetailNodeTree` / `PrependRetailShell` build the expected Root/helper/link structure by copying the shell entities from a donor. The source comments describe retail static NODEs as Root + empty helper + object children; treat that as a code assertion pending independent retail/runtime evidence.
+- Static collision is also currently donor-based: `AimStaticCollision`, `MatchWorldCollision` and cook placement work around existing class/shape payloads and available collision resources. A mesh appearing in the viewport does not establish a correct native collision record.
+
+Relevant current files:
+- `GenomeWorldEditor.Vortice.Wpf/UI/SectorSaveService.cs`: `SeedEmpty`, `InsertForeignTree`, `FindDonor`, `InsertMissing`, collision placement.
+- `GenomeWorldEditor.Vortice.Formats/World/WorldFile.cs`: `FindVisualDonor`, `NewNodeShell`, `TakeNodeEntities`, `EnsureRetailNodeTree`, `AdoptRoot`, `AdoptForeign`, `CloneLike`, `AimStaticCollision`.
+
+This audit narrows the actual gap: GWE can reuse/adapt an existing static record and can assemble a NODE document around donor records; it cannot yet prove construction of a new static entity record from resource metadata without a donor.
+
+## 3. Existing implementation boundary
 
 The current `SectorSaveService.SeedEmpty`, `InsertMissing`, `WorldFile.CloneLike`, `AdoptRoot` and `AdoptForeign` paths can copy/adopt existing serialized records. They are useful for existing static-object workflows but do not by themselves prove a general native static-object factory.
 
