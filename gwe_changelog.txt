@@ -450,3 +450,12 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Grok DEC-18 measured passport: `docs/re/entity_factory/README.md`. Dynamic TPLE instantiate path, GUID generation, creator stamps and save order recorded. Goblin stamp remains Ambiguous. No production factory.
 
 - Grok DEC-19 measured passport: `docs/re/static_entity_factory/README.md`. Static create/save path and CStat/SHyb/TPLE crystal comparison recorded. No-donor static factory is not proven. Donor-clone insertion unchanged.
+
+
+2026-12-24 — Entity Factory contracts and next evidence gates
+- Added `docs/architecture/ENTITY_FACTORY_CONTRACTS.md`: separate Dynamic/Static request/result contracts, evidence boundaries, implementation gates and current GWE code audit.
+- Confirmed reusable GWE pieces: `TemplateFileReader` preserves TPLE PropertySetBlob bytes; `WorldFile.TryConvertTemplatePropertySet` bridges a TPLE class block to WorldFile layout with string remapping; `EntityBody` models identity/parent/creator/class bodies; `TemplateCreatorStampResolver` preserves Unique/Missing/Ambiguous/Invalid; `SecDat` reads/writes sector layer lists.
+- Confirmed no factory is complete: current `SectorSaveService` insertion remains donor-based and writes per selected .node/.lrentdat file; a full atomic multi-file factory transaction is absent. Do not bolt a factory into this service or infer writer semantics from the class-block converter.
+- Updated `AGENTS.md` with Grok DEC-20 dynamic writer/editor parity, DEC-21 static editor placement/no-donor investigation and DEC-22 NODE runtime framing/writer parity. These supersede the now-delivered DEC-18/19 evidence tasks. Grok must not edit production GWE code.
+- Updated `docs/DECOMPILATION_ROADMAP.md` to reflect delivered evidence and remaining gates.
+- Commits: `403704d` (factory contracts), `b0bee8f` (Grok follow-up assignments), `e6e07ba` (roadmap), `e1ddfc5` (GWE code audit).
