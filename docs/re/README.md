@@ -118,3 +118,6 @@
 - **DEC-35 native Dynamic record capture** — HEAD `c234378`. Genome launch crashed; no editor-produced Paladin record. Disposable copy hashes unchanged. Experiment not passed. См. [entity_factory/README.md](entity_factory/README.md) §18.
 
 - **DEC-36 Formats.Tests execution** — HEAD `3feb7ee`, full harness exit 0, eight passed suite lines, zero skips. DEC-32/33/34 preparation assertions ran and passed. Source and fixtures unchanged. Original Genome diagnosis was not performed in this GWE chat. См. `AGENTS.md` Grok result DEC-36.
+
+- **DEC-36 Formats.Tests execution** — PASS on exact code HEAD `3feb7ee`: 0 build errors, 44 existing warnings, eight passed suite lines, zero skips; DEC-32/33/34 assertions passed. Only documentation changed after this code HEAD, so evidence applies to current source. DEC-37 duplicate rerun closed.
+- **DEC-38 Dynamic envelope/creator-stamp audit** — active evidence-only Grok task. See `AGENTS.md` and `docs/DECOMPILATION_ROADMAP.md`.
