@@ -79,6 +79,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public float[] WorldMatrix = Array.Empty<float>();
             public string TemplateName = "";
             public string TemplateGuid = "";
+            // Template-authored defaults retained as evidence for the eventual common-body builder.
+            // These are not asserted to map 1:1 to serialized eCEntity fields yet.
+            public float[] TemplateLocalMatrix = Array.Empty<float>();
+            public bool TemplateEnabled;
+            public bool TemplateRenderingEnabled;
+            public bool TemplateProcessingDisabled;
+            public bool TemplateDeactivationEnabled;
+            public bool TemplatePickable;
+            public bool TemplateCollisionEnabled;
+            public float TemplateRenderAlpha;
+            public int TemplateInsertType;
+            public int TemplateLastRenderPriority;
             public List<ConvertedTemplatePropertySet> PropertySets = new List<ConvertedTemplatePropertySet>();
         }
 
@@ -120,6 +132,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 WorldMatrix = (float[])worldMatrix.Clone(),
                 TemplateName = header.Name ?? "",
                 TemplateGuid = header.Guid ?? "",
+                TemplateLocalMatrix = header.LocalMatrix == null ? Array.Empty<float>() : (float[])header.LocalMatrix.Clone(),
+                TemplateEnabled = header.Enabled,
+                TemplateRenderingEnabled = header.RenderingEnabled,
+                TemplateProcessingDisabled = header.ProcessingDisabled,
+                TemplateDeactivationEnabled = header.DeactivationEnabled,
+                TemplatePickable = header.Pickable,
+                TemplateCollisionEnabled = header.CollisionEnabled,
+                TemplateRenderAlpha = header.RenderAlpha,
+                TemplateInsertType = header.InsertType,
+                TemplateLastRenderPriority = header.LastRenderPriority,
                 PropertySets = propertySets
             };
             return true;
