@@ -270,3 +270,8 @@ GUID `C8E162553E1D4B4895F47BA68950E64E`.
 
 Локальный harness проверяет crystal `ResourceFileName`, NPC `Level` size 4 как SignedInteger 0 и `WorkingPoint` size 20 с нулевым хвостом. Прогон 2026-12-24 прошёл.
 
+
+
+## 7. PropertyID candidate lookup (editor-side)
+
+`PropertyIdCandidateIndex` compares the first 16 bytes of a measured 20-byte `bCPropertyID` against the project entity GUID catalog. Result states are `UniqueCandidate`, `Missing`, `Ambiguous`, and `Invalid`. A unique GUID match is deliberately named a *candidate*, not a resolved entity reference: corpus evidence shows some PropertyID values match entity GUIDs while others do not, and runtime semantics are unproven. The final four bytes remain outside the index. Synthetic tests cover unique, missing, ambiguous and invalid inputs; execution pending.
