@@ -147,6 +147,7 @@ var goblin = cpt.BodyOf(1);
 var npc = goblin.Classes.First(c => c.Name == "gCNPC_PS");
 var level = npc.Fields.First(f => f.Name == "Level");
 Check(level.Type == "long" && level.DataSize == 4, "NPC Level long is 4 bytes");
+Check(level.ValueKind == WorldFile.FieldValueKind.SignedInteger && level.SignedValue == 0 && level.Text == "0", "NPC Level long decodes as signed 32-bit value");
 var nav = goblin.Classes.First(c => c.Name == "gCNavigation_PS");
 var working = nav.Fields.First(f => f.Name == "WorkingPoint");
 Check(working.Type == "bCPropertyID" && working.DataSize == 20, "bCPropertyID is 20 bytes");
