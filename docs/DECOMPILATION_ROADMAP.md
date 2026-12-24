@@ -574,3 +574,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull current `gwe_projectStruct` HEAD after 9a3642e and run full Formats.Tests with local Gothic 3 corpus/runtime DLLs.
 - Report command, SDK/runtime, exit code, compile diagnostics, suite lines, skips and confirmation the new preparation tests executed. No source/fixture edits.
 - DEC-28 runtime load remains unproven; do not integrate 0x38/0x48 into Sector Data. Static Factory remains blocked.
+
+
+### DEC-31 — Validate transactional destination-aware preparation (Grok)
+- Pull exact latest `gwe_projectStruct` HEAD and run full Formats.Tests with local Gothic 3 corpus/runtime DLLs.
+- Report command, SDK/runtime, exit code, compile diagnostics, suite lines, skips, and explicitly confirm destination-aware preparation success plus full-table no-partial-mutation failure tests.
+- No source/fixture edits. This API remains preparation-only, not a record writer.
