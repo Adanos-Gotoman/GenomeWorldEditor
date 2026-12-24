@@ -835,3 +835,15 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Read-only: inspect current `MainWindow.SectorData.cs`, `SectorSaveService.cs`, `EntityAdminSource.cs`, `ProjectContext.cs` and relevant readers. Verify file/folder labels no longer show scene counts, no unused source-index helpers remain, and distinguish remaining viewport-only hidden/loose indicators from disk membership. Identify whether hidden-all glyph is still scene-derived and whether that is acceptable overlay or must be separated.
 - Re-run exact-HEAD solution Debug build, no-incremental Formats.Tests and full harness; report exact HEAD, commands, SDK/runtime, exit codes, diagnostics and suite lines/skips. Do not edit source, fixtures or reports. Interactive UI test remains unperformed; state that explicitly.
 - Extend the disk corpus audit for `.sec`/`.lrent` listing behavior and NODE `0x1E` / `0x38` / `0x48` dispatch gaps. Do not force unsupported `0x38`/`0x48` through `WorldFile`; report evidence and bounded recommendations only.
+
+
+## ChatGPT implementation follow-up — expose `.sec` and `.lrent` in Sector Data
+- Grok DEC-40 identified that `ReadPayloadRows` already has explicit disk readers for `.sec` (via `SecDat.Read`) and `.lrent` (via `WorldFile.Open` + ref extraction), but the tree filters and expandability checks hid both extensions.
+- Added `.sec` and `.lrent` to `IsSectorTreeFile`, `CanExpandSectorFile`, and `IsSectorPayload`. Existing `ShowInSectorTree` filtering still hides only `.lrgeo`; `.lrgeodat` remains non-expandable geometry data. This exposes already-supported reader paths without inventing a new format interpretation.
+- Commit `071dc0d`. UI acceptance and exact-HEAD build remain pending.
+
+## Grok DEC-43 — verify `.sec` / `.lrent` Sector Data exposure and latest HEAD
+- Pull exact current `gwe_projectStruct` HEAD including `071dc0d`; do not treat DEC-40 snapshot at `4c0be05` as latest validation.
+- Read-only verify `.sec` and `.lrent` now appear in tree and expand through the existing `ReadPayloadRows` branches; verify no path collision or regression for `.secdat`, `.lrentdat`, `.node`, `.lrgeo`, `.lrgeodat`.
+- Re-run solution Debug build, no-incremental Formats.Tests and full harness; report exact HEAD, commands, SDK/runtime, exit codes, warnings, suite lines/skips. Do not edit source/fixtures/reports. Interactive UI remains untested unless actually launched and clicked.
+- Re-audit remaining scene-derived state (hidden glyph, loose row, counts) and report which is a viewport overlay versus disk inventory. No source edits.
