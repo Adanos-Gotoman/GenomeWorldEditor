@@ -782,3 +782,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `.sec` / `.lrent` / `.lrgeo` / `.lrgeodat` are visible and non-expandable. `.secdat` is the manifest reader. `.lrentdat` / `.node` are entity payload readers.
 - After `c5cd636`, sibling labels are unique. After `00c2175`, `.secdat` logs `manifest layer stems=N`. Manifest child rows still navigate by GWE-local `RevealPayloadName` order.
 - Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — ChatGPT DEC-47 implementation-boundary audit
+- Re-read the exact current branch HEAD `2da811d72e29f03adbded41141f2970aff91d308`, `AGENTS.md`, the SECDAT passport and retail runtime evidence. No newer commit is present on `gwe_projectStruct` at this check.
+- Confirmed the UI defect precisely: `ReadPayloadRows(.secdat)` concatenates `LrentdatFiles` and `NodeFiles` into indistinguishable `PayloadRow.Label` rows. `RevealPayloadName` then probes extensions in a fixed order beginning with `.node`, followed by `.lrentdat`, `.lrent`, `.sec`, `.secdat`, `.lrgeo`, `.lrgeodat`, and opens the first existing path. This loses the manifest list role and can navigate to the wrong sibling when stems overlap.
+- Retail runtime evidence is explicit: first list → Dynamic Layer header `.lrent` (data `.lrentdat`); second list → Geometry Layer header `.lrgeo` (data `.lrgeodat`). A manifest row must retain its list role and ordinal; it must not be reconstructed from a generic extension probe.
+- Implementation boundary: wait for Grok DEC-47 corpus evidence on sibling resolution, missing/duplicate/case/Unicode cases (including KapDun) before wiring file navigation. Then implement typed manifest rows and explicit resolution states (Resolved/Missing/Ambiguous/Invalid), preserve the original stem and source ordinal, and expose header and data artifacts distinctly. Do not silently normalize damaged Unicode names or fall back to `.node`.
+- No production source changed in this audit. DEC-47 remains Grok-owned evidence work; interactive Sector Data acceptance remains open (DEC-17).
