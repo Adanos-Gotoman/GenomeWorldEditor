@@ -92,12 +92,13 @@ public sealed class UnwrappedNode3848File
         var table = new List<string>();
         if (offset5 > 1)
         {
-            int tableStart = r.Position;
-            int tableEnd = checked(tableStart + offset5 - 1);
-            if (tableEnd > data.Length) throw r.Error("string table exceeds file");
-            while (r.Position < tableEnd)
-                table.Add(r.LpStringWithin(tableEnd, "string table entry"));
-            if (r.Position != tableEnd) throw r.Error("string table boundary mismatch");
+            // Independent retail measurements show Offset5 - 1 is the number of
+            // length-prefixed entries, not the table's byte length.
+            int entryCount = offset5 - 1;
+            if (entryCount > r.Remaining / 2)
+                throw r.Error($"string table entry count {entryCount} cannot fit in the remaining file");
+            for (int i = 0; i < entryCount; i++)
+                table.Add(r.LpString("string table entry"));
         }
 
         int remaining = r.I32();
