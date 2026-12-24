@@ -698,3 +698,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Correction — `.lrent` header vs `.lrentdat` entity payload
 - Retail format evidence in `docs/re/lrent/README.md` shows `.lrent` is a `gCDynamicLayer` header/properties object; the adjacent `.lrentdat` stores entities. `WorldFile.Open` rejects the measured `.lrent` controls. Sector Data now lists `.lrent` as non-expandable metadata and only parses `.lrentdat` as entity payload. Commit `2a52483`.
 - Current extension roles: `.sec` metadata; `.secdat` layer manifest; `.lrent` dynamic layer header; `.node` static geometry/entity payload; `.lrentdat` dynamic entity payload. Grok DEC-46 to validate and assess manifest navigation from corpus evidence.
+
+
+### Sector Data — geometry header visibility
+- `.lrgeo` is the `gCGeometryLayer` header and `.lrgeodat` is its separate spatial-context/ContextBox data file. Both are now visible in the disk-authoritative Sector Data tree; neither is expandable pending a validated reader. Commit `3f724d7`.
+- Grok DEC-47 assigned to reconcile `.secdat` stem lists with retail `.lrent/.lrentdat` and `.lrgeo/.lrgeodat` paths, census missing/ambiguous/Unicode cases, and recommend manifest navigation model.
