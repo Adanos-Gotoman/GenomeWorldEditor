@@ -73,7 +73,24 @@ Check(resolver.Resolve(entityOnly) == EntityProxyResolutionStatus.Ambiguous,
 EntityProxyReference.TryParseScalar(EntityProxyKind.Template, payload, out var helperOnly);
 Check(resolver.Resolve(helperOnly) == EntityProxyResolutionStatus.Missing, "helper template excluded");
 
+var propertyIdIndex = new PropertyIdCandidateIndex(new[]
+{
+    new PropertyIdCandidateIndex.Target { Guid = guid, Name = "Entity A", Path = "A.lrentdat" },
+    new PropertyIdCandidateIndex.Target { Guid = duplicateGuid, Name = "Duplicate A", Path = "B.node" },
+    new PropertyIdCandidateIndex.Target { Guid = duplicateGuid, Name = "Duplicate B", Path = "C.node" }
+});
+var propertyIdUnique = propertyIdIndex.FindCandidate(guid);
+Check(propertyIdUnique.Resolution == PropertyIdCandidateIndex.Status.UniqueCandidate &&
+      propertyIdUnique.CandidateName == "Entity A", "PropertyID unique GUID match is only a candidate");
+Check(propertyIdIndex.FindCandidate(duplicateGuid).Resolution == PropertyIdCandidateIndex.Status.Ambiguous,
+      "PropertyID duplicate GUID remains ambiguous");
+Check(propertyIdIndex.FindCandidate(Convert.FromHexString("1234567890ABCDEF1234567890ABCDEF")).Resolution ==
+      PropertyIdCandidateIndex.Status.Missing, "PropertyID missing GUID remains missing");
+Check(propertyIdIndex.FindCandidate(new byte[15]).Resolution == PropertyIdCandidateIndex.Status.Invalid,
+      "PropertyID invalid GUID size rejected");
+
 Console.WriteLine("Proxy parser/resolver tests passed.");
+Console.WriteLine("PropertyID candidate index tests passed.");
 
 static void ExpectInvalid(Action action, string fragment, string message)
 {
