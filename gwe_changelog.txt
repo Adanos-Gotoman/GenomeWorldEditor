@@ -554,3 +554,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Scanned retail/editor Importer.dll copies, Game/Engine factories, and relocated `D:\GenomeOriginal\Genome.exe` IL. No no-donor `eCSpatialEntity` + `eCVisualMeshStatic_PS` constructor from a compiled `.xcmsh` was found.
 - Closest native path is `iCGothic3Writer::RunGeomEntityPass` after ASE/BSE/SCE `ImportFile`. It calls `CreateSpatialEntity` and `SetResourceFile` with stem+`.xcmsh`/`.xlmsh`, but the source is an imported mesh stem, not placement of an existing compiled mesh.
 - Crystal was not placed. Static Factory remains blocked. `docs/re/static_entity_factory/README.md` §17.
+
+2026-12-25 — Grok DEC-29 Formats.Tests execution
+- HEAD `22b3091`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 0. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
+- Eight passed suite lines, zero skip lines. `D:\Data\Data` and retail Engine/Game/SharedBase DLLs were present. Source and fixtures were not edited.
+- New envelope, nonzero stamp-tail, TPLE remap and `-1`/`65536` rejection tests ran as part of the full suite. DEC-28 remains active.

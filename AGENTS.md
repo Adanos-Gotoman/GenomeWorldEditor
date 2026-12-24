@@ -529,3 +529,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Retail/editor Importer.dll is the only scanned importer of `CreateSpatialEntity` / `SetResourceFile@eCSpatialEntity`. Game.dll caller remains save-time Root. `CreateSpecificEntity` has no E8 callers.
 - Closest native path: `ImportFile` ASE/BSE/SCE → `RunAllGeomEntityPasses` → `iCGothic3Writer::RunGeomEntityPass` → `CreateSpatialEntity` + `SetResourceFile(stem.xcmsh|.xlmsh)`. This is import-compile, not no-donor placement of an existing compiled `.xcmsh`.
 - Relocated Genome.exe still has no `CreateSpatialEntity` IL caller. Import Mesh remains `*.ase;*.bse`. Crystal was not placed. Static Factory remains blocked. Addendum: `docs/re/static_entity_factory/README.md` §17.
+
+## Grok result — DEC-29 Formats.Tests execution (2026-12-25)
+- HEAD `22b3091` on `gwe_projectStruct`, matching `origin/gwe_projectStruct`. Working tree dirty only for `gwe_runtime.log`. Source and fixtures were not edited.
+- Command from `D:\GWE\RisenEditor`: `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`. Exit code 0.
+- Host SDK `11.0.101`. Also installed SDK `6.0.418`. TargetFramework `net8.0`. Host runtime `Microsoft.NETCore.App 8.0.34`.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings (Formats CS8632; `Program.cs:56` and `Program.cs:643` CS8600).
+- Console harness printed eight passed suite lines and zero skip lines: proxy, PropertyID, synthetic format-gap, unwrapped NODE 0x38/0x48 corpus, local corpus format-gap, runtime Game.dll, runtime SharedBase.dll, runtime Engine.dll.
+- `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Live StartUp `.secdat` at `D:\Gothic 3\Data\Projects_compiled\G3_StartUp\...` was present.
+- Source contains 303 `Check(` sites and 20 `ExpectInvalid(` sites. The run reached Paladin/CPT envelope `0x40`/`0x53`, BodyOf envelope propagation, nonzero creator-stamp DWORD preservation, Paladin TPLE identity/remap coverage, TPLE mapper rejection of `-1` and `65536` per Property Set, and the four byte-identical `WorldFile.Bytes()` round trips.
+- This run does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. DEC-28 remains active.

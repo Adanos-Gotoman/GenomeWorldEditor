@@ -98,3 +98,5 @@
 - **DEC-26 dynamic writer prefix / creator-stamp tail** — `0x40` is persisted `.lrentdat` data consumed by `Read@gCEntity`. Stamp last 4 bytes are the `bCPropertyID` DWORD; measured tails `00000000`; nonzero meaning U. См. [entity_factory/README.md](entity_factory/README.md) §17.
 
 - **DEC-27 static creation outside Genome UI** — scanned retail/editor runtime APIs and relocated Genome IL. No no-donor compiled-`.xcmsh` constructor found. Closest path is ASE/BSE/SCE import-compile `RunGeomEntityPass`. Factory remains blocked. См. [static_entity_factory/README.md](static_entity_factory/README.md) §17.
+
+- **DEC-29 Formats.Tests execution** — HEAD `22b3091`, full harness exit 0, eight passed suite lines, zero skips. Source and fixtures unchanged. См. `AGENTS.md` Grok result DEC-29.
