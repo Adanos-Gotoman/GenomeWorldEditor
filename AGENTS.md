@@ -665,3 +665,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - LocalMatrix defensive-copy assertion at `Program.cs:477-481` did not run.
 - `D:\Data\Data` and retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Corpus execution was not reached.
 - Source contains 333 `Check(` occurrences and 20 `ExpectInvalid(` occurrences. ChatGPT owns the test compile fix. This run does not accept Dynamic preparation hardening, DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. Retained TPLE values remain evidence/defaults, not proven serialized common-body fields. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27. DEC-35 native capture is reported separately.
+
+## Grok result — DEC-35 native Dynamic record capture (2026-12-25)
+- HEAD `c234378`. Production GWE code, writers and original game data were not edited. Genome was not started, attached or injected by this pass.
+- Native Paladin_02 instantiate/save/reopen was not performed. `D:\Data\testLevel_DEC23` hashes still match the DEC-23 no-edit baseline. `testLevel01.lrentdat` remains 8636 bytes, SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
+- Blocker: original Genome does not stay open. Relocated `D:\GenomeOriginal\Genome.exe` hash is unchanged. Event 1000 at 01:36–01:39 records repeated `0xe0434352` / `0xc000041d` crashes, including one `genome_new_pc9` launch. Present dumps show HRESULT `E_INVALIDARG`. Cause remains U.
+- Repeatable later procedure with the relocated Genome path is in `docs/re/entity_factory/README.md` §18.3. It is not a current user action. DEC-35 is not passed. DEC-23 is not closed.

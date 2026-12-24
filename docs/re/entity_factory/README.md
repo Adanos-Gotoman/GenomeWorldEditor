@@ -12,6 +12,7 @@
 **DEC-23 addendum:** 2026-12-24 disposable copy, baseline hashes and manual Paladin instantiate procedure. Experiment not passed. See §16.
 **DEC-23 Genome launch note:** 2026-12-25 original editor binaries now live at `D:\GenomeOriginal`. Shortcut `-compiledprojects` crashes. Experiment still not passed. See §16.7.
 **DEC-26 addendum:** 2026-12-25 `gCEntity` U16 `0x40` is persisted `.lrentdat` data. Creator-stamp last 4 bytes remain opaque. See §17.
+**DEC-35 addendum:** 2026-12-25 native Genome Dynamic record capture blocked. Experiment not passed. See §18.
 
 Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
 
@@ -615,3 +616,68 @@ The semantic name of a nonzero tail is unproven. Tails were not normalized. Stat
 - Whether a future GWE writer should copy stamp/GUID tails from a source record or emit `CreateRandom` zeros. Implementation owner: ChatGPT. This pass did not change a writer.
 
 DEC-26 does not close factory acceptance. Production factory is not written.
+
+## 18. DEC-35 addendum — native Dynamic record capture blocked (2026-12-25)
+
+**Ticket:** DEC-35  
+**HEAD measurement:** `c234378`  
+**Rule:** previous §§1–17 are unchanged. Production factory was not written. This capture is **not passed**. DEC-23 remains not passed. Genome was not attached or injected. Original game data, `D:\Data\testLevel`, `D:\GenomeOriginal` binaries, Ini and shortcut were not modified.
+
+### 18.1 Blocker
+
+The user stated on 2026-12-25 that original Genome cannot be launched, and later postponed further launch diagnosis. This pass did not start Genome. Mixed-mode Genome GUI instantiate/save/reopen was not driven.
+
+Current process count for `Genome` / `Genome_Debug` is 0. `D:\Data\Data\Genome.exe` remains absent. Relocated `D:\GenomeOriginal\Genome.exe` size 4343296 SHA-256 `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7` is unchanged. `D:\GenomeOriginal\genome_new\Release\Genome.exe` matches that hash. `D:\GenomeOriginal\genome_new_pc9\Release_PC9\Genome.exe` size 4342784 SHA-256 `0E4EA5F3514EC8DD25B37B58AD0E417D1963D515089403F7C704A1364F08D83C`.
+
+Application Event 1000 records after 01:30 show repeated `Genome.exe` crashes with `0xe0434352` then `0xc000041d`:
+
+- 01:36:32 / 01:36:36 `D:\GenomeOriginal\Genome.exe` pid `0x5B24`
+- 01:36:57 / 01:37:01 `D:\GenomeOriginal\Genome.exe` pid `0x4D84`
+- 01:37:45 / 01:37:49 `D:\GenomeOriginal\Genome.exe` pid `0x1FC0`
+- 01:37:59 / 01:38:04 `D:\GenomeOriginal\Genome.exe` pid `0x2A2C`
+- 01:38:14 / 01:38:18 `D:\GenomeOriginal\Genome.exe` pid `0xA38`
+- 01:38:27 / 01:38:30 `D:\GenomeOriginal\Genome.exe` pid `0x3BAC`
+- 01:39:03 `D:\GenomeOriginal\genome_new_pc9\Release_PC9\Genome.exe` pid `0x12C8`
+
+Still-present dumps `Genome.exe.8128.dmp`, `Genome.exe.10796.dmp`, `Genome.exe.2616.dmp` and `Genome.exe.15276.dmp` record exception `0xE0434352`, first parameter `0xFFFFFFFF80070057` = HRESULT `E_INVALIDARG`. Companion dumps record `0xC000041D`. UTF-16 command-line hits in those dumps contain `D:\GenomeOriginal\Genome.exe` and do not contain `-compiledprojects`. Dump `Genome.exe.4808.dmp` is the PC9 path and the same `E_INVALIDARG` first parameter. Cause of the crash remains unassigned. This is a launch blocker, not a captured entity record.
+
+### 18.2 Disposable copy remains the no-edit control
+
+`D:\Data\testLevel_DEC23` hashes still match §16.2. Source `D:\Data\testLevel` hashes for the same control files are unchanged.
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `Projects.prj` | 269 | `D809D556959D76B564F8CE9579B2C292B5654B01CE2B9FE139845444C6F13A6D` |
+| `G3_World_01\G3_World_01.wrldatasc` | 109 | `97E9A77EFFBA00155557DD8C221AB6E23F66C460133A23EFAF529D053D9FB4B8` |
+| `testLevel01.secdat` | 63 | `1BEB09D0FE4234A73804DC7A02B7F3BF58DFB3312DB3B27FE8E01D0AE9A4845C` |
+| `testLevel01.lrent` | 217 | `13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8` |
+| `testLevel01.lrentdat` | 8636 | `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E` |
+| `testLevel01.node` | 34924 | `769C288C5062F5F7797DED7A96A32337104D03630D2CE0B7453F31D45F011074` |
+| SysDyn `.lrentdat` | 420918 | `EA1F214C83AA8876A72AF9E47AB16A1895D6DBF2F1DE09FAE2C7E6BEB35F149E` |
+| `D:\Data\Data\Templates\NPC\_NPCs\Rebells_Paladin_02.tple` | 15989 | `B230B0D9C838316C61D78011D7E7F93155A1E973F662F7F41527C94453F6E1F0` |
+
+`testLevel01.lrentdat` still opens as the empty 0-entity baseline. No new Paladin GUID, creator stamp, parent, transform, sector registration or entity byte span exists. No byte range is classified measured/copied/derived because no editor-produced record was obtained.
+
+### 18.3 Repeatable later procedure
+
+This procedure is recorded for a later session in which Genome actually stays open. It is not a current user action. §16.4 step 2 path `D:\Data\Data\Genome.exe` is obsolete.
+
+1. Confirm Genome is closed. Do not save `D:\Data\testLevel`. Use only `D:\Data\testLevel_DEC23`.
+2. Start `D:\GenomeOriginal\Genome.exe` with working directory `D:\GenomeOriginal` and no `-compiledprojects` argument, only after a launch that remains open.
+3. **Load Project** → `D:\Data\testLevel_DEC23\Projects_compiled\Projects.prj`.
+4. Activate `G3_World_01` if needed. In **Sector Admin** select `testLevel01` so its dynamic layer is active.
+5. **Template Admin** → `Rebells_Paladin_02`. Place at a recorded transform such as `100, 0, 100`.
+6. **Save World**. Close Genome fully.
+7. Re-hash every changed file under the copied `Projects_compiled`, at minimum `testLevel01.secdat`, `.lrent`, `.lrentdat`, `.node`, SysDyn siblings, `Projects.prj` and `G3_World_01.wrldatasc`.
+8. Record new entity GUID, name, stamp16, parent, transform, sector, entity/link counts and the new record byte span. Compare with this no-edit control.
+9. Reopen the same copy in Genome and confirm persistence. Original Gothic 3 load remains a later separate copy step.
+
+### 18.4 Open questions after DEC-35
+
+- Actual before/after hashes of a newly instantiated Paladin. U
+- New entity GUID, stamp, parent, transform, sector and record byte span. U
+- Close/reopen persistence. U
+- Original Gothic 3 load of a saved copy. U
+- Genome launch crash cause. U; diagnosis remains postponed.
+
+DEC-35 is not passed. DEC-23 is not closed. Production factory is not written. No writer code is authorized by this addendum.
