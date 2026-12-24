@@ -459,3 +459,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Updated `AGENTS.md` with Grok DEC-20 dynamic writer/editor parity, DEC-21 static editor placement/no-donor investigation and DEC-22 NODE runtime framing/writer parity. These supersede the now-delivered DEC-18/19 evidence tasks. Grok must not edit production GWE code.
 - Updated `docs/DECOMPILATION_ROADMAP.md` to reflect delivered evidence and remaining gates.
 - Commits: `403704d` (factory contracts), `b0bee8f` (Grok follow-up assignments), `e6e07ba` (roadmap), `e1ddfc5` (GWE code audit).
+
+
+2026-12-24 — 0x53 serializer baseline
+- Confirmed `WorldFile.Bytes()` rebuilds the entity list from existing raw records, remaps link indices, writes the link terminator and preserves/rebuilds the string table. It is a serializer, not a no-donor entity constructor.
+- Added byte-identical no-edit round-trip assertions for SHyb static NODE, CStat static NODE, CPT dynamic LRENTDAT and Paladin dynamic LRENTDAT in Formats.Tests (`91cfe3b`). Not yet executed in this session.
+- Asked Grok to run the local corpus harness and report exact first differing offsets if any; no writer changes or assertion weakening without evidence.
+- Architecture audit updated (`16fdf9d`); Grok validation request added to AGENTS (`5484b94`).
