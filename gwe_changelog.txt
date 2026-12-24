@@ -425,3 +425,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Audit found current `SectorSaveService.SeedEmpty` / `InsertMissing` and `WorldFile.CloneLike` / `AdoptRoot` / `AdoptForeign` are donor-record clone/adoption mechanisms. They copy existing serialized entity records and preserve donor class bytes; they are not a general TPLE-to-Entity factory.
 - `TemplateFileReader` retains exact TPLE PropertySetBlob bytes, but no production factory currently builds a genuinely new entity from TPLE without a donor.
 - Grok will investigate retail runtime creation/patching and static-vs-dynamic layer differences after DEC-16/17 parser validation. Evidence task: `docs/re/entity_factory/README.md`. ChatGPT owns factory design/implementation after evidence review. Existing accepted static insertion must remain unchanged.
+
+- Follow-up `697f6db` exposes Property Set duplicate/inner names; `8d9e349` adds corpus checks for 1-based table mapping (Landscape_02 stored entry 0 / entity index 0 blank) and repeated class names. Full build/harness and Grok validation still pending.
