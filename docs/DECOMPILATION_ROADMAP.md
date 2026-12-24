@@ -502,3 +502,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-16-NAVEXTRACT-UNWRAPPED-1E — navigation reader parity
 - Added bounded unwrapped `0x1E` input path to existing NavExtract, using `UnwrappedNodeFile` and exact typed Point vector arrays; retained the existing `0x53` path unchanged (`404ebd0`).
 - Synthetic triangle and actual corpus invariants added (`4975acd`, `a9c7f12`). Awaiting Grok full harness/build and per-file retail NavZone/NavPath/freepoint counts before claiming the user's empty NavZone issue is fixed.
+
+
+### Grok result — DEC-14 verification and NODE 0x38/0x48 passport (2026-12-24)
+- WPF Debug build: 0 errors, 90 existing warnings; Formats.Tests exit 0 on the pre-DEC-16 HEAD. Interactive Sector Data acceptance remains open (`docs/re/node/NODE_1E_SECTORDATA_VERIFY.md`).
+- Seven unwrapped NODE `0x38` / `0x48` samples independently walked to EOF, leftover 0. Passport status B; nested collision layout and unknown fields recorded in `NODE_3848_PASSPORT.md`, `NODE_3848_CORPUS.md`, `NODE_3848_UNKNOWN.md`. No reader or editor integration.
+- New DEC-16 NavExtract 0x1E implementation was committed after this build/test; it requires a fresh validation run.
