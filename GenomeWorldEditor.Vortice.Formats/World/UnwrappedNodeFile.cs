@@ -226,8 +226,10 @@ public sealed class UnwrappedNodeFile
         public uint U32()
         {
             Need(4, "U32");
-            uint v = (uint)(Data[Position] | Data[Position + 1] << 8 |
-                Data[Position + 2] << 16 | Data[Position + 3] << 24);
+            uint v = (uint)Data[Position] |
+                ((uint)Data[Position + 1] << 8) |
+                ((uint)Data[Position + 2] << 16) |
+                ((uint)Data[Position + 3] << 24);
             Position += 4; return v;
         }
         public int I32() => unchecked((int)U32());
