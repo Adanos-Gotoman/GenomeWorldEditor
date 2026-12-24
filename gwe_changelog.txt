@@ -643,3 +643,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Grok DEC-35 native Dynamic record capture
 - HEAD `c234378`. Disposable `testLevel_DEC23` hashes still match the empty baseline. Genome GUI instantiate/save/reopen was not performed.
 - Blocker: `D:\GenomeOriginal\Genome.exe` crashes with `0xe0434352` / `E_INVALIDARG`. Later procedure recorded in entity_factory §18. DEC-35 and DEC-23 remain not passed. Production factory was not written.
+
+
+2026-12-25 — Fix Formats.Tests compile blocker and continue native capture investigation
+- Qualified the remaining `CultureInfo.InvariantCulture` in the full-table test fixture as `System.Globalization.CultureInfo.InvariantCulture`, matching the already-qualified usage elsewhere. Commit 3d80e51. No test execution claimed yet.
+- Grok DEC-35 did not create/save/reopen a Dynamic Entity: relocated original Genome exits with managed/native crash markers `0xe0434352` / `0xc000041d`, present dump reports `E_INVALIDARG`; cause unknown. Disposable level hashes remain at no-edit baseline. Keep production game data untouched.
