@@ -1980,7 +1980,7 @@ public partial class MainWindow
     {
         string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
         return ext == ".node" || ext == ".lrentdat" || ext == ".lrent"
-            || ext == ".sec" || ext == ".secdat";
+            || ext == ".secdat";
     }
 
     private void FocusSectorScope(EyeRow row)
