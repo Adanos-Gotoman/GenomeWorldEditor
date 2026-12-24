@@ -564,3 +564,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Pull exact current `gwe_projectStruct` HEAD after `9a3642e`; verify branch/head and report dirty files.
 - Run full `GenomeWorldEditor.Vortice.Formats.Tests` with local Gothic 3 data and DLLs. Report exact command, SDK/runtime, exit code, compile errors/warnings, passed suite lines, skips, and confirm the new PreparedDynamicEntity tests executed.
 - Do not modify source or fixtures. DEC-28 remains an evidence-only unresolved runtime-load result; do not wire NODE 0x38/0x48 into Sector Data. Static Factory remains blocked per DEC-27.
+
+## Grok result — Formats.Tests after atomic TPLE conversion (2026-12-25)
+- HEAD `ad2bec7` on `gwe_projectStruct`, matching `origin/gwe_projectStruct`. Working tree dirty only for `gwe_runtime.log`. Source and fixtures were not edited.
+- Command from `D:\GWE\RisenEditor`: `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`. Exit code 0.
+- Host SDK `11.0.101`. Also installed SDK `6.0.418`. TargetFramework `net8.0`. Host runtime `Microsoft.NETCore.App 8.0.34`.
+- Rebuild `--no-incremental`: 0 errors, 44 existing warnings (Formats CS8632; `Program.cs:56` and `Program.cs:681` CS8600).
+- Console harness printed eight passed suite lines and zero skip lines: proxy, PropertyID, synthetic format-gap, unwrapped NODE 0x38/0x48 corpus, local corpus format-gap, runtime Game.dll, runtime SharedBase.dll, runtime Engine.dll.
+- `D:\Data\Data` was present, so the skip at `Program.cs:273` did not fire. Retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Live StartUp SysDyn `.lrentdat` was present.
+- Source contains 312 `Check(` sites and 20 `ExpectInvalid(` sites. The run reached Paladin atomic batch conversion success, order/name/block preservation, multi-set fixture and first-set mapper-call hardening, later invalid mapping rejection with an empty result list, and the prior envelope / stamp-tail / mapper / byte-identical round-trip coverage.
+- This run does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. `TryConvertTemplatePropertySets` remains preparation only.
