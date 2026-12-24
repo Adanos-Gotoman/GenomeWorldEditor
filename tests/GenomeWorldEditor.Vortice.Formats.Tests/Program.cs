@@ -155,6 +155,9 @@ Check(working.ValueKind == WorldFile.FieldValueKind.PropertyId, "bCPropertyID ha
 Check(working.PropertyIdGuidHex == Convert.ToHexString(working.RawData, 0, 16), "bCPropertyID GUID decoded from first 16 bytes");
 Check(working.PropertyIdOpaqueTail.SequenceEqual(working.RawData.Skip(16).Take(4)), "bCPropertyID opaque tail preserved");
 Check(working.RawData[16] == 0 && working.RawData[17] == 0 && working.RawData[18] == 0 && working.RawData[19] == 0, "bCPropertyID tail zeros");
+var workingPoints = nav.Fields.First(f => f.Name == "WorkingPoints");
+Check(workingPoints.ValueKind == WorldFile.FieldValueKind.PropertyIdArray && workingPoints.PropertyIdArrayGuidHex.Count == 1, "bCPropertyID array decoded in shared field model");
+Check(workingPoints.PropertyIdArrayGuidHex[0] == working.PropertyIdGuidHex, "WorkingPoints array GUID matches WorkingPoint");
 
 ExpectInvalid(() => WorldFile.Open(File.ReadAllBytes(dummyPath), dummyPath), "need GENOMFLE", "Faring dummy water rejected");
 ExpectInvalid(() => WorldFile.Open(File.ReadAllBytes(vfxLrentPath), vfxLrentPath), "need GENOMFLE", "Faring VFX lrentdat rejected");
