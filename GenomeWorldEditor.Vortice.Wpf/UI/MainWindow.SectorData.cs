@@ -2366,7 +2366,6 @@ public partial class MainWindow
         public bool IsNavZone;
         public int PropertySetCount;
         public string PropertySetNames = "";
-        public string ReadWarning = "";
         public string PropertySetDetails = "";
         public string ReadWarning = "";
         public int SourceIndex = -1;
