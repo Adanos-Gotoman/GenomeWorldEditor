@@ -658,3 +658,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - `ReadPayloadRows` parses selected source-file bytes. Removed the subsequent merge of session-inserted `LoadedScene` items (`MergeAssigned`), which previously made the displayed file tree contain unsaved scene-only objects.
 - Sector Data now represents records physically present in the selected file. Session insertions become visible after successful save and payload refresh. Commit `3ecaa25`.
 - Grok DEC-40 audit remains read-only and must verify exact-HEAD behavior, source path selection, all supported file formats, and any remaining scene-derived display path.
+
+
+### Sector Data follow-up — remove legacy scene payload builder
+- Removed the unused `ScenePayload` implementation, which constructed a parallel hierarchy from scene items and ProjectContext rather than source-file bytes. No call sites existed. Commit `84fde71`.
+- Disk inventory is now built from `ReadPayloadRows` only; Grok DEC-40 must audit the latest HEAD for any other scene-derived inventory paths.
