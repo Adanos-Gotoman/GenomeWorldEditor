@@ -345,3 +345,12 @@ GenomeWorldEditor — Windows WPF редактор миров Gothic 3: иссл
 - Reader accepts the two no-table Spat files to EOF. The five table files fail before entity records.
 - Independent measurement: `Offset5 - 1` equals string-table entry count, not byte size. Nordmar Offset5 49, walked 48 entries / 1134 bytes, remaining at 1149, entity 0 at 1159.
 - Landscape_02 stored `table[0] = G3_Myrtana_Landscape_02_0`; nested collision second-name index 1 resolves to that entry. Report: `docs/re/node/NODE_3848_READER_VERIFY.md`. ChatGPT owns the reader fix.
+
+
+## DEC-19-STATIC-ENTITY-FACTORY-EVIDENCE (2026-12-24)
+- Goal: create a genuinely new static world object from a resource without cloning an existing serialized entity. This is a separate required capability from DEC-18 dynamic TPLE instantiation.
+- Existing Data Browser/static insertion and `SectorSaveService` donor-clone paths must be preserved. `SeedEmpty`, `InsertMissing`, `WorldFile.CloneLike`, `AdoptRoot` and `AdoptForeign` are not proof of a no-donor factory.
+- Grok owns local runtime evidence after DEC-17 reader validation. Inspect retail `Engine.dll` / `Game.dll`, `gCGeometryLayer`, static creation callers, sector import/activation and save/load. Measure module/RVA/callers, source resource identity, native record fields, GUID, transforms/bounds/cull spheres, sector/layer ownership, hierarchy, resource references and exact persistence files/save order. Compare ordinary static mesh and collision-bearing static object if available. Use copied worlds only; do not commit game binaries or private project data.
+- Passport and experiment matrix: `docs/re/static_entity_factory/README.md`. Dynamic TPLE creation remains exclusively in `docs/re/entity_factory/README.md` (DEC-18).
+- After DEC-17 validation, Grok should complete both DEC-18 and DEC-19 evidence passes as one coordinated investigation, keeping the two passports separate and recording shared runtime facts once with cross-links. Do not edit ChatGPT-owned common serializers/contracts or claim either factory based on donor cloning.
+- ChatGPT owns separate static/dynamic factory design and implementation after both evidence passports are reviewed. Keep static and dynamic contracts separate unless common behavior is proven. Preserve current static insertion. Acceptance requires no-donor creation, correct sector/layer registration, save/reopen, and original-game load; collision-bearing static object must be tested separately where supported.
