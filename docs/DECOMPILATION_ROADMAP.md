@@ -497,3 +497,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 ### DEC-15-NAVZONE-ENTITY-FOCUS-FALLBACK
 - Sector Data now preserves source Entity camera focus when NavZone polygon lookup is pending, missing or ambiguous (`d84f6d5`); asynchronous polygon lookup remains active. No NavZone geometry decoder was added.
+
+
+### DEC-16-NAVEXTRACT-UNWRAPPED-1E — navigation reader parity
+- Added bounded unwrapped `0x1E` input path to existing NavExtract, using `UnwrappedNodeFile` and exact typed Point vector arrays; retained the existing `0x53` path unchanged (`404ebd0`).
+- Synthetic triangle and actual corpus invariants added (`4975acd`, `a9c7f12`). Awaiting Grok full harness/build and per-file retail NavZone/NavPath/freepoint counts before claiming the user's empty NavZone issue is fixed.
