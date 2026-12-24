@@ -707,3 +707,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Creator flag 2 takes the native no-stamp branch and preserves GUID offset plus byte-identical round-trip. Zero / duplicate / deleted GUID rejection leaves destination `Table` / `StrIdx` unchanged. DEC-32/33/34 preparation assertions passed. `TemplateCreatorStamp` 20-byte retention, Paladin TPLE-to-record stamp equality and defensive copy passed.
 - DEC-39 was not run on `2b0b9d2`; identity checks executed on `fb8d3c2`. Source and fixtures unchanged. `TryPrepareDynamicEntity` remains preparation only.
 - DEC-38 §19 still contains the measured envelope evidence. §19.4 / §19.9 still describe the pre-fix nonzero creator-byte reader. DEC-40 audit had not started.
+
+
+2026-12-25 — Sector Data disk authority
+- Found `BeginPayload` merged unsaved scene insertions into rows parsed from disk. Removed `MergeAssigned` and its only call. Sector Data now shows only records present in the selected source file; unsaved objects appear after save/refresh. Commit `3ecaa25`.
+- Grok DEC-40 remains a read-only audit of disk path authority, supported file families and any residual scene-derived paths.
