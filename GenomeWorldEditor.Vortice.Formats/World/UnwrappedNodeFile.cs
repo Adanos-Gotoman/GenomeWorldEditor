@@ -175,7 +175,10 @@ public sealed class UnwrappedNodeFile
         }
         if (r.Position + 2 > bodyEnd)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] missing body terminator");
+        ushort bodyTerminator = r.U16();
+        int opaqueStart = r.Position;
         r.Position = bodyEnd;
+        byte[] opaqueTail = Slice(r.Data, opaqueStart, bodyEnd - opaqueStart);
         if (r.U32() != 0xDEADC0DE)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] missing DEADC0DE sentinel");
         int end = r.Position;
@@ -183,7 +186,7 @@ public sealed class UnwrappedNodeFile
         {
             Name = name, Version = bodyVersion,
             Properties = properties,
-            OpaqueTail = Slice(r.Data, r.Position - 4 - (bodyEnd - r.Position), 0),
+            OpaqueTail = opaqueTail,
             RawData = Slice(r.Data, start, end - start)
         };
     }
