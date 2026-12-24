@@ -382,3 +382,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Entity Admin now shows the 20-byte EntityCreatorStamp, its resolution state, the unique TPLE name/path or ambiguous candidate count, and OuterCreatorStamp separately as RAW (`983fbfa`). It does not conflate the legacy Creator GUID with the runtime creator stamp and does not infer a world-load patch result.
 - Added real-corpus regression for a unique creator stamp while preserving the CPT Goblin two-template ambiguity (`68d30ef`).
 - Local build, full Formats.Tests run and UI verification pending.
+
+
+2026-12-24 — DEC-13-NODE-1E-READER (first implementation pass)
+- Added separate read-only `UnwrappedNodeFile.Read` for measured unwrapped NODE `0x1E`; `WorldFile.Open` / `0x53` writer remain untouched (`f10c595`).
+- Reader validates bounded entity/class/property payloads, `DEADC0DE`, inter-entity separators, links and exact EOF. Preserves source bytes, entity records, property payloads, matrices, GUID tails, flags, bounds/trailer, optional extra and opaque class tails (`5b2a298`, `4e104bd`).
+- Added corpus checks for Faring dummy water and Landscape_03, including class/property/link counts and truncation rejection (`483b6ce`).
+- Not integrated into `NodeFile.Read`, scene rendering, Entity Admin or writer. Local `dotnet build` and `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj` remain required; no build/test success is claimed.
