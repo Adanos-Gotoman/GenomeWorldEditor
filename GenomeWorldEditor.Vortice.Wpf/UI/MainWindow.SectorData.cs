@@ -2438,9 +2438,10 @@ public partial class MainWindow
                 // present in the selected source file until a successful save.
                 _payloadCache[key] = rows;
                 string payloadExt = System.IO.Path.GetExtension(key);
-                if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
-                    || payloadExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase)
-                    || payloadExt.Equals(".secdat", StringComparison.OrdinalIgnoreCase))
+                if (payloadExt.Equals(".secdat", StringComparison.OrdinalIgnoreCase))
+                    Log(System.IO.Path.GetFileName(key) + ": manifest layer stems=" + rows.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                else if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
+                    || payloadExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
                     Log(System.IO.Path.GetFileName(key) + ": " + DescribePayloadRead(rows));
                 if (!_sectorExpanded.Contains(key)) return;
                 PumpPayload(key, 0);
