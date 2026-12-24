@@ -488,3 +488,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - The independent runtime-shaped measurement walk reaches EOF on all six `0x1E` samples, but the new C# `UnwrappedNodeFile.Read` does not: local full harness stops at Faring Dummy Water with `truncated property-set name; need 17253, have 2114 at 0x3AA`.
 - Root-cause assignment to Grok is recorded in `AGENTS.md` (`f0a1a581`). The failure is now explicitly recorded in `docs/re/node/NODE_UNWRAPPED_GAP.md` (`676d879`).
 - No integration into `NodeFile.Read`, Entity Admin or scene import until all six actual reader cases and the unmodified full harness pass. Do not conflate the independent walk's success with C# reader acceptance.
+
+
+### DEC-14-SECTORDATA-UNWRAPPED-1E — first UI inspection path (2026-12-24)
+- Added a version-specific `.node` dispatch in Sector Data to `UnwrappedNodeFile.Read` (`c8c1049`). Displays entity identity, position, ordered classes, RAW field previews and link-derived hierarchy.
+- Scope is read-only inspection. No changes to `WorldFile` `0x53`, `NodeFile` writer offsets, scene import, mesh resolution or saving. WPF build and user UI acceptance pending.
