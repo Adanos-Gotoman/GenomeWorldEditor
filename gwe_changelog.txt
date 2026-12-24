@@ -729,3 +729,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-25 — Sector Data inventory/overlay separation
 - Removed LoadedScene-derived counts from folder and source-file labels. Disk inventory rows now show names only. Loose session objects are explicitly labelled `unassigned (viewport: N)`; visibility eye state remains a separate viewport overlay. Commit `451132d`.
+
+
+2026-12-25 — Sector Data: expose .sec and .lrent
+- Enabled `.sec` and `.lrent` in tree listing, expansion and payload classification, reusing existing disk reader branches. Commit `071dc0d`.
+- Assigned Grok DEC-43 for exact-HEAD build/harness and read-only review; interactive UI acceptance pending.
