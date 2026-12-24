@@ -663,3 +663,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Sector Data follow-up — remove legacy scene payload builder
 - Removed the unused `ScenePayload` implementation, which constructed a parallel hierarchy from scene items and ProjectContext rather than source-file bytes. No call sites existed. Commit `84fde71`.
 - Disk inventory is now built from `ReadPayloadRows` only; Grok DEC-40 must audit the latest HEAD for any other scene-derived inventory paths.
+
+
+### Sector Data — disk identity vs viewport overlay
+- File and folder labels no longer append counts derived from `LoadedScene`. The primary tree shows disk-backed path/name identity only. The optional loose-object row is explicitly marked `unassigned (viewport: N)`; hidden-eye state remains an optional viewport overlay.
+- Commit `451132d`. This avoids presenting scene counts as file-record counts; actual parsed record counts remain in the expanded file payload diagnostics.
