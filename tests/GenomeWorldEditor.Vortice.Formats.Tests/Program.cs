@@ -420,6 +420,22 @@ foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
 }
 Check(remappedPaladinSets == convertedPaladinSets, "all Paladin TPLE Property Sets exercise non-identity string remapping");
 
+foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
+{
+    Check(!WorldFile.TryConvertTemplatePropertySet(
+        propertySet, paladinTple.StringTable, _ => -1, out var negativeMappedBlock),
+        "TPLE conversion rejects negative destination string index: " + propertySet.Name);
+    Check(negativeMappedBlock.Length == 0,
+        "TPLE conversion exposes no partial block after negative index rejection: " + propertySet.Name);
+
+    Check(!WorldFile.TryConvertTemplatePropertySet(
+        propertySet, paladinTple.StringTable, _ => 65536, out var overflowMappedBlock),
+        "TPLE conversion rejects destination string index above U16: " + propertySet.Name);
+    Check(overflowMappedBlock.Length == 0,
+        "TPLE conversion exposes no partial block after U16 overflow rejection: " + propertySet.Name);
+}
+
+
 
 Check(paladinTpleTask.RawData.Length == 2 && paladinTple.StringTable[BitConverter.ToUInt16(paladinTpleTask.RawData, 0)] == "", "Paladin_02 TPLE CurrentTask empty");
 
