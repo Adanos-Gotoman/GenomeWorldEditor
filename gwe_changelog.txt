@@ -804,3 +804,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Each artifact row retains its role, original stem and exact sibling path. Resolution is containing-directory-only; absent siblings are displayed as [Missing] and remain non-navigable. No extension-order probe, .node fallback, Unicode normalization, or world-leaf guess is used for manifest rows.
 - Manifest artifact rows use synthetic row keys so they cannot overwrite the normal disk-inventory index for the same file. Double-click reveals the exact source artifact; .lrentdat opens its payload, geometry artifacts use the existing geometry inspection path. This is navigation/inspection only; no writer or retail playtest claim.
 - Commits: 56b5262, d4968f7. Exact-HEAD build, Formats.Tests, full harness and interactive UI acceptance are assigned to Grok; DEC-17 remains open until UI acceptance.
+
+- Follow-up commit 77c41d0 keeps manifest artifact rows as logical Entity rows with explicit manifest tags, preventing synthetic artifact keys from entering the viewport file/hidden-state overlay and assignment path. Double-click remains role-dispatched to the exact artifact.
