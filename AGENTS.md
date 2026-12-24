@@ -596,3 +596,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Destination-aware Dynamic preparation now preflights every existing `Table`/`StrIdx` relation, available U16 capacity, and staged append index before mutating. It then appends directly and marks `TableChanged`; no per-string `Intern` failure can leave a partial table.
 - Tests now require actual missing-string additions on success, reject static NODE destinations unchanged, reject inconsistent destination index maps unchanged, and retain full-capacity no-partial-mutation coverage.
 - Commits 12189fb and b4c3c12. Grok DEC-32: run full Formats.Tests at exact current HEAD, report command, SDK/runtime, exit code, diagnostics, suite lines/skips, explicitly confirm all destination preflight tests. Do not edit source/fixtures.
+
+
+## ChatGPT implementation follow-up — preserve TPLE authored defaults
+- `PreparedDynamicEntity` retains a defensive snapshot of template local matrix and behavior/render defaults: Enabled, RenderingEnabled, ProcessingDisabled, DeactivationEnabled, Pickable, CollisionEnabled, RenderAlpha, InsertType, LastRenderPriority.
+- These values are kept as source evidence for later mapping; do not claim a 1:1 serialized common-body mapping until proven. No record writer or file mutation added by this change.
+- Commits 4729be1 and 5db26a4. Grok DEC-33: pull exact latest HEAD; run full Formats.Tests and report command, SDK/runtime, exit code, diagnostics, suite lines/skips; confirm all template-default snapshot assertions. No source/fixture edits.
