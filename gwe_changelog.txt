@@ -400,3 +400,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `MainWindow.SectorData.ReadPayloadRows` detects leading U16 `0x1E` on `.node` and uses `UnwrappedNodeFile.Read` rather than `WorldFile.Open` (`c8c1049`).
 - Sector Data now exposes entity names/GUIDs, world position, ordered Property Set names, field type/flags/size and RAW payload previews, opaque class tails, and hierarchy from measured link pairs. This is read-only and does not imply semantic property decoding.
 - Not connected to `NodeFile.Read`, scene rendering, mesh resource resolution, transform editing or saving. WPF build and UI acceptance pending.
+
+- Follow-up `20498f3`: fixed Sector Data child-row construction so nested unwrapped NODE entities retain their own PropertySetDetails when expanded; no parser change. WPF build/UI validation pending.
