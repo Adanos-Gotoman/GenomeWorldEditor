@@ -562,3 +562,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 ### DEC-28 — Runtime acceptance of unwrapped NODE 0x38/0x48 (Grok)
 - Continue from DEC-25's offset-2 ReadFile boundary; determine why copied payload cannot satisfy V56 entity count and whether another runtime path accepts these files. No production reader/writer changes before proof.
+
+
+### DEC-29 — Execute current Formats.Tests suite (Grok)
+- Pull exact current `gwe_projectStruct` HEAD after c8512b9; verify branch/head and clean status.
+- Run full Formats.Tests against configured Gothic 3 data root. Report command, SDK/runtime, exit code, test count, skipped tests and reasons. No source/fixture edits.
+- DEC-27 static no-donor search and DEC-28 NODE runtime acceptance remain active.
