@@ -634,3 +634,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - HEAD `0554d89`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 1. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
 - Rebuild `--no-incremental`: 1 error, 44 existing warnings. Compile failed: `Program.cs(529,107)` CS0103 unqualified `CultureInfo`. Zero passed suite lines, zero skip lines. Source and fixtures were not edited.
 - Template local matrix, behavior flags, render alpha, insert type and last render priority assertions did not run. Retained values remain evidence/defaults. This is not a Dynamic Factory.
+
+2026-12-25 — Grok DEC-34 Formats.Tests execution
+- HEAD `fcbc06c`. Command `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from `D:\GWE\RisenEditor`. Exit 1. SDK 11.0.101, runtime net8.0 / Microsoft.NETCore.App 8.0.34.
+- Rebuild `--no-incremental`: 1 error, 44 existing warnings. Compile failed: `Program.cs(529,107)` CS0103 unqualified `CultureInfo`. Zero passed suite lines, zero skip lines. Source and fixtures were not edited.
+- DEC-32 destination preflight, DEC-33 template-default snapshot and LocalMatrix defensive-copy assertions did not run. This is not a Dynamic Factory.

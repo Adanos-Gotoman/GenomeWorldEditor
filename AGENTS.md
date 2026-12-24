@@ -652,3 +652,16 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Template render alpha, insert type and last render priority at `Program.cs:489-491` did not run.
 - `D:\Data\Data` and retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Corpus execution was not reached.
 - Source contains 333 `Check(` occurrences and 20 `ExpectInvalid(` occurrences. ChatGPT owns the test compile fix. This run does not accept template-default snapshot retention, destination-aware Dynamic preparation, DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. Retained TPLE values remain evidence/defaults, not proven serialized common-body fields. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27.
+
+## Grok result — DEC-34 Formats.Tests execution (2026-12-25)
+- HEAD `fcbc06c` on `gwe_projectStruct`, matching `origin/gwe_projectStruct`. Working tree dirty only for `gwe_runtime.log`. Source and fixtures were not edited.
+- Command from `D:\GWE\RisenEditor`: `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`. Exit code 1.
+- Host SDK `11.0.101`. Also installed SDK `6.0.418`. TargetFramework `net8.0`. Host runtime `Microsoft.NETCore.App 8.0.34`.
+- Rebuild `--no-incremental`: 1 error, 44 existing warnings (Formats CS8632; `Program.cs:56` and `Program.cs:793` CS8600).
+- Compile error: `Program.cs(529,107): error CS0103: Имя "CultureInfo" не существует в текущем контексте.` Line 529 uses unqualified `CultureInfo.InvariantCulture`. Line 188 already uses `System.Globalization.CultureInfo.InvariantCulture`. No `using System.Globalization;` is present. ImplicitUsings does not import `System.Globalization`.
+- Console harness printed zero passed suite lines and zero skip lines. The suite did not execute.
+- DEC-32 destination preflight tests did not run: missing-string success at `Program.cs:510-525`, full-capacity no-partial-mutation at `Program.cs:527-541`, static NODE rejection at `Program.cs:543-553`, inconsistent `StrIdx` rejection at `Program.cs:555-567`.
+- DEC-33 template-default snapshot assertions did not run: local matrix at `Program.cs:475`, behavior flags at `Program.cs:482-487`, render alpha / insert type / last render priority at `Program.cs:489-491`.
+- LocalMatrix defensive-copy assertion at `Program.cs:477-481` did not run.
+- `D:\Data\Data` and retail `D:\Gothic 3\Engine.dll`, `Game.dll` and `SharedBase.dll` were present. Corpus execution was not reached.
+- Source contains 333 `Check(` occurrences and 20 `ExpectInvalid(` occurrences. ChatGPT owns the test compile fix. This run does not accept Dynamic preparation hardening, DEC-17 Sector Data integration, DEC-23 GUI instantiate, or Static/Dynamic Factory. Retained TPLE values remain evidence/defaults, not proven serialized common-body fields. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27. DEC-35 native capture is reported separately.
