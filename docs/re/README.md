@@ -82,5 +82,9 @@
 
 - **Dynamic Entity Factory evidence (DEC-18)** — измеренный runtime/file паспорт instantiate из TPLE. Production factory не писался. См. [entity_factory/README.md](entity_factory/README.md).
 - **Static Entity Factory evidence (DEC-19)** — измеренный static create/save паспорт. No-donor factory не доказан. См. [static_entity_factory/README.md](static_entity_factory/README.md).
+- **DEC-20 dynamic writer / editor parity** — editor PE32+ create/save/write path and unique Paladin stamp control. Save/reopen of a newly instantiated entity was not performed. См. [entity_factory/README.md](entity_factory/README.md) §15.
+- **DEC-21 static editor placement** — editor `CreateSpatialEntity` remains save-time Root creation. Genome IL has no `CreateSpatialEntity` import. No-donor factory remains blocked. См. [static_entity_factory/README.md](static_entity_factory/README.md) §15.
+- **DEC-22 NODE 0x38/0x48 runtime framing** — retail/editor `ReadNodesV56` / `ReadFile` do not match unwrapped samples. Nested writer parity unproven. См. [node/NODE_3848_READER_VERIFY.md](node/NODE_3848_READER_VERIFY.md) §9.
+- **WorldFile 0x53 serializer baseline** — Formats.Tests and independent `Bytes()` dump: SHyb, CStat `x-105000y0z-105000`, CPT and Paladin round-trip byte-identical. firstDiff -1. This is not no-donor creation and not NODE 0x38/0x48.
 
 - **Entity Factory design contracts** — separate Dynamic/Static creation boundaries, evidence gates and current code audit. См. [../architecture/ENTITY_FACTORY_CONTRACTS.md](../architecture/ENTITY_FACTORY_CONTRACTS.md).

@@ -240,3 +240,11 @@ Opaque remainder начинается с U16, затем U16 mesh index. Mesh in
 Первый проход паспорта выполнялся без reader. После `f6277ac` / `de43c2c` bounded reader `UnwrappedNode3848File.Read` читает все семь файлов до EOF и воспроизводит контрольные количества [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md). Повторная независимая проверка: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §8.
 
 `WorldFile.Open` по-прежнему отвергает эти файлы (`need GENOMFLE`). Nested collision tails reader оставляет opaque. Runtime `ReadNodesV56` parity, writer и интеграция в Sector Data не доказаны.
+
+## 11. DEC-22 addendum (2026-12-24)
+
+Dated evidence only. Sections 1–10 are unchanged.
+
+Retail and editor `ReadNodes` both dispatch unwrapped version `< 0x38` to `ReadNodesOld`, `< 0x53` to `ReadNodesV56`, else `ReadNodesV83`. `ReadNodesV56` uses `bCPOStream::ReadFile` (U16 `== 1`, then I32 size). The seven unwrapped samples do not store that envelope. Details: [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §9.
+
+Native `Write@eCCollisionShape_PS` emits version `0x3F`. Native `Write@eCCollisionShape` emits version `0x4A`. Unwrapped nested `0x38` container version is `0x29`; nested shapes have no `0x4A` class version. Writer parity remains unproven. Reader integration and `0x53` writer changes were not made.

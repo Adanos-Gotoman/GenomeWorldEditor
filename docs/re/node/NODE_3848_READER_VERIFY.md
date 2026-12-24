@@ -6,7 +6,8 @@
 **Тикет:** `DEC-17-NODE-3848-BOUNDED-READER`  
 **HEAD первой проверки:** `8d9e349`  
 **HEAD повторной проверки:** `ed1c393`  
-**Правило:** `UnwrappedNode3848File.cs` и `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` не редактировались.
+**Правило:** `UnwrappedNode3848File.cs` и `tests/GenomeWorldEditor.Vortice.Formats.Tests/Program.cs` не редактировались.  
+**DEC-22 addendum:** 2026-12-24 runtime framing / writer parity. См. §9.
 
 Связанные документы: [NODE_3848_PASSPORT.md](NODE_3848_PASSPORT.md), [NODE_3848_CORPUS.md](NODE_3848_CORPUS.md), [NODE_3848_UNKNOWN.md](NODE_3848_UNKNOWN.md), [NODE_UNWRAPPED_GAP.md](NODE_UNWRAPPED_GAP.md).
 
@@ -207,3 +208,65 @@ Landscape_02 первая nested collision: name `eCCollisionShape`, second-name
 После `f6277ac` reader читает все семь retail-файлов до EOF и воспроизводит паспортные counts, raw records, table mapping и no-table length-prefixed names.
 
 DEC-17 не принимается для Sector Data / world loading. Runtime `ReadNodesV56` parity и writer остаются недоказанными. Nested collision tails остаются opaque. Интеграция в редактор не выполнялась.
+
+## 9. DEC-22 addendum — runtime framing and writer parity (2026-12-24)
+
+**Ticket:** DEC-22  
+**HEAD measurement:** `1fc3cf2`  
+**Rule:** `UnwrappedNode3848File.cs`, Formats.Tests `Program.cs` and the `0x53` writer were not edited. Sector Data / world loading were not wired. Previous §§1–8 are unchanged.
+
+### 9.1 Retail and editor ReadNodes dispatch
+
+Retail `ReadNodes@eCGeometrySpatialContext` `0x21C080`, after unwrapped open:
+
+- `0x21C353` read U16 version
+- `cmp ax, 0x38` at `0x21C366`: version `< 0x38` → `ReadNodesOld` `0x21B9C0`
+- `cmp ax, 0x53` at `0x21C37D`: version `< 0x53` → `ReadNodesV56` `0x21BC30`
+- else → `ReadNodesV83` `0x21BE70`
+
+Editor `ReadNodes` `0x320D00`, same unwrapped window at `0x321256`:
+
+- read U16 version
+- `cmp ax, 0x38` at `0x32126F`: `< 0x38` → `ReadNodesOld` `0x320220`
+- `cmp ax, 0x53` at `0x321280`: `< 0x53` → `ReadNodesV56` `0x3205D0`
+- else → `ReadNodesV83` `0x320960`
+
+Unwrapped `0x38` / `0x48` therefore enter `ReadNodesV56` on both retail and editor. Status B.
+
+### 9.2 ReadFile / ReadNodesV56 frame
+
+Retail `ReadFile@bCPOStream` `0x57B50` and editor `0x6EAB0`: read U16, require `== 1`, then read I32 payload size and copy that many bytes.
+
+Retail `ReadNodesV56` `0x21BC30` and editor `0x3205D0`: construct `bCPOStream`, call `ReadFile`, then read I32 entity count from the memory stream.
+
+### 9.3 Unwrapped sample headers versus that frame
+
+| File | Size | SHA-256 | Head | I32@4 as ReadFile size | payload@8 |
+|---|---:|---|---|---|---|
+| Faring VFX Spat `0x38` | 330 | `234FF1D28A4DC9AB9C6EC9D1F42AA7B788AAA94D4B4E4E53C3AD8FDA772FFCA1` | `38 00 01 00 01 01 00 00 00 04 00 52 6f 6f 74` | 257, fits | `00 04 00 52 6f 6f 74` |
+| Nordmar ADD `0x38` | 3136 | `DE370BCCA8D872871A5DC4259171507E4593FC86052E7ADF5563459B828BDB4A` | `38 00 01 00 01 31 00 00 00 04 00 52 6f 6f 74` | 12545, does not fit | `00 04 00 52 6f 6f 74` |
+| Landscape_02 `0x48` | 516793 | `37F32CF597DCD6BB1FF54AAAA2C5BFB9A21F287D2326EEE9EB35E576F3204792` | `48 00 01 00 01 b1 02 00 00 04 00 52 6f 6f 74` | 176385, fits | `00 04 00 52 6f 6f 74` |
+
+Unwrapped files store U16 version, U16 1, U8 1, I32 Offset5, then length-prefixed `Root`. They do not store the `ReadFile` U16 `== 1` + I32 payload-size envelope. Even when I32@4 fits, payload starts with `00` + lp `Root`, not I32 entityCount. Runtime `ReadNodesV56` parity remains unproven. Status B for the mismatch.
+
+Current reader API `UnwrappedNode3848File.Read` remains a separate bounded file reader. It is not a `ReadFile`/`ReadNodesV56` implementation.
+
+### 9.4 Nested collision versus native writer
+
+Passport nested container remains the file authority. This pass reconfirmed:
+
+- Nordmar nested container at offset 2310: `29 00 02 00 00 00` then shape marker `01 00 01 01 00 01`.
+- Landscape_02 first measured `0x3F` container candidate at 29691: `3f 00 06 00 00 00` then `01 00 01 01 00 01`.
+
+Native writers, retail and editor:
+
+- `Write@eCCollisionShape_PS` writes U16 `0x3F`, then I32 count of shapes whose skip-byte is 0, then per-shape writes. Retail `0x17FF00`, editor `0x2612B0`.
+- `Read@eCCollisionShape_PS` reads U16 version, I32 count, per-shape reads; if version `< 0x3F` and `>= 0x29` reads an extra I32 and extra shape reads; if version `>= 0x3E` reads an extra Bool. Retail `0x17FDE0`, editor `0x261110`.
+- `Write@eCCollisionShape` writes U16 `0x4A`, then shape-type payload. Retail `0x18BFE0`, editor `0x2420A0`.
+- `Read@eCCollisionShape` reads U16 version and stores it; version `< 0x1C` takes an older path. Retail `0x18BD30`, editor `0x241CF0`.
+
+Unwrapped nested shapes have no class version `0x4A`, class id or `DEADC0DE` (passport §7). Current native `0x53`-era collision writer is therefore not the unwrapped nested writer. `0x38` nested container version `0x29` is also not the current PS writer version `0x3F`. Nested writer contract remains unproven. Nested tails stay opaque in `UnwrappedNode3848File`. Offsets after the measured container/shape prefix were not guessed.
+
+### 9.5 Conclusion
+
+Runtime `ReadNodesV56` / `ReadFile` framing does not match the seven unwrapped samples. Native collision writer does not emit the measured unwrapped nested layout. Writer parity and round-trip are unproven. DEC-17 / DEC-22 are not accepted for Sector Data or world loading. `0x53` writer was not modified.

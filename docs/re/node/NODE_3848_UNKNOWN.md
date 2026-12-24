@@ -74,3 +74,7 @@ Mesh index доказан как 1-based ссылка на `.xnvmsh` в string t
 - nested collision container и nested shape без `DEADC0DE`
 - EOF leftover 0 на всех семи файлах
 - контрольные количества корпуса
+
+## 7. DEC-22 addendum (2026-12-24)
+
+Runtime `ReadFile` / `ReadNodesV56` framing and native collision writer versions are now measured against the unwrapped samples. See [NODE_3848_READER_VERIFY.md](NODE_3848_READER_VERIFY.md) §9. The mismatch is evidence, not a newly guessed field. Nested writer layout after the measured container/shape prefix remains U. Previous unknown rows are unchanged.

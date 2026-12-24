@@ -8,7 +8,8 @@
 **Status:** measured runtime/file evidence. No-donor static factory is not proven. Production factory is not written.  
 **Implementation owner:** ChatGPT after evidence review.
 
-Dynamic TPLE instantiation remains exclusively in [../entity_factory/README.md](../entity_factory/README.md) (DEC-18). Shared GUID / stamp / `PatchEntity` facts are recorded there and linked here.
+Dynamic TPLE instantiation remains exclusively in [../entity_factory/README.md](../entity_factory/README.md) (DEC-18). Shared GUID / stamp / `PatchEntity` facts are recorded there and linked here.  
+**DEC-21 addendum:** 2026-12-24 editor PE32+ create/save path and Genome IL placement. No-donor factory remains blocked. See §15.
 
 ## 1. Goal
 
@@ -184,3 +185,61 @@ Do not call this complete until:
 ## 14. ChatGPT implementation boundary
 
 After the evidence passport is reviewed, ChatGPT designs a separate static creation/writer path or a shared low-level serializer with explicit static/dynamic profiles only where commonality is proven. Preserve the existing donor-clone path and accepted static insertion behavior. Add bounded synthetic tests, retail corpus tests and save/reopen regression. Do not write speculative fields or modify the existing save path from hypotheses.
+
+## 15. DEC-21 addendum — editor PE32+ static placement (2026-12-24)
+
+**Ticket:** DEC-21  
+**HEAD measurement:** `1fc3cf2`  
+**Rule:** previous DEC-19 sections are unchanged. Production GWE code and donor-clone insertion were not edited. No-donor factory remains blocked.
+
+### 15.1 Editor create / save path
+
+Editor hashes are the same as DEC-20 §15.1.
+
+| Function | Export / body | Measured role |
+|---|---|---|
+| `CreateSpatialEntity@gCGeometryLayer` | export `0x2FACC4` → `0x5912C0` | create spatial entity via context `+0xE0`, RTTI attach |
+| `DoSaveData@gCGeometryLayer` | export `0x2E8CEA` → `0x5915A0` | if geometry type 0 and no graph, create Root via context `+0xE0`, `SetName("Root")`; write layer property object; if still no graph call `CreateSpatialEntity`; then `WriteNodes` |
+| `Write@eCSpatialEntity` | Engine `0x332A20` | vtable `+0x258`, U16 `0x23`, HasCreator `+0x220`, optional stamp from creator `+0x30`, boxes at `+0x230`/`+0x248`, then `Write@eCEntity` |
+| `WriteNodes` | Engine `0x321510` | GENOMFLE wrapper and spatial records |
+
+Measured E8 caller count of the `CreateSpatialEntity` export thunk is 1: `DoSaveData@gCGeometryLayer` at `0x5916F0`. The followed body `0x5912C0` has E8 caller count 0. This is the same save-time Root role as retail DEC-19 §5. It is not a mesh-placement factory.
+
+### 15.2 Genome.exe placement IL
+
+Genome.exe has `CreateDynamicEntity` and `CreateFromTemplate` strings/imports. `CreateSpatialEntity` string/import search returned not found.
+
+Measured IL paths:
+
+- `aCFormNewTemplate::CreateMesh`: `gCWorld.CreateDynamicEntity`, then `eCVisualMeshDynamic_PS.SetResourceFilePath`. This creates a **dynamic** mesh template entity.
+- `aCFormDialogSceneCompiler::CreateVisualEntity`: `eCNode.Clone`, `RemoveAllPropertySets`, add `eCVisualMeshDynamic_PS` or `eCVisualMeshStatic_PS`, then `DoInsertEntity`. Clone-then-retarget, not a no-donor factory.
+- `CloneEntitiesFromWorld` / `CloneEntities`: `CloneSubgraphFrom`, then `DoInsertEntity`. Donor/clone path.
+- `CreateHelperParent`: `CreateDynamicEntity` with `eCEditorEntityPropertySet`, then `DoInsertEntity`.
+- `OnPlaceEntity` / `DoPlaceEntity` / `DoInsertEntity`: placement or insert of an already constructed entity.
+
+No measured Genome IL caller constructs a new `eCSpatialEntity` from mesh metadata. Status B for the measured IL lists. A hidden native editor path outside these methods remains U.
+
+### 15.3 Copied-project corpus, no placement
+
+`D:\Data\testLevel\Projects_compiled\G3_World_01\testLevel01\testLevel01.node` size 34924 SHA-256 `769C288C5062F5F7797DED7A96A32337104D03630D2CE0B7453F31D45F011074`. 7 entities, 6 links. Root + empty helper + `G3_Myrtana_Vangard_Castle_01` + `G3_Nordmar_Innos_Monastery_Chappel_01` + three SpeedTree records. No creator stamps. Castle/chapel are collision-bearing static meshes already present in the sector.
+
+`G3_Object_Crystal_01.xcmsh` exists at `D:\Data\Data\_compiledMesh\G3_Objects_Myrtana_Misc_01\G3_Object_Crystal_01.xcmsh` and is absent from `testLevel01.node`. That mesh is a candidate no-instance resource for a later copied-project experiment. It was not placed.
+
+Other testLevel01 hashes: `.secdat` 63 `1BEB09D0FE4234A73804DC7A02B7F3BF58DFB3312DB3B27FE8E01D0AE9A4845C`; `.lrent` 217 `13EC45027ADB2CA6CC3076A24CA128D502FC7B513DB22492D2F36EC3F5E378A8`; `.lrentdat` 8636 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
+
+### 15.4 Why no-donor placement was not reproduced
+
+1. Retail and editor `CreateSpatialEntity` measured E8/thunk caller is save-time Root creation.
+2. Genome.exe has no `CreateSpatialEntity` import; measured mesh/template IL paths create dynamic entities or clone existing nodes.
+3. Genome GUI placement/save/reopen was not driven: editor processes were not running, and mixed-mode Genome cannot be automated from this session without attach/inject.
+4. Existing CStat/SHyb crystal records remain corpus controls, not a created fixture.
+5. Donor-clone / clone-retarget does not count.
+
+Factory remains blocked. Ordinary mesh and collision-bearing no-donor creation are still unproven.
+
+### 15.5 Open questions after DEC-21
+
+- Actual Genome UI command that inserts a static mesh into a geometry layer, if it is not one of the measured IL methods. U
+- Save/reopen of a newly created static object. U
+- Collision cook/layout for a newly created static object. U
+- Whether a no-donor writer must emit retail Root/helper tree. C

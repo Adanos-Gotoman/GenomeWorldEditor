@@ -402,3 +402,29 @@ The DEC-18 and DEC-19 retail passports are delivered. Do not repeat their alread
 - Run the updated Formats.Tests harness on the local game corpus and report the four new byte-identical `WorldFile.Bytes()` assertions: SHyb static NODE, CStat static NODE, CPT dynamic LRENTDAT and Paladin dynamic LRENTDAT.
 - If any assertion fails, capture the first differing offset and classify whether it is entity framing, links, string-table offset/content or trailing data. Do not silently relax the assertion or modify the writer; report evidence to ChatGPT.
 - This is a read/write baseline for the existing 0x53 path only. It does not validate new no-donor entity creation or NODE 0x38/0x48.
+
+
+## Grok result — WorldFile 0x53 serializer baseline (2026-12-24)
+- HEAD `1fc3cf2`. Formats.Tests and WorldFile writer were not edited.
+- `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug`: exit 0. Output included proxy, PropertyID, synthetic format-gap, unwrapped 0x38/0x48 corpus, local corpus format-gap, runtime Game/SharedBase/Engine control tests.
+- Independent `WorldFile.Open` + `Bytes()` dump, firstDiff -1 on all four:
+  - SHyb size 22097 SHA `E439EF2B7F1FB00F3D09D300E2D65D65E95BD8F81BD7BE45A90BE211FA63DB2C`, ents 16, links 15.
+  - CStat `x-105000y0z-105000` size 336604 SHA `177C5D541C5DF7A11F90D1A0288EBEBF0FA60E27C9B098A5D7EE6B41DE2829B9`, ents 88, links 87.
+  - CPT size 15476 SHA `4F53A6DAB12C119EB886EC764F587C9138CB04A0462353B14164CCDFB0154557`, ents 2, links 1.
+  - Paladin size 741029 SHA `D4ED28FCAF026262C84E59E84EC36638D598679339B7B75C20C87B72F9298A6B`, ents 212, links 211.
+- This is a 0x53 no-edit baseline only. It does not validate no-donor creation or NODE 0x38/0x48.
+
+## Grok result — DEC-20 dynamic writer and editor parity (2026-12-24)
+- Editor PE32+ create/save/write path measured. Genome Template Admin instantiate path is `CreateDynamicEntity` + `CreateFromTemplate` on the active dynamic layer, then `DoInsertEntity`.
+- Unique stamp control: Paladin_02 stamp16 `8DC4D83E7F43C6488D13B2A08B1A2CC4` resolves to one TPLE. Goblin was not used as the sole test.
+- Copied-project Genome GUI instantiate/save/reopen was not performed. Blocker recorded. Production factory was not written. Addendum: `docs/re/entity_factory/README.md` §15.
+
+## Grok result — DEC-21 static editor placement / no-donor creation (2026-12-24)
+- Editor `CreateSpatialEntity` measured thunk caller count 1: save-time Root creation in `DoSaveData@gCGeometryLayer`.
+- Genome.exe has no `CreateSpatialEntity` import. Measured IL mesh paths create a dynamic mesh entity or clone-retarget an existing node.
+- Copied `testLevel01.node` has no `G3_Object_Crystal_01` instance. GUI no-donor placement was not reproduced. Factory remains blocked. Addendum: `docs/re/static_entity_factory/README.md` §15.
+
+## Grok result — DEC-22 NODE 0x38/0x48 runtime framing and writer parity (2026-12-24)
+- Retail and editor `ReadNodes` dispatch `0x38`/`0x48` to `ReadNodesV56`, which uses `ReadFile` U16 `== 1` + I32 size. Unwrapped samples do not match that frame.
+- Native collision writer emits PS `0x3F` and shape `0x4A`. Unwrapped nested layout differs. Writer parity unproven.
+- Reader was not integrated. `0x53` writer was not modified. Addendum: `docs/re/node/NODE_3848_READER_VERIFY.md` §9.

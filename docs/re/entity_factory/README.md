@@ -7,7 +7,8 @@
 **HEAD measurement:** `ed1c393`  
 **Status:** measured runtime/file evidence. Production factory is not written. Save path is not modified.  
 **Implementation owner:** ChatGPT after this passport is reviewed.  
-**Scope:** create a genuinely new dynamic Entity from an original TPLE. Static creation is tracked separately in [../static_entity_factory/README.md](../static_entity_factory/README.md) (DEC-19).
+**Scope:** create a genuinely new dynamic Entity from an original TPLE. Static creation is tracked separately in [../static_entity_factory/README.md](../static_entity_factory/README.md) (DEC-19).  
+**DEC-20 addendum:** 2026-12-24 editor PE32+ writer/save path, unique Paladin stamp control, copied-project blocker. See §15.
 
 Shared runtime facts are recorded here once. DEC-19 links back to these sections for GUID generation, creator stamps, `PatchEntity` and save-order primitives.
 
@@ -224,3 +225,91 @@ The small native-format test world must contain:
 - Their GUIDs, transforms, Property Sets, template references and parent links are independently checked.
 
 Do not mark the factory complete when only the visual mesh appears in the editor.
+
+## 15. DEC-20 addendum — editor PE32+ writer and save path (2026-12-24)
+
+**Ticket:** DEC-20  
+**HEAD measurement:** `1fc3cf2`  
+**Rule:** previous DEC-18 sections are unchanged. Production GWE code, serializer contracts and save paths were not edited.
+
+### 15.1 Editor binaries
+
+| File | Size | SHA-256 | PE |
+|---|---:|---|---|
+| `D:\Data\Data\Engine.dll` | 10809344 | `22E200B5404E8C9B1446A5684D00B18162BF2DB87C8F382134BDEEFFC8A69667` | PE32+ `0x20B` |
+| `D:\Data\Data\Game.dll` | 9706496 | `176777FF2748AFF19CBDFF6D676A017CFB5FFE080C811C3306EF79E3189ECA11` | PE32+ |
+| `D:\Data\Data\SharedBase.dll` | 1144320 | `564DE19356495F713CDCED3FAE3E8B49F17B6C25DFF3070C16B5FD915ECD9309` | PE32+ |
+| `D:\Data\Data\Genome.exe` | 4343296 | `679148FB716746ADA1EFC92673F6AE01A9A900E3235BF90C522FD54B44A36DA7` | PE32+ mixed-mode |
+
+Image base Engine/Game/SharedBase `0x180000000`. Genome.exe image base `0x140000000`. Editor Game.dll exports are incremental-link `E9` thunks; bodies below are the followed targets. Hashes reconfirmed on this pass. Retail hashes in §2 are unchanged.
+
+### 15.2 Editor create / instantiate path
+
+| Function | Module | Export / body | Measured role |
+|---|---|---|---|
+| `CreateFromTemplate@eCEntity` template | Engine.dll | body `0x32B2C0` | vtable `+0x200` then `+0x298` |
+| `OnCreateFromTemplate` | Engine.dll | `0x32B1B0` | vtable `+0x208` with args `1, 0` |
+| `CreateDynamicEntity@gCDynamicLayer` void | Game.dll | export `0x2DD949` → `0x58AEC0` | create/attach dynamic entity |
+| `CreateFromTemplate@gCEntity` | Game.dll | export `0x2D61DA` → `0x475040` | game wrapper |
+| `CreateRandom@bCPropertyID` | SharedBase.dll | `0x6CD30` | `CoCreateGuid`, 16 bytes, DWORD 0 at `+0x10` |
+
+Genome.exe PDB RVAs for placement methods are .NET IL (`0B 30` headers), not native x64. IL dump of `Genome.exe`:
+
+- `aCFormTemplateAdmin::OnTVAfterSelect` IL: if current world and `ActiveDynamicLayer` exist, `gCDynamicLayer.CreateDynamicEntity`, `eCEntity.CreateFromTemplate`, copy world matrix, `DoInsertEntity`. This is the measured editor TPLE instantiate path. It uses the active **dynamic** layer.
+- `aCFormMainApp::DoInsertEntity` IL length 28: `GetInstance` / `IsEngineCreated` / `raise_InsertEntityEvent`. It does not create an entity.
+- `aCFormMainApp::DoPlaceEntity` IL length 1218: name uniqueness, `GetEntitiesByName`, `DoDeleteEntity`, `raise_PlaceEntityEvent`, select. No `CreateDynamicEntity` / `CreateFromTemplate`.
+- `aCDefaultInsertMode::DoInsert`: two `DoPlaceEntity` calls. Placement of an already constructed entity.
+- `aCLEOperation_AddChildren.ExecuteOperation`: `gCWorld.CreateDynamicEntity` + `CreateFromTemplate`, or `eCNode.Clone`, then `DoInsertEntity`.
+
+This matches the retail instantiate sequence `CreateDynamicEntity` + `CreateFromTemplate`, with editor-specific RVAs and IL UI wrappers. Status B for the measured editor path. Save/reopen of a newly instantiated entity is still unmeasured.
+
+### 15.3 Editor writer contract
+
+| Function | Body | Measured write |
+|---|---|---|
+| `GetVersion@gCEntity` | `0x475AC0` | `mov eax, 0x40; ret` |
+| `Write@gCEntity` | `0x476DE0` | writes `GetVersion` U16, then `Write@eCDynamicEntity` via IAT |
+| `Write@eCDynamicEntity` | `0x324860` | U16 `0x53`; HasCreator vtable `+0x220`; if false also `IsValid` on PropertyID `+0x230`; writes Bool 1 if either true; if creator pointer `+0x228 != 0` writes PropertyID from creator `+0x30`; else if `+0x230` valid writes that PropertyID; then `Write@eCEntity` |
+| `Write@eCEntity` | `0x32DFD0` | U16 `0x53`, U16 1, PropertyID `+0x30`, flag Bools from `+0x60`, then remaining entity fields |
+| `Write@eCEntityDynamicContext` | `0x31A4C0` | U16 `0x53`, then context fields |
+
+Editor offsets differ from retail (`+0x1B4/+0x1B8` retail vs `+0x228/+0x230` editor). The written prefix remains `0x40` then `0x53`. Whether a GWE writer must emit the `gCEntity` `0x40` prefix remains C, same as §11.
+
+### 15.4 Editor save order
+
+- `DoSaveData@gCDynamicLayer` export `0x2C7E2D` → `0x58B1C0`: if no graph, create root, `SetName`, write magic codes + version + accessor property object.
+- `DoSaveData@gCSector` export `0x2E0E3C` → `0x7CD3D0`: write version, persistable dynamic count, geometry count, then persistable dynamic stems.
+- Genome `DoSaveWorld` IL: walks sectors / geometry / dynamic layers, `HasGraph`, `IsSysSector`, backup/config/camera/info/quest. Native layer save still goes through editor `DoSaveData`.
+
+Required compiled files remain `.secdat` + `.lrent` + `.lrentdat` for a dynamic layer. Status B for the measured save functions. A live editor save of a newly placed Paladin was not performed.
+
+### 15.5 Unique stamp control: Paladin_02
+
+Goblin remains Ambiguous and was not used as the sole test.
+
+`G3_Myrtana_01_Vangard_NPC_01.lrentdat` size 741029 SHA-256 `D4ED28FCAF026262C84E59E84EC36638D598679339B7B75C20C87B72F9298A6B`. 212 entities, 211 links.
+
+- Entity 1 name `Paladin_02`, span 455..7024, prefix `4000530001` + stamp.
+- Entity GUID `9C679A3B7F821E4D96E2255ECFFB86DB`. Absent from the loose TPLE corpus (`entityGuidHits=0`).
+- Creator stamp `8DC4D83E7F43C6488D13B2A08B1A2CC400000000`.
+- Parent GUID `ED68AEC6635BCD459655314B3C7E0B3E` = RootEntity.
+- 16 classes matching `Rebells_Paladin_02.tple`.
+
+`Templates/NPC/_NPCs/Rebells_Paladin_02.tple` size 15989 SHA-256 `B230B0D9C838316C61D78011D7E7F93155A1E973F662F7F41527C94453F6E1F0`. Helper GUID `34784183322CB444A0EFD8CF69BEB71500000000`. Non-helper GUID `8DC4D83E7F43C6488D13B2A08B1A2CC400000000`.
+
+Loose `D:\Data\Data\Templates\*.tple` scan of non-helper headers: `uniqueHits=1`, only `Rebells_Paladin_02.tple`. Status Unique for this existing corpus instance. This is not a newly instantiated save/reopen fixture.
+
+### 15.6 Copied-project experiment blocker
+
+Copied native world `D:\Data\testLevel` exists and was inspected read-only. `testLevel01.lrentdat` size 8636 SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E` opens with 0 entities. SysDyn `.lrentdat` contains `PC_Hero` / `PC_Camera` / `World_MCP`.
+
+Genome.exe, Genome_Debug and GWE were not running. A controlled Genome GUI instantiate / save / close / reopen cannot be driven from this session without attaching to or injecting into the mixed-mode editor. Original editor and game files were not modified. No before/after placement hashes were captured. The blocker is recorded instead of a fabricated experiment.
+
+### 15.7 Open questions after DEC-20
+
+- Save/reopen and Gothic 3 load of a newly instantiated unique-stamp dynamic entity. U
+- Whether a GWE writer must emit `gCEntity` `0x40`. C
+- 4-byte GUID/stamp tail. U
+- Live Genome GUI placement remains a user-side experiment on a copy.
+
+Production factory is not written. DEC-20 does not close factory acceptance.

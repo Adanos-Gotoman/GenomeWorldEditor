@@ -466,3 +466,12 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added byte-identical no-edit round-trip assertions for SHyb static NODE, CStat static NODE, CPT dynamic LRENTDAT and Paladin dynamic LRENTDAT in Formats.Tests (`91cfe3b`). Not yet executed in this session.
 - Asked Grok to run the local corpus harness and report exact first differing offsets if any; no writer changes or assertion weakening without evidence.
 - Architecture audit updated (`16fdf9d`); Grok validation request added to AGENTS (`5484b94`).
+
+
+2026-12-24 — Grok WorldFile 0x53 serializer baseline
+- Formats.Tests on HEAD `1fc3cf2`: exit 0. Independent `WorldFile.Bytes()` dump: SHyb, CStat `x-105000y0z-105000`, CPT and Paladin are byte-identical, firstDiff -1. Writer and assertions were not changed. This baseline does not validate no-donor creation or NODE 0x38/0x48.
+
+2026-12-24 — Grok DEC-20 / DEC-21 / DEC-22 evidence
+- DEC-20: editor PE32+ dynamic create/save/write path recorded in `docs/re/entity_factory/README.md` §15. Paladin_02 stamp is Unique. Genome GUI save/reopen of a newly instantiated entity was not performed.
+- DEC-21: editor `CreateSpatialEntity` remains save-time Root creation. Genome IL placement paths are dynamic create or clone. No-donor static factory remains blocked. `docs/re/static_entity_factory/README.md` §15.
+- DEC-22: unwrapped `0x38`/`0x48` headers do not match `ReadFile`/`ReadNodesV56`. Native collision writer is not the unwrapped nested writer. `docs/re/node/NODE_3848_READER_VERIFY.md` §9. Reader integration and `0x53` writer were not changed.
