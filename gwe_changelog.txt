@@ -482,3 +482,12 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - DEC-24: trace Genome UI static mesh placement command/event chain and test G3_Object_Crystal_01.xcmsh without donor cloning in a disposable copy. No-donor factory remains blocked until proven.
 - DEC-25: trace full NODE 0x38/0x48 file-open/decompression/seek/substream chain to resolve the apparent ReadNodesV56 framing mismatch. No reader integration/writer changes.
 - Ownership: Grok supplies binary/runtime evidence; ChatGPT owns GWE implementation. Assignments are in AGENTS.md and DECOMPILATION_ROADMAP.md.
+
+
+2026-12-24 — 0x53 entity record framing audit
+- Audited current `WorldFile.Open` / `ReadEntityCommon` / `ReadLrentEntity` / `ReadNodeEntity` and `Bytes()`.
+- Documented shared eCEntity body, distinct Dynamic LRENTDAT and Static NODE envelopes, link/index remapping, string-table handling and the exact boundary between parsed fields and opaque bytes.
+- Conclusion: no safe no-donor record builder can be implemented by zero-filling unknown fields. Factory needs separate format-specific envelope builders, an evidence-backed class/property-set builder, atomic document mutation and multi-file save plan.
+- Existing `CloneLike`, `AdoptRoot`, `AdoptForeign` remain donor operations and are not factory constructors.
+- Full audit: `docs/architecture/ENTITY_FACTORY_CONTRACTS.md` §9. Commit `7dbaac9`.
+- Grok DEC-23/24/25 assignments remain active; no newer Grok commit was present when this step began.
