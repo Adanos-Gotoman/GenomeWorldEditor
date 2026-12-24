@@ -198,6 +198,57 @@ finally
 {
     try { File.Delete(syntheticNavPath); } catch { }
 }
+// Synthetic empty-entity controls for the separately bounded unwrapped NODE 0x38/0x48 reader.
+byte[] BuildSyntheticNode3848(ushort version)
+{
+    var bytes = new List<byte>();
+    void U16(ushort v) => bytes.AddRange(BitConverter.GetBytes(v));
+    void I32(int v) => bytes.AddRange(BitConverter.GetBytes(v));
+    void F32(float v) => bytes.AddRange(BitConverter.GetBytes(v));
+    void Lp(string value)
+    {
+        var b = System.Text.Encoding.Latin1.GetBytes(value);
+        U16((ushort)b.Length); bytes.AddRange(b);
+    }
+    U16(version); U16(1); bytes.Add(1); I32(1); Lp("Root");
+    int remainingAt = bytes.Count; I32(0);
+    I32(1); U16(0);
+    if (version == 0x38)
+    {
+        U16(0x22); bytes.Add(0); U16(0x3B); U16(1);
+        bytes.AddRange(Convert.FromHexString("00112233445566778899AABBCCDDEEFF"));
+        bytes.AddRange(new byte[4]); bytes.AddRange(new byte[] { 1, 1, 0, 1, 0, 0, 1, 1 });
+        bytes.Add(0); F32(1f); bytes.AddRange(new byte[6]); Lp("");
+    }
+    else
+    {
+        U16(0x23); bytes.Add(0); bytes.AddRange(new byte[84]); U16(0x3F); U16(1);
+        bytes.AddRange(Convert.FromHexString("00112233445566778899AABBCCDDEEFF"));
+        bytes.AddRange(new byte[4]); bytes.AddRange(new byte[] { 1, 1, 0, 1, 0, 1, 1, 0 });
+        F32(1f); bytes.AddRange(new byte[6]); Lp("");
+    }
+    for (int i = 0; i < 32; i++) F32(i % 16 == 0 ? 1f : 0f);
+    bytes.AddRange(new byte[113]); I32(-1);
+    if (version == 0x48) { F32(1f); U16(0); }
+    I32(0); I32(-1); I32(-1);
+    Buffer.BlockCopy(BitConverter.GetBytes(bytes.Count - remainingAt - 4), 0, bytes.ToArray(), 0, 0); // no-op; patch below
+    byte[] result = bytes.ToArray();
+    Buffer.BlockCopy(BitConverter.GetBytes(result.Length - remainingAt - 4), 0, result, remainingAt, 4);
+    return result;
+}
+foreach (ushort version3848 in new ushort[] { 0x38, 0x48 })
+{
+    byte[] synthetic3848 = BuildSyntheticNode3848(version3848);
+    var parsed3848 = UnwrappedNode3848File.Read(synthetic3848, "synthetic-" + version3848.ToString("X2") + ".node");
+    Check(parsed3848.Version == version3848 && parsed3848.Entities.Count == 1 &&
+          parsed3848.Entities[0].Guid.Length == 16 && parsed3848.Entities[0].WorldMatrix.Length == 16,
+          "synthetic bounded unwrapped NODE " + version3848.ToString("X2") + " entity");
+    Check(parsed3848.ConsumedBytes == synthetic3848.Length && parsed3848.Links.Count == 0,
+          "synthetic bounded unwrapped NODE " + version3848.ToString("X2") + " exact EOF");
+}
+ExpectInvalid(() => UnwrappedNode3848File.Read(new byte[] { 0x1E, 0x00 }, "synthetic-wrong-3848.node"),
+    "expected 0x38 or 0x48", "0x38/0x48 reader rejects 0x1E");
+
 var malformedNode = syntheticNodeBytes.ToArray();
 Buffer.BlockCopy(BitConverter.GetBytes(8), 0, malformedNode, syntheticBodySizeOffset, 4);
 ExpectInvalid(() => UnwrappedNodeFile.Read(malformedNode, "synthetic-bad-class-boundary.node"),
