@@ -212,7 +212,34 @@ var dummyBytes = File.ReadAllBytes(dummyPath);
 Check(dummyBytes.Length == 3052 && dummyBytes[0] == 0x1E && BitConverter.ToInt32(dummyBytes, 2) == 3, "dummy water 0x1E count 3");
 Check(dummyBytes[53] == 4 && dummyBytes[54] == 0 && dummyBytes[55] == (byte)'R' && dummyBytes[58] == (byte)'t', "dummy water Root at 53");
 
+var unwrappedDummy = UnwrappedNodeFile.Read(dummyBytes, dummyPath);
+Check(unwrappedDummy.Version == 0x1E && unwrappedDummy.Entities.Count == 3, "bounded unwrapped NODE 0x1E reads dummy water entities");
+Check(unwrappedDummy.Entities[0].Name == "Root" &&
+      Convert.ToHexString(unwrappedDummy.Entities[0].Guid) == "FAF11EFFD4861E4E81E38A1BCFCA3183",
+      "bounded unwrapped NODE retains Root identity");
+Check(unwrappedDummy.Entities[0].PropertySets.Count == 0 &&
+      unwrappedDummy.Entities[2].PropertySets.SelectMany(x => x.Properties).Count() == 17,
+      "bounded unwrapped NODE retains measured property-set and property counts");
+Check(unwrappedDummy.Entities[2].PropertySets.Select(x => x.Name).SequenceEqual(new[]
+      { "eCVisualMeshStatic_PS", "eCCollisionShape_PS", "eCIlluminated_PS" }),
+      "bounded unwrapped NODE preserves ordered property-set names");
+Check(unwrappedDummy.Links.Count == 2 && unwrappedDummy.ConsumedBytes == dummyBytes.Length,
+      "bounded unwrapped NODE consumes links through EOF");
+Check(unwrappedDummy.Entities.All(x => x.RawRecord.Length > 0) &&
+      unwrappedDummy.OriginalBytes.SequenceEqual(dummyBytes),
+      "bounded unwrapped NODE preserves exact source and entity records");
+ExpectInvalid(() => UnwrappedNodeFile.Read(dummyBytes[..^1], dummyPath),
+      "truncated", "bounded unwrapped NODE rejects truncated link terminator");
+
 var landscape03 = File.ReadAllBytes(landscape03Path);
+var unwrappedLandscape03 = UnwrappedNodeFile.Read(landscape03, landscape03Path);
+Check(unwrappedLandscape03.Entities.Count == 182 && unwrappedLandscape03.Links.Count == 181,
+      "bounded unwrapped NODE reads Landscape_03 corpus");
+Check(unwrappedLandscape03.Entities[1].Name == "CellRoot_G3_Myrtana_Landscape_03" &&
+      unwrappedLandscape03.Entities[1].PropertySets.Count == 2,
+      "bounded unwrapped NODE retains Landscape_03 cell root and property sets");
+Check(unwrappedLandscape03.ConsumedBytes == landscape03.Length,
+      "bounded unwrapped Landscape_03 consumes to EOF");
 Check(landscape03[0] == 0x1E && BitConverter.ToInt32(landscape03, 2) == 182, "Landscape_03 count 182");
 
 var vfxSpat = File.ReadAllBytes(vfxSpatPath);
