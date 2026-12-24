@@ -493,3 +493,7 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-14-SECTORDATA-UNWRAPPED-1E — first UI inspection path (2026-12-24)
 - Added a version-specific `.node` dispatch in Sector Data to `UnwrappedNodeFile.Read` (`c8c1049`). Displays entity identity, position, ordered classes, RAW field previews and link-derived hierarchy.
 - Scope is read-only inspection. No changes to `WorldFile` `0x53`, `NodeFile` writer offsets, scene import, mesh resolution or saving. WPF build and user UI acceptance pending.
+
+
+### DEC-15-NAVZONE-ENTITY-FOCUS-FALLBACK
+- Sector Data now preserves source Entity camera focus when NavZone polygon lookup is pending, missing or ambiguous (`d84f6d5`); asynchronous polygon lookup remains active. No NavZone geometry decoder was added.
