@@ -2414,41 +2414,6 @@ public partial class MainWindow
             SectorDataList.SelectedIndex = at;
     }
 
-    private PayloadRow[] MergeAssigned(string key, PayloadRow[] fileRows)
-    {
-        if (fileRows == null) return System.Array.Empty<PayloadRow>();
-        var have = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < fileRows.Length; i++)
-        {
-            string g = fileRows[i].Guid ?? "";
-            if (g.Length == 32) have.Add(g);
-        }
-
-        // Disk rows already contain the original entities. Only session-inserted objects
-        // need to be merged into the live payload tree; use the incremental source index
-        // rather than walking every item in the million-object scene.
-        var inserted = InsertedItemsForSource(key);
-        if (inserted.Count == 0) return fileRows;
-
-        var extra = new System.Collections.Generic.List<PayloadRow>(inserted.Count);
-        for (int i = 0; i < inserted.Count; i++)
-        {
-            var it = inserted[i];
-            if (it == null || it.ViewportOnly || it.Terrain || it.Water) continue;
-            string guid = SceneIds.Norm(it.Guid);
-            if (guid.Length == 32 && !have.Add(guid)) continue;
-            string leaf = System.IO.Path.GetFileName(it.Mesh?.SourceName ?? "");
-            if (leaf.Length == 0) leaf = it.Name ?? "";
-            if (leaf.Length == 0) leaf = "(object)";
-            extra.Add(new PayloadRow { Label = leaf, Guid = guid });
-        }
-        if (extra.Count == 0) return fileRows;
-        var merged = new PayloadRow[fileRows.Length + extra.Count];
-        fileRows.CopyTo(merged, 0);
-        extra.CopyTo(merged, fileRows.Length);
-        return merged;
-    }
-
     private void NoteSectorTouch(string? source)
     {
         _sectorTouched.Add(NormPath(source));
@@ -2619,7 +2584,9 @@ public partial class MainWindow
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 _payloadLoading.Remove(key);
-                rows = MergeAssigned(key, rows);
+                // Sector Data is a disk-authoritative inspection view. Do not merge
+                // unsaved scene/session objects into the parsed file tree: they are not
+                // present in the selected source file until a successful save.
                 _payloadCache[key] = rows;
                 if (System.IO.Path.GetExtension(key).Equals(".node", StringComparison.OrdinalIgnoreCase)
                     || System.IO.Path.GetExtension(key).Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
