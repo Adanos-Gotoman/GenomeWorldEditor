@@ -389,6 +389,8 @@ Check(paladinNonzeroTail.Bytes().AsSpan().SequenceEqual(paladinNonzeroTailBytes)
 var paladinTask = paladin.BodyOf(1).Classes.First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
 Check(paladinTask.RawData.Length == 2 && paladin.Table[BitConverter.ToUInt16(paladinTask.RawData, 0)] == "ZS_Guard", "Paladin_02 world CurrentTask ZS_Guard");
 var paladinTple = TemplateFileReader.Parse(File.ReadAllBytes(paladinTplePath), paladinTplePath);
+Check(Convert.FromHexString(paladinTple.EntityHeader!.Guid).SequenceEqual(paladin.Ents[1].EntityCreatorStamp),
+    "Paladin TPLE 20-byte header identity matches the native Dynamic creator stamp");
 var paladinTpleTask = paladinTple.EntityHeader!.Properties.First(r => r.PropertySet == "gCScriptRoutine_PS" && r.Name == "CurrentTask");
 
 var convertedPaladinSets = 0;
@@ -485,6 +487,14 @@ Check(preparedDynamic.Name == "GWE_Test_Dynamic" &&
 Check(preparedDynamic.TemplateName == paladinTple.EntityHeader.Name &&
       preparedDynamic.TemplateGuid == paladinTple.EntityHeader.Guid,
     "prepared Dynamic Entity retains source template identity");
+Check(preparedDynamic.TemplateCreatorStamp.Length == 20 &&
+      preparedDynamic.TemplateCreatorStamp.SequenceEqual(Convert.FromHexString(paladinTple.EntityHeader.Guid)),
+    "prepared Dynamic Entity retains exact 20-byte TPLE header identity for creator provenance");
+var originalTemplateCreatorStampByte = paladinTple.EntityHeader.Guid;
+var preparedTemplateCreatorStamp = (byte[])preparedDynamic.TemplateCreatorStamp.Clone();
+Check(preparedTemplateCreatorStamp.SequenceEqual(Convert.FromHexString(originalTemplateCreatorStampByte)),
+    "prepared Dynamic Entity creator provenance is independent of later TPLE parsing");
+
 Check(preparedDynamic.TemplateLocalMatrix.SequenceEqual(paladinTple.EntityHeader.LocalMatrix),
     "prepared Dynamic Entity retains template local matrix snapshot");
 float originalTemplateLocalM0 = paladinTple.EntityHeader.LocalMatrix[0];
