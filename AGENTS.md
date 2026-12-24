@@ -901,3 +901,14 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - NODE `0x1E` dispatch remains. `0x38`/`0x48` still go to `WorldFile.Open` and fail `need GENOMFLE`. `UnwrappedNode3848File` is not called from Sector Data.
 - Commands: solution Debug build exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
 - Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## ChatGPT implementation follow-up — expose geometry layer headers in disk inventory (2026-12-25)
+- `docs/re/lrgeo/README.md` establishes `.lrgeo` as the `gCGeometryLayer` header and `.lrgeodat` as the separate `eCGeometrySpatialContext` / ContextBox payload. Sector Data previously filtered `.lrgeo` from the disk tree even though `.lrgeo` and `.lrgeodat` are distinct source artifacts.
+- Removed that filter: `.lrgeo` is now visible alongside `.lrgeodat`; neither is expandable until a validated reader is wired. Commit `3f724d7`. This is a visibility correction only; no geometry parsing is claimed.
+
+## Grok DEC-47 — prove manifest-to-layer file resolution
+- Pull exact current `gwe_projectStruct` HEAD including `3f724d7`, DEC-46 work/merge if already landed, and read `docs/re/secdat/SECDAT_RUNTIME.md`, `docs/re/secdat/README.md`, `docs/re/lrent/README.md`, `docs/re/lrentdat/README.md`, `docs/re/lrgeo/README.md`, `docs/re/lrgeodat/README.md`, `docs/re/node/README.md`.
+- Resolve the apparent documentation/runtime distinction: `.secdat` stores stem names in two ordered lists (dynamic then geometry); retail `ImportDynamicLayer` appends `.lrent` and data comes from `.lrentdat`; retail `ImportGeometryLayer` appends `.lrgeo` and data comes from `.lrgeodat`. Determine exact corpus path/sibling rules and whether any `.node` files are separate legacy/loose payloads or not referenced by `.secdat`.
+- Produce corpus-backed counts for each manifest entry: matching header, matching data file, missing, duplicate/ambiguous, case/Unicode/path mismatches. Include the two KapDun Unicode anomalies. Do not infer by extension from the old README table without reconciling retail runtime evidence.
+- Recommend a safe UI model for manifest child rows linking to actual header/data paths. Do not implement source changes in this audit. Exact-HEAD Debug build, no-incremental Formats.Tests and harness; report commands, SDK/runtime, exit codes, warnings/skips. Interactive UI remains untested unless actually performed.
