@@ -953,3 +953,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Current `RevealPayloadName` lands on `.lrentdat` 98 / `.node` 2403. Geometry stems must not be labelled `.node`. Recommended UI: typed Dynamic (`.lrent` + `.lrentdat`) and Geometry (`.lrgeo` + `.lrgeodat`) rows, original stem preserved, KapDun left Missing.
 - Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
 - Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## Grok assignment — DEC-47 typed manifest navigation verification (2026-12-25)
+- Pull exact current gwe_projectStruct HEAD after ChatGPT commits 56b5262 and d4968f7; read docs/re/secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md and the changed MainWindow.SectorData.cs sections.
+- Read-only review: verify first-list Dynamic rows expose .lrent + .lrentdat; second-list Geometry rows expose .lrgeo + .lrgeodat; original stems and source order are retained; each path is resolved only in the containing directory; missing KapDun artifacts remain Missing; no .node fallback or Unicode normalization; synthetic keys do not collide with normal disk inventory keys.
+- Check double-click behavior for each artifact type and that .lrentdat payload expansion still uses its real disk path. Check no change to .node entity parsing, NavZone selection, viewport overlays, or save behavior.
+- Run exact-HEAD solution Debug build with --no-incremental, Formats.Tests build with --no-incremental, and full harness. Report exact HEAD, SDK/runtime, commands, exit codes, warnings and all suite/skip lines. Do not edit source, fixtures, or ChatGPT-owned reports; report any defect before changing anything.
+- Interactive UI acceptance is still required: CPT Dynamic, Ardea/Lowpoly Geometry, and both KapDun missing references. Do not claim DEC-17 accepted unless actually launched and clicked.
