@@ -150,10 +150,12 @@ public sealed class UnwrappedNodeFile
         r.Skip(5, "property-set header");
         r.U16(); // measured class flags/version field
         int bodySize = r.I32();
-        if (bodySize < 6 || bodySize > r.Remaining)
+        if (bodySize < 8 || bodySize > r.Remaining)
             throw r.Error($"entity[{entityIndex}] class[{classIndex}] invalid body size {bodySize}");
         int bodyStart = r.Position;
         int bodyEnd = checked(bodyStart + bodySize);
+        if (r.Position > bodyEnd - 6)
+            throw r.Error($"entity[{entityIndex}] class[{classIndex}] body header exceeds class boundary");
         ushort bodyVersion = r.U16();
         int propertyCount = r.I32();
         if (propertyCount < 0 || propertyCount > 4000)
@@ -161,8 +163,10 @@ public sealed class UnwrappedNodeFile
         var properties = new List<Property>(propertyCount);
         for (int p = 0; p < propertyCount; p++)
         {
-            string propertyName = r.LpString("property name");
-            string type = r.LpString("property type");
+            string propertyName = r.LpStringWithin(bodyEnd, "property name");
+            string type = r.LpStringWithin(bodyEnd, "property type");
+            if (r.Position > bodyEnd - 6)
+                throw r.Error($"entity[{entityIndex}] class[{classIndex}] property[{p}] header exceeds class boundary");
             ushort flags = r.U16();
             int size = r.I32();
             if (size < 0 || size > bodyEnd - r.Position)
@@ -239,6 +243,14 @@ public sealed class UnwrappedNodeFile
         {
             int length = U16();
             if (length > 32767) throw Error($"{field} length exceeds limit ({length})");
+            return Encoding.Latin1.GetString(Bytes(length, field));
+        }
+        public string LpStringWithin(int end, string field)
+        {
+            if (Position > end - 2) throw Error($"truncated {field} length within class boundary");
+            int length = U16();
+            if (length > 32767 || length > end - Position)
+                throw Error($"{field} exceeds class boundary (length {length})");
             return Encoding.Latin1.GetString(Bytes(length, field));
         }
     }
