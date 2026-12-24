@@ -592,3 +592,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact current `gwe_projectStruct` HEAD and run full Formats.Tests against local Gothic 3 corpus/runtime DLLs.
 - Report command, SDK/runtime, exit code, compile diagnostics, suite lines, skips, and confirm local matrix, behavior flags, render alpha, insert type and render priority assertions ran.
 - No source/fixture edits. These retained values remain evidence/defaults, not proven serialized common-body fields.
+
+
+### DEC-34 — Validate all Dynamic preparation hardening (Grok)
+- Pull exact latest `gwe_projectStruct` HEAD after bd162e9 and run full Formats.Tests against the local Gothic 3 corpus and retail DLLs.
+- Report command, SDK/runtime, exit code, compile diagnostics, all suite lines/skips and explicit execution of destination preflight, template-default retention and LocalMatrix defensive-copy assertions.
+- Do not modify source or fixtures. This remains preparation, not a record writer.
