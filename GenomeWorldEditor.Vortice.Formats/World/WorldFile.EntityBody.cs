@@ -58,6 +58,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public bool HasCreator;
             public byte[] Creator = new byte[20];
             public bool HasEntityCreatorStamp;
+            public int LrentEntityVersion;
+            public int DynamicEntityVersion;
             public byte[] EntityCreatorStamp = new byte[20];
             public bool HasOuterCreatorFlag;
             public bool HasOuterCreatorStamp;
@@ -115,6 +117,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             body.Name = e.Name ?? "";
             if (e.Guid != null && e.Guid.Length >= 16) Buffer.BlockCopy(e.Guid, 0, body.Guid, 0, 16);
             body.HasEntityCreatorStamp = e.HasEntityCreatorStamp;
+            body.LrentEntityVersion = e.LrentEntityVersion;
+            body.DynamicEntityVersion = e.DynamicEntityVersion;
             body.HasOuterCreatorFlag = e.HasOuterCreatorFlag;
             body.HasOuterCreatorStamp = e.HasOuterCreatorStamp;
             body.DisablePatch = e.DisablePatch;
