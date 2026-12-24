@@ -482,3 +482,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Reader checks class/property boundaries, inter-entity separators, `DEADC0DE`, link indices/terminator and exact EOF (`5b2a298`, `4e104bd`, `c4459ba`).
 - Tests include a synthetic entity/property fixture (`68c329b`) plus local Faring dummy water and Landscape_03 corpus assertions (`483b6ce`). Execution still requires local Windows build and harness; no acceptance claim yet.
 - Not yet connected to `NodeFile.Read`, scene rendering, Entity Admin or saving. Do not extend this path to `0x38` / `0x48` until their runtime load contract is established.
+
+
+### DEC-13-NODE-1E-READER — acceptance blocked (2026-12-24)
+- The independent runtime-shaped measurement walk reaches EOF on all six `0x1E` samples, but the new C# `UnwrappedNodeFile.Read` does not: local full harness stops at Faring Dummy Water with `truncated property-set name; need 17253, have 2114 at 0x3AA`.
+- Root-cause assignment to Grok is recorded in `AGENTS.md` (`f0a1a581`). The failure is now explicitly recorded in `docs/re/node/NODE_UNWRAPPED_GAP.md` (`676d879`).
+- No integration into `NodeFile.Read`, Entity Admin or scene import until all six actual reader cases and the unmodified full harness pass. Do not conflate the independent walk's success with C# reader acceptance.
