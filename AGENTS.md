@@ -731,3 +731,5 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Propose a strict split: (A) disk-backed sector/layer/entity inventory with stable source path + record ordinal + source GUID; (B) optional scene overlay for rendered/inserted/hidden state. Scene absence or scene rebuild must not change the disk inventory or its counts.
 - Validate against at least one `.secdat` and its referenced NODE/LRENTDAT files; reconcile manifest entries, parsed record counts, missing/duplicate paths and malformed files. Do not silently substitute scene counts when parsing fails.
 - Deliver a source-line audit and implementation plan with tests. No production source edits in this audit; do not infer missing format semantics. ChatGPT owns implementation after the audit.
+
+- DEC-39 test extension: also verify that a GUID from a record marked deleted cannot be reused, and that rejection leaves destination `Table` / `StrIdx` unchanged (`da9f323`). Re-run this assertion as part of the exact-HEAD audit.
