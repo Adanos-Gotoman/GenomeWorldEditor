@@ -942,3 +942,14 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `.secdat` child rows remain generic Entity rows containing stems. Double-click `RevealPayloadName` uses GWE-local order and currently lands on `.lrentdat` / `.node`. Retail import opens `.lrent` / `.lrgeo`. Exact target is not unique; DEC-47 owns the path-resolution proof. KapDun Unicode misses remain.
 - Commands: solution Debug build exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
 - Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## Grok result — DEC-47 Sector Data manifest-to-layer file resolution (2026-12-25)
+- Exact HEAD `1a43556b5a68f045b7701870b3db475fa519a77e` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md`. DEC-46 `22fbe7e` is not validation of this HEAD. After `2da811d`, `1a43556` changed only `gwe_changelog.txt`.
+- Retail: first `.secdat` list is consumed by `ImportDynamicLayer`, which appends `.lrent`; second list by `ImportGeometryLayer`, which appends `.lrgeo`. Data files are `.lrentdat` / `.lrgeodat`. `LrentdatFiles` / `NodeFiles` are legacy field names. `.node` is not the geometry archive name.
+- Corpus: 100 dynamic refs, 2405 geometry refs. Containing-directory header/data hits 98 and 2403. Misses are only the two KapDun `.secdat` stems with U+00E4 against disk `Pr_asentation` / `Prдasentation`. Case-only 0, other-directory 0, duplicate leaves 0, same-folder dyn/geo stem overlap 0.
+- Passport counts verified: 100 `.lrent` have `.lrentdat`; 100 named `.lrentdat` have `.lrent`; 15 GUID `.lrentdat` lack `.lrent`; all 2424 `.lrgeo` have `.lrgeodat`; 8 GUID `.lrgeodat` lack `.lrgeo`. The assignment wording “2405 `.lrgeo`” matches secdat geometry stem count.
+- Current `RevealPayloadName` lands on `.lrentdat` 98 / `.node` 2403. Geometry stems must not be labelled `.node`. Recommended UI: typed Dynamic (`.lrent` + `.lrentdat`) and Geometry (`.lrgeo` + `.lrgeodat`) rows, original stem preserved, KapDun left Missing.
+- Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.

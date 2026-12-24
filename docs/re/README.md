@@ -129,3 +129,5 @@
 - **DEC-42 Sector Data latest-head re-audit** — HEAD `4cdaa75`. File/folder labels are disk names only. Hidden-all glyph and loose row remain viewport overlays. `.sec` / `.lrent` are listed, but current readers fail the loose corpus. NODE `0x38`/`0x48` still not dispatched. См. [secdat/SECTOR_DATA_LATEST_HEAD.md](secdat/SECTOR_DATA_LATEST_HEAD.md).
 
 - **DEC-46 Sector Data extension roles** — HEAD `22fbe7e`. `.sec` / `.lrent` / `.lrgeo` / `.lrgeodat` visible and non-expandable. `.secdat` is the only Sector Data payload caller of `SecDat.Read`. `.lrentdat` / `.node` are entity payload readers. Sibling labels unique after `c5cd636`. Manifest child rows remain stem Entity rows. См. [secdat/SECTOR_DATA_EXTENSION_ROLES.md](secdat/SECTOR_DATA_EXTENSION_ROLES.md).
+
+- **DEC-47 Sector Data manifest resolution** — HEAD `1a43556`. Retail first list opens `.lrent`, second list opens `.lrgeo`. Corpus sibling hits 98/100 dynamic and 2403/2405 geometry; misses are KapDun U+00E4. Current `RevealPayloadName` lands on `.lrentdat` / `.node`. См. [secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md](secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md).

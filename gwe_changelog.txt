@@ -790,3 +790,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Retail runtime evidence is explicit: first list → Dynamic Layer header `.lrent` (data `.lrentdat`); second list → Geometry Layer header `.lrgeo` (data `.lrgeodat`). A manifest row must retain its list role and ordinal; it must not be reconstructed from a generic extension probe.
 - Implementation boundary: wait for Grok DEC-47 corpus evidence on sibling resolution, missing/duplicate/case/Unicode cases (including KapDun) before wiring file navigation. Then implement typed manifest rows and explicit resolution states (Resolved/Missing/Ambiguous/Invalid), preserve the original stem and source ordinal, and expose header and data artifacts distinctly. Do not silently normalize damaged Unicode names or fall back to `.node`.
 - No production source changed in this audit. DEC-47 remains Grok-owned evidence work; interactive Sector Data acceptance remains open (DEC-17).
+
+
+2026-12-25 — Grok DEC-47 Sector Data manifest resolution
+- Exact HEAD `1a43556`. Evidence `docs/re/secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md`. Source and fixtures unchanged.
+- Retail first list opens `.lrent`, second list opens `.lrgeo`. Data files are `.lrentdat` / `.lrgeodat`. `.node` is sibling entity payload, not the geometry archive name.
+- Corpus hits: dynamic 98/100, geometry 2403/2405. Misses are KapDun U+00E4 only. Current Sector Data reveal lands on `.lrentdat` / `.node`.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.

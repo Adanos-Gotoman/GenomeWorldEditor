@@ -164,3 +164,7 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет ко�
 - 2026-12-23: census 297 `.secdat` / 297 `.sec`, паспорт первого прохода.
 - 2026-12-23: паспорт соседнего `.sec` записан в [../sec/README.md](../sec/README.md).
 - 2026-12-24: retail `DoLoadData@gCSector` читает `.secdat` в файловом порядке; wrapped индексы резолвятся через `eCArchiveFile+0x18`. См. [SECDAT_RUNTIME.md](SECDAT_RUNTIME.md).
+
+## 13. DEC-47 reconciliation (2026-12-25)
+
+Первый проход называл списки `.secdat` stems `.lrentdat` и `.node`, потому что так называются поля `SecDat` и соседние entity-payload файлы GWE. Retail `ImportDynamicLayer` дописывает `.lrent`, `ImportGeometryLayer` дописывает `.lrgeo`. Data files остаются `.lrentdat` / `.lrgeodat`. Корпус, KapDun и текущий `RevealPayloadName` измерены в [SECTOR_DATA_MANIFEST_RESOLUTION.md](SECTOR_DATA_MANIFEST_RESOLUTION.md). Имена KapDun не нормализовались.
