@@ -514,3 +514,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Added a distinct bounded `UnwrappedNode3848File.Read` for versions `0x38` / `0x48`, preserving raw entity/property data and links; `0x1E` and `0x53` readers remain separate and unchanged (`5ecc077`, `327e039`, `7f7b683`).
 - Added synthetic fixtures and seven-file corpus count/EOF assertions (`6e2cf86`, `9938692`). Nested collision shapes remain opaque. No Sector Data, scene, runtime loading, or writer integration.
 - Grok validation pending. Even a structurally passing reader does not establish retail runtime compatibility: the passport's `ReadNodesV56` / `bCPOStream::ReadFile` framing mismatch remains open.
+
+
+### DEC-18-ENTITY-FACTORY-RUNTIME-EVIDENCE — next core milestone
+- Code audit confirms current `SectorSaveService` / `WorldFile.CloneLike` / `AdoptRoot` / `AdoptForeign` insert by copying an existing serialized entity (donor). This does not create a new entity solely from TPLE when no donor exists.
+- `TemplateFileReader` already retains exact TPLE PropertySetBlob bytes, but no general native Entity Factory consumes them.
+- Grok's queued task is to establish retail runtime creation/patch semantics and the separate static/dynamic save-layer requirements. Evidence scope and acceptance are in `docs/re/entity_factory/README.md`.
+- ChatGPT will implement a separate evidence-based factory after the passport is reviewed. Preserve the existing static donor-clone workflow. The small test world must separately prove static insertion and genuinely new dynamic Entity creation from TPLE.
