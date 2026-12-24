@@ -420,6 +420,40 @@ foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
 }
 Check(remappedPaladinSets == convertedPaladinSets, "all Paladin TPLE Property Sets exercise non-identity string remapping");
 
+Check(WorldFile.TryConvertTemplatePropertySets(
+    paladinTple.EntityHeader!.PropertySetData,
+    paladinTple.StringTable,
+    index => index,
+    out var convertedPaladinBatch), "atomic batch conversion succeeds for all Paladin TPLE Property Sets");
+Check(convertedPaladinBatch.Count == paladinTple.EntityHeader.PropertySetData.Length,
+    "atomic batch conversion returns every Paladin Property Set");
+for (int i = 0; i < convertedPaladinBatch.Count; i++)
+{
+    Check(convertedPaladinBatch[i].Name == paladinTple.EntityHeader.PropertySetData[i].Name,
+        "atomic batch conversion preserves Property Set order/name: " + i);
+    Check(WorldFile.TryConvertTemplatePropertySet(
+        paladinTple.EntityHeader.PropertySetData[i], paladinTple.StringTable, index => index, out var expectedBatchBlock) &&
+        convertedPaladinBatch[i].ClassBlock.SequenceEqual(expectedBatchBlock),
+        "atomic batch conversion preserves each converted class block: " + i);
+}
+
+int firstSetMapCalls = 0;
+Check(WorldFile.TryConvertTemplatePropertySet(
+    paladinTple.EntityHeader.PropertySetData[0],
+    paladinTple.StringTable,
+    index => { firstSetMapCalls++; return index; },
+    out _), "first Paladin Property Set conversion measures mapper calls");
+int batchMapCalls = 0;
+Check(!WorldFile.TryConvertTemplatePropertySets(
+    paladinTple.EntityHeader.PropertySetData,
+    paladinTple.StringTable,
+    index => { batchMapCalls++; return batchMapCalls > firstSetMapCalls ? -1 : index; },
+    out var rejectedPaladinBatch),
+    "atomic batch conversion rejects a later invalid Property Set mapping");
+Check(rejectedPaladinBatch.Count == 0,
+    "atomic batch conversion returns no partial list after a later Property Set fails");
+
+
 foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
 {
     Check(!WorldFile.TryConvertTemplatePropertySet(
