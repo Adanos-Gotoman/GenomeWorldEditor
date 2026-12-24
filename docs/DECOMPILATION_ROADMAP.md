@@ -568,3 +568,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Pull exact current `gwe_projectStruct` HEAD after c8512b9; verify branch/head and clean status.
 - Run full Formats.Tests against configured Gothic 3 data root. Report command, SDK/runtime, exit code, test count, skipped tests and reasons. No source/fixture edits.
 - DEC-27 static no-donor search and DEC-28 NODE runtime acceptance remain active.
+
+
+### DEC-30 — Validate prepared Dynamic Entity input (Grok)
+- Pull current `gwe_projectStruct` HEAD after 9a3642e and run full Formats.Tests with local Gothic 3 corpus/runtime DLLs.
+- Report command, SDK/runtime, exit code, compile diagnostics, suite lines, skips and confirmation the new preparation tests executed. No source/fixture edits.
+- DEC-28 runtime load remains unproven; do not integrate 0x38/0x48 into Sector Data. Static Factory remains blocked.
