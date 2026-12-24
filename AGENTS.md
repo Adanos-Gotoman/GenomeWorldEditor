@@ -918,3 +918,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `SectorShownName` already disambiguated same-stem `.sec/.secdat`, `.lrent/.lrentdat`, and `.node` siblings, but omitted `.lrgeo`. A sector containing both `.lrgeo` and `.lrgeodat` therefore displayed the same stem twice in the disk tree.
 - Added `.lrgeo` to the sibling-presence count. Both geometry files now retain their extensions when co-located; no parser or payload semantics changed. Commit `c5cd636`.
 - Exact-HEAD build and UI acceptance remain pending; Grok DEC-47 remains the owner of the manifest audit.
+
+
+## Grok DEC-47 scope refresh — latest HEAD and runtime layer mapping (2026-12-25)
+- Include latest Sector Data label-only fix `c5cd636` (and current branch HEAD after it); do not stop at `3f724d7`.
+- Confirmed runtime mapping from `docs/re/secdat/SECDAT_RUNTIME.md`: `.secdat` first list (`LrentdatFiles`) is consumed by `ImportDynamicLayer`, which appends `.lrent`; second list (`NodeFiles`) is consumed by `ImportGeometryLayer`, which appends `.lrgeo`. These are layer stems, not literal `.lrentdat` / `.node` filenames. Runtime then loads neighboring data files `.lrentdat` and `.lrgeodat` respectively. Reconcile this with legacy field names and README before recommending UI labels.
+- Corpus docs currently show every one of 100 `.lrent` has same-stem `.lrentdat`; 100 named `.lrentdat` have headers, while 15 GUID `.lrentdat` lack `.lrent` (8 tableOff=0, 7 ten-byte stubs). For geometry, 2405 `.lrgeo` have same-stem `.lrgeodat`, while 8 GUID `.lrgeodat` lack `.lrgeo`. Verify counts against actual manifest corpus and include missing/ambiguous path counts.
+- Prove whether each stem resolves in the manifest's containing directory or another runtime root; capture actual path construction and case/Unicode handling. Reconcile the two KapDun Unicode path anomalies and do not silently normalize names.
+- Recommend a safe UI design distinguishing Dynamic layer (`.lrent` + `.lrentdat`) from Geometry layer (`.lrgeo` + `.lrgeodat`) and do not mislabel geometry stems as `.node`. No source changes in this audit.
