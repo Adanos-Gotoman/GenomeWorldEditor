@@ -500,6 +500,13 @@ requestedDynamicMatrix[12] += 1000;
 Check(preparedDynamic.Guid[0] != requestedDynamicGuid[0] &&
       preparedDynamic.WorldMatrix[12] != requestedDynamicMatrix[12],
     "prepared Dynamic Entity owns defensive copies of identity and transform");
+var zeroDynamicGuid = new byte[16];
+Check(!WorldFile.TryPrepareDynamicEntity(
+    paladinTple, "GWE_Zero_Guid", zeroDynamicGuid,
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(), index => index, out var zeroGuidPrepared) &&
+    zeroGuidPrepared == null,
+    "prepared Dynamic Entity rejects an all-zero instance GUID");
+
 var invalidDynamicMatrix = (float[])paladinTple.EntityHeader.WorldMatrix.Clone();
 invalidDynamicMatrix[0] = float.NaN;
 Check(!WorldFile.TryPrepareDynamicEntity(
@@ -508,6 +515,21 @@ Check(!WorldFile.TryPrepareDynamicEntity(
     "prepared Dynamic Entity rejects non-finite matrix without partial result");
 
 var dynamicDestination = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath + "#staged-dynamic-destination");
+int duplicateGuidTableCountBefore = dynamicDestination.Table.Count;
+int duplicateGuidIndexCountBefore = dynamicDestination.StrIdx.Count;
+byte[] existingDynamicGuid = (byte[])dynamicDestination.Ents[0].Guid.Clone();
+Check(!WorldFile.TryPrepareDynamicEntity(
+    dynamicDestination,
+    paladinTple,
+    "GWE_Duplicate_Guid",
+    existingDynamicGuid,
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(),
+    out var duplicateGuidPrepared) && duplicateGuidPrepared == null,
+    "destination-aware Dynamic preparation rejects an existing entity GUID");
+Check(dynamicDestination.Table.Count == duplicateGuidTableCountBefore &&
+      dynamicDestination.StrIdx.Count == duplicateGuidIndexCountBefore,
+    "duplicate Dynamic GUID rejection leaves destination string table unchanged");
+
 int dynamicDestinationCountBefore = dynamicDestination.Table.Count;
 Check(WorldFile.TryPrepareDynamicEntity(
     dynamicDestination,
