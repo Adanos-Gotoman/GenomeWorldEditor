@@ -526,7 +526,7 @@ Check(dynamicDestination.StrIdx.Count > 0,
 
 var fullDynamicDestination = WorldFile.Open(File.ReadAllBytes(cptPath), cptPath + "#full-dynamic-destination");
 while (fullDynamicDestination.Table.Count < 65535)
-    fullDynamicDestination.Table.Add("GWE_STAGED_CAPACITY_" + fullDynamicDestination.Table.Count.ToString(CultureInfo.InvariantCulture));
+    fullDynamicDestination.Table.Add("GWE_STAGED_CAPACITY_" + fullDynamicDestination.Table.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
 fullDynamicDestination.StrIdx.Clear();
 int fullTableCountBefore = fullDynamicDestination.Table.Count;
 Check(!WorldFile.TryPrepareDynamicEntity(
