@@ -296,7 +296,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             else if (t == "long")
             {
                 field.ValueKind = FieldValueKind.SignedInteger;
-                if (size == 8)
+                if (size == 4)
+                {
+                    // Retail corpus: serialized "long" fields are 4-byte signed values.
+                    // Preserve 8-byte support for other measured/legacy variants.
+                    long value = ReadI32(raw, offset);
+                    field.SignedValue = value;
+                    field.Text = value.ToString(CultureInfo.InvariantCulture);
+                }
+                else if (size == 8)
                 {
                     long value = BitConverter.ToInt64(raw, offset);
                     field.SignedValue = value;
