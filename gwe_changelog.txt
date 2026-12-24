@@ -734,3 +734,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Sector Data: expose .sec and .lrent
 - Enabled `.sec` and `.lrent` in tree listing, expansion and payload classification, reusing existing disk reader branches. Commit `071dc0d`.
 - Assigned Grok DEC-43 for exact-HEAD build/harness and read-only review; interactive UI acceptance pending.
+
+
+2026-12-25 — Sector Data index diagnostics
+- Replaced silent catches in `ReadStems` and `EnsureStemMap` with path-aware diagnostic logging. Commit `d1d4eb6`.
