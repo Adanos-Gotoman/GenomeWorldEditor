@@ -538,3 +538,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added a synthetic nonzero creator-stamp DWORD case. It verifies the 20-byte serialized stamp and legacy CreatorGuid view retain the final four bytes verbatim and unchanged source bytes round-trip. No semantic meaning is assigned to nonzero values.
 - Expanded TPLE Property Set tests to compare identity conversion against a non-identity destination string-index mapping for every Paladin Property Set.
 - Commits: 1fccfb8, 90cc9c3, 6e7e0c7, 856cc40, ea13477. These tests have not been executed in this session; no CI status checks are configured for the commits inspected.
+
+
+2026-12-25 — Dynamic envelope metadata carried into EntityBody
+- EntityBody now carries LrentEntityVersion and DynamicEntityVersion from WorldFile.BodyOf, so the normalized inspection/model layer does not discard the persisted 0x40 / 0x53 envelope metadata.
+- Added a BodyOf regression assertion. Commit: d8f9d33 / test 78dc4b8.
+- Combined dynamic envelope and TPLE remapping work remains source-reviewed only; local Formats.Tests execution is still required. No CI status checks were returned for the inspected commits.
