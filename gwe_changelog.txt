@@ -659,3 +659,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — GWE Git check and DEC-37 assignment
 - Git check: no commits newer than `3feb7eed` on `gwe_projectStruct`; latest code fix is `3d80e51` qualifying `System.Globalization.CultureInfo.InvariantCulture`. No successful test run is recorded after that fix; CI status list is empty.
 - Superseded DEC-36's GWE test work with DEC-37: Grok must independently build and run the complete Formats.Tests suite on exact current HEAD, with detailed report and no source/fixture edits. Original Genome remains a separate user-assigned task and is explicitly not a GWE blocker.
+
+
+2026-12-25 — Grok DEC-36 pass confirmed; DEC-37 closed; DEC-38 assigned
+- DEC-36 ran on code HEAD `3feb7ee` after `3d80e51`: no-incremental build 0 errors / 44 existing warnings; full Formats.Tests exit 0, eight passed suite lines, zero skips. DEC-32/33/34 assertions passed. Source/fixtures unchanged.
+- Compared `3feb7ee` to the branch head before this note: only documentation files changed; no code or test changes. Therefore DEC-37's requested rerun is redundant and is closed.
+- Assigned Grok DEC-38: evidence-only audit of persisted Dynamic envelope `0x40`/`0x53`, optional 20-byte creator stamp, body boundary, native read/write order and creator-stamp tail semantics across multiple real records. No writer code or fixture edits.
