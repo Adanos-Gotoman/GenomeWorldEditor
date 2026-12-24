@@ -501,3 +501,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-24 — Grok DEC-23 disposable copy and Paladin instantiate procedure
 - Disposable copies `D:\Data\testLevel_DEC23` and `D:\Data\testLevel_DEC24` match source hashes. Genome GUI instantiate/save/reopen was not driven. Manual procedure and hash checklist are in `docs/re/entity_factory/README.md` §16. Experiment not passed.
+
+
+2026-12-25 — Grok follow-up assignments
+- DEC-26: determine whether editor dynamic writer U16 0x40 is outer stream framing or persisted LRENTDAT bytes; resolve creator-stamp 4-byte tail without normalization.
+- DEC-27: search runtime/API routes for true no-donor static compiled-mesh creation beyond Genome UI. Require disposable save/reopen/game-load proof; otherwise keep blocked.
+- DEC-28: resolve runtime acceptance/failure of unwrapped NODE 0x38/0x48 after DEC-25 offset-2 ReadFile correction.
+- Assignments recorded in AGENTS.md and DECOMPILATION_ROADMAP.md. Grok evidence-only; ChatGPT implementation owner.
