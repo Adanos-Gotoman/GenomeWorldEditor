@@ -879,6 +879,18 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Validate `.lrent` semantics against retail `ImportDynamicLayer` and actual corpus before accepting `WorldFile.Open` / `LrentdatExtractor` as an entity payload reader. Distinguish archive `.lrent` from data `.lrentdat`; do not assume interchangeability.
 - Re-run exact-HEAD solution Debug build, no-incremental Formats.Tests and full harness. Report exact HEAD, commands, SDK/runtime, exit codes, warnings, suite lines/skips. Do not edit source/fixtures/reports. Interactive UI remains untested unless actually performed.
 
+
+## ChatGPT implementation correction — `.lrent` is a layer header, `.lrentdat` contains entities (2026-12-25)
+- Re-read `docs/re/lrent/README.md` and `docs/re/secdat/SECDAT_RUNTIME.md`: retail `gCDynamicLayer` `.lrent` is a layer header/properties object; the neighboring `.lrentdat` stores the dynamic entity payload. `WorldFile.Open` rejects the measured `.lrent` controls, and `SectorStamp` only copies a stub template.
+- Corrected Sector Data: `.lrent` remains visible as a layer metadata file but is non-expandable and is no longer passed to `WorldFile.Open` or `LrentdatExtractor`. Only `.lrentdat` is treated as dynamic entity payload. Commit `2a52483`.
+- Together with `8c24f37` / `04f6178`, `.sec` and `.lrent` are visible metadata/header files; `.secdat` is the sector layer manifest; `.node` and `.lrentdat` are entity payload files. Grok must verify this exact extension-role separation and actual corpus examples.
+
+## Grok DEC-46 — verify Sector Data extension roles and manifest navigation boundary
+- Pull exact current `gwe_projectStruct` HEAD including `2a52483` and docs. Read `docs/re/lrent/README.md`, `docs/re/secdat/SECDAT_RUNTIME.md`, `docs/re/sec/README.md`, and `SecDat.cs`.
+- Read-only verify: `.sec` metadata is visible/non-expandable; `.secdat` is manifest and only file passed to `SecDat.Read`; `.lrent` is layer header visible/non-expandable and never passed to `WorldFile.Open` / `LrentdatExtractor`; `.lrentdat` and `.node` are entity payload readers. Verify file sibling labels remain unique.
+- Inspect `.secdat` child rows: they are currently rendered as generic Entity rows containing stems. Determine whether they should become navigable file-reference rows; establish exact path-resolution rules from retail/corpus, do not guess. Report missing/duplicate referenced layer files.
+- Re-run exact-HEAD solution Debug build, no-incremental Formats.Tests and full harness. Report exact HEAD, commands, SDK/runtime, exit codes, warnings, suite lines/skips. Do not edit source/fixtures/reports. UI acceptance remains unperformed unless actually performed.
+
 ## Grok result — DEC-42 Sector Data latest-head re-audit (2026-12-25)
 - Exact HEAD `4cdaa757ddc6e1ee5eb27bfcb4cc307f2dcbc01e` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
 - Evidence: `docs/re/secdat/SECTOR_DATA_LATEST_HEAD.md`. DEC-40 `4c0be05` and the earlier DEC-42 `ee6da60` snapshot are not validation of this HEAD.

@@ -750,6 +750,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Disambiguated same-stem labels for `.sec` and `.lrent` siblings. Commit `260df64`.
 - Grok DEC-45 assigned to validate retail-correct extension semantics, `.lrent` vs `.lrentdat`, exact-HEAD build/tests.
 
+
+2026-12-25 — Correct LRENT / LRENTDAT roles
+- `.lrent` is the dynamic-layer header, `.lrentdat` contains entity records. Sector Data now shows `.lrent` as non-expandable metadata and reads entities only from `.lrentdat`. Commit `2a52483`.
+- Grok DEC-46 assigned to verify all extension roles, manifest references/path resolution, exact-HEAD build/tests.
+
 2026-12-25 — Grok DEC-42 Sector Data latest-head re-audit
 - Exact HEAD `4cdaa75`. Evidence `docs/re/secdat/SECTOR_DATA_LATEST_HEAD.md`. Source and fixtures unchanged.
 - File/folder labels remain disk names only. Hidden-all glyph and `unassigned (viewport: N)` remain viewport overlays.
