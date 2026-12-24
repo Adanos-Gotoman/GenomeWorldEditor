@@ -545,3 +545,5 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Added `WorldFile.TryConvertTemplatePropertySets` and `ConvertedTemplatePropertySet` as an atomic batch conversion of all TPLE Property Set blocks with destination string-table remapping. Failure in any block clears the returned list; it does not emit a partial batch.
 - This is preparation only. It does not construct `eCEntity`, create opaque common-body fields, append to `WorldFile`, register NODE/LRENTDAT/SECDAT or write files. Do not describe it as a working Dynamic Factory.
 - Commits 0e16c34 and cfd519b. Grok should independently run the complete Formats.Tests suite against the current exact HEAD and report command/runtime/exit code, not modify source or fixtures.
+
+- Test hardening commit `fe8962d` asserts multi-set fixture and nonzero mapper calls before injecting a later mapping failure. Run full suite against current HEAD (after this commit).
