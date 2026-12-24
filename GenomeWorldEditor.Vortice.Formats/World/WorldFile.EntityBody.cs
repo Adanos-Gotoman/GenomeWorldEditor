@@ -79,6 +79,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public float[] WorldMatrix = Array.Empty<float>();
             public string TemplateName = "";
             public string TemplateGuid = "";
+            // Exact 20-byte identity from the non-helper TPLE header. DEC-38 measured that
+            // native SetCreator copies the template PropertyID into the optional Dynamic stamp;
+            // this is retained as provenance, not a decision to emit a stamp for every instance.
+            public byte[] TemplateCreatorStamp = Array.Empty<byte>();
             // Template-authored defaults retained as evidence for the eventual common-body builder.
             // These are not asserted to map 1:1 to serialized eCEntity fields yet.
             public float[] TemplateLocalMatrix = Array.Empty<float>();
@@ -138,6 +142,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 WorldMatrix = (float[])worldMatrix.Clone(),
                 TemplateName = header.Name ?? "",
                 TemplateGuid = header.Guid ?? "",
+                TemplateCreatorStamp = TryDecodeTemplateIdentity(header.Guid, out var templateCreatorStamp)
+                    ? templateCreatorStamp : Array.Empty<byte>(),
                 TemplateLocalMatrix = header.LocalMatrix == null ? Array.Empty<float>() : (float[])header.LocalMatrix.Clone(),
                 TemplateEnabled = header.Enabled,
                 TemplateRenderingEnabled = header.RenderingEnabled,
@@ -254,6 +260,24 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 destination.TableChanged = true;
 
             return true;
+        }
+
+        private static bool TryDecodeTemplateIdentity(string value, out byte[] identity)
+        {
+            identity = Array.Empty<byte>();
+            if (string.IsNullOrEmpty(value) || value.Length != 40)
+                return false;
+            try
+            {
+                byte[] parsed = Convert.FromHexString(value);
+                if (parsed.Length != 20) return false;
+                identity = parsed;
+                return true;
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
         }
 
         private static bool ByteArraysEqual(byte[] left, byte[] right)
