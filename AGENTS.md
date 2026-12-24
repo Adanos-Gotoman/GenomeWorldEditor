@@ -696,3 +696,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - DEC-34 LocalMatrix defensive-copy assertion at `Program.cs:477-481` ran and passed.
 - This run accepts the current preparation-test harness on HEAD `3feb7ee`. It does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, DEC-35 native capture, or Static/Dynamic Factory. Retained TPLE values remain evidence/defaults, not proven serialized common-body fields. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27.
 - Original Genome launch diagnosis is outside this GWE chat. This pass did not start, attach, inject, patch or replace Genome, and did not modify original game data or the disposable project copy. DEC-35 and DEC-23 remain not passed.
+
+
+## Grok GWE work — DEC-37 (supersedes the GWE portion of DEC-36)
+- Keep Grok's GWE team responsibilities unchanged: reverse-engineering evidence, format research, code/test review, and independent local validation. The user's separate original-Genome assignment is outside the GWE workstream and must not block, gate, or replace GWE tasks.
+- Pull exact current `gwe_projectStruct` HEAD (currently expected after 3d80e51 and docs commits); verify branch, HEAD, and clean source/fixture tree.
+- Run `dotnet build tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug --no-incremental` and then `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from the GWE solution root.
+- Report exact commands, SDK/runtime, HEAD, exit codes, compile warnings/errors, all suite output lines, skips, and explicit confirmation of destination string-table preflight, static NODE rejection, inconsistent `StrIdx`, full-capacity rollback, TPLE defaults, and LocalMatrix defensive-copy assertions.
+- Do not modify source or fixtures. If any failure remains, report exact failure and stop; ChatGPT will own the fix. No claims of Dynamic Factory completion: `TryPrepareDynamicEntity` is still preparation-only.
