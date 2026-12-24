@@ -3054,7 +3054,7 @@ public partial class MainWindow
                 SectorDataList.Items.Insert(insertAt++, new EyeRow(
                     string.IsNullOrWhiteSpace(child.Label) ? "(unnamed)" : child.Label,
                     childKey, -1, EyeRow.Kind.Entity, false, row.Depth + 1,
-                    child.Label, false, child.Children.Count > 0, child.Guid));
+                    child.Label, false, child.Children.Count > 0, child.Guid, child.PropertySetDetails));
             }
             ReindexSectorRows();
         }
