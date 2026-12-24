@@ -688,6 +688,20 @@ for (int i3848 = 0; i3848 < node3848Paths.Length; i3848++)
     Check(parsed3848.ConsumedBytes == bytes3848.Length, Path.GetFileName(path3848) + " exact EOF");
     Check(parsed3848.Entities.All(e => e.RawRecord.Length > 0), Path.GetFileName(path3848) + " raw entity retention");
 }
+var landscape02Parsed = UnwrappedNode3848File.Read(File.ReadAllBytes(node3848Paths[3]), node3848Paths[3]);
+Check(landscape02Parsed.StringTable.Count > 0 &&
+      landscape02Parsed.StringTable[0] == "G3_Myrtana_Landscape_02_0",
+      "NODE 0x48 Landscape_02 reserved index 0 / first stored table entry");
+Check(landscape02Parsed.Entities[0].Name == "" &&
+      landscape02Parsed.Entities[^1].Name == "G3_Myrtana_Landscape_02_99",
+      "NODE 0x48 Landscape_02 1-based string table name mapping");
+Check(landscape02Parsed.Entities.SelectMany(e => e.PropertySets)
+      .All(ps => ps.SecondName == ps.Name),
+      "NODE 0x38/0x48 duplicate Property Set names agree in corpus");
+Check(landscape02Parsed.Entities.SelectMany(e => e.PropertySets)
+      .Where(ps => ps.BodyVersion == 1)
+      .All(ps => ps.InnerName == ps.Name),
+      "NODE 0x38/0x48 inner Property Set names agree in corpus");
 Console.WriteLine("Unwrapped NODE 0x38/0x48 bounded reader corpus tests passed.");
 
 Check(Convert.ToHexString(File.ReadAllBytes(dummyPath).AsSpan(15, 16)) == "FAF11EFFD4861E4E81E38A1BCFCA3183", "dummy water Root GUID");
