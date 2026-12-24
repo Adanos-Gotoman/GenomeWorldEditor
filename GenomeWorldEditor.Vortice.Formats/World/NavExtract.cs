@@ -106,6 +106,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             List<Vector3> fill, List<Vector3> edges, List<Vector3> paths, List<FreePoint> points, List<Zone> zoneRecords,
             ref int zones, ref int pathCount, ref int markCount)
         {
+            if (d.Length >= 2 && BitConverter.ToUInt16(d, 0) == 0x1E)
+                return ReadUnwrapped1E(file, d, wantZone, wantPath, wantFree,
+                    fill, edges, paths, points, zoneRecords, ref zones, ref pathCount, ref markCount);
+
             int tab = BitConverter.ToInt32(d, 10);
             string[] table = ReadTable(d, tab);
             if (table.Length == 0) return false;
@@ -210,6 +214,90 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 }
             }
             return any;
+        }
+
+        static bool ReadUnwrapped1E(string file, byte[] data, bool wantZone, bool wantPath, bool wantFree,
+            List<Vector3> fill, List<Vector3> edges, List<Vector3> paths, List<FreePoint> points,
+            List<Zone> zoneRecords, ref int zones, ref int pathCount, ref int markCount)
+        {
+            var parsed = UnwrappedNodeFile.Read(data, file);
+            bool any = false;
+            foreach (var entity in parsed.Entities)
+            {
+                bool isFreePoint = false;
+                foreach (var propertySet in entity.PropertySets)
+                {
+                    bool isZone = wantZone && propertySet.Name == "gCNavZone_PS";
+                    bool isPath = wantPath && propertySet.Name == "gCNavPath_PS";
+                    if (wantFree && propertySet.Name == "gCAIHelper_FreePoint_PS")
+                        isFreePoint = true;
+                    if (!isZone && !isPath) continue;
+
+                    var pointField = propertySet.Properties.FirstOrDefault(p =>
+                        p.Name == "Point" && p.Type == "bTValArray<class bCVector>");
+                    if (pointField == null || !TryReadVectorArray(pointField.RawData, out var local))
+                        continue;
+
+                    if (isZone && local.Count >= 3 && fill.Count < MaxFill)
+                    {
+                        Vector3[] polygon = AddZone(entity.WorldMatrix, local, fill, edges);
+                        if (polygon.Length >= 3)
+                        {
+                            zoneRecords.Add(new Zone
+                            {
+                                Name = string.IsNullOrWhiteSpace(entity.Name) ? "NavZone" : entity.Name,
+                                Guid = Convert.ToHexString(entity.Guid),
+                                File = file,
+                                Polygon = polygon
+                            });
+                            zones++;
+                            any = true;
+                        }
+                    }
+                    else if (isPath && local.Count >= 2)
+                    {
+                        AddPath(entity.WorldMatrix, local, paths);
+                        pathCount++;
+                        any = true;
+                    }
+                }
+
+                if (isFreePoint)
+                {
+                    points.Add(new FreePoint
+                    {
+                        Name = string.IsNullOrWhiteSpace(entity.Name) ? "FreePoint" : entity.Name,
+                        Guid = Convert.ToHexString(entity.Guid),
+                        File = file,
+                        Matrix = entity.WorldMatrix
+                    });
+                    markCount++;
+                    any = true;
+                }
+            }
+            return any;
+        }
+
+        static bool TryReadVectorArray(byte[] raw, out List<Vector3> vectors)
+        {
+            vectors = new List<Vector3>();
+            if (raw == null || raw.Length < 5 || raw[0] != 1) return false;
+            int count = BitConverter.ToInt32(raw, 1);
+            if (count < 0 || count > MaxPoints || raw.Length != 5 + count * 12) return false;
+            int offset = 5;
+            for (int i = 0; i < count; i++, offset += 12)
+            {
+                float x = BitConverter.ToSingle(raw, offset);
+                float y = BitConverter.ToSingle(raw, offset + 4);
+                float z = BitConverter.ToSingle(raw, offset + 8);
+                if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(z))
+                {
+                    vectors.Clear();
+                    return false;
+                }
+                vectors.Add(new Vector3(x, y, z));
+            }
+            return true;
         }
 
         static Vector3[] AddZone(float[] m, List<Vector3> local, List<Vector3> fill, List<Vector3> edges)
