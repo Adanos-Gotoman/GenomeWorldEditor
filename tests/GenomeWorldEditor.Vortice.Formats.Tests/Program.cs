@@ -346,6 +346,13 @@ Check(clothE.AsSpan(clothE.Length - 6).SequenceEqual(new byte[] { 0x3E, 0x00, 0x
 var paladin = WorldFile.Open(File.ReadAllBytes(paladinPath), paladinPath);
 Check(paladin.Bytes().AsSpan().SequenceEqual(File.ReadAllBytes(paladinPath)), "Paladin dynamic WorldFile Bytes round-trip is byte-identical");
 Check(paladin.Ents[1].Name == "Paladin_02", "Paladin_02 entity name");
+Check(paladin.Ents[0].LrentEntityVersion == 0x40 && paladin.Ents[0].DynamicEntityVersion == 0x53,
+    "Paladin Root retains persisted gCEntity 0x40 and eCDynamicEntity 0x53 versions");
+Check(paladin.Ents[1].LrentEntityVersion == 0x40 && paladin.Ents[1].DynamicEntityVersion == 0x53,
+    "Paladin_02 retains persisted gCEntity 0x40 and eCDynamicEntity 0x53 versions");
+Check(cpt.Ents[1].LrentEntityVersion == 0x40 && cpt.Ents[1].DynamicEntityVersion == 0x53,
+    "CPT dynamic entity retains persisted envelope versions");
+
 var paladinTask = paladin.BodyOf(1).Classes.First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
 Check(paladinTask.RawData.Length == 2 && paladin.Table[BitConverter.ToUInt16(paladinTask.RawData, 0)] == "ZS_Guard", "Paladin_02 world CurrentTask ZS_Guard");
 var paladinTple = TemplateFileReader.Parse(File.ReadAllBytes(paladinTplePath), paladinTplePath);
