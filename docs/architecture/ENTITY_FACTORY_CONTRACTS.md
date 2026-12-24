@@ -238,3 +238,32 @@ A future builder cannot be a single `EntityBody -> byte[]` routine. At minimum i
 5. A multi-file save plan for the matching `.node`/`.lrentdat` and `.secdat` registrations.
 
 Do not implement the builder by filling guessed zeroes for opaque fields. A new record must first be derived from a measured native creation/save experiment or a fully understood editor-produced record, and then pass save/reopen and original-game load.
+
+
+## 10. Prepared TPLE input versus serialized record — provenance boundary
+
+This table is an implementation boundary, not a claim that similarly named fields share a binary layout.
+
+| Prepared input | Source/evidence | Serialized destination | Current status |
+|---|---|---|---|
+| Instance GUID | Caller-supplied 16 bytes | Shared eCEntity body GUID slot (16 bytes) | Slot measured; generation/identity policy for a new instance remains an explicit factory decision |
+| Instance name | Caller-supplied string | Shared body length-prefixed name | Slot measured; writer must use destination string-table semantics |
+| World matrix | Caller-supplied 16 floats | Shared body 16-float world matrix | Slot measured; transform convention/parent composition must be verified |
+| Template GUID/name | TPLE non-helper header | No proven direct shared-body slot | Retain as provenance; do not silently substitute for instance GUID/name |
+| Template local matrix | TPLE non-helper header | No proven direct shared-body slot | Retain as source default/evidence only |
+| Enabled/render/collision/processing flags | TPLE non-helper header | Candidate common-body fields are within opaque regions; no 1:1 mapping established | Retain as defaults only; do not emit into guessed offsets |
+| RenderAlpha / InsertType / LastRenderPriority | TPLE non-helper header | Candidate common-body fields are within mixed typed/opaque tail; exact mapping unproven | Retain as defaults only |
+| Property Sets | TPLE class blocks | Shared body class records | Wrapper conversion and string-index remapping implemented; class/property opaque bytes still need version-specific audit |
+| Creator stamp | Native dynamic envelope | Optional 20-byte bCPropertyID before shared body | Layout and CreateRandom behavior audited; policy for new instance not selected |
+| Dynamic envelope versions | Native writer/reader | gCEntity 0x40 then eCDynamicEntity 0x53 | Native save/load chain measured; production writer absent |
+| Parent/children | Source hierarchy and WorldFile links | File-level index pairs and/or proxy properties | Requires explicit link/proxy policy and atomic index remapping |
+| Sector membership | Sector/SECDAT structures | .secdat registration and owning .lrentdat stem | Separate multi-file save plan required |
+
+### Required next native evidence
+
+1. Obtain a controlled Genome editor-created Dynamic Entity saved to a disposable copy of the game data, then reopen it in the editor and retail runtime. Compare the complete record against its source TPLE and a no-edit control.
+2. If GUI instantiation cannot be automated, use the editor's own native instantiate/save path in a dedicated disposable project; record exact template, instance GUID, parent, transform, sector and output file hashes.
+3. Align record offsets field-by-field with the current ReadEntityCommon and native Write@gCEntity / Write@eCDynamicEntity call chain. Mark each byte range as measured, copied opaque, derived, or unresolved.
+4. Only then implement a record builder. A successful WorldFile.Bytes() round trip of existing records is not evidence that a newly synthesized record is valid.
+
+No source-code writer is authorized by this audit. Static NODE has a separate envelope and geometry-layer registration path and must not reuse the Dynamic writer.
