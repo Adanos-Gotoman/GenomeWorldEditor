@@ -613,3 +613,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — Defensive copy regression for template local transform
 - Added a test that mutates the source TPLE `LocalMatrix` after `TryPrepareDynamicEntity` and verifies the prepared model retains its original value, then restores the source fixture in memory. This proves the newly retained template-local matrix is a defensive snapshot, not an alias.
 - Commit bd162e9. Local execution pending.
+
+
+2026-12-25 — Prepared-input / serialized-record provenance boundary
+- Added §10 to ENTITY_FACTORY_CONTRACTS.md separating caller instance identity/transform, TPLE provenance/defaults, converted Property Sets, native dynamic envelope, links and sector registration. It explicitly prevents treating TPLE flags/local matrix as known eCEntity offsets and prevents treating WorldFile.Bytes() existing-record round-trip as proof of new-record construction.
+- Next evidence required is a controlled Genome editor-created Dynamic Entity saved to disposable game data and reopened in editor/runtime, with full record bytes, hashes, source TPLE, transform, parent and sector recorded. Commit 83445ab.
+- Added a defensive-copy test for the retained template LocalMatrix. Commit bd162e9. Local execution pending.
