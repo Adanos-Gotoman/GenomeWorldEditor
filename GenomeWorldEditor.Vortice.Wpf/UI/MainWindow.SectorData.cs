@@ -1583,7 +1583,7 @@ public partial class MainWindow
             if (!listed || loose > 0)
             {
                 string looseKey = "loose:" + (_sectorTreeRoot ?? "");
-                SectorDataList.Items.Add(new EyeRow("no sector (" + loose + ")", looseKey, -1, EyeRow.Kind.Folder, false, 0, "no sector", false));
+                SectorDataList.Items.Add(new EyeRow("unassigned (viewport: " + loose + ")", looseKey, -1, EyeRow.Kind.Folder, false, 0, "unassigned (viewport)", false));
                 if (looseKey.Length > 0) _sectorRowByKey[looseKey] = SectorDataList.Items.Count - 1;
             }
             if (!string.IsNullOrEmpty(keep))
@@ -1681,7 +1681,7 @@ public partial class MainWindow
         if (string.IsNullOrEmpty(row.Key)) return;
         if (row.Key.StartsWith("loose:", StringComparison.OrdinalIgnoreCase))
         {
-            row.SetLabel("no sector (" + LooseSceneCount() + ")");
+            row.SetLabel("unassigned (viewport: " + LooseSceneCount() + ")");
             MarkAssign(row);
             return;
         }
@@ -1706,7 +1706,8 @@ public partial class MainWindow
             ? (string.IsNullOrEmpty(row.Leaf) ? System.IO.Path.GetFileName(row.Key) : row.Leaf)
             : SectorShownName(row.Key);
         if (row.Twist) row.SetOpen(_sectorExpanded.Contains(row.Key));
-        row.SetLabel(st.count > 0 ? leaf + "  (" + st.count + ")" : leaf);
+        // The label is disk identity only. Hidden state remains an optional viewport overlay.
+        row.SetLabel(leaf);
         row.SetHidden(st.count > 0 && st.hidden == st.count);
         MarkAssign(row);
     }
@@ -1938,8 +1939,8 @@ public partial class MainWindow
         dirs.TryGetValue(key, out var st);
         string leaf = System.IO.Path.GetFileName(key);
         if (string.IsNullOrEmpty(leaf)) leaf = key;
-        string label = st.count > 0 ? leaf + "  (" + st.count + ")" : leaf;
-        var folderRow = new EyeRow(label, key, -1, EyeRow.Kind.Folder, st.count > 0 && st.hidden == st.count, depth, leaf, open);
+        // Counts belong to the optional viewport overlay, not the disk inventory.
+        var folderRow = new EyeRow(leaf, key, -1, EyeRow.Kind.Folder, st.count > 0 && st.hidden == st.count, depth, leaf, open);
         MarkAssign(folderRow);
         SectorDataList.Items.Add(folderRow);
         _sectorRowByKey[key] = SectorDataList.Items.Count - 1;
@@ -1976,10 +1977,10 @@ public partial class MainWindow
             files.TryGetValue(file, out var fs);
             string name = System.IO.Path.GetFileName(file);
             string shown = SectorShownName(file);
-            string flabel = fs.count > 0 ? shown + "  (" + fs.count + ")" : shown;
+            // A file row names the source file. Do not append scene-derived entity counts.
             bool twist = CanExpandSectorFile(file);
             bool fileOpen = twist && _sectorExpanded.Contains(file);
-            var fileRow = new EyeRow(flabel, file, -1, EyeRow.Kind.SourceFile, fs.count > 0 && fs.hidden == fs.count, child, name, fileOpen, twist);
+            var fileRow = new EyeRow(shown, file, -1, EyeRow.Kind.SourceFile, fs.count > 0 && fs.hidden == fs.count, child, name, fileOpen, twist);
             MarkAssign(fileRow);
             SectorDataList.Items.Add(fileRow);
             _sectorRowByKey[file] = SectorDataList.Items.Count - 1;
