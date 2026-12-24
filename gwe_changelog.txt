@@ -409,3 +409,6 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-24 — DEC-16-NAVEXTRACT-UNWRAPPED-1E
 - `NavExtract.ReadFiles` now routes unwrapped NODE `0x1E` to `UnwrappedNodeFile.Read`; extracts NavZone/NavPath Point only when Property Set and field type match `gCNavZone_PS` / `gCNavPath_PS` + `Point : bTValArray<class bCVector>`. Requires exact vector-array payload length; reuses established matrix/coordinate transform. `0x53` extraction unchanged (`404ebd0`, `7f8e956`).
 - Added synthetic triangle extraction and six-file `0x1E` corpus invariants (`4975acd`, `a9c7f12`; accidental changes to existing `0x53` test expectations reverted in `ebeccbc`). Build/full harness and actual retail `0x1E` NavZone counts pending Grok validation.
+
+- Grok `fae94c6`: independently built WPF Debug (0 errors, 90 existing warnings) and ran Formats.Tests (exit 0) for the prior Sector Data 0x1E integration; interactive UI acceptance remains open. Also published a measured B-status passport/corpus/unknown-field report for seven NODE 0x38/0x48 files; all seven independent walks reach EOF, but no reader exists yet.
+- ChatGPT `404ebd0` + `4975acd` + `a9c7f12`: added unwrapped 0x1E NavExtract input and synthetic + corpus invariants. Grok validation of this new change is pending.
