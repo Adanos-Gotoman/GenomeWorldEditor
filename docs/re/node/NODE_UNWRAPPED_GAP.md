@@ -314,3 +314,10 @@ Until root cause is demonstrated and fixed against raw offsets, do not integrate
 Byte-level diagnosis is in [NODE_1E_READER_FAILURE.md](NODE_1E_READER_FAILURE.md). The first mismatch was the class header: `ReadPropertySet` skipped 6 bytes after the class version and then read U16 `0x4365` (`eC`) as a name length. Measured unwrapped `0x1E` class records skip 4 bytes, read two length-prefixed names, then object version / objectSize. The class body starts with an inner length-prefixed name and 20 opaque bytes before propertyCount.
 
 After that layout was applied, the unmodified full harness exited 0. All six `0x1E` samples now pass `UnwrappedNodeFile.Read` with the §8 counts and EOF consumption. `WorldFile` `0x53` is unchanged. The reader is still not wired into `NodeFile.Read`, Entity Admin or scene import. User acceptance remains open.
+
+
+## 12. Sector Data read-only integration (2026-12-24)
+
+`MainWindow.SectorData.ReadPayloadRows` now dispatches `.node` files whose leading U16 is `0x1E` to `UnwrappedNodeFile.Read` (`c8c1049`). It displays entity name/GUID, world-matrix position, ordered Property Set names, field type/flags/size and RAW payload preview, opaque class tails, and the entity tree from measured link pairs. This bypasses `WorldFile.Open` only for this exact version; `0x53` remains unchanged.
+
+This is not mesh/scene import, semantic field decoding, transform editing, or a writer. `SectorSaveService` and `NodeFile` save offsets must not be used for unwrapped `0x1E`. WPF compile and interactive acceptance are pending. First manual checks should use Faring Dummy Water (3 entities / 3 classes / 17 properties / 2 links) and Landscape_03 (182 / 432 / 2030 / 181), confirming child expansion, selection, and coordinate focus.
