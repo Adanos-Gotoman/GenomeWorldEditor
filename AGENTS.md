@@ -866,6 +866,19 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Inspect NODE 0x1E / 0x38 / 0x48 dispatch. Confirm only proven parser paths are enabled; do not force unknown versions into WorldFile. Report exact corpus examples, counts, parser outcomes, warnings and skips.
 - Re-audit scene-derived visibility/loose overlay versus disk inventory. Report exact HEAD, commands, SDK/runtime, exit codes, test suite lines/skips. Do not edit source, fixtures, or reports. Interactive UI test must be marked unperformed unless actually performed.
 
+
+## ChatGPT implementation correction — `.sec` is metadata, `.secdat` is the layer manifest (2026-12-25)
+- Re-read Grok's retail-runtime report `docs/re/secdat/SECDAT_RUNTIME.md` against `SecDat.cs`. It explicitly establishes that `gCSector::GetFileExt` is `.sec`, `GetDataFileExt` is `.secdat`, and `DoLoadData` reads the layer lists from `.secdat`; `.sec` uses a different sector metadata reader (object version + optional Bool), not the `SecDat` layer-list format.
+- Corrected the earlier DEC-43 UI exposure: `.sec` remains visible as a sector metadata file but is non-expandable and is never passed to `SecDat.Read`. Only `.secdat` opens the dynamic/geometry layer list. Commits `8c24f37`, `04f6178`.
+- `SectorShownName` now counts `.sec` and `.lrent` siblings too, preventing same-stem file labels from colliding. Commit `260df64`.
+- The earlier commit `071dc0d` had incorrectly routed `.sec` through `SecDat.Read`; this was corrected before claiming validation. Grok must specifically verify the distinction on exact HEAD.
+
+## Grok DEC-45 — retail-correct SEC / SECDAT / LRENT validation
+- Pull exact current `gwe_projectStruct` HEAD including `8c24f37`, `04f6178`, `260df64` and docs. Read `docs/re/secdat/SECDAT_RUNTIME.md` and `GenomeWorldEditor.Vortice.Formats/World/SecDat.cs` first.
+- Read-only audit: verify `.sec` is visible as metadata but non-expandable and never passed to `SecDat.Read`; `.secdat` alone supplies layer lists (dynamic stems first, then geometry stems). Verify duplicate labels are disambiguated when same-stem `.sec/.secdat/.lrent/.lrentdat/.node` siblings coexist.
+- Validate `.lrent` semantics against retail `ImportDynamicLayer` and actual corpus before accepting `WorldFile.Open` / `LrentdatExtractor` as an entity payload reader. Distinguish archive `.lrent` from data `.lrentdat`; do not assume interchangeability.
+- Re-run exact-HEAD solution Debug build, no-incremental Formats.Tests and full harness. Report exact HEAD, commands, SDK/runtime, exit codes, warnings, suite lines/skips. Do not edit source/fixtures/reports. Interactive UI remains untested unless actually performed.
+
 ## Grok result — DEC-42 Sector Data latest-head re-audit (2026-12-25)
 - Exact HEAD `4cdaa757ddc6e1ee5eb27bfcb4cc307f2dcbc01e` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
 - Evidence: `docs/re/secdat/SECTOR_DATA_LATEST_HEAD.md`. DEC-40 `4c0be05` and the earlier DEC-42 `ee6da60` snapshot are not validation of this HEAD.

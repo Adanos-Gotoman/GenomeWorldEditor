@@ -687,3 +687,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Sector Data — manifest and legacy read diagnostics
 - `DescribePayloadRead` summaries now log for `.sec`, `.secdat`, and `.lrent` alongside `.node` and `.lrentdat`, so manifest counts and legacy payload outcomes are visible. Commit `7094b08`.
 - This is not yet a claim that manifest entries are navigable file rows or that `.lrent` is fully validated. Grok DEC-44 owns exact-HEAD validation and corpus evidence.
+
+
+### Correction — `.sec` metadata vs `.secdat` layer manifest
+- Retail-runtime evidence in `docs/re/secdat/SECDAT_RUNTIME.md` shows `.sec` is the sector metadata extension; `GetDataFileExt@gCSector` is `.secdat`, and `DoLoadData@gCSector` reads dynamic/geometry stem lists from `.secdat`. `.sec` is not a `SecDat` list.
+- GWE now lists `.sec` as non-expandable metadata and only parses `.secdat` via `SecDat.Read`. Sibling label disambiguation includes `.sec` and `.lrent`. Commits `8c24f37`, `04f6178`, `260df64`.
+- Earlier `.sec`-through-`SecDat.Read` exposure from `071dc0d` was incorrect and is corrected. Grok DEC-45 must verify archive `.lrent` versus data `.lrentdat` semantics and exact-HEAD tests.
