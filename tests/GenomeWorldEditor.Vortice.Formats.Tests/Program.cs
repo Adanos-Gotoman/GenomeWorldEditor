@@ -394,6 +394,25 @@ foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
 Check(convertedPaladinSets == paladinTple.EntityHeader.PropertySetData.Length && convertedPaladinSets > 0,
     "all Paladin TPLE Property Sets have conversion coverage");
 
+var remappedPaladinSets = 0;
+foreach (var propertySet in paladinTple.EntityHeader!.PropertySetData)
+{
+    int remapCalls = 0;
+    Check(WorldFile.TryConvertTemplatePropertySet(
+        propertySet,
+        paladinTple.StringTable,
+        index => { remapCalls++; return index + 1; },
+        out var remappedBlock), "Paladin TPLE Property Set remaps: " + propertySet.Name);
+    Check(remapCalls > 0, "Paladin TPLE Property Set invokes destination string mapper: " + propertySet.Name);
+    Check(remappedBlock.Length == propertySet.RawData.Length - 6,
+        "Paladin TPLE remapped block keeps converted length: " + propertySet.Name);
+    Check(!remappedBlock.AsSpan().SequenceEqual(convertedPaladinSets == 0 ? Array.Empty<byte>() : propertySet.RawData),
+        "Paladin TPLE remapped block is distinct from source wrapper: " + propertySet.Name);
+    remappedPaladinSets++;
+}
+Check(remappedPaladinSets == convertedPaladinSets, "all Paladin TPLE Property Sets exercise non-identity string remapping");
+
+
 Check(paladinTpleTask.RawData.Length == 2 && paladinTple.StringTable[BitConverter.ToUInt16(paladinTpleTask.RawData, 0)] == "", "Paladin_02 TPLE CurrentTask empty");
 
 Check(!shyb.Ents[0].HasEntityCreatorStamp && !shyb.Ents[1].HasEntityCreatorStamp, "SHyb controls have no creator stamp");
