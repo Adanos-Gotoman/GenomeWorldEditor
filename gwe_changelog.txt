@@ -775,3 +775,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-25 — Correct SECDAT diagnostic terminology
 - `.secdat` now logs `manifest layer stems=N` instead of generic `entities=0`; entity summaries remain for `.node` and `.lrentdat`. Commit `00c2175`.
+
+
+2026-12-25 — Grok DEC-46 Sector Data extension roles
+- Exact HEAD `22fbe7e`. Evidence `docs/re/secdat/SECTOR_DATA_EXTENSION_ROLES.md`. Source and fixtures unchanged.
+- `.sec` / `.lrent` / `.lrgeo` / `.lrgeodat` are visible and non-expandable. `.secdat` is the manifest reader. `.lrentdat` / `.node` are entity payload readers.
+- After `c5cd636`, sibling labels are unique. After `00c2175`, `.secdat` logs `manifest layer stems=N`. Manifest child rows still navigate by GWE-local `RevealPayloadName` order.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.

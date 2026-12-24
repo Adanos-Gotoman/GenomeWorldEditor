@@ -127,3 +127,5 @@
 - **DEC-40 Sector Data disk-authority audit** — HEAD `4c0be05`. Expanded payload rows are disk-backed after `3ecaa25` / `84fde71`. File/folder counts, hidden flags and loose rows still come from `LoadedScene`. CPT/Ardea/Faring VFX/Start_Points/Dummy Water reconciled. См. [secdat/SECTOR_DATA_DISK_AUTHORITY.md](secdat/SECTOR_DATA_DISK_AUTHORITY.md).
 
 - **DEC-42 Sector Data latest-head re-audit** — HEAD `4cdaa75`. File/folder labels are disk names only. Hidden-all glyph and loose row remain viewport overlays. `.sec` / `.lrent` are listed, but current readers fail the loose corpus. NODE `0x38`/`0x48` still not dispatched. См. [secdat/SECTOR_DATA_LATEST_HEAD.md](secdat/SECTOR_DATA_LATEST_HEAD.md).
+
+- **DEC-46 Sector Data extension roles** — HEAD `22fbe7e`. `.sec` / `.lrent` / `.lrgeo` / `.lrgeodat` visible and non-expandable. `.secdat` is the only Sector Data payload caller of `SecDat.Read`. `.lrentdat` / `.node` are entity payload readers. Sibling labels unique after `c5cd636`. Manifest child rows remain stem Entity rows. См. [secdat/SECTOR_DATA_EXTENSION_ROLES.md](secdat/SECTOR_DATA_EXTENSION_ROLES.md).

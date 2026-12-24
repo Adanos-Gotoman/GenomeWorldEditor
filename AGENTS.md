@@ -932,3 +932,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `DescribePayloadRead` counts parsed entity records via `PayloadRow.SourceIndex`; `.secdat` rows are manifest stems and intentionally have no entity SourceIndex. Logging the generic summary for `.secdat` misleadingly emitted `entities=0` even when the manifest contained layer entries.
 - Split diagnostics: `.secdat` now logs `manifest layer stems=N`; only `.node` and `.lrentdat` use the entity/property-set summary. Commit `00c2175`.
 - Grok DEC-47 remains read-only and must validate the current HEAD including this diagnostic-only change.
+
+
+## Grok result — DEC-46 Sector Data extension roles and manifest navigation boundary (2026-12-25)
+- Exact HEAD `22fbe7e58ee6d9dedcecc439cc9a57d7d5aa239e` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_EXTENSION_ROLES.md`. DEC-42 `4cdaa75` and the earlier DEC-46 `f015a7e` / `1b0fe44` snapshots are not validation of this HEAD.
+- Verified on this HEAD: `.sec` visible/non-expandable and never passed to `SecDat.Read` from the Sector Data payload path; `.secdat` is the only Sector Data payload caller of `SecDat.Read`; `.lrent` visible/non-expandable and `ReadPayloadRows` returns empty before `WorldFile.Open` / `LrentdatExtractor`; `.lrentdat` and `.node` are entity payload readers; `.lrgeo` / `.lrgeodat` visible/non-expandable.
+- After `c5cd636`, sibling labels are unique: `uniqueLabels=8086`, `collidingLabels=0`. After `00c2175`, `.secdat` logs `manifest layer stems=N`; listing/expand/payload roles are unchanged.
+- `.secdat` child rows remain generic Entity rows containing stems. Double-click `RevealPayloadName` uses GWE-local order and currently lands on `.lrentdat` / `.node`. Retail import opens `.lrent` / `.lrgeo`. Exact target is not unique; DEC-47 owns the path-resolution proof. KapDun Unicode misses remain.
+- Commands: solution Debug build exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
