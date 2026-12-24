@@ -853,3 +853,15 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - DEC-40 identified `ReadStems` swallowing `.secdat` parse exceptions and `EnsureStemMap` swallowing directory enumeration errors. Both failures are now logged with the source path/root and exception type/message rather than silently appearing as an empty mapping.
 - The parse result remains cached for the current cache lifetime to avoid repeated failures/log spam; this does not convert the failed index into a valid empty manifest. Full structured error rows remain a future disk-inventory service task.
 - Commit `d1d4eb6`. Grok DEC-43 must verify logging paths and exact-HEAD build/tests.
+
+
+## ChatGPT implementation follow-up — manifest and legacy payload read summaries
+- Sector Data now logs `DescribePayloadRead` summaries for `.sec` and `.secdat` manifest payloads and `.lrent` as well as `.node` / `.lrentdat`. This makes manifest entry counts and legacy dynamic payload read outcomes visible in the same diagnostics stream.
+- Commit `7094b08`. This is diagnostic only; it does not claim that `.sec`/`.secdat` child entries are yet navigable file rows, nor that legacy `.lrent` semantics are fully validated.
+
+## Grok DEC-44 — validate all Sector Data extensions on exact HEAD
+- Pull exact current `gwe_projectStruct` HEAD including `7094b08` and all prior DEC-43 work. Read-only audit and exact-HEAD solution Debug build, no-incremental Formats.Tests and full harness.
+- Inspect `.sec` / `.secdat` expansion: determine whether manifest entries are represented as file references or currently rendered as entity rows; verify path resolution, duplicate stems, missing referenced files, and whether `.sec` is a true index or alias for `.secdat` in corpus. Do not invent semantics.
+- Validate `.lrent` with real files and compare with `.lrentdat`; if only stubs/unsupported structures exist, report evidence and keep it read-only.
+- Inspect NODE 0x1E / 0x38 / 0x48 dispatch. Confirm only proven parser paths are enabled; do not force unknown versions into WorldFile. Report exact corpus examples, counts, parser outcomes, warnings and skips.
+- Re-audit scene-derived visibility/loose overlay versus disk inventory. Report exact HEAD, commands, SDK/runtime, exit codes, test suite lines/skips. Do not edit source, fixtures, or reports. Interactive UI test must be marked unperformed unless actually performed.
