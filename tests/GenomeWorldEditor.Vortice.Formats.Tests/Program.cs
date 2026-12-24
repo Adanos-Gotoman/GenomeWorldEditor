@@ -148,17 +148,25 @@ void AddBodyLp(string value)
     propertyBody.AddRange(BitConverter.GetBytes((ushort)bytes.Length));
     propertyBody.AddRange(bytes);
 }
-AddBodyLp("eCVisualMeshStatic_PS");
+AddBodyLp("gCNavZone_PS");
 propertyBody.AddRange(new byte[20]);
 propertyBody.AddRange(BitConverter.GetBytes((ushort)0x1E));
 propertyBody.AddRange(BitConverter.GetBytes(1)); // property count
-AddBodyLp("ResourceFileName"); AddBodyLp("bCString");
+AddBodyLp("Point"); AddBodyLp("bTValArray<class bCVector>");
 propertyBody.AddRange(BitConverter.GetBytes((ushort)0x1E));
-propertyBody.AddRange(BitConverter.GetBytes(3));
-propertyBody.AddRange(new byte[] { 0x41, 0x42, 0x43 });
-AddU16(0x32); syntheticNodeBytes.AddRange(BitConverter.GetBytes(1)); AddLp("eCVisualMeshStatic_PS");
+var syntheticVectors = new List<byte> { 1 };
+syntheticVectors.AddRange(BitConverter.GetBytes(3));
+foreach (var v in new[] { (0f, 0f, 0f), (100f, 0f, 0f), (0f, 100f, 0f) })
+{
+    syntheticVectors.AddRange(BitConverter.GetBytes(v.Item1));
+    syntheticVectors.AddRange(BitConverter.GetBytes(v.Item2));
+    syntheticVectors.AddRange(BitConverter.GetBytes(v.Item3));
+}
+propertyBody.AddRange(BitConverter.GetBytes(syntheticVectors.Count));
+propertyBody.AddRange(syntheticVectors);
+AddU16(0x32); syntheticNodeBytes.AddRange(BitConverter.GetBytes(1)); AddLp("gCNavZone_PS");
 syntheticNodeBytes.AddRange(new byte[] { 0x01, 0x00, 0x01, 0x01, 0x00, 0x01 });
-AddLp("eCVisualMeshStatic_PS");
+AddLp("gCNavZone_PS");
 syntheticNodeBytes.AddRange(new byte[] { 0x01, 0x00, 0x00, 0x01, 0x00 });
 AddU16(1);
 int syntheticBodySizeOffset = syntheticNodeBytes.Count;
@@ -169,13 +177,27 @@ var syntheticNode = UnwrappedNodeFile.Read(syntheticNodeBytes.ToArray(), "synthe
 Check(syntheticNode.Entities.Count == 1 && syntheticNode.Entities[0].Name == "SyntheticRoot",
       "synthetic bounded unwrapped NODE entity");
 Check(syntheticNode.Entities[0].PropertySets.Count == 1 &&
-      syntheticNode.Entities[0].PropertySets[0].Name == "eCVisualMeshStatic_PS",
+      syntheticNode.Entities[0].PropertySets[0].Name == "gCNavZone_PS",
       "synthetic bounded unwrapped NODE property set");
 Check(syntheticNode.Entities[0].PropertySets[0].Properties.Count == 1 &&
-      syntheticNode.Entities[0].PropertySets[0].Properties[0].RawData.SequenceEqual(new byte[] { 0x41, 0x42, 0x43 }),
+      syntheticNode.Entities[0].PropertySets[0].Properties[0].RawData.SequenceEqual(syntheticVectors),
       "synthetic bounded unwrapped NODE raw property payload");
 Check(syntheticNode.ConsumedBytes == syntheticNodeBytes.Count,
       "synthetic bounded unwrapped NODE exact EOF");
+string syntheticNavPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+    "gwe-nav-1e-" + Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".node");
+try
+{
+    File.WriteAllBytes(syntheticNavPath, syntheticNodeBytes.ToArray());
+    var syntheticNav = NavExtract.ReadFiles(new[] { syntheticNavPath });
+    Check(syntheticNav.Zones == 1 && syntheticNav.ZoneRecords.Length == 1 &&
+          syntheticNav.ZoneRecords[0].Polygon.Length == 3,
+          "NavExtract reads a measured Point vector array from unwrapped NODE 0x1E");
+}
+finally
+{
+    try { File.Delete(syntheticNavPath); } catch { }
+}
 var malformedNode = syntheticNodeBytes.ToArray();
 Buffer.BlockCopy(BitConverter.GetBytes(8), 0, malformedNode, syntheticBodySizeOffset, 4);
 ExpectInvalid(() => UnwrappedNodeFile.Read(malformedNode, "synthetic-bad-class-boundary.node"),
@@ -211,7 +233,7 @@ Check(!shyb.HasRetailNodeTree(), "SHyb is not retail helper tree");
 Check(shyb.Ents[0].Name == "Root" && shyb.BodyOf(1).HasEntityParent, "SHyb child has parent");
 Check(Convert.ToHexString(shyb.BodyOf(1).ParentGuid) == Convert.ToHexString(shyb.Ents[0].Guid), "SHyb child parent is Root");
 var crystal = shyb.BodyOf(1);
-var visual = crystal.Classes.First(c => c.Name == "eCVisualMeshStatic_PS");
+var visual = crystal.Classes.First(c => c.Name == "gCNavZone_PS");
 var resource = visual.Fields.First(f => f.Name == "ResourceFileName");
 Check(resource.DataSize == 2 && resource.Text == "G3_Object_Crystal_01.xcmsh", "crystal resource string");
 
@@ -322,7 +344,7 @@ Check(unwrappedDummy.Entities[0].PropertySets.Count == 0 &&
       unwrappedDummy.Entities[2].PropertySets.SelectMany(x => x.Properties).Count() == 17,
       "bounded unwrapped NODE retains measured property-set and property counts");
 Check(unwrappedDummy.Entities[2].PropertySets.Select(x => x.Name).SequenceEqual(new[]
-      { "eCVisualMeshStatic_PS", "eCCollisionShape_PS", "eCIlluminated_PS" }),
+      { "gCNavZone_PS", "eCCollisionShape_PS", "eCIlluminated_PS" }),
       "bounded unwrapped NODE preserves ordered property-set names");
 Check(unwrappedDummy.Entities[0].ExtraValue == 0 &&
       unwrappedDummy.Entities[1].ExtraValue == -1 &&
