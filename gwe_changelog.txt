@@ -749,3 +749,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Retail runtime report proves `.sec` is sector metadata while `.secdat` is the layer manifest. `.sec` is visible but non-expandable; only `.secdat` is parsed by SecDat.Read. Commits `8c24f37`, `04f6178`.
 - Disambiguated same-stem labels for `.sec` and `.lrent` siblings. Commit `260df64`.
 - Grok DEC-45 assigned to validate retail-correct extension semantics, `.lrent` vs `.lrentdat`, exact-HEAD build/tests.
+
+
+2026-12-25 — Correct LRENT / LRENTDAT roles
+- `.lrent` is the dynamic-layer header, `.lrentdat` contains entity records. Sector Data now shows `.lrent` as non-expandable metadata and reads entities only from `.lrentdat`. Commit `2a52483`.
+- Grok DEC-46 assigned to verify all extension roles, manifest references/path resolution, exact-HEAD build/tests.
