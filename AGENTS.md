@@ -704,3 +704,15 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Run `dotnet build tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug --no-incremental` and then `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj -c Debug` from the GWE solution root.
 - Report exact commands, SDK/runtime, HEAD, exit codes, compile warnings/errors, all suite output lines, skips, and explicit confirmation of destination string-table preflight, static NODE rejection, inconsistent `StrIdx`, full-capacity rollback, TPLE defaults, and LocalMatrix defensive-copy assertions.
 - Do not modify source or fixtures. If any failure remains, report exact failure and stop; ChatGPT will own the fix. No claims of Dynamic Factory completion: `TryPrepareDynamicEntity` is still preparation-only.
+
+
+## Grok result — DEC-37 closed by DEC-36 exact-head validation
+- DEC-36 independently ran on exact code HEAD `3feb7eed8819bb6d8dc923f58aeb40a891a2e07a` after fix `3d80e51`: no-incremental build had 0 errors and 44 existing warnings; full `Formats.Tests` exited 0 with eight passed suite lines and zero skips. DEC-32 destination-table checks, DEC-33 TPLE-default checks, and DEC-34 LocalMatrix defensive-copy check all executed and passed.
+- Compared `3feb7ee` to current branch head before this documentation update: four commits ahead, and only `AGENTS.md`, `docs/DECOMPILATION_ROADMAP.md`, `docs/re/README.md`, and `gwe_changelog.txt` changed. No source or test files changed, so the passing test evidence applies to current code.
+- DEC-37 is closed as redundant; do not rerun solely because of documentation-only commits.
+
+## Grok GWE follow-up — DEC-38 audit native Dynamic envelope and creator stamp
+- Continue GWE reverse engineering independently of the separate original-Genome assignment. Do not make that separate assignment a dependency for this task.
+- Use existing local game corpus and retail/editor DLL evidence to reconcile the persisted Dynamic record prefix: `gCEntity` version `0x40`, `eCDynamicEntity` version `0x53`, optional 20-byte `bCPropertyID` creator stamp, and the shared body boundary. Trace native read/write call chains, exact byte consumption/order, conditional presence rules, and the semantics (or explicitly unknown status) of the final four creator-stamp bytes.
+- Compare multiple real `.lrentdat` Dynamic records, including Paladin/CPT fixtures, and document offsets/lengths with reproducible hex evidence. Distinguish measured from inferred. Do not normalize unknown bytes or assume `CreateRandom` is the correct new-instance policy without proof.
+- Deliver/update an evidence passport and identify the exact missing fields/offsets that still prevent a no-donor record writer. No production writer changes and no fixture edits. Keep Static Factory and NODE runtime acceptance as separate open tracks.
