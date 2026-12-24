@@ -784,3 +784,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - DEC-38 measured envelope evidence is present in `docs/re/entity_factory/README.md` §19: native write/read order, wrapped census, Paladin/CPT/Ardea/SysDyn controls, stamp-tail semantics, and remaining writer gaps. §19.4 and §19.9 still describe the pre-`8ec76d7` GWE reader that treated any nonzero creator byte as a stamp. This validation did not rewrite §19.
 - DEC-40 read-only Sector Data disk-authority audit had not started at the time of this report.
 - This run accepts the current preparation-test harness on HEAD `fb8d3c2`. It does not accept DEC-17 Sector Data integration, DEC-23 GUI instantiate, DEC-35 native capture, or Static/Dynamic Factory. `TryPrepareDynamicEntity` remains preparation only. DEC-28 remains an evidence-only unresolved runtime-load result. Static Factory remains blocked per DEC-27. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## ChatGPT implementation follow-up — Sector Data disk authority
+- Inspection of `MainWindow.SectorData.cs` found that `ReadPayloadRows` already parses the selected `.node` / `.lrentdat` bytes from disk, but `BeginPayload` then called `MergeAssigned`, appending unsaved session-inserted scene items into the same rows. This mixed file facts with scene state and violated the requested disk-authoritative inspection model.
+- Removed `MergeAssigned` and its call. Expanded Sector Data now displays only records parsed from the selected source file. An unsaved insertion appears after it is actually saved to that file and the payload is refreshed. No scene fallback or synthetic scene rows are used for file inspection.
+- Commit `3ecaa25`. Grok DEC-40 remains read-only: audit source selection, disk path authority, all supported file families and UI behavior; verify this change on exact HEAD, build/tests, and report any other scene-derived data path. No edits by Grok.
