@@ -389,3 +389,6 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Reader validates bounded entity/class/property payloads, `DEADC0DE`, inter-entity separators, links and exact EOF. Preserves source bytes, entity records, property payloads, matrices, GUID tails, flags, bounds/trailer, optional extra and opaque class tails (`5b2a298`, `4e104bd`).
 - Added corpus checks for Faring dummy water and Landscape_03, including class/property/link counts and truncation rejection (`483b6ce`).
 - Not integrated into `NodeFile.Read`, scene rendering, Entity Admin or writer. Local `dotnet build` and `dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj` remain required; no build/test success is claimed.
+
+- Follow-up `c4459ba`: tightened bounded parsing so property-name/type lengths, property headers and payloads cannot cross the declared class-body boundary.
+- Follow-up `68c329b`: added an independent synthetic 0x1E entity with one class/property, checking raw payload preservation and exact EOF. Still awaiting local execution.
