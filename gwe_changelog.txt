@@ -1026,3 +1026,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — STATIC-11 representative NODE schema samples
 - Inventory signatures now include a sample entity name and visual resource; each field includes one decoded sample text where available and the first 16 raw payload bytes in hex.
 - Samples are explicitly observational only; opaque bytes are not interpreted as defaults. Multiple real examples must be compared before implementing any writer.
+
+2026-12-26 — STATIC-12 user-reported UI corrections
+- Static picker category selector no longer derives a category from arbitrary path segments. Known G3 resource families are grouped into World & architecture, Objects & props, Nature, Characters, Items, Weapons, Armor & clothing, Effects; unknown families go to Other.
+- Sector Data now shows separate `[Pending save]` rows under the assigned NODE/LRENTDAT for inserted scene objects whose GUID is not yet present on disk. This preserves the disk-authoritative file view while making session ownership explicit.
+- Pending rows expose target file + GUID in details and focus the live scene item on double-click. They disappear automatically once the refreshed disk payload contains the GUID; rejected inserts remain pending.
+- Assignment log now explains that linking is session state and Save world serializes it.
