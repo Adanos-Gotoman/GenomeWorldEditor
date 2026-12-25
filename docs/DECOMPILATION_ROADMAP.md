@@ -734,3 +734,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - First target: a constrained create action that selects a TPLE, a compatible measured seed (including external donor), a target sector `.lrentdat`, instance name and world transform; calls the DEC-49 writer; saves to a disposable project copy; reopens and verifies the new record in Entity Admin and viewport.
 - For a genuinely new layer, use `NewLrentShell` only after confirming the target sector's required `.lrent`/`.secdat` registration from measured files. Never invent metadata or overwrite original game data.
 - Gate: no DEC-50 code until exact-HEAD DEC-49 solution build, Formats.Tests build and full harness pass. Retail game acceptance is a separate later check.
+
+
+### DEC-49 follow-up — world matrix and TPLE string references (2026-12-25)
+- Fixed missing world-matrix serialization: the writer now writes all 16 requested world floats at the start of the transform block; local matrix remains separately written at offset +64.
+- Harness now checks all 16 reopened world-matrix components.
+- TPLE `CurrentTask`/`LastTask` string references still fail the reopened destination-table assertion. Investigate source indices, raw PropertySetBlob/type, mapped indices, pre/post-Bytes table and reopened raw index before modifying conversion logic. Retail load remains blocked until harness passes.
