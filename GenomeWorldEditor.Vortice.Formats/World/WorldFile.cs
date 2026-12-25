@@ -46,6 +46,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             public int Start;
             public int End;
+            public int Name;
             public int Guid;
             public int Matrix;
             public int Vis = -1;
@@ -220,6 +221,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             r.Skip(7);
             r.F32();
             r.Skip(2 + 1 + 3);
+            e.Span.Name = r.Pos;
             e.Name = r.Str();
             e.Span.Matrix = r.Pos;
             for (int i = 0; i < 16; i++) e.World[i] = r.F32();
