@@ -3,9 +3,9 @@
 **Дата:** 2026-12-23  
 **Ветка:** `gwe_projectStruct`  
 **Владелец:** Grok  
-**Статус тикета:** паспорт первого прохода `.xact` / `.xmot`. Известные `XactParser`, `XactActor` и `XmotParser` заново не разбирались. Статус A не ставится: нет test project.  
+**Статус тикета:** паспорт первого прохода `.xact` / `.xmot`. 2026-12-26 закрыт Diego head FileInfo gap: `XactParser` и `XactActor` читают section 16 по фактическим строкам. Статус A не ставится.  
 **Reader эталона:** `XactParser.Parse` читает геометрию FXA. `XactActor.Read` читает actor version `54`, кости и mesh. `XmotParser.Parse` читает GENOMFLE motion с `LMA`.  
-**Правило:** парсер не менялся. Код анимации не трогался. Содержимое игровых файлов в git не копировалось.
+**Правило:** playback не трогался. Содержимое игровых файлов в git не копировалось. Evidence фикса: [DIEGO_HEAD_FILEINFO.md](DIEGO_HEAD_FILEINFO.md).
 
 Связанные документы: контейнер [../genomfle/README.md](../genomfle/README.md), pak census [../pak/README.md](../pak/README.md), корпус [../DEC-01_SAMPLE_MANIFEST.md](../DEC-01_SAMPLE_MANIFEST.md).
 
@@ -44,7 +44,7 @@
 | обычный actor | 381 | `gena` на offset 68, `FXA ` на 78, в FXA есть mesh |
 | skeleton без mesh | 4 | `G3_Fat/Hero/Orc/Slave_Skeleton.xact`, count на offset 60 = `4`, `gena` на 188 |
 | `G3_Fish_Body_01.xact` | 1 | пустая таблица, mesh нет, 12 nodes |
-| Diego heads | 2 | `XactParser` Success с 0 submesh; `XactActor.Read` падает `seek out of range` |
+| Diego heads | 2 | section 16 declared size короткий; после FileInfo walk оба файла дают mesh |
 
 Варианты `.xmot`: 4632 файла с пустой таблицей и `LMA ` на offset 50; 1305 файлов с effect records. Effect count 0..9. Имена эффектов лежат в таблице строк; один индекс может повторяться.
 
@@ -78,7 +78,7 @@
 | `_compiledAnimation/G3_Orc_Body_Boss.xact` | 601548 | `C9231F2A80E799A5DA67B42BBA4786CFF4C090C4C8D72E34DDD9100FF8359EE0` | 1 UV channel в прежних заметках |
 | `_compiledAnimation/G3_Fish_Body_01.xact` | 1932 | `0D0B65283DF8E2240848F359259D3E0F32DEDAB4708B6AECC13E1D3BE07FE9E4` | пустая таблица, без mesh |
 | `_compiledAnimation/G3_Hero_Skeleton.xact` | 22429 | `4D4F9BD9B2634D713BC0F2B81ABF6BD0FBC3F8447FEA25406E3472FC3FA1E0F3` | 4 extra records, без mesh |
-| `_compiledAnimation/G3_Head_Hero_Diego_01.xact` | 337784 | `1509F2D77D126D5D956004EF2207326A8FB768D9A2C805C46BE32F0263F19C80` | parser empty geometry; actor seek fail |
+| `_compiledAnimation/G3_Head_Hero_Diego_01.xact` | 337784 | `1509F2D77D126D5D956004EF2207326A8FB768D9A2C805C46BE32F0263F19C80` | FileInfo declared end 224, parsed end 248; после фикса parser 2 submesh |
 | `_compiledAnimation/G3_Head_Hero_Myrtana_06.xact` | 172309 | `65F0AEAD4E1231092BC3DE0DC06F0707606B6770196585903CD2D16C9E214054` | байт-в-байт как Animated_06 |
 | `_compiledAnimation/Alligator_LieDead_None_None_P0_Ambient_Loop_N_Fwd_00_%_00_P0_0.xmot` | 11644 | `2F010E02E9650F749D53312E9D1E04832874E1420E88507B737A4889B242A3B3` | пустая таблица, LMA на 50 |
 | `_compiledAnimation/Alligator_Stand_None_Fist_P0_Attack_Hit_N_Fwd_00_%_00_P0_150_L.xmot` | 20621 | `62F341E04B1BAC9DDB3FC2C92A155195BE1E853311ADA8132B0F7ABE4D3B8F28` | 3 effect records, 2 table names |
@@ -161,13 +161,13 @@ Native size `.xmot` больше файла на всех 5937; смысл эт�
 | extra records skeleton | B layout / U смысл | 4 файла |
 | FXA tail после chunk | R | 387/387 |
 | native size | R | не равен размеру compiled файла |
-| Diego FXA walk | U | текущие readers расходятся |
+| Diego FXA walk | B | section 16 FileInfo; два Diego heads имеют короткий declared size |
 
 ## 8. Текущий reader
 
-`XactParser.Parse` на 387 loose `.xact`: Success 387, Failure 0. Сумма submesh 816, vertices 929962. Success не значит ненулевая геометрия: Fish, skeleton и оба Diego дали 0 submesh.
+`XactParser.Parse` на 387 loose `.xact` после FileInfo walk: Success 387, Failure 0. Сумма submesh 820, vertices 937802. Нулевая геометрия остаётся у Fish и 4 skeleton.
 
-`XactActor.Read`: Success 385, Failure 2. Оба отказа `seek out of range`: `G3_Head_Hero_Diego_01.xact`, `G3_Head_Hero_Diego_Animated_01.xact`. Nodes 39029, meshes 381.
+`XactActor.Read`: Success 387, Failure 0. Nodes 39283, meshes 383. До фикса Diego heads давали пустой parser и `seek out of range`.
 
 Контроли `XactParser`: Alligator 2/9525/16512; SlavePants 1/3946/6410; NrdWarrior 1/6135/9408; Fat_Head 3/967/859; Orc Boss 1/7776/10194; Myrtana_06 3/1738/3214.
 
@@ -197,7 +197,7 @@ Hash против loose `D:\Data\Data\_compiledAnimation`: match 6324, miss 0, d
 | `.xact` version 54, `gena` 4, `FXA ` 1.1 | 387/387 |
 | `.xmot` version 5, `LMA ` 1.1 flag 0 | 5937/5937 |
 | `XactParser` Success | 387/387 |
-| `XactActor.Read` Success | 385/387 |
+| `XactActor.Read` Success | 387/387 |
 | `XmotParser` Success | 5937/5937 |
 | `_compiledAnimation.pak` hash vs loose | 6324/6324 |
 | `WorldFile.Open` Success | 0 |
@@ -209,13 +209,13 @@ Hash против loose `D:\Data\Data\_compiledAnimation`: match 6324, miss 0, d
 - Смысл U32 после extra records `.xact`.
 - Смысл extra record float / float3 на skeleton.
 - Хвост после FXA до таблицы.
-- Почему Diego heads дают пустой `XactParser` и `seek out of range` у `XactActor`.
+- Почему два Diego heads хранят короткий declared size в FXA section 16. Reader теперь идёт по фактическим FileInfo строкам.
 - Почему native size не равен размеру compiled файла.
 - Полный набор FXA chunk id кроме уже читаемых mesh/material/texmap/node/skin.
 
 ## 12. Tests and round-trip
 
-Отдельного test project нет. Локальный прогон: поиск копий, census header/table/`gena`/`FXA`/`LMA`, `XactParser` / `XactActor` / `XmotParser`, hash `_compiledAnimation.pak`, `WorldFile.Open`. Writer нет. Round-trip не измерялся. Playback не перепроверялся.
+Formats.Tests проверяет Diego heads, контроли и census 387 loose `.xact`. Writer нет. Round-trip не измерялся. Playback не перепроверялся. Evidence: [DIEGO_HEAD_FILEINFO.md](DIEGO_HEAD_FILEINFO.md).
 
 ## 13. Open questions
 

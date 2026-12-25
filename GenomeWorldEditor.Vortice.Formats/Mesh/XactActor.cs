@@ -91,9 +91,12 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
 
             while (uNextSection < uEndFxaOffset)
             {
-                g.Seek((int)uNextSection);
+                int sectionStart = (int)uNextSection;
+                g.Seek(sectionStart);
                 long uSectionID = g.ReadU32();
                 long uSectionRawSize = g.ReadU32();
+                if (FxaSectionWalk.TryMeasurePayloadEnd(data, sectionStart, (uint)uSectionID, (uint)uSectionRawSize, out int measuredEnd))
+                    uSectionRawSize = measuredEnd - (sectionStart + 12);
                 long uSectionSize = uSectionRawSize + 12;
                 uNextSection += uSectionSize;
                 g.Skip(4);

@@ -26,6 +26,7 @@
 - **XCMsh passport** — первый проход `.xcmsh` / `.xlmsh`. См. [xcmsh/README.md](xcmsh/README.md).
 - **XNVMSH passport** — первый проход `.xnvmsh`. См. [xnvmsh/README.md](xnvmsh/README.md).
 - **XACT/XMOT passport** — первый проход `.xact` / `.xmot`. См. [xact/README.md](xact/README.md).
+- **Diego head FXA FileInfo** — короткий section 16 size на двух Diego heads; после walk mesh читается. См. [xact/DIEGO_HEAD_FILEINFO.md](xact/DIEGO_HEAD_FILEINFO.md).
 - **XSHMAT passport** — первый проход `.xshmat`. См. [xshmat/README.md](xshmat/README.md).
 - **SPT passport** — первый проход `.spt`. См. [spt/README.md](spt/README.md).
 - **DDS passport** — первый проход `.dds`. См. [dds/README.md](dds/README.md).
@@ -153,4 +154,5 @@
 - **DEC-52 production Diego factory API** — HEAD `a8f3486`. `TryCreateDiegoBundle` создаёт Diego + Stand + Head + Body на disposable `testLevel_DEC23` copy. Пользователь подтвердил Gothic 3 spawn Diego из `D:\Data\testLevel_DEC52`. См. [entity_factory/DEC52_DIEGO_FACTORY.md](entity_factory/DEC52_DIEGO_FACTORY.md).
 
 - **DEC-56 Create Diego UI re-verification** — HEAD `461c761`. WPF Debug собрался. DataRoot `D:\Data\Data`, DEC52 targets резолвятся, UI write/reopen на `testLevel_DEC56` прошли. См. [entity_factory/DEC56_CREATE_DIEGO_UI.md](entity_factory/DEC56_CREATE_DIEGO_UI.md).
+- **Diego editor visibility** — HEAD `a4d8dc8` plus FileInfo walk. Diego head `.xact` читается, DEC56 scene ставит Head_Diego и Body. См. [xact/DIEGO_HEAD_FILEINFO.md](xact/DIEGO_HEAD_FILEINFO.md).
 - **DEC-53/54/55 Create Diego UI verification** — HEAD `0fabc12`. WPF Debug не собрался: CS0103 `MeshViewport`. Destination picker, catalog root и camera Y/Z измерены. См. [entity_factory/DEC55_CREATE_DIEGO_UI.md](entity_factory/DEC55_CREATE_DIEGO_UI.md).

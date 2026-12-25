@@ -1,3 +1,4 @@
+using GenomeWorldEditor.Dx11.Formats.Mesh;
 using GenomeWorldEditor.Dx11.Formats.World;
 
 static void Check(bool condition, string message)
@@ -1338,6 +1339,71 @@ Check(cstat.Links.Count == 87, "CStat link count");
 Check(cstat.Links[0][0] == 0 && cstat.Links[0][1] == 1, "CStat link 0->1");
 Check(cstat.Links[1][0] == 1 && cstat.Links[1][1] == 2, "CStat link 1->2");
 Check(cpt.Links.Count == 1, "CPT link count");
+
+var animDir = Path.Combine(dataRoot, "_compiledAnimation");
+string AnimXact(string name) => Path.Combine(animDir, name);
+var diegoHeadPath = AnimXact("G3_Head_Hero_Diego_01.xact");
+var diegoHeadAnimPath = AnimXact("G3_Head_Hero_Diego_Animated_01.xact");
+var heroHeadPath = AnimXact("G3_Head_Hero_Hero_01.xact");
+var diegoBodyPath = AnimXact("G3_Hero_Body_RebBanditMed.xact");
+var heroSkeletonPath = AnimXact("G3_Hero_Skeleton.xact");
+Check(File.Exists(diegoHeadPath) && File.Exists(diegoHeadAnimPath) && File.Exists(heroHeadPath) && File.Exists(diegoBodyPath) && File.Exists(heroSkeletonPath),
+    "Diego head and control .xact files present");
+Check(Sha256File(diegoHeadPath) == "1509F2D77D126D5D956004EF2207326A8FB768D9A2C805C46BE32F0263F19C80",
+    "G3_Head_Hero_Diego_01.xact SHA-256");
+Check(Sha256File(diegoHeadAnimPath) == "F376ADF89BFC0E9FD4D6276F41A7A58C6F7664341685BDE7BCE13FF388FE4D61",
+    "G3_Head_Hero_Diego_Animated_01.xact SHA-256");
+Check(new FileInfo(diegoHeadPath).Length == 337784, "G3_Head_Hero_Diego_01.xact size");
+Check(new FileInfo(diegoHeadAnimPath).Length == 378753, "G3_Head_Hero_Diego_Animated_01.xact size");
+
+static int XactVerts(XmshData mesh)
+{
+    int verts = 0;
+    foreach (var sm in mesh.SubMeshes) verts += sm.Positions.Count / 3;
+    return verts;
+}
+
+var diegoHeadMesh = XactParser.Parse(File.ReadAllBytes(diegoHeadPath), diegoHeadPath);
+Check(diegoHeadMesh.SubMeshes.Count == 2, "Diego head XactParser reads two submeshes");
+Check(XactVerts(diegoHeadMesh) == 3920, "Diego head XactParser vertex count");
+var diegoHeadActor = XactActor.Read(File.ReadAllBytes(diegoHeadPath), diegoHeadPath);
+Check(diegoHeadActor.Meshes.Count == 1 && diegoHeadActor.Nodes.Count == 116, "Diego head XactActor reads mesh and nodes");
+
+var diegoHeadAnimMesh = XactParser.Parse(File.ReadAllBytes(diegoHeadAnimPath), diegoHeadAnimPath);
+Check(diegoHeadAnimMesh.SubMeshes.Count == 2, "Diego animated head XactParser reads two submeshes");
+Check(XactVerts(diegoHeadAnimMesh) == 3920, "Diego animated head XactParser vertex count");
+var diegoHeadAnimActor = XactActor.Read(File.ReadAllBytes(diegoHeadAnimPath), diegoHeadAnimPath);
+Check(diegoHeadAnimActor.Meshes.Count == 1 && diegoHeadAnimActor.Nodes.Count == 138, "Diego animated head XactActor reads mesh and nodes");
+
+var heroHeadMesh = XactParser.Parse(File.ReadAllBytes(heroHeadPath), heroHeadPath);
+Check(heroHeadMesh.SubMeshes.Count == 2 && XactVerts(heroHeadMesh) == 2607, "Hero head control still parses");
+var diegoBodyMesh = XactParser.Parse(File.ReadAllBytes(diegoBodyPath), diegoBodyPath);
+Check(diegoBodyMesh.SubMeshes.Count == 1 && XactVerts(diegoBodyMesh) == 6892, "Diego body control still parses");
+var skeletonMesh = XactParser.Parse(File.ReadAllBytes(heroSkeletonPath), heroSkeletonPath);
+Check(skeletonMesh.SubMeshes.Count == 0, "Hero skeleton remains without mesh");
+var skeletonActor = XactActor.Read(File.ReadAllBytes(heroSkeletonPath), heroSkeletonPath);
+Check(skeletonActor.Meshes.Count == 0 && skeletonActor.Nodes.Count == 112, "Hero skeleton actor remains meshless");
+
+int xactCount = 0, xactWithMesh = 0, xactActorOk = 0;
+foreach (var xactPath in Directory.GetFiles(animDir, "*.xact"))
+{
+    xactCount++;
+    byte[] xactBytes = File.ReadAllBytes(xactPath);
+    var parsed = XactParser.Parse(xactBytes, xactPath);
+    if (parsed.SubMeshes.Count > 0) xactWithMesh++;
+    var actor = XactActor.Read(xactBytes, xactPath);
+    xactActorOk++;
+    Check(actor.Nodes.Count > 0, "xact actor has nodes: " + Path.GetFileName(xactPath));
+}
+Check(xactCount == 387, "loose .xact corpus count");
+Check(xactWithMesh == 382, "loose .xact files with mesh");
+Check(xactActorOk == 387, "XactActor.Read succeeds on every loose .xact");
+Check(Sha256File(diegoHeadPath) == "1509F2D77D126D5D956004EF2207326A8FB768D9A2C805C46BE32F0263F19C80",
+    "Diego head parse leaves source bytes unchanged");
+Check(Sha256File(diegoHeadAnimPath) == "F376ADF89BFC0E9FD4D6276F41A7A58C6F7664341685BDE7BCE13FF388FE4D61",
+    "Diego animated head parse leaves source bytes unchanged");
+
+Console.WriteLine("Diego head xact tests passed.");
 
 var enginePath = @"D:\Gothic 3\Engine.dll";
 if (!File.Exists(enginePath))
