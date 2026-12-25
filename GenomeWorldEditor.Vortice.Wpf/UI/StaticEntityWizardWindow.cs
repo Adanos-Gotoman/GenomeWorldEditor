@@ -187,7 +187,7 @@ internal sealed class StaticEntityWizardWindow : Window
     private static bool IsStaticMesh(string name)
     {
         string ext = Path.GetExtension(name ?? "").ToLowerInvariant();
-        return ext is ".xcmsh" or ".xmsh" or ".xnvmsh";
+        return ext is ".xcmsh" or ".xmsh";
     }
 
     private static string CategoryOf(string path)
