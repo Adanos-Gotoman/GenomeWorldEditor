@@ -132,3 +132,11 @@ The guided wizard is now wired alongside the NPC menu on the current main-line c
 The wizard's introductory text now tells the user to assign the placed instance to a sector and explains that current persistence still depends on a compatible existing NODE record. Do not describe this as donor-free creation or guarantee game load until S2 acceptance tests pass.
 
 Next: validate the migrated UI and donor-backed save on a disposable project, then use the real NODE corpus inventory to design a strictly bounded no-donor writer. Do not modify the shared static/dynamic save service until the new static record API can be kept isolated.
+
+## Migration status — merged to main (2026-12-26)
+
+- Static Entity picker, placement wiring, read-only NODE inventory, scan action, tests, and format notes were merged by PR #2 into `gwe_projectStruct`.
+- Merge commit: `033e63c881d855fc72b9a7692d56e7aef78281e9`. The merge was based on main HEAD `9272a71c`; Grok's three human-NPC commits remain ancestors of the merge.
+- CI completed successfully for the integration code at `ac2357ea` (solution build and Formats checks). Later changes on the integration branch were limited to explanatory UI text and documentation; a new main-branch CI run was triggered after migration.
+- Follow-up hardening: NODE scan now skips a reparse-point Data root as well as reparse-point child directories.
+- The factory is still not donor-free. The next acceptance step is a read-only scan of the user's unpacked Data roots and disposable-project placement/save/reopen validation.
