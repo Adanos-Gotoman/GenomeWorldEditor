@@ -12,6 +12,10 @@ on:
       - static-entity-prototype
       - static-entity-migration
 
+concurrency:
+  group: static-entity-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: windows-latest
