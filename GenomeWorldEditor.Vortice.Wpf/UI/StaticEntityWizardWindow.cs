@@ -113,7 +113,7 @@ internal sealed class StaticEntityWizardWindow : Window
 
         _create = new Button
         {
-            Content = "Create and place",
+            Content = "Continue to placement",
             MinWidth = 140,
             Padding = new Thickness(12, 6, 12, 6),
             IsDefault = true,
@@ -230,7 +230,7 @@ internal sealed class StaticEntityWizardWindow : Window
 
         _details.Text = "STATIC VISUAL\n\n" + row.Name + "\n\nFormat: " + row.Format +
             "\nCategory: " + row.Category + "\n\nResource path:\n" + row.Path +
-            "\n\nThe visual is only one part of a game entity. Collision, entity class data, sector registration and native serialization are validated by the subsequent creation/save pipeline.";
+            "\n\nThe visual defines appearance. Collision, entity class data, sector registration and native serialization belong to the entity factory/save pipeline.";
         _create.IsEnabled = File.Exists(row.Path);
     }
 }
