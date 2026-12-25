@@ -486,8 +486,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             Array.Copy(seed.TreeMax, entity.TreeMax, 3);
             Array.Copy(seed.NodeMin, entity.NodeMin, 3);
             Array.Copy(seed.NodeMax, entity.NodeMax, 3);
-            float[] boundsMinA = { entity.TreeMin, entity.NodeMin };
-            float[] boundsMaxA = { entity.TreeMax, entity.NodeMax };
+            float[][] boundsMinA = { entity.TreeMin, entity.NodeMin };
+            float[][] boundsMaxA = { entity.TreeMax, entity.NodeMax };
             for (int i = 0; i < 2; i++)
             {
                 boundsMinA[i][0] += dx; boundsMinA[i][1] += dy; boundsMinA[i][2] += dz;
