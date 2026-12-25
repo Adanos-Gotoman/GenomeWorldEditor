@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - static-entity-prototype
+      - static-entity-migration
   pull_request:
     branches:
       - gwe_projectStruct
       - static-entity-prototype
+      - static-entity-migration
 
 jobs:
   build-and-test:
