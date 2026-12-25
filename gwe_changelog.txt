@@ -835,3 +835,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Manifest stems are now validated before constructing sibling paths. Empty names, `.` / `..`, rooted/drive-qualified values, separators, and NUL are classified Invalid; no `Path.Combine` is performed for them.
 - Invalid entries retain their original stem, list role, and per-list ordinal, appear as `[Invalid]`, and are non-navigable. Missing remains reserved for a valid plain stem whose exact sibling does not exist. No fallback or normalization is introduced.
 - Commits `5e5b91d` and `19982e3`. Exact-HEAD WPF build and synthetic malformed-stem verification are pending; no interactive acceptance is claimed.
+
+
+2026-12-25 — Entity Admin / Proxy Catalog manifest mapping conflict identified
+- Source audit found ProjectChain copies SecDat.NodeFiles into Sector.NodeFiles, while EntityAdminSource.Project.EnumerateLayerPaths and the .secdat constructor append .node to those stems. EntityProxyCatalog.Build then parses those derived paths as entity payloads.
+- Later retail-runtime evidence in docs/re/secdat/SECDAT_RUNTIME.md says the same SECDAT second list is passed to ImportGeometryLayer, which appends .lrgeo; its neighboring .lrgeodat is a spatial-context payload, not a WorldFile entity list. This conflicts with older World Graph wording and the NODE passport's separate description of .node entity payloads.
+- No source change made: the correct retail link from sector geometry stems to .node entity payloads is not established. Do not silently switch to .lrgeo/.lrgeodat in Entity Admin, because those are not currently proven WorldFile entity files; do not keep assuming .node either.
+- Grok DEC-48 assigned to reconcile the runtime call chain, actual corpus directory contents, .node location/association, and exact impact on Project Admin and Proxy Catalog. ChatGPT continues independent source audit; code correction waits for evidence.
