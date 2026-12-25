@@ -461,6 +461,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             {
                 Name = instanceName,
                 Source = seed.Source,
+                Mesh = seed.Mesh,
                 Index = newIndex,
                 LrentEntityVersion = seed.LrentEntityVersion,
                 DynamicEntityVersion = seed.DynamicEntityVersion,
@@ -481,6 +482,17 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 Buffer.BlockCopy(seed.EntityCreatorStamp, 0, entity.EntityCreatorStamp, 0, 20);
             }
             Array.Copy(worldMatrix, entity.World, 16);
+            Array.Copy(seed.TreeMin, entity.TreeMin, 3);
+            Array.Copy(seed.TreeMax, entity.TreeMax, 3);
+            Array.Copy(seed.NodeMin, entity.NodeMin, 3);
+            Array.Copy(seed.NodeMax, entity.NodeMax, 3);
+            float[] boundsMinA = { entity.TreeMin, entity.NodeMin };
+            float[] boundsMaxA = { entity.TreeMax, entity.NodeMax };
+            for (int i = 0; i < 2; i++)
+            {
+                boundsMinA[i][0] += dx; boundsMinA[i][1] += dy; boundsMinA[i][2] += dz;
+                boundsMaxA[i][0] += dx; boundsMaxA[i][1] += dy; boundsMaxA[i][2] += dz;
+            }
             for (int i = 0; i < prepared.PropertySets.Count; i++)
                 entity.Classes.Add(prepared.PropertySets[i].Name ?? "");
             entity.Span.Start = 0;
