@@ -76,6 +76,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         {
             public string Name = "";
             public byte[] Guid = Array.Empty<byte>();
+            public int NameStringIndex = -1;
             public float[] WorldMatrix = Array.Empty<float>();
             public string TemplateName = "";
             public string TemplateGuid = "";
@@ -190,12 +191,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             var stagedIndices = new Dictionary<string, int>(StringComparer.Ordinal);
             var stagedStrings = new List<string>();
 
-            int MapSourceIndex(int sourceIndex)
+            int MapStringValue(string value)
             {
-                if (sourceIndex < 0 || sourceIndex >= template.StringTable.Length)
+                value ??= "";
+                if (Encoding.Latin1.GetByteCount(value) > ushort.MaxValue)
                     return -1;
-
-                string value = template.StringTable[sourceIndex] ?? "";
                 if (destination.StrIdx.TryGetValue(value, out int existing))
                     return existing;
                 if (stagedIndices.TryGetValue(value, out int staged))
@@ -210,9 +210,24 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 return next;
             }
 
+            int MapSourceIndex(int sourceIndex)
+            {
+                if (sourceIndex < 0 || sourceIndex >= template.StringTable.Length)
+                    return -1;
+                return MapStringValue(template.StringTable[sourceIndex] ?? "");
+            }
+
             if (!TryPrepareDynamicEntity(
                 template, instanceName, guid16, worldMatrix, MapSourceIndex, out prepared))
                 return false;
+
+            int nameStringIndex = MapStringValue(instanceName);
+            if (nameStringIndex < 0)
+            {
+                prepared = null;
+                return false;
+            }
+            prepared.NameStringIndex = nameStringIndex;
 
             // Preflight the complete commit before mutating the destination. Verify that every
             // existing table entry is represented by a valid first-occurrence index and that each
@@ -259,6 +274,193 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (stagedStrings.Count > 0)
                 destination.TableChanged = true;
 
+            return true;
+        }
+
+        /// <summary>
+        /// Append a Dynamic Entity using an existing same-document record as the measured
+        /// common-envelope seed and the TPLE's converted Property Sets as the entity body.
+        /// The seed must have the exact same ordered Property Set names as the TPLE.
+        /// Unknown common-envelope fields are preserved from the seed; this is intentionally
+        /// not a general-purpose serializer for arbitrary TPLE layouts.
+        /// </summary>
+        public bool TryAppendDynamicEntityFromTemplate(
+            int seedIndex,
+            TemplateFileReader.Document template,
+            string instanceName,
+            byte[] guid16,
+            float[] worldMatrix,
+            out int entityIndex,
+            out string error)
+        {
+            entityIndex = -1;
+            error = "";
+            if (!IsLrent)
+            {
+                error = "Destination is not an LRENTDAT document.";
+                return false;
+            }
+            if (seedIndex < 0 || seedIndex >= Ents.Count || seedIndex >= Raw.Count
+                || seedIndex >= Deleted.Count || Deleted[seedIndex])
+            {
+                error = "Dynamic seed entity is missing or deleted.";
+                return false;
+            }
+            if (template?.EntityHeader?.PropertySetData == null
+                || template.EntityHeader.PropertySetData.Length == 0)
+            {
+                error = "TPLE has no measured Property Set data.";
+                return false;
+            }
+
+            Entity seed = Ents[seedIndex];
+            byte[] seedRaw = Raw[seedIndex];
+            if (seed == null || !seed.Span.Valid || seed.Span.End - seed.Span.Start != seedRaw.Length)
+            {
+                error = "Dynamic seed has no valid raw record span.";
+                return false;
+            }
+
+            int guidOffset = seed.Span.Guid - seed.Span.Start;
+            int nameOffset = seed.Span.Name - seed.Span.Start;
+            int matrixOffset = seed.Span.Matrix - seed.Span.Start;
+            int classCountOffset = matrixOffset + 251;
+            if (guidOffset < 0 || guidOffset + 16 > seedRaw.Length
+                || nameOffset <= guidOffset || nameOffset + 2 > seedRaw.Length
+                || matrixOffset < nameOffset + 2 || matrixOffset + 64 > seedRaw.Length
+                || classCountOffset < 0 || classCountOffset + 4 > seedRaw.Length)
+            {
+                error = "Dynamic seed has invalid GUID/name/matrix/class offsets.";
+                return false;
+            }
+
+            int storedNameIndex = ReadU16(seedRaw, nameOffset);
+            if (storedNameIndex < 0 || storedNameIndex >= Table.Count
+                || !string.Equals(Table[storedNameIndex], seed.Name, StringComparison.Ordinal))
+            {
+                error = "Dynamic seed name offset does not resolve through the destination string table.";
+                return false;
+            }
+
+            int seedClassCount = ReadI32(seedRaw, classCountOffset);
+            if (seedClassCount != seed.Classes.Count
+                || seedClassCount != template.EntityHeader.PropertySetData.Length)
+            {
+                error = "TPLE Property Set count does not match the Dynamic seed layout.";
+                return false;
+            }
+            for (int i = 0; i < seedClassCount; i++)
+            {
+                string seedClass = seed.Classes[i] ?? "";
+                string templateClass = template.EntityHeader.PropertySetData[i]?.Name ?? "";
+                if (!string.Equals(seedClass, templateClass, StringComparison.Ordinal))
+                {
+                    error = "TPLE Property Set order differs from the Dynamic seed at index " + i.ToString(CultureInfo.InvariantCulture) + ".";
+                    return false;
+                }
+            }
+
+            if (!TryPrepareDynamicEntity(this, template, instanceName, guid16, worldMatrix, out PreparedDynamicEntity prepared))
+            {
+                error = "TPLE could not be prepared against the destination string table.";
+                return false;
+            }
+            if (prepared.NameStringIndex < 0 || prepared.NameStringIndex >= Table.Count
+                || prepared.PropertySets.Count != seedClassCount)
+            {
+                error = "Prepared Dynamic Entity has an invalid name index or Property Set count.";
+                return false;
+            }
+
+            long totalLength = (long)classCountOffset + 4;
+            for (int i = 0; i < prepared.PropertySets.Count; i++)
+            {
+                byte[] block = prepared.PropertySets[i]?.ClassBlock;
+                if (block == null || block.Length == 0)
+                {
+                    error = "Prepared Property Set block is empty at index " + i.ToString(CultureInfo.InvariantCulture) + ".";
+                    return false;
+                }
+                totalLength += block.Length;
+            }
+            if (totalLength > int.MaxValue)
+            {
+                error = "Prepared Dynamic Entity record is too large.";
+                return false;
+            }
+
+            int prefixLength = classCountOffset + 4;
+            byte[] copy = new byte[(int)totalLength];
+            Buffer.BlockCopy(seedRaw, 0, copy, 0, prefixLength);
+            Buffer.BlockCopy(guid16, 0, copy, guidOffset, 16);
+            Buffer.BlockCopy(BitConverter.GetBytes((ushort)prepared.NameStringIndex), 0, copy, nameOffset, 2);
+            Buffer.BlockCopy(BitConverter.GetBytes(seedClassCount), 0, copy, classCountOffset, 4);
+
+            int write = prefixLength;
+            for (int i = 0; i < prepared.PropertySets.Count; i++)
+            {
+                byte[] block = prepared.PropertySets[i].ClassBlock;
+                Buffer.BlockCopy(block, 0, copy, write, block.Length);
+                write += block.Length;
+            }
+
+            float ox = seed.World[12], oy = seed.World[13], oz = seed.World[14];
+            float dx = worldMatrix[12] - ox, dy = worldMatrix[13] - oy, dz = worldMatrix[14] - oz;
+            bool turned = false;
+            for (int i = 0; i < 12; i++)
+                if (Math.Abs(worldMatrix[i] - seed.World[i]) > 0.0001f) { turned = true; break; }
+            ShiftBox(copy, matrixOffset + 128, dx, dy, dz, ox, oy, oz);
+            ShiftBox(copy, matrixOffset + 140, dx, dy, dz, ox, oy, oz);
+            ShiftBox(copy, matrixOffset + 176, dx, dy, dz, ox, oy, oz);
+            ShiftBox(copy, matrixOffset + 188, dx, dy, dz, ox, oy, oz);
+            MoveCloneSpheres(copy, matrixOffset, dx, dy, dz, turned);
+
+            float[] parent = null;
+            int parentIndex = ParentIndex(seedIndex);
+            if (parentIndex >= 0 && parentIndex < Ents.Count && Ents[parentIndex].World != null)
+                parent = Ents[parentIndex].World;
+            WriteCloneLocal(copy, matrixOffset, worldMatrix, parent);
+
+            int newIndex = Ents.Count;
+            var entity = new Entity
+            {
+                Name = instanceName,
+                Source = seed.Source,
+                Index = newIndex,
+                LrentEntityVersion = seed.LrentEntityVersion,
+                DynamicEntityVersion = seed.DynamicEntityVersion,
+                HasCreatorGuid = seed.HasCreatorGuid,
+                HasEntityCreatorStamp = seed.HasEntityCreatorStamp,
+                DisablePatch = seed.DisablePatch
+            };
+            Buffer.BlockCopy(guid16, 0, entity.Guid, 0, 16);
+            if (seed.CreatorGuid != null && seed.CreatorGuid.Length >= 20)
+                Buffer.BlockCopy(seed.CreatorGuid, 0, entity.CreatorGuid, 0, 20);
+            if (seed.EntityCreatorStamp != null && seed.EntityCreatorStamp.Length >= 20)
+                Buffer.BlockCopy(seed.EntityCreatorStamp, 0, entity.EntityCreatorStamp, 0, 20);
+            Array.Copy(worldMatrix, entity.World, 16);
+            for (int i = 0; i < prepared.PropertySets.Count; i++)
+                entity.Classes.Add(prepared.PropertySets[i].Name ?? "");
+            entity.Span.Start = 0;
+            entity.Span.End = copy.Length;
+            entity.Span.Name = nameOffset;
+            entity.Span.Guid = guidOffset;
+            entity.Span.Matrix = matrixOffset;
+            entity.Span.Valid = true;
+
+            int oldLinkCount = Links.Count;
+            for (int i = 0; i < oldLinkCount; i++)
+            {
+                int[] link = Links[i];
+                if (link != null && link.Length >= 2 && link[1] == seedIndex && link[0] != seedIndex)
+                    Links.Add(new int[] { link[0], newIndex });
+            }
+
+            Ents.Add(entity);
+            Raw.Add(copy);
+            Deleted.Add(false);
+            Dirty = true;
+            entityIndex = newIndex;
             return true;
         }
 
