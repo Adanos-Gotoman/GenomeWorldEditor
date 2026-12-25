@@ -85,7 +85,6 @@ public partial class MainWindow
                 return;
             }
 
-            try { _projectContext?.Invalidate(destination); } catch { }
             try { MeshViewport.CurrentScene?.InvalidateSourceIndex(); } catch { }
             Log("Create Diego: " + destination);
             Log("Create Diego: backup " + backup);
