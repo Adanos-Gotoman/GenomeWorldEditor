@@ -1093,3 +1093,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Review all guards: only `0x40/0x53` LRENTDAT seed; exact ordered Property Set names; source name index resolves against seed file table; destination name and TPLE references map into the new destination table; creator stamp only emitted when seed carries the measured flag; no parent links imported from external seed; entity/raw/deleted counts stay aligned. Confirm rejected input does not mutate destination.
 - If harness passes, test a disposable generated `.lrentdat` in the retail runtime/game if safely possible. Do not overwrite any original data. Report game-load result separately from parser round-trip.
 - No source/fixture/report edits during verification. UI placement is not yet implemented. Original Genome remains a separate Grok task.
+
+
+## Grok assignment — verify DEC-49 bounds consistency fix (2026-12-25)
+- Pull exact latest `gwe_projectStruct` HEAD after `8508196`.
+- Run full solution Debug build and Formats.Tests build with `--no-incremental`, then run the full Formats.Tests harness against the configured corpus. Report exact HEAD, SDK/runtime, exit codes, warnings and all suite lines.
+- Confirm new bounds assertion passes for same-file and external-seed paths, and no existing static/dynamic byte-identical round-trip checks regress.
+- Read-only review only; do not modify sources, fixtures, changelog or roadmap during verification. If tests fail, report exact failing assertion/stack and wait for us to fix.
+- Retail runtime load of a disposable generated `.lrentdat` remains a separate acceptance step; do not overwrite original game data.
