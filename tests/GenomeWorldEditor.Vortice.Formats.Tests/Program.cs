@@ -426,6 +426,34 @@ Check(Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[12] - appe
     "reopened Dynamic Entity retains requested world position");
 Check(reopenedDynamicAppend.Bytes().AsSpan().SequenceEqual(appendedDynamicBytes),
     "appended Dynamic Entity document is byte-stable after reopen");
+
+var emptyDynamicShell = WorldFile.NewLrentShell(paladin);
+Check(emptyDynamicShell.IsLrent && emptyDynamicShell.Ents.Count == 0 &&
+      emptyDynamicShell.Raw.Count == 0 && emptyDynamicShell.Table.Count == 0,
+    "NewLrentShell creates an empty Dynamic document from the measured LRENTDAT header");
+var shellDynamicGuid = Convert.FromHexString("B1C2D3E4F5061728394A5B6C7D8E9FA0");
+var shellDynamicMatrix = (float[])paladinTple.EntityHeader.WorldMatrix.Clone();
+shellDynamicMatrix[12] += 250.0f;
+Check(emptyDynamicShell.TryAppendDynamicEntityFromTemplate(
+    paladin, 1, paladinTple, "GWE_Empty_Shell_Paladin", shellDynamicGuid,
+    shellDynamicMatrix, out int shellDynamicIndex, out string shellDynamicError),
+    "empty Dynamic shell accepts an external measured seed and TPLE: " + shellDynamicError);
+Check(shellDynamicIndex == 0 && emptyDynamicShell.Ents.Count == 1,
+    "empty Dynamic shell receives exactly one root entity");
+byte[] emptyDynamicBytes = emptyDynamicShell.Bytes();
+var reopenedEmptyDynamic = WorldFile.Open(emptyDynamicBytes, paladinPath + "#empty-dynamic-shell-reopen");
+Check(reopenedEmptyDynamic.IsLrent && reopenedEmptyDynamic.Ents.Count == 1,
+    "empty Dynamic shell serializes and reopens as a one-entity LRENTDAT");
+Check(reopenedEmptyDynamic.Ents[0].Name == "GWE_Empty_Shell_Paladin" &&
+      reopenedEmptyDynamic.Ents[0].Guid.SequenceEqual(shellDynamicGuid),
+    "empty-shell entity retains its requested name and GUID");
+Check(reopenedEmptyDynamic.Ents[0].HasEntityCreatorStamp &&
+      reopenedEmptyDynamic.Ents[0].EntityCreatorStamp.SequenceEqual(Convert.FromHexString(paladinTple.EntityHeader.Guid)),
+    "empty-shell entity retains the TPLE creator identity");
+Check(Math.Abs(reopenedEmptyDynamic.Ents[0].World[12] - shellDynamicMatrix[12]) < 0.001f,
+    "empty-shell entity retains its world position");
+Check(reopenedEmptyDynamic.Bytes().AsSpan().SequenceEqual(emptyDynamicBytes),
+    "empty Dynamic shell is byte-stable after reopen");
 var mismatchedDynamicDoc = WorldFile.Open(paladin.Bytes(), paladinPath + "#dynamic-mismatch-seed");
 int mismatchedTableCount = mismatchedDynamicDoc.Table.Count;
 Check(!mismatchedDynamicDoc.TryAppendDynamicEntityFromTemplate(
