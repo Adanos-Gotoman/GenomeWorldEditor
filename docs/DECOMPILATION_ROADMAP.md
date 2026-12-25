@@ -757,3 +757,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - First Dynamic path creates NPCs directly. The user chooses an NPC TPLE from a filtered chooser (identified by parsed `gCNPC_PS`), then receives a preview in front of the camera and places it in the viewport. No separate NPC classification step.
 - Editor automatically generates name/GUID, chooses compatible seed and target sector Dynamic layer, then persists through the original LRENTDAT format. First slice targets an existing Dynamic layer.
 - Static placement is a separate branch and format path, not a call to the Dynamic writer.
+
+
+## DEC-51 — One-click Diego NPC (assigned to Grok; runtime-first acceptance)
+- Goal: a single user action creates a new Diego NPC in the open disposable test world, including complete inherited NPC Property Sets and any proven required FreePoint/link. User does not choose templates, seeds, GUIDs, layers or edit files.
+- Grok uses local game access to measure the canonical Diego TPLE/base chain, known-good instance, complete class list, FreePoint TPLE/instance and exact relation. Compare with other NPCs. Clone/adapt through DEC-49 or a documented extension, regenerate identifiers and remap references.
+- Required proof: build, harness, save/reopen, unique GUID/link checks, then launch Gothic 3 with disposable world and observe the new Diego. Viewport visibility or binary round-trip alone is insufficient.
+- Assistant implements one-button UI only after Grok returns a measured API/data contract. Retail originals must remain unchanged.
