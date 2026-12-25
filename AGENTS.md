@@ -1267,3 +1267,9 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Destination selection is user-visible; storage file is chosen only from sector-registered Dynamic entries. Placement transform remains independent and uses camera target +25 units.
 - Before writing, the selected `.lrentdat` receives a timestamped byte-for-byte backup. Retail Data remains read-only. Reopen project to refresh viewport.
 - Still requires local Debug build and WPF interaction test. Do not claim compiled until verified. Follow-up: select placement point in viewport and validate that the factory's requested world transform is respected; then refresh the in-memory scene rather than requiring reopen.
+
+
+## DEC-55 — camera-relative initial spawn and destination path safety
+- Create Diego now computes initial translation 25 world units along normalized camera view direction (`GetEye()` toward `Target`) rather than adding a fixed world-X offset.
+- Registered Dynamic destination resolution is constrained to the active world's canonical directory. Direct paths escaping the world root are rejected; leaf-name fallback is accepted only when exactly one matching file exists inside that root.
+- Build/runtime verification remains pending; do not ask user to test until local WPF build succeeds.
