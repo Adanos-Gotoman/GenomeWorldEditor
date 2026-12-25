@@ -990,3 +990,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Diego initial transform is now placed 25 units in front of active camera.
 - Destination resolution rejects paths outside active world directory and accepts fallback leaf resolution only when unique within that directory.
 - WPF build verification pending.
+
+
+2026-12-25 — DEC-56 follow-up fixes for Grok's DEC55 verification findings
+- Fixed missing `GenomeWorldEditor.Dx11.Rendering` import; `.secdat` layer stems are normalized to `.lrentdat`; factory DataRoot is resolved from configured/indexed roots only when all measured sources exist; render-to-file Y/Z mapping is corrected.
+- Grok re-verification/build and disposable UI write requested. Do not test against retail world.
