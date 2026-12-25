@@ -1056,3 +1056,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added empty/null corpus tests to the Formats test harness.
 - Added `STATIC_NODE_RECORD_FORMAT.md` with confirmed NODE envelope/property framing/link-table facts and explicit unknowns. No serializer is claimed; unknown opaque fields must not be zero-filled.
 - Build/test and real-game corpus scan have not yet been executed in this Git-only session.
+
+2026-12-26 — STATIC-07 incremental NODE schema scan
+- Added BuildFromPaths: de-duplicates NODE paths, opens one file at a time, aggregates the report without retaining the whole parsed corpus.
+- Report now distinguishes visited/parsed/failed files and provides progress/warning callbacks for future UI integration.
+- Corrected opaque payload classification: OpaqueBytes is not decoded; synthetic Rest tails are shown as unparsed remainder bytes, not as ordinary properties.
+- Added tests for duplicate paths, non-NODE filtering and unreadable NODE files.
+- No retail corpus scan or compilation/test execution has been performed yet; no GitHub Actions workflow is configured in this repository.
