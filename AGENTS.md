@@ -1108,3 +1108,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Run full solution Debug build and Formats.Tests build with `--no-incremental`, then run full Formats.Tests harness against configured retail corpus. Report exact HEAD, SDK/runtime, exit codes, warnings and every suite line.
 - Verify Paladin seed passes full raw class-tail reparse; mutated seed with one appended trailing byte is rejected and destination shell remains empty (zero entities/raw records/string entries). Verify all previous round-trip and bounds assertions still pass.
 - Read-only review only; no source/fixture/report edits during verification. Retail game acceptance remains separate and must use disposable data only.
+
+
+## Grok assignment — rerun DEC-49 after compile fix (2026-12-25)
+- New exact HEAD: `cf87e848075e228f87cd990e70236713ecedfb68` (`cf87e848` adds `using System.IO;` to `WorldFile.EntityBody.cs` for `InvalidDataException`).
+- Repeat solution Debug build `--no-incremental`, Formats.Tests project Debug build `--no-incremental`, then full Formats.Tests harness against configured corpus.
+- Report exact HEAD, SDK/runtime, exit codes, warning counts, and all harness suite lines. Confirm Paladin seed-tail passes, mutated trailing-byte seed rejects without destination mutation, bounds assertions pass, and previous round-trip checks remain green.
+- If builds/harness pass, attempt retail runtime load only on a disposable copy; report separately. Do not edit sources/fixtures/reports during verification. Original Genome remains separate.
