@@ -55,7 +55,7 @@ Trace the Data Browser / scene insertion entry point and the project save/SECDAT
 
 ## STATIC-03 — guided visual selection scaffold
 
-The viewport command now opens a dedicated Static Entity wizard instead of requiring a prior Data Browser selection. The wizard enumerates indexed disk resources with compiled static mesh extensions (`.xcmsh`, `.xmsh`, `.xnvmsh`), provides text search, a folder-derived category filter, resource details and a Continue to placement action. It intentionally does not accept actor/animation/template resources. PAK-only resources are not yet selectable because the current scene placement entry point consumes a filesystem path; PAK resource materialization is a follow-up.
+The viewport command now opens a dedicated Static Entity wizard instead of requiring a prior Data Browser selection. The wizard enumerates indexed disk resources with compiled render-mesh extensions (`.xcmsh`, `.xmsh`), provides text search, a folder-derived category filter, resource details and a Continue to placement action. It intentionally does not accept actor/animation/template resources. PAK-only resources are not yet selectable because the current scene placement entry point consumes a filesystem path; PAK resource materialization is a follow-up.
 
 The wizard hands the chosen visual to the same `PlaceMeshInFront` pipeline already used by Data Browser drag/drop. This preserves one placement implementation, scene GUID generation, selection, Gizmo, and Undo insertion. Drag/drop remains the fast path for users who already found a resource; the wizard is the discoverable guided path for users who start from Create Entity.
 
@@ -65,3 +65,13 @@ The wizard hands the chosen visual to the same `PlaceMeshInFront` pipeline alrea
 ## UX decision — collision is not a Static creation step
 
 Do not expose collision in the Static Entity wizard or placement workflow. The user-facing process is visual selection → placement → sector assignment → save. Collision is baked automatically during Build World. Keep any internal collision processing required by formats/build intact, but do not ask the user to select, attach, configure, or preview collision here.
+
+
+## STATIC-04 — mesh preview and picker refinement
+
+- The wizard now renders a real mesh thumbnail for the selected `.xcmsh`/`.xmsh` using the existing `BrowserThumbnails.RenderMeshAsync` pipeline. Selection changes cancel the prior preview request; preview failure leaves the resource selectable.
+- The category filter now skips technical container folders such as `Data` and `_compiledMesh`, using the first meaningful resource folder as the category.
+- `.xmsh` is included in the common browser mesh classification so picker and browser agree.
+- Collision remains entirely absent from the UI; automatic collision baking remains part of Build World.
+
+Next: validate this UI with a local build and real game Data index; then expand the wizard with VFS/PAK resource selection without creating a second placement path. The no-donor native static record builder remains a separate evidence-gated task.
