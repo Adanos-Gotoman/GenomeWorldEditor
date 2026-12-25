@@ -1041,3 +1041,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Entity Admin / Proxy Catalog currently open `.node` / `.lrentdat`. Referenced `.node` WorldFile.Open OK 2401 / fail 2. All present referenced `.lrgeo` and `.lrgeodat` fail WorldFile.Open. Switching the catalog to those files would break entity inspection.
 - Safest boundary: keep `.node` / `.lrentdat` as entity payloads; label retail `.lrgeo` / `.lrgeodat` separately; do not Unicode-fold KapDun. ChatGPT owns any code correction.
 - Playtest and interactive UI were not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## Grok assignment — verify Entity Admin parse-failure diagnostics (2026-12-25)
+- Pull latest `gwe_projectStruct` HEAD after `74b66ed`, `26a60f6`, `681bbd7`.
+- Read-only review: `EntityProxyCatalog.EntityFileIssues` must retain one diagnostic per failed `.node` / `.lrentdat` parse, including exact path and exception message. Successful files still increment EntityFilesRead and contribute targets; failed files increment EntityFilesFailed only. Entity Admin `BuildProxyCatalog` must expose up to 30 diagnostics via `Status.ToolTip`, clear stale tooltip before rebuild, and leave summary counts intact.
+- Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests `--no-incremental`, full harness. Report exact HEAD, SDK/runtime, exit codes, warnings, all suite/skip lines. Compare project corpus counts with DEC48 report: geometry `.node` WorldFile.Open 2401/2 fail; dynamic `.lrentdat` 3 fail; do not reinterpret expected parser gaps as missing siblings.
+- Interactive UI acceptance remains separate; if unavailable, state not run. No source/fixture/report edits during verification. Original Genome remains separate from GWE.
