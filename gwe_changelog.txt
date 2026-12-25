@@ -995,3 +995,19 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — DEC-56 follow-up fixes for Grok's DEC55 verification findings
 - Fixed missing `GenomeWorldEditor.Dx11.Rendering` import; `.secdat` layer stems are normalized to `.lrentdat`; factory DataRoot is resolved from configured/indexed roots only when all measured sources exist; render-to-file Y/Z mapping is corrected.
 - Grok re-verification/build and disposable UI write requested. Do not test against retail world.
+
+
+2026-12-26 — STATIC ENTITY prototype migrated onto current GWE head (integration branch)
+- Started from current `gwe_projectStruct` HEAD, preserving the three Grok NPC commits already present there.
+- Migrated the guided Static Entity picker/wizard and read-only NODE schema inventory; enabled Create Entity → Static while retaining New NPC... and Diego (NPC) entries.
+- Merged the `.xmsh` browser/placement extension into the current BrowserThumbnails and DataTransfer files instead of replacing their newer main-branch versions.
+- Carried the static inventory regression checks into the current Formats test program, alongside Grok's NPC factory tests.
+- Added static NODE format/implementation notes and a Windows build/test workflow that also triggers on this migration branch.
+- Integration is staged on `static-entity-migration`; no direct write to `gwe_projectStruct`. Build/CI and PR review remain required before merge.
+
+2026-12-26 — STATIC-09 placement/save trace
+- Traced Create Entity → Static → StaticEntityWizardWindow → PlaceMeshInFront. A chosen .xcmsh/.xmsh creates a loose scene item with a fresh GUID, NODE kind, Inserted=true and Undo insertion; this is not yet a serialized NODE entity.
+- User assigns the loose insert to a target sector in Sector Data, then Save world routes through SectorSaveService.TrySaveInProject.
+- Current persistence remains donor/adoption based: populated NODE uses CloneLike (local donor or FindVisualDonor), empty NODE adopts a donor from another NODE. No donor-free static record writer exists yet.
+- Wizard now explicitly explains sector assignment and the current save limitation. No collision controls are shown; collision remains automatic during world build.
+- Next: disposable-project save/reopen validation, then implement a bounded no-donor writer based on real NODE corpus evidence.

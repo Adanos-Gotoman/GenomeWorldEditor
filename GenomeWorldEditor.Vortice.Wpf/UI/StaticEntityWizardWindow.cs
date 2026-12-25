@@ -1,0 +1,422 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+/// <summary>
+/// First-stage Static Entity creation wizard. It chooses a compiled static visual;
+/// the selected visual is passed to the existing scene-placement pipeline.
+/// </summary>
+internal sealed class StaticEntityWizardWindow : Window
+{
+    internal sealed class AssetRow
+    {
+        public string Name { get; init; } = "";
+        public string ResourceName { get; init; } = "";
+        public string Category { get; init; } = "";
+        public string Path { get; init; } = "";
+        public string Format { get; init; } = "";
+        public string DisplayName => Name + "   ·   " + Category;
+        public string Details => Path;
+    }
+
+    private readonly List<AssetRow> _all;
+    private readonly WpfResourceResolver _resolver;
+    private readonly BrowserThumbnails _thumbnails;
+    private CancellationTokenSource? _previewCts;
+    private CancellationTokenSource? _scanCts;
+    private readonly Button _scan;
+    private readonly Image _preview;
+    private readonly ListBox _assets;
+    private readonly TextBox _search;
+    private readonly ComboBox _category;
+    private readonly TextBlock _details;
+    private readonly TextBlock _status;
+    private readonly Button _create;
+
+    public string? SelectedResourcePath { get; private set; }
+
+    public StaticEntityWizardWindow(WpfResourceResolver resolver, BrowserThumbnails thumbnails)
+    {
+        if (resolver == null) throw new ArgumentNullException(nameof(resolver));
+        _resolver = resolver;
+        _thumbnails = thumbnails ?? throw new ArgumentNullException(nameof(thumbnails));
+
+        _all = resolver.EnumerateEntries()
+            .Where(x => string.Equals(x.source, "disk", StringComparison.OrdinalIgnoreCase))
+            .Where(x => IsStaticMesh(x.name))
+            .Where(x => !string.IsNullOrWhiteSpace(x.location) && File.Exists(x.location))
+            .Select(x => new AssetRow
+            {
+                Name = Path.GetFileNameWithoutExtension(x.name.Replace('/', Path.DirectorySeparatorChar)),
+                ResourceName = Path.GetFileName(x.name.Replace('/', Path.DirectorySeparatorChar)),
+                Category = CategoryOf(x.name),
+                Path = x.location,
+                Format = Path.GetExtension(x.name).ToUpperInvariant()
+            })
+            .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .OrderBy(x => x.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Title = "Create Static Entity";
+        Width = 900;
+        Height = 620;
+        MinWidth = 720;
+        MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = UiTheme.Window;
+        Foreground = UiTheme.Text;
+        FontFamily = new FontFamily("Segoe UI");
+        FontSize = 13;
+
+        _search = new TextBox
+        {
+            MinWidth = 260,
+            Height = 30,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+            ToolTip = "Search by mesh name or resource path"
+        };
+        _search.TextChanged += (_, _) => ApplyFilter();
+
+        _category = new ComboBox
+        {
+            Width = 190,
+            Height = 30,
+            Margin = new Thickness(0, 0, 8, 0),
+            ItemsSource = new[] { "All categories" }.Concat(_all.Select(x => x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)).ToList(),
+            SelectedIndex = 0
+        };
+        _category.SelectionChanged += (_, _) => ApplyFilter();
+
+        _assets = new ListBox
+        {
+            Background = UiTheme.Panel,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.BorderSoft,
+            DisplayMemberPath = nameof(AssetRow.DisplayName),
+            MinWidth = 360
+        };
+        _assets.SelectionChanged += async (_, _) => await UpdateDetailsAsync();
+
+        _details = new TextBlock
+        {
+            Foreground = UiTheme.Muted,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(12),
+            VerticalAlignment = VerticalAlignment.Top
+        };
+
+        _preview = new Image { Height = 230, Stretch = Stretch.Uniform, Margin = new Thickness(8), Source = BrowserThumbnails.MakeTypeThumb("MSH") };
+
+        _status = new TextBlock
+        {
+            Foreground = UiTheme.Dim,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        _create = new Button
+        {
+            Content = "Continue to placement",
+            MinWidth = 140,
+            Padding = new Thickness(12, 6, 12, 6),
+            IsDefault = true,
+            IsEnabled = false,
+            Background = UiTheme.Accent,
+            Foreground = UiTheme.OnAccent,
+            BorderBrush = UiTheme.Accent
+        };
+        _create.Click += (_, _) =>
+        {
+            if (_assets.SelectedItem is not AssetRow row || !File.Exists(row.Path)) return;
+            SelectedResourcePath = row.Path;
+            DialogResult = true;
+        };
+
+        _scan = new Button
+        {
+            Content = "Analyze NODE corpus",
+            MinWidth = 150,
+            Padding = new Thickness(12, 6, 12, 6),
+            Background = UiTheme.Button,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.Border
+        };
+        _scan.Click += async (_, _) => await ScanNodeSchemasAsync();
+
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            MinWidth = 100,
+            Padding = new Thickness(12, 6, 12, 6),
+            IsCancel = true,
+            Background = UiTheme.Button,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.Border
+        };
+
+        var intro = new TextBlock
+        {
+            Text = "Choose the visual resource, then position the scene instance in the viewport. After placement, assign it to the target sector in Sector Data and use Save world. The current NODE save path still relies on a compatible existing record; donor-free native static creation is a separate work item.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = UiTheme.Text,
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+
+        var filters = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 10) };
+        DockPanel.SetDock(_category, Dock.Right);
+        filters.Children.Add(_category);
+        filters.Children.Add(_search);
+
+        var split = new Grid();
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5, GridUnitType.Star), MinWidth = 340 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star), MinWidth = 260 });
+        Grid.SetColumn(_assets, 0);
+        Grid.SetColumn(_details, 1);
+        var detailPanel = new DockPanel();
+        DockPanel.SetDock(_preview, Dock.Top);
+        detailPanel.Children.Add(_preview);
+        detailPanel.Children.Add(new ScrollViewer
+        {
+            Content = _details,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
+        });
+        Grid.SetColumn(detailPanel, 1);
+        split.Children.Add(_assets);
+        split.Children.Add(detailPanel);
+
+        var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 10, 0, 0) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        actions.Children.Add(_scan);
+        actions.Children.Add(new Border { Width = 8 });
+        actions.Children.Add(_create);
+        var cancelWrap = new Border { Margin = new Thickness(8, 0, 0, 0), Child = cancel };
+        actions.Children.Add(cancelWrap);
+        DockPanel.SetDock(actions, Dock.Right);
+        footer.Children.Add(actions);
+        footer.Children.Add(_status);
+
+        var root = new DockPanel { Margin = new Thickness(14) };
+        DockPanel.SetDock(intro, Dock.Top);
+        DockPanel.SetDock(filters, Dock.Top);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(intro);
+        root.Children.Add(filters);
+        root.Children.Add(footer);
+        root.Children.Add(split);
+        Content = root;
+
+        ApplyFilter();
+        if (_assets.Items.Count > 0) _assets.SelectedIndex = 0;
+    }
+
+    private static bool IsStaticMesh(string name)
+    {
+        string ext = Path.GetExtension(name ?? "").ToLowerInvariant();
+        return ext is ".xcmsh" or ".xmsh";
+    }
+
+    private static string CategoryOf(string path)
+    {
+        string normalized = (path ?? "").Replace('\\', '/').Trim('/');
+        string[] parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var meaningful = parts.Where(part =>
+            !part.Equals("Data", StringComparison.OrdinalIgnoreCase) &&
+            !part.Equals("_compiledMesh", StringComparison.OrdinalIgnoreCase) &&
+            !part.Equals("_compiled", StringComparison.OrdinalIgnoreCase) &&
+            !part.Equals("Projects_compiled", StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+        return meaningful.Length switch
+        {
+            0 => "Other",
+            1 => meaningful[0],
+            _ => meaningful[0] + " / " + meaningful[1]
+        };
+    }
+
+    private void ApplyFilter()
+    {
+        string query = _search.Text?.Trim() ?? "";
+        string category = _category.SelectedItem as string ?? "All categories";
+        var rows = _all.Where(x =>
+            (category == "All categories" || string.Equals(x.Category, category, StringComparison.OrdinalIgnoreCase)) &&
+            (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             x.Path.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        _assets.ItemsSource = rows;
+        _status.Text = rows.Count + " static mesh resources";
+        if (rows.Count == 0)
+        {
+            _previewCts?.Cancel();
+            _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
+            _details.Text = "No matching compiled static meshes. Check the configured unpacked Data roots and resource index.";
+            _create.IsEnabled = false;
+        }
+        else if (_assets.SelectedItem is not AssetRow selected || !rows.Contains(selected))
+            _assets.SelectedIndex = 0;
+    }
+
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _previewCts?.Cancel();
+        _previewCts?.Dispose();
+        _previewCts = null;
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+        _scanCts = null;
+        base.OnClosed(e);
+    }
+
+    private async Task ScanNodeSchemasAsync()
+    {
+        if (_scanCts != null)
+        {
+            _scanCts.Cancel();
+            _status.Text = "Cancelling NODE schema scan...";
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _scanCts = cts;
+        _scan.Content = "Cancel scan";
+        _status.Text = "Enumerating configured Data roots...";
+        var warnings = new List<string>();
+        try
+        {
+            var report = await Task.Run(() =>
+            {
+                var paths = EnumerateNodeFiles(_resolver.Roots, cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
+                return GenomeWorldEditor.Dx11.Formats.World.StaticEntitySchemaInventory.BuildFromPaths(
+                    paths,
+                    (done, total, path) =>
+                    {
+                        cts.Token.ThrowIfCancellationRequested();
+                        if (done == 1 || done == total || done % 25 == 0)
+                            Dispatcher.BeginInvoke(new Action(() =>
+                                _status.Text = "Analyzing NODE files: " + done + " / " + total));
+                    },
+                    warning =>
+                    {
+                        lock (warnings)
+                        {
+                            if (warnings.Count < 20) warnings.Add(warning);
+                        }
+                    });
+            }, cts.Token);
+
+            _details.Text = report.ToText();
+            lock (warnings)
+            {
+                if (warnings.Count > 0)
+                    _details.Text += "\nWarnings (first " + warnings.Count + "):\n" + string.Join("\n", warnings);
+            }
+            _status.Text = "NODE scan finished. Parsed " + report.FilesScanned +
+                ", failed " + report.FilesFailed + ", static visuals " + report.StaticVisualEntities + ".";
+        }
+        catch (OperationCanceledException)
+        {
+            _status.Text = "NODE schema scan cancelled.";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "NODE schema scan failed: " + ex.Message;
+        }
+        finally
+        {
+            if (ReferenceEquals(_scanCts, cts))
+            {
+                _scanCts.Dispose();
+                _scanCts = null;
+                _scan.Content = "Analyze NODE corpus";
+            }
+        }
+    }
+
+    private static List<string> EnumerateNodeFiles(IEnumerable<string> roots, CancellationToken token)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (roots == null) return result;
+
+        foreach (string root in roots)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            var pending = new Stack<string>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                string directory = pending.Pop();
+                try
+                {
+                    foreach (string file in Directory.EnumerateFiles(directory, "*.node", SearchOption.TopDirectoryOnly))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (seen.Add(file)) result.Add(file);
+                    }
+                    foreach (string child in Directory.EnumerateDirectories(directory, "*", SearchOption.TopDirectoryOnly))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        try
+                        {
+                            if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) continue;
+                        }
+                        catch { continue; }
+                        pending.Push(child);
+                    }
+                }
+                catch (UnauthorizedAccessException) { }
+                catch (IOException) { }
+            }
+        }
+        return result;
+    }
+
+    private async Task UpdateDetailsAsync()
+    {
+        if (_assets.SelectedItem is not AssetRow row)
+        {
+            _details.Text = "Select a mesh to inspect its resource path.";
+            _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
+            _create.IsEnabled = false;
+            _previewCts?.Cancel();
+            return;
+        }
+
+        _details.Text = "STATIC VISUAL\n\n" + row.Name +
+            "\n\nFormat: " + row.Format + "\nCategory: " + row.Category +
+            "\n\nResource path:\n" + row.Path +
+            "\n\nThe visual defines the object's appearance. GWE handles the remaining world data during placement and saving.";
+        _create.IsEnabled = File.Exists(row.Path);
+
+        _previewCts?.Cancel();
+        _previewCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _previewCts = cts;
+        _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
+        try
+        {
+            var image = await _thumbnails.RenderMeshAsync(Path.GetFileName(row.Path), row.Path, cts.Token);
+            if (!cts.IsCancellationRequested && ReferenceEquals(_assets.SelectedItem, row) && image != null)
+                _preview.Source = image;
+        }
+        catch (OperationCanceledException) { }
+        catch { /* a missing preview must not block selecting the resource */ }
+    }
+
+}

@@ -120,7 +120,7 @@ public partial class MainWindow
     private static bool IsPlaceableMesh(string path)
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext == ".xcmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".xnvmsh" || ext == ".spt";
+        return ext == ".xcmsh" || ext == ".xmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".xnvmsh" || ext == ".spt";
     }
 
     private void DataList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -169,6 +169,44 @@ public partial class MainWindow
                 Log($"Data: no handler for extension '{ext}' ({path})");
         }
         catch (Exception ex) { Log("Data open error: " + ex.Message); }
+    }
+
+    private void CreateStaticEntity_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeTab != "world" || string.IsNullOrWhiteSpace(_projectDir) ||
+            string.IsNullOrWhiteSpace(_openWorldDir) || !Directory.Exists(_openWorldDir) ||
+            SectorStamp.IsLibrary(_projectDir))
+        {
+            MessageBox.Show(this, "Open a writable GWE world project before creating a static object.",
+                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+            var wizard = new StaticEntityWizardWindow(_resolver, _thumbnails) { Owner = this };
+            if (wizard.ShowDialog() != true || string.IsNullOrWhiteSpace(wizard.SelectedResourcePath)) return;
+
+            string path = wizard.SelectedResourcePath;
+            if (!File.Exists(path) || !IsPlaceableMesh(path) ||
+                Path.GetExtension(path).Equals(".xact", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetExtension(path).Equals(".xmac", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(this, "The selected resource is no longer available as a compiled static mesh.",
+                    "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            Log("Create Static Entity wizard: " + path);
+            PlaceMeshInFront(path);
+        }
+        catch (Exception ex)
+        {
+            Log("Create Static Entity wizard failed: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void DataList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
