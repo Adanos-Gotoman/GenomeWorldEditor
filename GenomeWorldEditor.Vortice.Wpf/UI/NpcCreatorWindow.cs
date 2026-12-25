@@ -302,10 +302,12 @@ internal sealed class NpcCreatorWindow : Window
     {
         var box = new ComboBox
         {
-            MinHeight = 28, IsEditable = true, Text = hint,
+            MinHeight = 28, IsEditable = false,
             Background = UiTheme.Button, Foreground = UiTheme.Text,
             BorderBrush = UiTheme.Border
         };
+        box.Items.Add("Каталог не подключён — " + hint);
+        box.SelectedIndex = 0;
         return box;
     }
 
