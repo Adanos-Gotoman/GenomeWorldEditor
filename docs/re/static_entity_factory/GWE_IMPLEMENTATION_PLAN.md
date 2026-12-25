@@ -80,3 +80,12 @@ Next: validate this UI with a local build and real game Data index, then continu
 ## Scope decision — defer PAK/VFS
 
 PAK archive and VFS resource selection are explicitly out of scope for the current Static Entity milestone. The wizard should work with already unpacked/indexed disk resources. Do not block the factory, preview, placement, sector assignment, or save/reopen work on archive support. Revisit PAK/VFS only after the disk-resource workflow is complete and verified.
+
+
+## STATIC-05 — extracted-resource-only workflow and category refinement
+
+- PAK/VFS selection is explicitly deferred. The current wizard intentionally enumerates only indexed disk resources from unpacked Data roots; no archive work is part of this milestone.
+- Categories now use up to two meaningful resource-folder levels after skipping technical roots, making large unpacked asset sets easier to browse.
+- Empty search results cancel any in-flight preview and reset the preview surface so a stale mesh is not shown beside an empty result list.
+- The user-facing wizard does not mention or expose collision at all. Internal build/serialization handling remains separate and unchanged.
+- Native no-donor record construction remains the next format-level milestone; this UI work does not claim that save path is complete.
