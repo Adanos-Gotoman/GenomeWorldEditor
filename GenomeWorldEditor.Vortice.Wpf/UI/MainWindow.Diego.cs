@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
 using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Rendering;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
@@ -26,10 +27,12 @@ public partial class MainWindow
             return;
         }
 
-        string dataRoot = _saveDataFolder;
-        if (string.IsNullOrWhiteSpace(dataRoot) || !Directory.Exists(dataRoot))
+        string? dataRoot = ResolveDiegoDataRoot();
+        if (dataRoot == null)
         {
-            MessageBox.Show(this, "Set the game's Data folder in Settings first. No files were changed.",
+            MessageBox.Show(this,
+                "The configured game Data folder does not contain the measured Diego templates and seed files. " +
+                "Add the correct loose Data root to the editor's indexed Data folders. No files were changed.",
                 "Create Diego", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -100,12 +103,14 @@ public partial class MainWindow
                 throw new InvalidOperationException("Camera direction is degenerate; cannot choose a safe spawn transform.");
             forward = System.Numerics.Vector3.Normalize(forward);
             var spawn = eye + forward * 25f;
+            // Render coordinates are X=east, Y=north, Z=up.
+            // Genome file matrices store X=east, Y=up, Z=north.
             float[] matrix =
             {
                 1,0,0,0,
                 0,1,0,0,
                 0,0,1,0,
-                spawn.X,spawn.Y,spawn.Z,1
+                spawn.X,spawn.Z,spawn.Y,1
             };
             if (!WorldFile.TryCreateDiegoBundle(destination, catalog, matrix, out var result))
             {
@@ -134,6 +139,37 @@ public partial class MainWindow
         }
     }
 
+
+    private string? ResolveDiegoDataRoot()
+    {
+        static bool HasFactorySources(string root)
+        {
+            string[] required =
+            {
+                Path.Combine("Templates", "NPC", "Welt_Charaktere", "Vier_Freunde_Diego.tple"),
+                Path.Combine("Templates", "Navigation", "Navigation", "Nav_Freepoints_Stand.tple"),
+                Path.Combine("Templates", "NPC", "__Master_Humans", "HumanBodyParts__Heros_Head_Diego.tple"),
+                Path.Combine("Templates", "NPC", "__Master_Humans", "HumanBodyParts_Body_Body_Out_Novice_02.tple"),
+                Path.Combine("Projects_compiled", "G3_World_01", "Myrtana", "Vangard_City", "G3_Myrtana_01_Vangard_NPC_01", "G3_Myrtana_01_Vangard_NPC_01.lrentdat")
+            };
+            return required.All(p => File.Exists(Path.Combine(root, p)));
+        }
+
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_saveDataFolder)) candidates.Add(_saveDataFolder);
+        try { candidates.AddRange(_resolver.Roots); } catch { }
+        foreach (string candidate in candidates.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                string full = Path.GetFullPath(candidate);
+                if (HasFactorySources(full)) return full;
+            }
+            catch { }
+        }
+        return null;
+    }
+
     private List<DiegoTarget> FindDiegoTargets()
     {
         if (string.IsNullOrWhiteSpace(_projectDir)) return new List<DiegoTarget>();
@@ -146,9 +182,11 @@ public partial class MainWindow
             if (!sector.Enabled || string.IsNullOrWhiteSpace(sector.SecDatPath)) continue;
             foreach (string entry in sector.LrentdatFiles)
             {
-                if (string.IsNullOrWhiteSpace(entry) ||
-                    !entry.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase)) continue;
-                string normalized = entry.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                if (string.IsNullOrWhiteSpace(entry)) continue;
+                string registeredName = entry.Trim();
+                if (!registeredName.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase))
+                    registeredName += ".lrentdat";
+                string normalized = registeredName.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
                 string worldRoot = Path.GetFullPath(chain.WorldDirectory)
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 string direct = Path.GetFullPath(Path.Combine(worldRoot, normalized));
