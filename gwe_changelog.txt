@@ -1012,3 +1012,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Traced assignment: existing Sector Data `Assign to sector` routes `Node` to an existing sector `.node`; after assignment `SectorSaveService.Sources` includes the item and `Write` takes the donor/adoption path.
 - No GitHub Actions workflow runs are configured for this branch/commit; compile and interactive verification are therefore not claimed.
 - Manual verification sequence documented in `docs/re/static_entity_factory/GWE_IMPLEMENTATION_PLAN.md`. Use a disposable project; never retail Data.
+
+
+2026-12-26 — STATIC-03 guided visual picker scaffold
+- Added `StaticEntityWizardWindow`: indexed compiled static visual selection, search, folder-derived category filter, details and explicit Continue to placement action.
+- `Create Entity → Static` now opens the wizard; it no longer requires the user to preselect a mesh in Data Browser.
+- Chosen resource reuses `PlaceMeshInFront`, the same scene placement path used by Data Browser drag/drop. No duplicate placement implementation was introduced.
+- Drag/drop remains the quick path; the wizard is the guided path when starting from Create Entity.
+- Current limitation: disk-indexed resources only; PAK-only resources are not selectable until the placement path can consume/materialize VFS resources. No native no-donor static record builder yet; current save still relies on donor/adoption.
