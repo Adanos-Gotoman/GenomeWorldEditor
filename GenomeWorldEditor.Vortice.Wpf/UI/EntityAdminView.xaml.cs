@@ -135,6 +135,9 @@ public partial class EntityAdminView : UserControl
             if (token.IsCancellationRequested || version != _proxyCatalogVersion) return;
             _proxyCatalog = catalog;
             Status.Text = catalog.Summary;
+            Status.ToolTip = catalog.EntityFileIssues.Length == 0
+                ? null
+                : string.Join(Environment.NewLine, catalog.EntityFileIssues.Take(30));
             if (Current != null) SelectedEntity(this, null!);
         }
         catch (OperationCanceledException) { }
