@@ -135,3 +135,5 @@
 - **DEC-47 typed manifest navigation verification** — HEAD `b522606`. First list exposes `.lrent` + `.lrentdat`; second list exposes `.lrgeo` + `.lrgeodat`. KapDun U+00E4 stays Missing. Defects: stem log counts artifact rows; Entity stamp rewrites labels to full paths. См. [secdat/SECTOR_DATA_TYPED_MANIFEST.md](secdat/SECTOR_DATA_TYPED_MANIFEST.md).
 
 - **DEC-47 correction re-verification** — HEAD `8315bb8`. `[Missing]`/filename labels, no assign `+`, inert empty eye, stem-count diagnostic, and SECDAT list ordinals verified. KapDun U+00E4 stays Missing. См. [secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md](secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md).
+
+- **DEC-47 malformed manifest stem hardening** — HEAD `29e3487`. Empty/`.`/`..`/rooted/separator/NUL stems are Invalid before path construction. Valid siblings still resolve. KapDun U+00E4 stays Missing, not Invalid. См. [secdat/SECTOR_DATA_MANIFEST_STEMS.md](secdat/SECTOR_DATA_MANIFEST_STEMS.md).

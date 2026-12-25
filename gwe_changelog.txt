@@ -842,3 +842,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Later retail-runtime evidence in docs/re/secdat/SECDAT_RUNTIME.md says the same SECDAT second list is passed to ImportGeometryLayer, which appends .lrgeo; its neighboring .lrgeodat is a spatial-context payload, not a WorldFile entity list. This conflicts with older World Graph wording and the NODE passport's separate description of .node entity payloads.
 - No source change made: the correct retail link from sector geometry stems to .node entity payloads is not established. Do not silently switch to .lrgeo/.lrgeodat in Entity Admin, because those are not currently proven WorldFile entity files; do not keep assuming .node either.
 - Grok DEC-48 assigned to reconcile the runtime call chain, actual corpus directory contents, .node location/association, and exact impact on Project Admin and Proxy Catalog. ChatGPT continues independent source audit; code correction waits for evidence.
+
+2026-12-25 — Grok DEC-47 malformed manifest stem verification
+- Exact HEAD `29e3487`. Evidence `docs/re/secdat/SECTOR_DATA_MANIFEST_STEMS.md`. Source and fixtures unchanged.
+- Invalid stems are rejected before `Path.Combine` / `File.Exists`. Rows stay visible as `[Invalid]` and non-navigable. Original stem, role and list ordinal are retained.
+- Valid plain stems still resolve exact siblings. KapDun U+00E4 remains Missing, not Invalid. Corpus invalidRows=0.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.

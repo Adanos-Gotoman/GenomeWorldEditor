@@ -1001,6 +1001,15 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Interactive UI acceptance remains unperformed unless actually launched and clicked; DEC-17 remains open.
 
 
+## Grok result — DEC-47 malformed manifest stem hardening (2026-12-25)
+- Exact HEAD `29e3487801520d310e860fd800537e6b316cc00d` on `gwe_projectStruct` at measurement time. After measurement, origin advanced docs-only to `80e2a25` (`2eab26f` / `80e2a25`); `MainWindow.SectorData.cs` did not change. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_MANIFEST_STEMS.md`. Correction HEAD `8315bb8` is not validation of this HEAD.
+- `ReadPayloadRows(.secdat)` classifies empty, `.`, `..`, rooted/drive-qualified, slash/backslash and NUL stems as Invalid before `Path.Combine` / `File.Exists`. Invalid rows keep original stem, role and list ordinal, stay visible as `[Invalid]`, and double-click returns without resolving a path. No traversal or fallback.
+- Valid plain stems still resolve exact `.lrent/.lrentdat` and `.lrgeo/.lrgeodat` siblings. KapDun U+00E4 remains Missing, not Invalid. Corpus 297 `.secdat`, 2505 stems, 5010 artifact rows, `invalidRows=0`. Hits 98/100 dynamic and 2403/2405 geometry. Synthetic 13 malformed cases produced empty `ArtifactPath` and did not open parent trap files.
+- Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
 ## Grok DEC-48 — reconcile Entity Admin project-layer source mapping (2026-12-25)
 - Pull exact current gwe_projectStruct HEAD. Read docs/re/secdat/SECDAT_RUNTIME.md, docs/re/worldgraph/README.md, docs/re/node/README.md, docs/re/lrgeo/README.md, docs/re/lrgeodat/README.md, ProjectChain.cs, EntityAdminSource.cs, EntityProxyCatalog.cs, and EntityAdminView.xaml.cs.
 - Resolve the conflict with retail evidence: SecDat.NodeFiles is consumed by ImportGeometryLayer and appends .lrgeo, with .lrgeodat as geometry context. Yet EntityAdminSource.Project.EnumerateLayerPaths and .secdat loading append .node and feed those files to WorldFile.Open. NODE passport independently documents .node as entity payload. Determine, with retail call-chain and corpus path evidence, how .node entity files are associated with sectors (or prove they are not the payload of the SECDAT geometry list). Inspect OriginImportName, folder rules, worldgraph/runtime traversal, loose and PAK corpus. Distinguish dynamic .lrentdat from geometry .lrgeodat; do not treat .lrgeodat as entity payload without proof.
