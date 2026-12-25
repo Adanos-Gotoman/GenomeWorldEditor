@@ -99,3 +99,13 @@ PAK archive and VFS resource selection are explicitly out of scope for the curre
 - Added a format evidence note describing the proven NODE record framing, property-body envelope, link table, and the still-unknown creation defaults. The note explicitly prohibits zero-filling unknown fields or treating parser support as proof of constructibility.
 
 Next: wire a small read-only report command/test fixture over representative unpacked NODE files, inspect common static signatures and payloads, then implement only explicit, evidence-backed encoders. No donor selection, PAK/VFS, or collision UI is part of this milestone.
+
+## STATIC-07 — incremental NODE corpus scanner
+
+- Added `StaticEntitySchemaInventory.BuildFromPaths`: accepts NODE paths, de-duplicates them, opens one file at a time, and aggregates the schema report without retaining the entire parsed corpus in memory.
+- Reports visited, parsed and failed files separately; exposes progress and warning callbacks so the WPF layer can present a cancellable/progress-aware scan later.
+- Tightened evidence classification: `OpaqueBytes` is not counted as decoded, and the synthetic `Rest` marker is reported as an unparsed remainder with its measured byte count rather than as an ordinary zero-length property.
+- Added tests for duplicate paths, non-NODE filtering and unreadable NODE reporting.
+- Still no retail corpus has been scanned from this session and no build/test runner is configured in the repository's GitHub Actions. Runtime validation remains outstanding.
+
+Next: connect this path scanner to the Static Entity wizard as an explicit read-only “Analyze NODE corpus” action, using the configured game/project roots. Display common signatures and opaque/remainder fields. Only after a real scan should we choose the minimal supported static class set and implement a no-donor writer.
