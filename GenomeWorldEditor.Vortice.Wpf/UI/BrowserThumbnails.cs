@@ -34,7 +34,7 @@ internal sealed class BrowserThumbnails
         || ext == ".xshmat" || ext == "._xmat" || ext == ".xmat";
 
     internal static bool IsBrowserMesh(string ext) =>
-        ext == ".xcmsh" || ext == ".xnvmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".spt";
+        ext == ".xcmsh" || ext == ".xmsh" || ext == ".xnvmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".spt";
 
     internal static ImageSource MakeBackThumb()
     {
