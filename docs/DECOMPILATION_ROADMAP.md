@@ -782,3 +782,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - One-click Create Diego now has a destination picker populated from enabled `.wrldatasc` sectors and their `.secdat`-registered `.lrentdat` files. It does not infer a target from `SysDyn` folder names.
 - Sector/layer storage selection is independent of the NPC's world transform. Paths must resolve uniquely inside the active project's world directory. A timestamped backup is made before writing; retail game Data is never modified.
 - WPF build and manual interaction verification remain pending.
+
+
+### DEC-55 — safe destination and initial camera placement
+- Initial Diego transform follows the active camera view direction (25 world units from eye), not a fixed X-axis offset.
+- `.lrentdat` resolution is restricted to the active world's canonical root and ambiguous leaf matches are rejected. Build and runtime verification remain pending.
