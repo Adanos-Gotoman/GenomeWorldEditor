@@ -1017,3 +1017,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Integrated Static Entity picker, scene placement wiring, .xmsh support, read-only NODE schema inventory and cancellable corpus scan, plus regression tests and format documentation.
 - CI passed for integration commit `ac2357ea` (Windows solution build + Formats regression harness); post-merge main CI was triggered for follow-up hardening.
 - Scanner now skips reparse-point roots and subdirectories. Static save still relies on donor/adoption; no-donor writer remains unimplemented.
+
+2026-12-26 — STATIC-10 corpus scan hardening
+- Configured Data roots that are themselves reparse points are now skipped, in addition to reparse-point child directories.
+- Added Copy report to the Static Entity wizard. After scan completion it copies the full NODE schema inventory and retained warnings; disabled until a report exists.
+- Scanner remains read-only. No files are modified or uploaded; report leaves the machine only if the user explicitly copies and shares it.
