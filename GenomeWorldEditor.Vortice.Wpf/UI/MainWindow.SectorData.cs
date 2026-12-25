@@ -2345,6 +2345,8 @@ public partial class MainWindow
         public string Label = "";
         public bool ManifestArtifact;
         public bool ManifestFound;
+        public bool ManifestInvalid;
+        public string ManifestError = "";
         public string ManifestRole = "";
         public int ManifestOrdinal = -1;
         public string ManifestStem = "";
@@ -2507,18 +2509,21 @@ public partial class MainWindow
             int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
             if (rec.ManifestArtifact)
             {
-                bool exists = rec.ManifestFound && System.IO.File.Exists(rec.ArtifactPath);
-                string artifactName = System.IO.Path.GetFileName(rec.ArtifactPath);
-                string label = exists ? artifactName : "[Missing] " + artifactName;
+                bool invalid = rec.ManifestInvalid;
+                bool exists = !invalid && rec.ManifestFound && System.IO.File.Exists(rec.ArtifactPath);
+                string artifactName = invalid ? rec.ManifestStem : System.IO.Path.GetFileName(rec.ArtifactPath);
+                string label = invalid
+                    ? "[Invalid] " + rec.ManifestRole + ": " + artifactName
+                    : exists ? artifactName : "[Missing] " + artifactName;
                 string rowKey = key + "\u001fmanifest-artifact\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string detail = "SECDAT " + rec.ManifestRole + " layer"
                     + "\nManifest list ordinal: " + rec.ManifestOrdinal.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + "\nOriginal stem: " + rec.ManifestStem
-                    + "\nArtifact: " + rec.ArtifactPath
-                    + "\nResolution: " + (exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
+                    + "\nArtifact: " + (invalid ? "(not resolved)" : rec.ArtifactPath)
+                    + "\nResolution: " + (invalid ? "Invalid manifest stem: " + rec.ManifestError : exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
                 var artifactRow = new EyeRow(label, rowKey, -1,
                     EyeRow.Kind.Entity, false, depth, rec.ArtifactPath, false, false,
-                    exists ? "manifest-artifact" : "manifest-missing", detail);
+                    invalid ? "manifest-invalid" : exists ? "manifest-artifact" : "manifest-missing", detail);
                 MarkAssign(artifactRow);
                 SectorDataList.Items.Insert(end + i, artifactRow);
                 continue;
@@ -2550,13 +2555,21 @@ public partial class MainWindow
                     for (int i = 0; i < stems.Count; i++)
                     {
                         string stem = stems[i] ?? "";
-                        string header = System.IO.Path.Combine(directory, stem + headerExt);
-                        string data = System.IO.Path.Combine(directory, stem + dataExt);
+                        bool invalid = string.IsNullOrEmpty(stem)
+                            || stem == "." || stem == ".."
+                            || stem.IndexOfAny(new[] { '\\', '/', ':', '\0' }) >= 0
+                            || System.IO.Path.IsPathRooted(stem)
+                            || !string.Equals(System.IO.Path.GetFileName(stem), stem, StringComparison.Ordinal);
+                        string error = invalid ? "Expected a plain relative layer stem without path separators, drive syntax, or traversal segments." : "";
+                        string header = invalid ? "" : System.IO.Path.Combine(directory, stem + headerExt);
+                        string data = invalid ? "" : System.IO.Path.Combine(directory, stem + dataExt);
                         list.Add(new PayloadRow
                         {
-                            Label = System.IO.Path.GetFileName(header),
+                            Label = invalid ? "[Invalid] " + role + " header: " + stem : System.IO.Path.GetFileName(header),
                             ManifestArtifact = true,
-                            ManifestFound = System.IO.File.Exists(header),
+                            ManifestFound = !invalid && System.IO.File.Exists(header),
+                            ManifestInvalid = invalid,
+                            ManifestError = error,
                             ManifestRole = role + " header",
                             ManifestOrdinal = i,
                             ManifestStem = stem,
@@ -2564,9 +2577,11 @@ public partial class MainWindow
                         });
                         list.Add(new PayloadRow
                         {
-                            Label = System.IO.Path.GetFileName(data),
+                            Label = invalid ? "[Invalid] " + role + " data: " + stem : System.IO.Path.GetFileName(data),
                             ManifestArtifact = true,
-                            ManifestFound = System.IO.File.Exists(data),
+                            ManifestFound = !invalid && System.IO.File.Exists(data),
+                            ManifestInvalid = invalid,
+                            ManifestError = error,
                             ManifestRole = role + " data",
                             ManifestOrdinal = i,
                             ManifestStem = stem,
