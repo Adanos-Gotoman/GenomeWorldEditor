@@ -51,3 +51,12 @@ S2 is accepted only when a resource with no existing donor becomes a new seriali
 ## Current next action
 
 Trace the Data Browser / scene insertion entry point and the project save/SECDAT update path. Avoid editing the shared `SectorSaveService.cs` until the caller flow and file ownership are fully mapped; this file is shared by static and dynamic save operations.
+
+
+## STATIC-03 — guided visual selection scaffold
+
+The viewport command now opens a dedicated Static Entity wizard instead of requiring a prior Data Browser selection. The wizard enumerates indexed disk resources with compiled static mesh extensions (`.xcmsh`, `.xmsh`, `.xnvmsh`), provides text search, a folder-derived category filter, resource details and a Continue to placement action. It intentionally does not accept actor/animation/template resources. PAK-only resources are not yet selectable because the current scene placement entry point consumes a filesystem path; PAK resource materialization is a follow-up.
+
+The wizard hands the chosen visual to the same `PlaceMeshInFront` pipeline already used by Data Browser drag/drop. This preserves one placement implementation, scene GUID generation, selection, Gizmo, and Undo insertion. Drag/drop remains the fast path for users who already found a resource; the wizard is the discoverable guided path for users who start from Create Entity.
+
+**Important boundary:** this is a guided visual-selection and placement scaffold, not yet the native no-donor Static Entity Factory. NODE serialization still uses the existing donor/adoption mechanism. The factory work must supply and validate the native static class/property-set record, collision policy, sector registration, and save/reopen behavior before the UI can claim fully native creation.
