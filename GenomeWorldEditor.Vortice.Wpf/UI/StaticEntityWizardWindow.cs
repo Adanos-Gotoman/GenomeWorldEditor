@@ -255,21 +255,39 @@ internal sealed class StaticEntityWizardWindow : Window
 
     private static string CategoryOf(string path)
     {
-        string normalized = (path ?? "").Replace('\\', '/').Trim('/');
-        string[] parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        var meaningful = parts.Where(part =>
-            !part.Equals("Data", StringComparison.OrdinalIgnoreCase) &&
-            !part.Equals("_compiledMesh", StringComparison.OrdinalIgnoreCase) &&
-            !part.Equals("_compiled", StringComparison.OrdinalIgnoreCase) &&
-            !part.Equals("Projects_compiled", StringComparison.OrdinalIgnoreCase))
-            .Take(2)
-            .ToArray();
-        return meaningful.Length switch
-        {
-            0 => "Other",
-            1 => meaningful[0],
-            _ => meaningful[0] + " / " + meaningful[1]
-        };
+        // Resource paths returned by WpfResourceResolver are often flat leaf names
+        // (for example G3_Object_Chair_01.xcmsh). Treating path segments as
+        // categories therefore turns every mesh into its own category. Use the
+        // game's stable resource-family prefixes instead, with a single fallback.
+        string name = Path.GetFileNameWithoutExtension((path ?? "").Replace('\\', '/'));
+
+        if (name.StartsWith("G3_World_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Building_", StringComparison.OrdinalIgnoreCase))
+            return "World & architecture";
+        if (name.StartsWith("G3_Object_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Prop_", StringComparison.OrdinalIgnoreCase))
+            return "Objects & props";
+        if (name.StartsWith("G3_Nature_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Tree_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Grass_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Foliage_", StringComparison.OrdinalIgnoreCase))
+            return "Nature";
+        if (name.StartsWith("G3_Character_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_NPC_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Actor_", StringComparison.OrdinalIgnoreCase))
+            return "Characters";
+        if (name.StartsWith("G3_Item_", StringComparison.OrdinalIgnoreCase))
+            return "Items";
+        if (name.StartsWith("G3_Weapon_", StringComparison.OrdinalIgnoreCase))
+            return "Weapons";
+        if (name.StartsWith("G3_Armor_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Cloth_", StringComparison.OrdinalIgnoreCase))
+            return "Armor & clothing";
+        if (name.StartsWith("G3_FX_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("G3_Effect_", StringComparison.OrdinalIgnoreCase))
+            return "Effects";
+
+        return "Other";
     }
 
     private void ApplyFilter()
