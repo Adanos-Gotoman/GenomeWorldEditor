@@ -1016,3 +1016,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Produce exact counts: SECDAT second-list stems, same-folder .lrgeo/.lrgeodat, same-folder .node, cross-folder candidates, missing/duplicate/ambiguous associations, and representative CPT/Lowpoly/Ardea/SysDyn cases. Explain what Entity Admin currently reads and what Proxy Catalog currently indexes, including false-positive/false-negative impact.
 - Read-only only. Do not edit source, fixtures, passports, reports, or original game files. Recommend explicit association states and the safest next implementation boundary. Exact HEAD and evidence paths required. Build/harness optional unless source is changed (do not change source).
 - ChatGPT owns any code correction after the evidence is reconciled. This task is separate from original Genome diagnosis, which remains Grok's separate responsibility.
+
+
+## Grok assignment — verify sector-local Entity Proxy Catalog resolution (2026-12-25)
+- Pull exact current `gwe_projectStruct` HEAD after commit `0bc5f81`.
+- Verify `EntityAdminSource.Project.ResolveSectorLayer`: exact same-folder sibling beside `sector.SecDatPath` must win even if another sector contains the same leaf; when local is absent, existing project-wide `Unique(leaf)` fallback remains; when fallback has 0 or >1 hits, result is null. Check both `.node` and `.lrentdat`, case-insensitive behavior, and HashSet de-duplication.
+- Run a synthetic duplicate-leaf scenario or a focused test without changing production fixtures. Confirm existing loose corpus results are unchanged (local 2501, world fallback 0, missing 4, ambiguous 0, per DEC-47 report). Check the retail semantics: second SECDAT list selects `.lrgeo` geometry layer, same-stem `.node` is the entity payload; do not treat `.lrgeodat` as WorldFile entity payload.
+- Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests `--no-incremental`, and full harness. Report exact HEAD, SDK/runtime, exit codes, warning counts, all suite/skip lines. Read-only after test setup; do not alter source, fixtures, passports or reports.
+- DEC-48 independent runtime/corpus reconciliation remains open. Interactive UI acceptance (DEC-17) remains separate and open.
