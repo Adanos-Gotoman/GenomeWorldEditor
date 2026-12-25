@@ -740,3 +740,7 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Fixed missing world-matrix serialization: the writer now writes all 16 requested world floats at the start of the transform block; local matrix remains separately written at offset +64.
 - Harness now checks all 16 reopened world-matrix components.
 - TPLE `CurrentTask`/`LastTask` string references still fail the reopened destination-table assertion. Investigate source indices, raw PropertySetBlob/type, mapped indices, pre/post-Bytes table and reopened raw index before modifying conversion logic. Retail load remains blocked until harness passes.
+
+
+### DEC-49 string investigation resolved
+- Grok's diagnostic report confirms the remap preserves source TPLE values; the old assertion incorrectly expected a world-instance value. `a83567a` corrects both append-path tests. Matrix probes passed; full harness rerun and retail acceptance remain pending. DEC-50 gate unchanged.
