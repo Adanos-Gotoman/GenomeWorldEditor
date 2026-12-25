@@ -2346,6 +2346,7 @@ public partial class MainWindow
         public bool ManifestArtifact;
         public bool ManifestFound;
         public string ManifestRole = "";
+        public int ManifestOrdinal = -1;
         public string ManifestStem = "";
         public string ArtifactPath = "";
         public string Guid = "";
@@ -2511,6 +2512,7 @@ public partial class MainWindow
                 string label = exists ? artifactName : "[Missing] " + artifactName;
                 string rowKey = key + "\u001fmanifest-artifact\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string detail = "SECDAT " + rec.ManifestRole + " layer"
+                    + "\nManifest list ordinal: " + rec.ManifestOrdinal.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + "\nOriginal stem: " + rec.ManifestStem
                     + "\nArtifact: " + rec.ArtifactPath
                     + "\nResolution: " + (exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
@@ -2556,6 +2558,7 @@ public partial class MainWindow
                             ManifestArtifact = true,
                             ManifestFound = System.IO.File.Exists(header),
                             ManifestRole = role + " header",
+                            ManifestOrdinal = i,
                             ManifestStem = stem,
                             ArtifactPath = header
                         });
@@ -2565,6 +2568,7 @@ public partial class MainWindow
                             ManifestArtifact = true,
                             ManifestFound = System.IO.File.Exists(data),
                             ManifestRole = role + " data",
+                            ManifestOrdinal = i,
                             ManifestStem = stem,
                             ArtifactPath = data
                         });
