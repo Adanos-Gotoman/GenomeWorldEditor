@@ -210,7 +210,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                             shape.Fields.Add(existing);
                         }
                         if (existing.SampleText.Length == 0 && !string.IsNullOrWhiteSpace(field.Text))
-                            existing.SampleText = field.Text.Replace("\r", " ").Replace("\n", " ");
+                        {
+                            string sample = field.Text.Replace("\r", " ").Replace("\n", " ");
+                            existing.SampleText = sample.Length > 160 ? sample.Substring(0, 160) + "…" : sample;
+                        }
                         if (existing.SampleRawHex.Length == 0 && field.RawData != null && field.RawData.Length > 0)
                             existing.SampleRawHex = BitConverter.ToString(field.RawData, 0, Math.Min(16, field.RawData.Length));
                         existing.Occurrences++;
