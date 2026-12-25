@@ -133,3 +133,60 @@ TEMP DEC23 copy probe:
 - DEC23 source stayed 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
 
 Build after the card form: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+
+## 8. Slave paper-doll form (2026-12-26 02:06)
+
+The 01:18 card form was tested and then corrected. The window now opens on a regular slave and replaces the open-window parts when a visual is chosen.
+
+Defaults:
+
+- Body `Body_Slave` visual `G3_Hero_Body_Slave.FXA`
+- Head `Head_Slave_01_S00` visual `G3_Head_Slave_Myrtana_01.FXA`
+
+Clickable doll parts:
+
+- Body opens body cards.
+- Face (front of the head) opens head cards.
+- Head (top) opens hair cards.
+- Neck opens amulet cards.
+- Wrist L / Wrist R open ring cards.
+
+Live rasters of body, head and optional hair replace the parts shown at open. Helmet, amulet and ring cards stay as small cards so those slots remain reachable.
+
+Side cards:
+
+- Left vertical card: left-hand melee weapon.
+- Extra left card: shield. Choosing a shield clears the left-hand weapon. Choosing a left-hand weapon clears the shield. `SelectedLeftHand` is the shield if set, otherwise the left weapon.
+- Right vertical card: right-hand melee weapon.
+- Card to the right of the right hand: bow or crossbow. UseType 5 writes slot 7. UseType 6 writes slot 8.
+
+Quantity `-` / count / `+` is drawn only on chest inventory cards.
+
+Icon and catalog:
+
+- Old `FirstMeshVisual` took the first `.xcmsh`. 63 item TPLEs stored `G3_Item_Food_Banana_01.xcmsh` first even when a later mesh is the real object. `It_Key` now resolves to `G3_Item_Key_01.xcmsh`. Banana visuals remain only on `It_FakeBanana` and `It_Banana`.
+- Catalog items 815 of 817. Two TPLEs still fail `TemplateFileReader`: `Artefacts_It_FiremageCup.tple` and `Story_Items_It_TempleTreasure.tple`.
+- Empty visuals 114. FXA visuals 35. Bows 21. Crossbows 13. Shields 15.
+- Per-item `IT_*.tga` files named by TPLEs are still absent from loose data and the scanned paks. Cards try `TryMakeIcon` first, then mesh raster.
+- Picker lists every matching catalog item and rasters only cards in the viewport plus 180 px.
+- `LoadTemplateGuidNames` now scans `Templates\Items\Items` instead of all `Templates`. `MainWindow` caches the dress catalog by data root. Chest fill does not call `IndexRoots`.
+
+TEMP DEC23 copy probe:
+
+- Created `CardMarek` with slave head/body, hair, sword, shield, helmet, amulet, rings, bow, gold Amount 20.
+- Reopen ents=5: `CardMarek`, `Stand_CardMarek`, `Head_CardMarek`, `Body_Body_Slave`, `Hair_CardMarek`.
+- Head visual `G3_Head_Slave_Myrtana_01.FXA`. Body visual `G3_Hero_Body_Slave.FXA`.
+- TreasureSet1 empty. Rest 1206 bytes. Gold, sword, hair, bow and shield GUIDs present.
+- Rewritten layer 23755 bytes, SHA-256 `3D72FE6FFC51FBF68E6D5FA13F261B0F30EE5412412CAE2796AC6EB5049A2BA2`.
+- Delete left 0 entities. DEC23 source stayed 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
+
+Build after the slave form: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+
+Protected hashes after harness and probe:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 21215 / `ED2C578023D801C3962CF40FB1EFA49F2B17704FCFEB0F406B931E3F2403857A`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the slave NPC was not launched.

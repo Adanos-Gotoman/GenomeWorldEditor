@@ -39,16 +39,28 @@ internal static class NpcCardPreview
     }
 
     static readonly SemaphoreSlim Gate = new(2);
+    static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     public static async void Load(Image image, BrowserThumbnails thumbs, string visual, string icon, CancellationToken token)
     {
         try
         {
+            string cacheKey = (icon ?? "") + "|" + (visual ?? "");
+            if (Cache.TryGetValue(cacheKey, out var cached))
+            {
+                image.Source = cached;
+                return;
+            }
             image.Source = BrowserThumbnails.MakeTypeThumb("NPC");
             if (!string.IsNullOrWhiteSpace(icon))
             {
-                var iconThumb = thumbs.TryMakeThumbnail(icon);
-                if (iconThumb != null) image.Source = iconThumb;
+                var iconThumb = thumbs.TryMakeIcon(icon);
+                if (iconThumb != null)
+                {
+                    image.Source = iconThumb;
+                    Cache[cacheKey] = iconThumb;
+                    return;
+                }
             }
             string mesh = MeshName(visual);
             if (mesh.Length == 0) return;
@@ -57,7 +69,10 @@ internal static class NpcCardPreview
             {
                 var raster = await thumbs.RenderMeshAsync(mesh, null, token);
                 if (raster != null && !token.IsCancellationRequested)
+                {
                     image.Source = raster;
+                    Cache[cacheKey] = raster;
+                }
             }
             finally
             {
@@ -74,6 +89,7 @@ internal sealed class NpcCardPickerWindow : Window
     readonly BrowserThumbnails _thumbs;
     readonly List<NpcCardCategory> _categories;
     readonly WrapPanel _cards;
+    readonly ScrollViewer _scroll;
     readonly TextBox _search;
     readonly TextBlock _status;
     readonly StackPanel _filters;
@@ -109,6 +125,12 @@ internal sealed class NpcCardPickerWindow : Window
         _status = new TextBlock { Foreground = UiTheme.Muted, VerticalAlignment = VerticalAlignment.Center };
         _cards = new WrapPanel { Margin = new Thickness(4) };
         _filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        _scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = _cards,
+            Background = UiTheme.Panel
+        };
 
         var root = new DockPanel { LastChildFill = true, Margin = new Thickness(14) };
         var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -137,16 +159,13 @@ internal sealed class NpcCardPickerWindow : Window
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
 
-        root.Children.Add(new ScrollViewer
-        {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = _cards,
-            Background = UiTheme.Panel
-        });
+        root.Children.Add(_scroll);
         Content = root;
 
         BuildFilters();
         _search.TextChanged += (_, _) => FillCards();
+        _scroll.ScrollChanged += (_, _) => LoadVisiblePreviews();
+        _scroll.Loaded += (_, _) => LoadVisiblePreviews();
         Closed += (_, _) => _cancel.Cancel();
         FillCards();
     }
@@ -207,6 +226,26 @@ internal sealed class NpcCardPickerWindow : Window
             shown++;
         }
         _status.Text = shown.ToString() + " cards";
+        Dispatcher.BeginInvoke(new Action(LoadVisiblePreviews), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    void LoadVisiblePreviews()
+    {
+        if (_scroll.ViewportHeight <= 0) return;
+        double top = _scroll.VerticalOffset - 180;
+        double bottom = _scroll.VerticalOffset + _scroll.ViewportHeight + 180;
+        foreach (var child in _cards.Children)
+        {
+            if (child is not Button button || button.Tag is not CardBind bind || bind.Loaded) continue;
+            try
+            {
+                var point = button.TransformToAncestor(_cards).Transform(new Point(0, 0));
+                if (point.Y + button.ActualHeight < top || point.Y > bottom) continue;
+            }
+            catch { continue; }
+            bind.Loaded = true;
+            NpcCardPreview.Load(bind.Image, _thumbs, bind.Choice.Visual, bind.Choice.Icon, _cancel.Token);
+        }
     }
 
     UIElement MakeCard(NpcCardChoice card)
@@ -214,9 +253,9 @@ internal sealed class NpcCardPickerWindow : Window
         var image = new Image
         {
             Width = 96, Height = 96, Stretch = Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Center
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Source = BrowserThumbnails.MakeTypeThumb("NPC")
         };
-        NpcCardPreview.Load(image, _thumbs, card.Visual, card.Icon, _cancel.Token);
         var title = new TextBlock
         {
             Text = card.Title, Foreground = UiTheme.Text, TextWrapping = TextWrapping.Wrap,
@@ -235,7 +274,8 @@ internal sealed class NpcCardPickerWindow : Window
         {
             Content = stack, Width = 132, Height = 176, Margin = new Thickness(6),
             Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border,
-            Cursor = Cursors.Hand, Padding = new Thickness(4)
+            Cursor = Cursors.Hand, Padding = new Thickness(4),
+            Tag = new CardBind { Choice = card, Image = image }
         };
         button.Click += (_, _) =>
         {
@@ -292,5 +332,12 @@ internal sealed class NpcCardPickerWindow : Window
             });
         }
         return cards;
+    }
+
+    sealed class CardBind
+    {
+        public NpcCardChoice Choice = null!;
+        public Image Image = null!;
+        public bool Loaded;
     }
 }

@@ -1336,3 +1336,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. TEMP DEC23 copy created `CardMarek` with hair/equipment/gold 20, reopen ents=5, Rest 1120, delete ents=0. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the card NPC were not run.
+
+## Grok result — Human NPC slave paper-doll form (2026-12-26)
+- User request: draw a regular slave on the new form; make body, wrists, head, neck and face clickable; replace those parts live when the visual changes; add left/right weapon cards, a left shield card that clears the left weapon, and a ranged card; fix banana/missing icons; draw quantity only in the chest; stop the inventory fill from looking like a full Data rescan. Starting HEAD `a70ae29bc3dd8b9a7640adeffa03916061c39f57`.
+- Cause of bananas: item visual took the first `.xcmsh`, and many TPLEs store the banana placeholder first. Cause of the rescan feel: New NPC reloaded the dress catalog and scanned all Templates TPLEs, and the chest picker rastered every item card.
+- Fix: slave defaults, clickable doll parts, live rasters, side cards, shield exclusivity, ranged slot 7/8, banana-skipping visual pick, icon-first lazy card previews, catalog cache, GUID-name scan limited to `Templates\Items\Items`.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. TEMP DEC23 copy created `CardMarek` with slave body/head, hair, shield and bow, reopen ents=5, Rest 1206, delete ents=0. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the slave NPC were not run.

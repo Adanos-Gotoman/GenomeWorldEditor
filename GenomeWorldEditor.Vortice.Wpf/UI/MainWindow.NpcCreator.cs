@@ -7,6 +7,9 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class MainWindow
 {
+    WorldFile.HumanNpcDressCatalog? _humanNpcDressCache;
+    string _humanNpcDressRoot = "";
+
     private void CreateNpc_Click(object sender, RoutedEventArgs e)
     {
         if (_activeTab != "world" || string.IsNullOrWhiteSpace(_projectDir) ||
@@ -44,10 +47,22 @@ public partial class MainWindow
         }
 
         var catalog = new WorldFile.HumanNpcFactoryCatalog { DataRoot = dataRoot };
-        if (!WorldFile.TryLoadHumanNpcDressCatalog(catalog, out var dress, out string catalogError))
+        WorldFile.HumanNpcDressCatalog dress;
+        if (_humanNpcDressCache != null && string.Equals(_humanNpcDressRoot, dataRoot, StringComparison.OrdinalIgnoreCase))
         {
-            MessageBox.Show(this, catalogError, "Create NPC", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            dress = _humanNpcDressCache;
+            Log("Create NPC: dress catalog cache");
+        }
+        else
+        {
+            Log("Create NPC: loading dress catalog");
+            if (!WorldFile.TryLoadHumanNpcDressCatalog(catalog, out dress, out string catalogError))
+            {
+                MessageBox.Show(this, catalogError, "Create NPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            _humanNpcDressCache = dress;
+            _humanNpcDressRoot = dataRoot;
         }
 
         var choices = targets.Select(t => new DiegoTargetChoice { Sector = t.Sector, Layer = t.Layer, Path = t.Path }).ToList();
@@ -87,7 +102,9 @@ public partial class MainWindow
                 HelmetGuid = creator.SelectedHelmet?.Guid ?? "",
                 AmuletGuid = creator.SelectedAmulet?.Guid ?? "",
                 Ring1Guid = creator.SelectedRing1?.Guid ?? "",
-                Ring2Guid = creator.SelectedRing2?.Guid ?? ""
+                Ring2Guid = creator.SelectedRing2?.Guid ?? "",
+                RangedGuid = creator.SelectedRanged?.Guid ?? "",
+                RangedSlot = creator.SelectedRangedSlot
             };
             foreach (var stack in creator.InventoryStacks)
                 request.InventoryStacks.Add(stack);

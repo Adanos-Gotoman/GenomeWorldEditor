@@ -10,6 +10,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         public const int HumanNpcSlotRightHand = 1;
         public const int HumanNpcSlotLeftHand = 2;
         public const int HumanNpcSlotBeard = 4;
+        public const int HumanNpcSlotBow = 7;
+        public const int HumanNpcSlotCrossbow = 8;
         public const int HumanNpcSlotAmulet = 11;
         public const int HumanNpcSlotRing1 = 12;
         public const int HumanNpcSlotRing2 = 13;

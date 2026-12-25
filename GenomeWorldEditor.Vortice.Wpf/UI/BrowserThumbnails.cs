@@ -64,6 +64,43 @@ internal sealed class BrowserThumbnails
 
     internal ImageSource? TryMakeThumbnail(string name) => TryMakeThumbnail(name, null);
 
+    internal ImageSource? TryMakeIcon(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        try
+        {
+            string leaf = System.IO.Path.GetFileName(name.Replace('\\', '/'));
+            byte[]? data = _resolver.ReadBytesByName(leaf);
+            string ext = System.IO.Path.GetExtension(leaf).ToLowerInvariant();
+            if (data == null)
+            {
+                string stem = System.IO.Path.GetFileNameWithoutExtension(leaf);
+                foreach (string tryExt in new[] { ".ximg", "._ximg", ".dds", ".tga" })
+                {
+                    data = _resolver.ReadBytesByName(stem + tryExt);
+                    if (data == null) continue;
+                    ext = tryExt;
+                    break;
+                }
+            }
+            if (data == null) return null;
+            if (ext == ".ximg" || ext == "._ximg" || ext == ".dds")
+            {
+                byte[] dds = (ext == ".dds") ? data : XimgParser.Parse(data).Payload;
+                return DdsPreview.TryDecodeDdsThumb(dds);
+            }
+            if (ext == ".tga" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
+            {
+                using var ms = new System.IO.MemoryStream(data);
+                var bmp = new BitmapImage();
+                bmp.BeginInit(); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.StreamSource = ms; bmp.DecodePixelWidth = 96; bmp.EndInit(); bmp.Freeze();
+                return bmp;
+            }
+            return null;
+        }
+        catch { return null; }
+    }
+
     internal ImageSource? TryMakeThumbnail(string name, string? fullPath)
     {
         try

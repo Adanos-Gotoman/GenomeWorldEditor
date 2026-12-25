@@ -83,6 +83,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public string AmuletGuid = "";
             public string Ring1Guid = "";
             public string Ring2Guid = "";
+            public string RangedGuid = "";
+            public int RangedSlot = HumanNpcSlotBow;
             public readonly List<HumanNpcStack> InventoryStacks = new List<HumanNpcStack>();
         }
 
@@ -123,7 +125,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 return false;
             }
 
-            Dictionary<string, string> items = LoadTemplateGuidNames(catalog.ItemDirectory);
+            Dictionary<string, string> items = LoadTemplateGuidNames(catalog.ItemFilesDirectory);
             try
             {
                 foreach (string path in Directory.GetFiles(catalog.HeadDirectory, "HumanBodyParts_Head_*.tple")
@@ -598,6 +600,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 AddEquipSlot(slots, HumanNpcSlotAmulet, request.AmuletGuid);
                 AddEquipSlot(slots, HumanNpcSlotRing1, request.Ring1Guid);
                 AddEquipSlot(slots, HumanNpcSlotRing2, request.Ring2Guid);
+                int rangedSlot = request.RangedSlot == HumanNpcSlotCrossbow ? HumanNpcSlotCrossbow : HumanNpcSlotBow;
+                AddEquipSlot(slots, rangedSlot, request.RangedGuid);
                 if (!work.TryWriteHumanNpcInventory(npcIndex, request.InventoryStacks, slots, out string inventoryError))
                 {
                     result.Error = "Inventory Rest write failed: " + inventoryError;
@@ -747,7 +751,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     if (row.Name == "Category") int.TryParse(row.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out category);
                 }
             }
-            string visual = FirstMeshVisual(doc);
+            string visual = BestItemVisual(doc, header.Name);
             string icon = FirstIcon(doc);
             item = new HumanNpcItem
             {
@@ -834,27 +838,83 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
         static string FirstMeshVisual(TemplateFileReader.Document doc)
         {
+            return BestItemVisual(doc, "");
+        }
+
+        static string BestItemVisual(TemplateFileReader.Document doc, string itemName)
+        {
             if (doc?.StringTable == null) return "";
+            var meshes = new List<string>();
             for (int i = 0; i < doc.StringTable.Length; i++)
             {
                 string value = doc.StringTable[i] ?? "";
-                if (value.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return value;
+                if (value.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                if (!meshes.Contains(value))
+                    meshes.Add(value);
             }
-            return FirstVisual(doc);
+            bool bananaItem = (itemName ?? "").IndexOf("Banana", StringComparison.OrdinalIgnoreCase) >= 0;
+            string best = "";
+            int bestScore = -1;
+            for (int i = 0; i < meshes.Count; i++)
+            {
+                string mesh = meshes[i];
+                bool banana = mesh.IndexOf("Banana", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (banana && !bananaItem)
+                    continue;
+                int score = VisualScore(mesh, itemName);
+                if (score > bestScore)
+                {
+                    best = mesh;
+                    bestScore = score;
+                }
+            }
+            if (best.Length > 0)
+                return best;
+            string fxa = FirstVisual(doc);
+            if (fxa.Length > 0)
+                return fxa;
+            if (bananaItem && meshes.Count > 0)
+                return meshes[0];
+            return "";
+        }
+
+        static int VisualScore(string mesh, string itemName)
+        {
+            if (string.IsNullOrWhiteSpace(itemName))
+                return 0;
+            string meshName = System.IO.Path.GetFileNameWithoutExtension(mesh.Replace('\\', '/'));
+            int score = 0;
+            string[] tokens = itemName.Split(new[] { '_', '-', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                string token = tokens[i];
+                if (token.Length < 3) continue;
+                if (token.Equals("It", StringComparison.OrdinalIgnoreCase)) continue;
+                if (meshName.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                    score += token.Length;
+            }
+            return score;
         }
 
         static string FirstIcon(TemplateFileReader.Document doc)
         {
             if (doc?.StringTable == null) return "";
+            string fallback = "";
             for (int i = 0; i < doc.StringTable.Length; i++)
             {
                 string value = doc.StringTable[i] ?? "";
-                if (value.IndexOf(".tga", StringComparison.OrdinalIgnoreCase) >= 0
-                    || value.IndexOf(".ximg", StringComparison.OrdinalIgnoreCase) >= 0)
+                bool icon = value.IndexOf(".tga", StringComparison.OrdinalIgnoreCase) >= 0
+                    || value.IndexOf(".ximg", StringComparison.OrdinalIgnoreCase) >= 0
+                    || value.IndexOf(".dds", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!icon) continue;
+                string leaf = System.IO.Path.GetFileName(value.Replace('\\', '/'));
+                if (leaf.StartsWith("IT_", StringComparison.OrdinalIgnoreCase))
                     return value;
+                if (fallback.Length == 0)
+                    fallback = value;
             }
-            return "";
+            return fallback;
         }
     }
 }

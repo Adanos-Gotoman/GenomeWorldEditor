@@ -1445,6 +1445,20 @@ Check(npcDress.Items.Any(i => i.TemplateName == "It_1H_Sword_Rust_01" && i.UseTy
     "human NPC item catalog includes It_1H_Sword_Rust_01");
 Check(npcDress.Items.Any(i => i.TemplateName == "It_Gold"),
     "human NPC item catalog includes It_Gold");
+Check(npcDress.Bodies.Any(b => b.TemplateName == "Body_Slave" && b.Visual.IndexOf("G3_Hero_Body_Slave.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC body catalog includes the regular slave body");
+Check(npcDress.Heads.Any(h => h.TemplateName == "Head_Slave_01_S00" && h.Visual.IndexOf("G3_Head_Slave_Myrtana_01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC head catalog includes the regular slave head");
+var npcKey = npcDress.Items.First(i => i.TemplateName == "It_Key");
+Check(npcKey.Visual.IndexOf("Banana", StringComparison.OrdinalIgnoreCase) < 0,
+    "It_Key visual is not the banana placeholder mesh");
+Check(npcDress.Items.Any(i => i.UseType == 5 && i.Visual.IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC item catalog includes a bow visual");
+Check(npcDress.Items.Count >= 800,
+    "human NPC item catalog keeps the readable item TPLEs");
+Check(npcDress.Items.Where(i => (i.Visual ?? "").IndexOf("Banana", StringComparison.OrdinalIgnoreCase) >= 0)
+    .All(i => (i.TemplateName ?? "").IndexOf("Banana", StringComparison.OrdinalIgnoreCase) >= 0),
+    "banana mesh visuals stay only on banana items");
 Check(npcDress.Heads.Any(h => h.Visual.IndexOf("G3_Hero_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC head catalog includes Head01 visual");
 Check(npcDress.Bodies.Any(b => b.Visual.IndexOf("G3_Hero_Body_Paladin.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
@@ -1514,6 +1528,7 @@ var cardHelm = npcDress.Items.First(i => i.TemplateName == "It_Helmet_Leather_01
 var cardAmulet = npcDress.Items.First(i => i.TemplateName == "It_Am_STR_01");
 var cardRing = npcDress.Items.First(i => i.TemplateName == "It_Ring_STR_01");
 var cardGold = npcDress.Items.First(i => i.TemplateName == "It_Gold");
+var cardBow = npcDress.Items.First(i => i.UseType == 5);
 var cardRequest = new WorldFile.HumanNpcCreateRequest
 {
     Name = "CardMarek",
@@ -1526,7 +1541,9 @@ var cardRequest = new WorldFile.HumanNpcCreateRequest
     HelmetGuid = cardHelm.Guid,
     AmuletGuid = cardAmulet.Guid,
     Ring1Guid = cardRing.Guid,
-    Ring2Guid = cardRing.Guid
+    Ring2Guid = cardRing.Guid,
+    RangedGuid = cardBow.Guid,
+    RangedSlot = WorldFile.HumanNpcSlotBow
 };
 cardRequest.InventoryStacks.Add(new WorldFile.HumanNpcStack { TemplateGuid = cardGold.Guid, Amount = 20 });
 Check(WorldFile.TryCreateHumanNpcBundle(cardCopyPath, npcCatalog, cardRequest, diegoMatrix, out var cardBundle),
@@ -1542,8 +1559,8 @@ Check(cardInv.Fields.First(f => f.Name == "TreasureSet1").Text == "",
 Check(cardInv.Fields.First(f => f.Name == "Rest").Text != "0 bytes",
     "card human NPC writes a non-empty inventory Rest");
 string cardHex = Convert.ToHexString(File.ReadAllBytes(cardCopyPath));
-Check(cardHex.Contains(cardGold.Guid) && cardHex.Contains(cardSword.Guid) && cardHex.Contains(cardHair.Guid),
-    "card human NPC layer stores gold, sword and hair template GUIDs");
+Check(cardHex.Contains(cardGold.Guid) && cardHex.Contains(cardSword.Guid) && cardHex.Contains(cardHair.Guid) && cardHex.Contains(cardBow.Guid),
+    "card human NPC layer stores gold, sword, hair and bow template GUIDs");
 Check(WorldFile.TryDeleteEntityBundle(cardCopyPath, Convert.ToHexString(cardBundle.NpcGuid), out var cardDelete),
     "card human NPC bundle deletes by NPC GUID: " + cardDelete.Error);
 Check(WorldFile.Open(File.ReadAllBytes(cardCopyPath), cardCopyPath).Ents.Count == 0,
