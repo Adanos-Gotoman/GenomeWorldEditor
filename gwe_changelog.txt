@@ -995,3 +995,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — DEC-56 follow-up fixes for Grok's DEC55 verification findings
 - Fixed missing `GenomeWorldEditor.Dx11.Rendering` import; `.secdat` layer stems are normalized to `.lrentdat`; factory DataRoot is resolved from configured/indexed roots only when all measured sources exist; render-to-file Y/Z mapping is corrected.
 - Grok re-verification/build and disposable UI write requested. Do not test against retail world.
+
+
+2026-12-26 — STATIC-01 isolated implementation track
+- Created branch `static-entity-prototype` from current `gwe_projectStruct`; no shared production files changed.
+- Audited current static path: populated NODE uses same-file donor or `FindVisualDonor` + `CloneLike` + visual retarget; empty NODE uses cross-file donor + `AdoptRoot`/`AdoptForeign`. `WorldFile.Bytes()` serializes existing raw records; it does not construct a no-donor record.
+- Static collision handling currently adapts existing/copy-derived class payloads. Complete multi-file save/SECDAT registration remains a separate acceptance requirement.
+- Added `docs/re/static_entity_factory/GWE_IMPLEMENTATION_PLAN.md` with S1 (reliable existing static insertion) and S2 (genuine no-donor factory), boundaries and acceptance criteria.
+- Next: trace Data Browser → scene item → target geometry NODE and project save/SECDAT registration. Avoid editing shared `SectorSaveService.cs` until static/dynamic caller ownership is mapped.
