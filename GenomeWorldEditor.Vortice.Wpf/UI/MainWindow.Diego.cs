@@ -1,8 +1,4 @@
-using System;
 using System.IO;
-using System.Linq;
-using System.Collections.Generic;
-using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
 using GenomeWorldEditor.Dx11.Formats.World;
@@ -125,10 +121,11 @@ public partial class MainWindow
             Log("Create Diego: " + destination);
             Log("Create Diego: backup " + backup);
             Log("Create Diego: GUID " + Convert.ToHexString(result.DiegoGuid));
+            RefreshSectorPayload(destination);
+            ReloadOpenProjectAfterSectorWrite(destination);
             MessageBox.Show(this,
                 "Diego was created in " + selected.Sector + " / " + selected.Layer + ".\n\n" +
-                "Backup: " + backup + "\n" +
-                "Reopen the project to refresh the viewport.",
+                "Backup: " + backup,
                 "Create Diego", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -139,6 +136,15 @@ public partial class MainWindow
         }
     }
 
+
+    private void ReloadOpenProjectAfterSectorWrite(string destination)
+    {
+        if (string.IsNullOrWhiteSpace(_projectDir) || !Directory.Exists(_projectDir)) return;
+        string? projectFile = Directory.GetFiles(_projectDir, "*.prj", SearchOption.TopDirectoryOnly).SingleOrDefault();
+        if (string.IsNullOrWhiteSpace(projectFile) || !File.Exists(projectFile)) return;
+        _sectorRevealAfterOpen = NormPath(destination);
+        OpenProject(projectFile);
+    }
 
     private string? ResolveDiegoDataRoot()
     {

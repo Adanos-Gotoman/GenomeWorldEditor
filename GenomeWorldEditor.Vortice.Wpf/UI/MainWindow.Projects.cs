@@ -113,6 +113,9 @@ public partial class MainWindow
             _sectorStemsReady = false;
             _sectorStemFolder.Clear();
             _sectorExpanded.Clear();
+            _payloadCache.Clear();
+            _payloadLoading.Clear();
+            _payloadReadGen.Clear();
         }
         int on = 0;
         for (int i = 0; i < chain.Sectors.Count; i++) if (chain.Sectors[i].Enabled) on++;
@@ -157,6 +160,10 @@ public partial class MainWindow
                 _sectorTreeReady = false;
                 RebuildSectorTree();
                 Log("Project scene: no pictures in " + worldDir);
+                string revealEmpty = _sectorRevealAfterOpen;
+                _sectorRevealAfterOpen = "";
+                if (revealEmpty.Length > 0)
+                    Dispatcher.BeginInvoke(new Action(() => RefreshSectorPayload(revealEmpty)));
                 try { win.Close(); } catch { }
                 return;
             }
@@ -173,6 +180,10 @@ public partial class MainWindow
             RefreshScenePanels();
             FrameScene(scene, keepUserZoom: false);
             Log($"Project scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
+            string reveal = _sectorRevealAfterOpen;
+            _sectorRevealAfterOpen = "";
+            if (reveal.Length > 0)
+                Dispatcher.BeginInvoke(new Action(() => RefreshSectorPayload(reveal)));
             try { win.Close(); } catch { }
         }
         catch (Exception ex)

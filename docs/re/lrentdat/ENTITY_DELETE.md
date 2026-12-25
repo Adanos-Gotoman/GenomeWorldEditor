@@ -46,3 +46,28 @@ Formats.Tests create a disposable DEC-23 copy, delete by Head GUID, recreate the
 Measured run: solution Debug `--no-incremental` exit 0 / 0 errors / 92 warnings; Formats.Tests `--no-incremental` exit 0 / 0 errors / 44 warnings; full harness exit 0 with eleven passed suite lines, including `Diego entity delete tests passed.`
 
 Interactive WPF delete is a user check after the Debug rebuild.
+
+## Sector Data refresh after create and delete
+
+**Date:** 2026-12-26
+**Request:** user rejected the first delete UX. After the last Diego delete, Sector Data kept an `(empty)` row. Create and delete did not refresh the list. After reopening the world, Diego stayed in the scene and the Sector Data marker fell back to the parent `.lrentdat` row.
+
+Measured causes:
+
+- Reference empty `D:\Data\testLevel_DEC23\...\testLevel01.lrentdat` is 8636 bytes, SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`, 0 entities. The `(empty)` child was a synthetic `PumpPayload` placeholder, not a file record.
+- `Create Diego` wrote the destination file and asked for a project reopen. It did not reread Sector Data.
+- `OpenOriginalProject` rebuilt the scene and cleared `_sectorExpanded`, but left `_payloadCache` in place. After a delete to `entities=0`, a later reopen could still show the previous payload. `TryFocusSectorEntity` then selected the parent file row when the live GUID was missing from that stale cache.
+- Scene Delete/X detached Head/Body and waited for Save world, so the disk-backed Sector Data list stayed unchanged.
+
+Fix:
+
+- Empty `.lrentdat` payloads insert no child row.
+- Create Diego and Delete entity call `RefreshSectorPayload`, which drops the cache, reveals the layer, and rereads disk.
+- Opening a project clears `_payloadCache`, `_payloadLoading`, and `_payloadReadGen`. After Create Diego the editor reopens the current project and reveals the written layer.
+- Scene Delete/X of a live `.lrentdat`/`.node` bundle writes the file immediately, refreshes Sector Data, and keeps a backup for Undo.
+- Save world rereads open payload rows after the files are written.
+- A stale background payload read is discarded by generation and restarted.
+
+TEMP copy of DEC23: create wrote 4 entities and the rebuilt scene placed Head_Diego and Body (`items=10`). Delete removed 4 records, left 0 entities, and the rebuilt scene had `items=8` with no Diego/Head/Body. `D:\Data\testLevel` stayed 8636 / `76B158AC...`. Live DEC52/DEC56 were not written by this probe.
+
+Interactive WPF create/delete clicks were not run in this pass.

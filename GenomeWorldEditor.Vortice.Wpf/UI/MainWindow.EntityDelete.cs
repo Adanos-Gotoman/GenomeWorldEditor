@@ -99,7 +99,7 @@ public partial class MainWindow
 
             DetachDeletedSceneGuids(file, result.DeletedGuids);
             try { MeshViewport.CurrentScene?.InvalidateSourceIndex(); } catch { }
-            RefreshOpenPayload(file);
+            RefreshSectorPayload(file);
             Log("Delete entity: " + Path.GetFileName(file) + " removed " + result.DeletedCount +
                 " record(s): " + string.Join(", ", result.DeletedNames));
             Log("Delete entity: backup " + backup);

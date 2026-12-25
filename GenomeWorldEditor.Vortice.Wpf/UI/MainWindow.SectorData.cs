@@ -2409,7 +2409,7 @@ public partial class MainWindow
     {
         string key = NormPath(file);
         if (key.Length == 0) return;
-        _payloadCache.Remove(key);
+        InvalidatePayloadRead(key);
         _sectorExpanded.Add(key);
         AnnotateSectorRowsForSources(new[] { key });
         if (!_sectorRowByKey.TryGetValue(key, out int at) || at < 0 || at >= SectorDataList.Items.Count) return;
@@ -2445,14 +2445,58 @@ public partial class MainWindow
         for (int i = 0; i < keys.Length; i++) RefreshOpenPayload(keys[i]);
     }
 
+    private int CurrentPayloadReadGen(string key)
+    {
+        return _payloadReadGen.TryGetValue(key, out int gen) ? gen : 0;
+    }
+
+    private void InvalidatePayloadRead(string key)
+    {
+        if (key.Length == 0) return;
+        _payloadCache.Remove(key);
+        _payloadLoading.Remove(key);
+        _payloadReadGen[key] = CurrentPayloadReadGen(key) + 1;
+    }
+
     private void RefreshOpenPayload(string? source)
     {
         string key = NormPath(source);
-        if (key.Length == 0 || !_sectorExpanded.Contains(key)) return;
+        if (key.Length == 0) return;
+        InvalidatePayloadRead(key);
+        if (!_sectorExpanded.Contains(key)) return;
         if (!_sectorRowByKey.TryGetValue(key, out int at) || at < 0 || at >= SectorDataList.Items.Count) return;
-        _payloadCache.Remove(key);
         CollapseSectorChildren(at);
         BeginPayload(key);
+    }
+
+    private void RefreshSectorPayload(string? source)
+    {
+        string key = NormPath(source);
+        if (key.Length == 0) return;
+        InvalidatePayloadRead(key);
+        if (!_sectorTreeReady) RebuildSectorTree();
+        RevealSectorFile(key, select: false);
+        _sectorExpanded.Add(key);
+        if (!_sectorRowByKey.TryGetValue(key, out int at) || at < 0 || at >= SectorDataList.Items.Count)
+        {
+            if (_sectorFocusGuid.Length != 32) _sectorFocusFile = key;
+            return;
+        }
+        if (SectorDataList.Items[at] is EyeRow row) row.SetOpen(true);
+        CollapseSectorChildren(at);
+        BeginPayload(key);
+        try { SectorDataList.ScrollIntoView(SectorDataList.Items[at]); } catch { }
+    }
+
+    private void RefreshSavedSectorPayloads(System.Collections.Generic.IEnumerable<string> files)
+    {
+        if (files == null) return;
+        foreach (string path in files)
+        {
+            string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            if (ext != ".lrentdat" && ext != ".node" && ext != ".secdat") continue;
+            RefreshOpenPayload(path);
+        }
     }
 
     private void BeginPayload(string file)
@@ -2470,6 +2514,7 @@ public partial class MainWindow
             return;
         }
         if (!_payloadLoading.Add(key)) return;
+        int readGen = CurrentPayloadReadGen(key);
         try
         {
             if (new System.IO.FileInfo(key).Length > 1000000)
@@ -2481,6 +2526,12 @@ public partial class MainWindow
             PayloadRow[] rows = ReadPayloadRows(key);
             Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (CurrentPayloadReadGen(key) != readGen)
+                {
+                    _payloadLoading.Remove(key);
+                    if (_sectorExpanded.Contains(key)) BeginPayload(key);
+                    return;
+                }
                 _payloadLoading.Remove(key);
                 // Sector Data is a disk-authoritative inspection view. Do not merge
                 // unsaved scene/session objects into the parsed file tree: they are not
@@ -2513,7 +2564,12 @@ public partial class MainWindow
                 return;
         }
         if (rows.Length == 0)
-            rows = new[] { new PayloadRow { Label = System.IO.Path.GetExtension(key).Equals(".lrent", StringComparison.OrdinalIgnoreCase) ? "(stub)" : "(empty)" } };
+        {
+            string emptyExt = System.IO.Path.GetExtension(key);
+            if (emptyExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
+                return;
+            rows = new[] { new PayloadRow { Label = emptyExt.Equals(".lrent", StringComparison.OrdinalIgnoreCase) ? "(stub)" : "(empty)" } };
+        }
         int depth = parent.Depth + 1;
         int end = FolderChildEnd(at);
         int take = Math.Min(300, rows.Length - cursor);

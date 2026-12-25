@@ -73,6 +73,7 @@ public partial class MainWindow
                 if (report < 0) pubFail++;
                 else { InvalidateLayer(sources[p]); pubOk++; pubMiss += report; }
             }
+            RefreshSavedSectorPayloads(sources);
             if (rest.Count == 0)
             {
                 if (pubFail == 0 && pubMiss == 0 && pubOk > 0)
@@ -232,6 +233,7 @@ public partial class MainWindow
             if (report < 0) fail++;
             else { InvalidateLayer(path); ok++; miss += report; }
         }
+        RefreshSavedSectorPayloads(files);
         for (int i = 0; i < files.Count; i++)
         {
             string path = files[i];

@@ -1312,3 +1312,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/lrentdat/ENTITY_DELETE.md`. `D:\Data\testLevel` and live DEC56 were not written by the harness.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 92 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, eleven passed suite lines including `Diego entity delete tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
 - Interactive WPF Delete entity click не выполнялся. Protected hashes unchanged: testLevel/DEC23 8636, DEC52 21215, DEC56 40223, game mesh 8734.
+
+## Grok result — Diego Sector Data refresh (2026-12-26)
+- User request: after delete Sector Data kept an `empty` row; create/delete did not refresh the list; after world reopen Diego remained and the marker became the parent `.lrentdat`. Starting HEAD `8c82bc7fc7dc2f2c329583177a3b548638bcc77c`.
+- Cause: empty `.lrentdat` used a synthetic `(empty)` child; Create Diego did not reread Sector Data; project open kept `_payloadCache`; scene Delete waited for Save world. Reference DEC23 empty layer is 0 entities.
+- Fix: no `(empty)` row for an empty `.lrentdat`; create/delete refresh and reveal the layer; project open clears the payload cache; Create Diego reopens the current project; scene Delete writes the bundle immediately.
+- Evidence: `docs/re/lrentdat/ENTITY_DELETE.md`. TEMP DEC23 copy: create scene items=10, delete ents=0 and scene items=8. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, eleven passed suite lines including `Diego entity delete tests passed.`
+- Interactive WPF create/delete click не выполнялся.

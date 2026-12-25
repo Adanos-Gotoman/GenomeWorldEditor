@@ -39,6 +39,7 @@ public partial class MainWindow
         public LoadedScene.Item[]? Born;
         public int[]? BornIndex;
         public (string Guid, string Source)[]? ExtraRemoved;
+        public (string File, string Backup)[]? FileBackups;
     }
     private readonly System.Collections.Generic.Stack<SceneOp> _undo = new();
     private readonly System.Collections.Generic.Stack<SceneOp> _redo = new();
@@ -111,13 +112,17 @@ public partial class MainWindow
                 // AttachItem leaves only the last restored part selected. Put the whole group back.
                 MeshViewport.SelectSet(op.GroupIndex);
                 ForgetExtraRemoved(op);
+                RestoreSceneDeleteFiles(op);
             }
             else
             {
                 var order = Enumerable.Range(0, op.Group.Length).OrderByDescending(i => op.GroupIndex[i]).ToArray();
                 for (int k = 0; k < order.Length; k++)
                     DetachItem(op.Group[order[k]], refreshLists: false);
-                NoteExtraRemoved(op);
+                if (op.FileBackups != null && op.FileBackups.Length > 0)
+                    RewriteSceneDeleteFiles(op);
+                else
+                    NoteExtraRemoved(op);
             }
             RefreshObjectParams();
             RefreshSelectedGroups();
@@ -209,20 +214,30 @@ public partial class MainWindow
         var items = ordered.Select(pair => pair.Item).ToArray();
         ids = ordered.Select(pair => pair.Index).ToArray();
         if (ids.Length == 0) return;
+        var backups = TryWriteSceneDeleteFiles(items, extra);
         HoldSectorTouch();
         try
         {
         for (int i = ids.Length - 1; i >= 0; i--) DetachItem(items[i], refreshLists: false);
-        for (int i = 0; i < extra.Count; i++)
-            SectorSaveService.NoteRemovedGuid(extra[i].Guid, extra[i].Source);
+        if (backups == null)
+        {
+            for (int i = 0; i < extra.Count; i++)
+                SectorSaveService.NoteRemovedGuid(extra[i].Guid, extra[i].Source);
+        }
         MeshViewport.Select(-1);
         SyncSelectionPanels(-1);
-        _undo.Push(new SceneOp { Kind = SceneOpKind.Remove, Item = items[0], Index = ids[0], Group = items, GroupIndex = ids, ExtraRemoved = extra.ToArray() });
+        _undo.Push(new SceneOp { Kind = SceneOpKind.Remove, Item = items[0], Index = ids[0], Group = items, GroupIndex = ids, ExtraRemoved = extra.ToArray(), FileBackups = backups });
         _redo.Clear();
         RefreshObjectParams();
         RefreshSelectedGroups();
         Log(ids.Length == 1 ? $"Deleted {items[0].Name}" : $"Deleted {ids.Length}");
-        if (extra.Count > 0)
+        if (backups != null)
+        {
+            for (int i = 0; i < backups.Length; i++)
+                RefreshSectorPayload(backups[i].File);
+            Log("Delete: world file updated.");
+        }
+        else if (extra.Count > 0)
             Log("Delete: also marked " + extra.Count + " meshless bundle record(s) for Save world.");
         }
         finally
@@ -230,6 +245,122 @@ public partial class MainWindow
             ReleaseSectorTouch();
             Log("[PERF] Delete items=" + ids.Length + " total=" + perf.ElapsedMilliseconds + " ms");
         }
+    }
+
+    private (string File, string Backup)[]? TryWriteSceneDeleteFiles(LoadedScene.Item[] items, System.Collections.Generic.List<(string Guid, string Source)> extra)
+    {
+        var byFile = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>(System.StringComparer.OrdinalIgnoreCase);
+        void Add(string? guidHex, string? source)
+        {
+            string guid = SceneIds.Norm(guidHex);
+            string file = NormPath(source);
+            if (guid.Length != 32 || file.Length == 0 || !File.Exists(file)) return;
+            string ext = Path.GetExtension(file).ToLowerInvariant();
+            if (ext != ".lrentdat" && ext != ".node") return;
+            if (!byFile.TryGetValue(file, out var list))
+            {
+                list = new System.Collections.Generic.List<string>();
+                byFile[file] = list;
+            }
+            if (!list.Contains(guid)) list.Add(guid);
+        }
+        if (items != null)
+        {
+            for (int i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                if (item == null || item.Terrain || item.Water) continue;
+                Add(item.Guid, item.SourceFile);
+            }
+        }
+        if (extra != null)
+        {
+            for (int i = 0; i < extra.Count; i++)
+                Add(extra[i].Guid, extra[i].Source);
+        }
+        if (byFile.Count == 0) return null;
+
+        var backups = new System.Collections.Generic.List<(string File, string Backup)>();
+        bool wrote = false;
+        try
+        {
+            foreach (var pair in byFile)
+            {
+                string file = pair.Key;
+                string backup = file + ".before-delete-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                int n = 1;
+                while (File.Exists(backup))
+                    backup = file + ".before-delete-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + n++;
+                File.Copy(file, backup, false);
+                backups.Add((file, backup));
+                bool fileWrote = false;
+                for (int i = 0; i < pair.Value.Count; i++)
+                {
+                    string guid = pair.Value[i];
+                    WorldFile preview = WorldFile.Open(File.ReadAllBytes(file), file);
+                    if (!preview.TryCollectEntityBundle(guid, out _, out _)) continue;
+                    if (!WorldFile.TryDeleteEntityBundle(file, guid, out var result))
+                    {
+                        RestoreCopiedBackups(backups);
+                        Log("Delete: file rewrite refused: " + result.Error);
+                        return null;
+                    }
+                    fileWrote = true;
+                    wrote = true;
+                    Log("Delete: " + Path.GetFileName(file) + " removed " + result.DeletedCount +
+                        " record(s): " + string.Join(", ", result.DeletedNames));
+                    Log("Delete: backup " + backup);
+                }
+                if (!fileWrote)
+                {
+                    try { File.Delete(backup); } catch { }
+                    backups.RemoveAt(backups.Count - 1);
+                }
+            }
+            if (!wrote) return null;
+            return backups.ToArray();
+        }
+        catch (Exception ex)
+        {
+            RestoreCopiedBackups(backups);
+            Log("Delete: file rewrite failed: " + ex.Message);
+            return null;
+        }
+    }
+
+    private static void RestoreCopiedBackups(System.Collections.Generic.List<(string File, string Backup)> backups)
+    {
+        for (int i = 0; i < backups.Count; i++)
+        {
+            try { File.Copy(backups[i].Backup, backups[i].File, true); } catch { }
+        }
+    }
+
+    private void RestoreSceneDeleteFiles(SceneOp op)
+    {
+        if (op.FileBackups == null) return;
+        for (int i = 0; i < op.FileBackups.Length; i++)
+        {
+            try
+            {
+                File.Copy(op.FileBackups[i].Backup, op.FileBackups[i].File, true);
+                RefreshSectorPayload(op.FileBackups[i].File);
+            }
+            catch (Exception ex) { Log("Undo delete restore failed: " + ex.Message); }
+        }
+    }
+
+    private void RewriteSceneDeleteFiles(SceneOp op)
+    {
+        if (op.FileBackups == null) return;
+        var items = op.Group ?? new[] { op.Item };
+        var extra = new System.Collections.Generic.List<(string Guid, string Source)>();
+        if (op.ExtraRemoved != null) extra.AddRange(op.ExtraRemoved);
+        var rewritten = TryWriteSceneDeleteFiles(items, extra);
+        if (rewritten == null) return;
+        op.FileBackups = rewritten;
+        for (int i = 0; i < rewritten.Length; i++)
+            RefreshSectorPayload(rewritten[i].File);
     }
 
     private static bool IsInList(System.Windows.DependencyObject? el, System.Windows.Controls.ListBox list)

@@ -41,6 +41,8 @@ public partial class MainWindow
     private string _sectorFocusFile = "";
     private string _sectorFocusGuid = "";
     private readonly System.Collections.Generic.HashSet<string> _payloadLoading = new(System.StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Generic.Dictionary<string, int> _payloadReadGen = new(System.StringComparer.OrdinalIgnoreCase);
+    private string _sectorRevealAfterOpen = "";
     private bool _syncNav;
     private bool _sectorStemsReady;
     private readonly System.Collections.Generic.Dictionary<string, string> _sectorStemFolder = new(System.StringComparer.OrdinalIgnoreCase);
