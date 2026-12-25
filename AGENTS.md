@@ -1115,3 +1115,12 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Repeat solution Debug build `--no-incremental`, Formats.Tests project Debug build `--no-incremental`, then full Formats.Tests harness against configured corpus.
 - Report exact HEAD, SDK/runtime, exit codes, warning counts, and all harness suite lines. Confirm Paladin seed-tail passes, mutated trailing-byte seed rejects without destination mutation, bounds assertions pass, and previous round-trip checks remain green.
 - If builds/harness pass, attempt retail runtime load only on a disposable copy; report separately. Do not edit sources/fixtures/reports during verification. Original Genome remains separate.
+
+
+## Next implementation gate — DEC-50 Entity Admin creation UI (blocked by DEC-49 verification)
+- Do not begin implementation until Grok reports successful exact-HEAD solution Debug build, Formats.Tests build and full harness for DEC-49.
+- Current `EntityAdminView` is a browser/inspector: it can browse project sectors, inspect NODE/LRENTDAT entities, browse/audit TPLE templates, resolve template chains, show selected objects in the world and copy GUIDs. It has no create/insert action.
+- Current `SectorSaveService` writes scene-selected/loose objects by cloning/adopting an existing donor record. It does not call `WorldFile.TryAppendDynamicEntityFromTemplate`; therefore DEC-49 is not yet exposed to the UI.
+- After DEC-49 gate passes, implement a deliberately narrow first vertical slice: choose a TPLE in Entity Admin, choose/resolve target sector `.lrentdat`, choose a verified compatible seed (can be external), enter instance name and world transform, call `NewLrentShell` only when creating a genuinely new dynamic layer, append, update sector layer manifest/links only if required by measured existing project structure, save to a disposable project copy, reopen through ProjectContext and verify the entity appears in Entity Admin and viewport.
+- No donor game files may be overwritten. Do not invent missing `.lrent`/`.secdat` metadata; if a new layer requires unmeasured registration, stop and document the exact missing evidence rather than writing a guessed manifest.
+- This is a planning gate only; do not distract Grok from DEC-49 verification. Original Genome remains Grok's separate task.
