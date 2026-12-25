@@ -414,6 +414,14 @@ Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].Name == "GWE_Test_Paladin
     "reopened Dynamic Entity retains requested name and GUID");
 Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].Classes.SequenceEqual(paladinTemplateClasses),
     "reopened Dynamic Entity retains all TPLE Property Sets in order");
+Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].HasEntityCreatorStamp &&
+      reopenedDynamicAppend.Ents[appendedDynamicIndex].EntityCreatorStamp.SequenceEqual(Convert.FromHexString(paladinTple.EntityHeader.Guid)),
+    "reopened Dynamic Entity uses the TPLE creator identity when the measured seed carries a creator stamp");
+var appendedDynamicTask = reopenedDynamicAppend.BodyOf(appendedDynamicIndex).Classes
+    .First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
+Check(appendedDynamicTask.ValueKind == WorldFile.FieldValueKind.StringTableReference &&
+      reopenedDynamicAppend.Table[BitConverter.ToUInt16(appendedDynamicTask.RawData, 0)] == "ZS_Guard",
+    "reopened Dynamic Entity resolves template Property Set string references in the destination table");
 Check(Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[12] - appendedDynamicMatrix[12]) < 0.001f,
     "reopened Dynamic Entity retains requested world position");
 Check(reopenedDynamicAppend.Bytes().AsSpan().SequenceEqual(appendedDynamicBytes),
