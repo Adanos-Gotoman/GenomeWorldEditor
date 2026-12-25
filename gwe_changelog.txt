@@ -902,3 +902,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Confirm missing exact `.node` sibling remains `[Missing]` and is not resolved from another folder. Include a KapDun U+00E4 case; no Unicode-folded substitution is allowed.
 - Confirm dynamic stems still show only `.lrent` header + `.lrentdat` data. `.lrgeo` / `.lrgeodat` continue opening geometry inspection, not `WorldFile` entity parsing.
 - Do not use `0x38` / `0x48` files as acceptance until DEC-22/28 is closed. Record screenshots/logs and any focus/selection failures in one manual test batch.
+
+
+2026-12-25 — First template-backed Dynamic Entity record append (constrained seed)
+- Added `Span.Name` capture at parse time so the serialized name-table index can be patched without searching raw bytes.
+- Added `PreparedDynamicEntity.NameStringIndex`; destination-aware preparation now stages the instance name alongside all TPLE string references and validates Latin-1 UInt16 string length and converted class blocks before committing the destination table.
+- Added `WorldFile.TryAppendDynamicEntityFromTemplate`: appends a new LRENTDAT record using a same-document measured seed with envelope versions `0x40/0x53` and the exact same ordered Property Set names as the TPLE. It replaces the seed's class blocks with converted TPLE blocks, patches GUID/name/matrix, updates bounds and local transform, copies the seed's parent relationship, and uses the TPLE's 20-byte identity only when the measured seed already has a creator stamp. Unknown common-body fields remain copied from the seed; this is intentionally a constrained same-layout writer, not a universal TPLE serializer and not yet a blank-file factory.
+- Added harness coverage using the Paladin LRENTDAT/TPLE pair: append, serialize, reopen, verify GUID/name/creator stamp/class list/string references/position, and byte-stable second round-trip; reject a mismatched seed without mutation.
+- Commits: `78b3499`, `f391124`, `918d5f3`, `7d57646`, `d9a217e`, `a34b058`. Exact-HEAD build/harness and retail load remain pending.
