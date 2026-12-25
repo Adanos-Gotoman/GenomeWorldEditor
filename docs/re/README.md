@@ -158,3 +158,4 @@
 - **DEC-53/54/55 Create Diego UI verification** — HEAD `0fabc12`. WPF Debug не собрался: CS0103 `MeshViewport`. Destination picker, catalog root и camera Y/Z измерены. См. [entity_factory/DEC55_CREATE_DIEGO_UI.md](entity_factory/DEC55_CREATE_DIEGO_UI.md).
 - **Diego entity delete** — leftover Diego/Stand stay in `.lrentdat` after scene Delete of Head/Body. `TryDeleteEntityBundle` and Sector Data **Delete entity** remove the bundle from the world file. См. [lrentdat/ENTITY_DELETE.md](lrentdat/ENTITY_DELETE.md).
 - **Human NPC dress factory** — starting HEAD `9049422`. New NPC is skeleton + chosen Head/Body + TreasureSet weapon/inventory, not the Diego clone. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
+- **Human NPC card paper-doll form** — starting HEAD `657cbb2`. Listing dialog replaced by appearance/equipment silhouettes, chest inventory, and card pickers. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).

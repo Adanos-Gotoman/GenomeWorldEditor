@@ -55,7 +55,7 @@ File: `GenomeWorldEditor.Vortice.Formats/World/WorldFile.HumanNpcFactory.cs`.
 
 The factory writes NPC + Stand + Head + Body. TreasureSet1 is the chosen weaponry set. TreasureSet2..5 are the chosen inventory sets. Head/Body keep the chosen TPLE visuals. The NPC name is the user name, not `Diego`.
 
-UI: viewport context menu **Create Entity** → **Dynamic** → **New NPC...**. The English dialog asks for name, destination layer, body, head, weapon set, and 1-4 inventory sets. After write it refreshes Sector Data and reopens the current project.
+UI: viewport context menu **Create Entity** → **Dynamic** → **New NPC...**. After the 01:18 rejection of the listing dialog, the form is a paper-doll card layout: appearance silhouette, equipment slots, chest inventory, and card pickers. After write it refreshes Sector Data and reopens the current project.
 
 ## 4. Build and harness
 
@@ -97,6 +97,39 @@ Protected hashes after the harness and probe:
 - Interactive WPF **New NPC...** click was not run.
 - Scene placement of the chosen Head/Body after a UI create was not run.
 - Gothic 3 spawn of a dressed non-Diego NPC was not launched.
-- Per-item `gCInventory_PS` Rest rewrite was not implemented.
+- Whether Gothic 3 equips Rest slots 1/2/11/12/13/18 and NPC Rest stacks at runtime is unproven.
 - MASTERHUMAN remains unwritable with the current seed writer.
 - `origin/npc-creator-prototype` was inspected and not merged.
+
+## 7. Card paper-doll form (2026-12-26 01:18)
+
+The listing dialog was rejected: ComboBox/ListBox rows showed unreadable white text, and the listing mechanism was not wanted. The replacement form has no ComboBox or ListBox.
+
+Layout:
+
+- Top-left appearance silhouette of body and head. Click opens Body / Head / Hair cards.
+- Center equipment silhouette split into Helmet, Amulet, Armor, Left hand, Right hand, Ring L, Ring R. Each part is a button that opens the matching cards.
+- Right-side chest visual. Click opens every game item as a card, with All / Weapons / Armor / Jewelry / Other filters.
+- Under each visual: `-`, quantity, `+`.
+
+Card previews reuse `BrowserThumbnails.RenderMeshAsync`. `.FXA` visuals resolve to the same-stem `.xact`. Search is a TextBox with dark background and light text.
+
+Catalog counts on `D:\Data\Data`: Heads 459, Bodies 66, Hairs 299, Items 815.
+
+Measured item UseTypes used by the slot filters: sword `It_1H_Sword_Rust_01` = 2, shield `It_Shield_Wood_01` = 9, helmet `It_Helmet_Leather_01` = 11, amulet `It_Am_STR_01` = 13, ring `It_Ring_STR_01` = 14, gold `It_Gold` = 0.
+
+Card write path (`WriteCardInventory=true`):
+
+- Hair child from SysDyn seed stamp `239F51D46058084E85B5EB8E5FFABDBC00000000`, classes `eCVisualMeshDynamic_PS,gCItem_PS,gCInteraction_PS,eCIlluminated_PS`.
+- Inventory Rest writes Head/Body/Hair slots 16/17/15 and equipment slots 1/2/11/12/13/18 from the Game.dll `gESlot` order, plus chest-style stacks with Amount.
+- TreasureSet1..5 stay empty on this path. The older Marek treasure-set path remains for the existing harness check.
+
+TEMP DEC23 copy probe:
+
+- Created `CardMarek` with hair, sword, shield, helmet, amulet, rings, gold Amount 20.
+- Reopen ents=5: `CardMarek`, `Stand_CardMarek`, `Head_CardMarek`, `Body_Body_Merc_Orcish`, `Hair_CardMarek`.
+- TreasureSet1 empty. Rest 1120 bytes. Gold and sword GUIDs present.
+- Delete left 0 entities. Rewritten layer 23722 bytes.
+- DEC23 source stayed 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
+
+Build after the card form: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`

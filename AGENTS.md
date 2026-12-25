@@ -1328,3 +1328,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. TEMP DEC23 copy created `Marek` with Head01 / Paladin visual / Out_1H / Out_Novice, reopen ents=4, delete ents=0. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the dressed NPC were not run.
+
+## Grok result — Human NPC card paper-doll form (2026-12-26)
+- User request: reject the listing NPC creator. Listings showed unreadable white text, and the listing mechanism was not wanted. The form must be a card paper-doll: appearance silhouette for body/head/hair, center equipment slots, chest inventory, card pickers, and `-` quantity `+` under each visual. Starting HEAD `657cbb254dcc6b27e4edce23fece181bf9ae62d6`.
+- Cause of the rejected listings: ComboBox/ListBox dress dialog. The replacement form uses buttons, cards, and a search TextBox with `UiTheme` contrast. No ComboBox/ListBox remains on that form.
+- Fix: `NpcCreatorWindow` paper-doll, `NpcCardPickerWindow` card picker, `WriteCardInventory` Rest slots/stacks, optional hair child. Viewport **Create Entity → Dynamic → New NPC...** still refreshes Sector Data and reopens the project.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. TEMP DEC23 copy created `CardMarek` with hair/equipment/gold 20, reopen ents=5, Rest 1120, delete ents=0. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the card NPC were not run.

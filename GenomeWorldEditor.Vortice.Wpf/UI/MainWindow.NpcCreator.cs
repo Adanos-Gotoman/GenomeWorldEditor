@@ -51,9 +51,9 @@ public partial class MainWindow
         }
 
         var choices = targets.Select(t => new DiegoTargetChoice { Sector = t.Sector, Layer = t.Layer, Path = t.Path }).ToList();
-        var creator = new NpcCreatorWindow(dress, choices) { Owner = this };
+        var creator = new NpcCreatorWindow(dress, choices, _thumbnails) { Owner = this };
         if (creator.ShowDialog() != true || creator.SelectedHead == null || creator.SelectedBody == null
-            || creator.SelectedWeapon == null || creator.SelectedTarget == null)
+            || creator.SelectedTarget == null)
             return;
 
         string destination = creator.SelectedTarget.Path;
@@ -80,10 +80,17 @@ public partial class MainWindow
                 Name = creator.NpcName,
                 HeadTplePath = creator.SelectedHead.TemplatePath,
                 BodyTplePath = creator.SelectedBody.TemplatePath,
-                WeaponrySetName = creator.SelectedWeapon.SetName
+                WriteCardInventory = true,
+                HairTplePath = creator.SelectedHair?.TemplatePath ?? "",
+                RightHandGuid = creator.SelectedRightHand?.Guid ?? "",
+                LeftHandGuid = creator.SelectedLeftHand?.Guid ?? "",
+                HelmetGuid = creator.SelectedHelmet?.Guid ?? "",
+                AmuletGuid = creator.SelectedAmulet?.Guid ?? "",
+                Ring1Guid = creator.SelectedRing1?.Guid ?? "",
+                Ring2Guid = creator.SelectedRing2?.Guid ?? ""
             };
-            foreach (string setName in creator.InventorySetNames)
-                request.InventorySetNames.Add(setName);
+            foreach (var stack in creator.InventoryStacks)
+                request.InventoryStacks.Add(stack);
 
             if (!WorldFile.TryCreateHumanNpcBundle(destination, catalog, request, matrix, out var result))
             {

@@ -1436,8 +1436,15 @@ Check(File.Exists(npcCatalog.NpcTplePath) && File.Exists(npcCatalog.StandTplePat
     "measured human NPC factory sources present");
 Check(WorldFile.TryLoadHumanNpcDressCatalog(npcCatalog, out var npcDress, out var npcDressError),
     "human NPC dress catalog loads heads, bodies, weapons and inventory: " + npcDressError);
-Check(npcDress.Heads.Count >= 400 && npcDress.Bodies.Count >= 60 && npcDress.Weaponry.Count >= 40 && npcDress.Plunder.Count >= 20,
+Check(npcDress.Heads.Count >= 400 && npcDress.Bodies.Count >= 60 && npcDress.Weaponry.Count >= 40 && npcDress.Plunder.Count >= 20
+    && npcDress.Hairs.Count >= 200 && npcDress.Items.Count >= 800,
     "human NPC dress catalog counts");
+Check(npcDress.Hairs.Any(h => h.Visual.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC hair catalog includes a compiled hair mesh");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_1H_Sword_Rust_01" && i.UseType == 2),
+    "human NPC item catalog includes It_1H_Sword_Rust_01");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_Gold"),
+    "human NPC item catalog includes It_Gold");
 Check(npcDress.Heads.Any(h => h.Visual.IndexOf("G3_Hero_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC head catalog includes Head01 visual");
 Check(npcDress.Bodies.Any(b => b.Visual.IndexOf("G3_Hero_Body_Paladin.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
@@ -1497,6 +1504,52 @@ var npcAfterDelete = WorldFile.Open(File.ReadAllBytes(npcCopyPath), npcCopyPath)
 Check(npcAfterDelete.Ents.Count == 0, "dressed human NPC delete removes the whole bundle");
 Check(Sha256File(testLevelLayer) == "76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E",
     "human NPC tests leave the DEC-23 source layer unchanged");
+
+var cardCopyPath = Path.Combine(npcCopyDir, "testLevel01-card.lrentdat");
+File.Copy(testLevelLayer, cardCopyPath, true);
+var cardHair = npcDress.Hairs.First(h => h.Visual.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0);
+var cardSword = npcDress.Items.First(i => i.TemplateName == "It_1H_Sword_Rust_01");
+var cardShield = npcDress.Items.First(i => i.TemplateName == "It_Shield_Wood_01");
+var cardHelm = npcDress.Items.First(i => i.TemplateName == "It_Helmet_Leather_01");
+var cardAmulet = npcDress.Items.First(i => i.TemplateName == "It_Am_STR_01");
+var cardRing = npcDress.Items.First(i => i.TemplateName == "It_Ring_STR_01");
+var cardGold = npcDress.Items.First(i => i.TemplateName == "It_Gold");
+var cardRequest = new WorldFile.HumanNpcCreateRequest
+{
+    Name = "CardMarek",
+    HeadTplePath = head01.TemplatePath,
+    BodyTplePath = bodyPaladin.TemplatePath,
+    WriteCardInventory = true,
+    HairTplePath = cardHair.TemplatePath,
+    RightHandGuid = cardSword.Guid,
+    LeftHandGuid = cardShield.Guid,
+    HelmetGuid = cardHelm.Guid,
+    AmuletGuid = cardAmulet.Guid,
+    Ring1Guid = cardRing.Guid,
+    Ring2Guid = cardRing.Guid
+};
+cardRequest.InventoryStacks.Add(new WorldFile.HumanNpcStack { TemplateGuid = cardGold.Guid, Amount = 20 });
+Check(WorldFile.TryCreateHumanNpcBundle(cardCopyPath, npcCatalog, cardRequest, diegoMatrix, out var cardBundle),
+    "human NPC card factory writes hair, equipment slots and inventory stacks: " + cardBundle.Error);
+Check(cardBundle.Success && cardBundle.HairIndex == 4, "human NPC card factory returns the hair index");
+var cardReopen = WorldFile.Open(File.ReadAllBytes(cardCopyPath), cardCopyPath);
+Check(cardReopen.Ents.Count == 5, "card human NPC reopen has NPC, Stand, Head, Body and Hair");
+Check(cardReopen.Ents[0].Name == "CardMarek" && cardReopen.Ents[4].Name == "Hair_CardMarek",
+    "card human NPC keeps the requested name and hair child");
+var cardInv = cardReopen.BodyOf(0).Classes.First(c => c.Name == "gCInventory_PS");
+Check(cardInv.Fields.First(f => f.Name == "TreasureSet1").Text == "",
+    "card human NPC leaves treasure sets empty");
+Check(cardInv.Fields.First(f => f.Name == "Rest").Text != "0 bytes",
+    "card human NPC writes a non-empty inventory Rest");
+string cardHex = Convert.ToHexString(File.ReadAllBytes(cardCopyPath));
+Check(cardHex.Contains(cardGold.Guid) && cardHex.Contains(cardSword.Guid) && cardHex.Contains(cardHair.Guid),
+    "card human NPC layer stores gold, sword and hair template GUIDs");
+Check(WorldFile.TryDeleteEntityBundle(cardCopyPath, Convert.ToHexString(cardBundle.NpcGuid), out var cardDelete),
+    "card human NPC bundle deletes by NPC GUID: " + cardDelete.Error);
+Check(WorldFile.Open(File.ReadAllBytes(cardCopyPath), cardCopyPath).Ents.Count == 0,
+    "card human NPC delete removes hair with the bundle");
+Check(Sha256File(testLevelLayer) == "76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E",
+    "card human NPC tests leave the DEC-23 source layer unchanged");
 Console.WriteLine("Human NPC dress factory tests passed.");
 
 Console.WriteLine("Local corpus format-gap tests passed.");

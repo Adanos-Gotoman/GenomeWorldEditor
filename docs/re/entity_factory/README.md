@@ -922,3 +922,7 @@ Create Diego writes Diego + Stand + Head + Body. Scene Delete/X only removes vie
 ### 20.5 Human NPC dress factory
 
 After Diego create/delete/game spawn were accepted, the next NPC path writes a named human from chosen Head/Body TPLEs and TreasureSet weapon/inventory. MASTERHUMAN remains unwritable with the current seed writer. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.6 Human NPC card paper-doll form
+
+The listing dress dialog was rejected. **New NPC...** now opens a paper-doll card form: appearance silhouette, equipment slots, chest inventory, and card pickers with `-` quantity `+`. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
