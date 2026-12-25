@@ -13,7 +13,7 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 /// <summary>
 /// First-stage Static Entity creation wizard. It chooses a compiled static visual;
-/// actual entity construction remains in the shared placement/save pipeline.
+/// the selected visual is passed to the existing scene-placement pipeline.
 /// </summary>
 internal sealed class StaticEntityWizardWindow : Window
 {
@@ -269,7 +269,7 @@ internal sealed class StaticEntityWizardWindow : Window
         _details.Text = "STATIC VISUAL\n\n" + row.Name +
             "\n\nFormat: " + row.Format + "\nCategory: " + row.Category +
             "\n\nResource path:\n" + row.Path +
-            "\n\nThe visual defines appearance. Collision is handled automatically during Build World.";
+            "\n\nThe visual defines the object's appearance. GWE handles the remaining world data during placement and saving.";
         _create.IsEnabled = File.Exists(row.Path);
 
         _previewCts?.Cancel();
