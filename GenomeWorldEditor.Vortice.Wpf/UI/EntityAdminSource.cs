@@ -54,8 +54,27 @@ internal sealed class EntityAdminSource
             return matches.Length == 1 ? matches[0] : null;
         }
 
-        // All layer files referenced by the project's .secdat manifests.
-        // Duplicate leaf names are intentionally excluded by Unique().
+        // Resolve a manifest sibling in its owning sector directory first.
+        // Only use the project-wide leaf index when the exact sibling is absent;
+        // duplicate names elsewhere must not make a valid local sector file ambiguous.
+        private string? ResolveSectorLayer(ProjectChain.Sector sector, string stem, string extension)
+        {
+            string leaf = stem + extension;
+            if (!string.IsNullOrEmpty(sector.SecDatPath))
+            {
+                string? directory = Path.GetDirectoryName(sector.SecDatPath);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    string local = Path.Combine(directory, leaf);
+                    if (File.Exists(local)) return local;
+                }
+            }
+            return Unique(leaf);
+        }
+
+        // All entity payload files referenced by the project's .secdat manifests.
+        // The second SECDAT list is a retail geometry-layer stem; its same-stem
+        // .node sibling is the spatial-entity payload indexed by Entity Admin.
         internal string[] EnumerateLayerPaths()
         {
             var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -63,12 +82,12 @@ internal sealed class EntityAdminSource
             {
                 foreach (string name in sector.Entry.NodeFiles)
                 {
-                    string? path = Unique(SecDat.Stem(name) + ".node");
+                    string? path = ResolveSectorLayer(sector.Entry, SecDat.Stem(name), ".node");
                     if (path != null) paths.Add(path);
                 }
                 foreach (string name in sector.Entry.LrentdatFiles)
                 {
-                    string? path = Unique(SecDat.Stem(name) + ".lrentdat");
+                    string? path = ResolveSectorLayer(sector.Entry, SecDat.Stem(name), ".lrentdat");
                     if (path != null) paths.Add(path);
                 }
             }
