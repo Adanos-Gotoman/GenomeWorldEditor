@@ -167,7 +167,7 @@ internal sealed class StaticEntityWizardWindow : Window
 
         var intro = new TextBlock
         {
-            Text = "Choose the visual resource for the new static object. GWE will create a scene instance and let you position it in the viewport. The resource is the appearance; the world entity, GUID, sector assignment and save data are handled by the editor.",
+            Text = "Choose the visual resource for the static scene instance, then position it in the viewport. The visual is only the appearance: saving it as a native world entity still depends on the existing NODE insertion path. The no-donor static record factory is being developed separately.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = UiTheme.Text,
             Margin = new Thickness(0, 0, 0, 12)
