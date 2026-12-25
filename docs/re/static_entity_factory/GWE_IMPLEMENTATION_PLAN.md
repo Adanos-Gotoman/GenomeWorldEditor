@@ -89,3 +89,13 @@ PAK archive and VFS resource selection are explicitly out of scope for the curre
 - Empty search results cancel any in-flight preview and reset the preview surface so a stale mesh is not shown beside an empty result list.
 - The user-facing wizard does not mention or expose collision at all. Internal build/serialization handling remains separate and unchanged.
 - Native no-donor record construction remains the next format-level milestone; this UI work does not claim that save path is complete.
+
+
+## STATIC-06 — NODE schema inventory (read-only)
+
+- Added `StaticEntitySchemaInventory` to the Formats layer. It scans already-opened NODE `WorldFile` instances without mutation and selects records containing `eCVisualMeshStatic_PS`.
+- Groups records by ordered Property Set signature and inventories each field by class/name/type, decoded value kind, exact payload length, and occurrence count. It records incomplete/empty bodies rather than choosing a fallback record.
+- Added empty-corpus/null-input tests to the Formats test harness. A real unpacked-game corpus scan and build/test execution remain pending.
+- Added a format evidence note describing the proven NODE record framing, property-body envelope, link table, and the still-unknown creation defaults. The note explicitly prohibits zero-filling unknown fields or treating parser support as proof of constructibility.
+
+Next: wire a small read-only report command/test fixture over representative unpacked NODE files, inspect common static signatures and payloads, then implement only explicit, evidence-backed encoders. No donor selection, PAK/VFS, or collision UI is part of this milestone.
