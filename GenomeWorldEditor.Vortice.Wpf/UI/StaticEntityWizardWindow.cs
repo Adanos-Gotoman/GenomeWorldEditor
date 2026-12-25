@@ -167,7 +167,7 @@ internal sealed class StaticEntityWizardWindow : Window
 
         var intro = new TextBlock
         {
-            Text = "Choose the visual resource for the static scene instance, then position it in the viewport. The visual is only the appearance: saving it as a native world entity still depends on the existing NODE insertion path. The no-donor static record factory is being developed separately.",
+            Text = "Choose the visual resource, then position the scene instance in the viewport. After placement, assign it to the target sector in Sector Data and use Save world. The current NODE save path still relies on a compatible existing record; donor-free native static creation is a separate work item.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = UiTheme.Text,
             Margin = new Thickness(0, 0, 0, 12)
