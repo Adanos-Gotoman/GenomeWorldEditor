@@ -820,3 +820,5 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Viewport eye interaction now returns immediately for `manifest-*` tags; manifest artifact rows display no eye glyph. They remain logical navigation rows and cannot hide/show scene entities.
 - Commits: see `fix: preserve manifest artifact labels and stem counts`, `fix: disable viewport eye action for manifest artifacts`, `fix: hide eye glyph on manifest navigation rows`.
 - Exact-HEAD build/harness and manual UI checks are still pending after these corrections.
+
+- Follow-up `1f75a65` stores the original ordinal within each SECDAT list on both header/data artifact rows and exposes it in row details; the flat display index remains only a unique UI row key.
