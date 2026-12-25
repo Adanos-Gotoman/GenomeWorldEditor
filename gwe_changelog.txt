@@ -868,3 +868,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Retail geometry list opens `.lrgeo` / `.lrgeodat`. Same-stem `.node` is the entity payload. `.lrgeodat` is not a WorldFile entity list.
 - Loose same-folder `.node` 2403/2405. Entity Admin still reads `.node` / `.lrentdat`. Switching to `.lrgeo` / `.lrgeodat` would break Open.
 - DEC-17 remains open. Interactive UI was not run.
+
+
+2026-12-25 — Entity Admin proxy catalog failure diagnostics
+- Grok DEC-48 resolved the mapping: retail geometry stems select `.lrgeo` / `.lrgeodat`; same-stem `.node` is the spatial-entity payload loaded later by `ReadNodes@eCGeometrySpatialContext`; dynamic payload remains `.lrentdat`. `.lrgeo` / `.lrgeodat` are not `WorldFile` entity payloads. Keep Entity Admin / Proxy Catalog on `.node` / `.lrentdat`.
+- Corpus evidence: geometry stems 2405; same-folder `.lrgeo/.lrgeodat/.node` = 2403/2403/2403; cross-folder `.node` 0; unreferenced `.node` 18. Referenced `.node` `WorldFile.Open` OK 2401 / fail 2; referenced `.lrgeo` and `.lrgeodat` fail `WorldFile.Open` as expected. Dynamic referenced `.lrentdat` has 3 present files rejected. KapDun Unicode remains unresolved; no folding.
+- Added `EntityProxyCatalog.EntityFileIssues` to retain exact failed paths and exception messages instead of silently discarding them; Entity Admin shows up to 30 failures in `Status.ToolTip` and clears stale diagnostics at rebuild start. Commits `74b66ed`, `26a60f6`, `681bbd7`.
+- Latest source build/harness and UI verification pending. No UI acceptance or retail playtest claimed.
