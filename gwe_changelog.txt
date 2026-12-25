@@ -1003,3 +1003,12 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Static collision handling currently adapts existing/copy-derived class payloads. Complete multi-file save/SECDAT registration remains a separate acceptance requirement.
 - Added `docs/re/static_entity_factory/GWE_IMPLEMENTATION_PLAN.md` with S1 (reliable existing static insertion) and S2 (genuine no-donor factory), boundaries and acceptance criteria.
 - Next: trace Data Browser → scene item → target geometry NODE and project save/SECDAT registration. Avoid editing shared `SectorSaveService.cs` until static/dynamic caller ownership is mapped.
+
+
+2026-12-26 — STATIC-02 viewport static placement wired
+- Enabled the existing viewport menu entry `Create Entity → Static` on `static-entity-prototype`.
+- Static command consumes the selected Data Browser item and accepts only compiled static mesh formats `.xcmsh`, `.xmsh`, `.xnvmsh`. Actor formats, NPC templates, animations and `.spt` are rejected.
+- Reuses `PlaceMeshInFront`: fresh scene GUID, `Inserted=true`, `Kind=Node`, scene row/stat registration, and Undo insert operation. No file write occurs on placement.
+- Traced assignment: existing Sector Data `Assign to sector` routes `Node` to an existing sector `.node`; after assignment `SectorSaveService.Sources` includes the item and `Write` takes the donor/adoption path.
+- No GitHub Actions workflow runs are configured for this branch/commit; compile and interactive verification are therefore not claimed.
+- Manual verification sequence documented in `docs/re/static_entity_factory/GWE_IMPLEMENTATION_PLAN.md`. Use a disposable project; never retail Data.
