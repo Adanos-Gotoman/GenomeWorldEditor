@@ -1033,3 +1033,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added `.xmsh` to shared browser mesh classification.
 - Kept collision out of the wizard; it remains automatically baked during Build World.
 - Updated implementation plan. Build and in-app visual verification have not yet been run; this branch is still isolated from `gwe_projectStruct`.
+
+
+2026-12-26 — STATIC-05 scope decision
+- Explicitly deferred PAK/VFS archive resource selection to a later milestone at the user's direction.
+- Current milestone uses unpacked/indexed disk resources only. Do not block wizard, native Static Factory, placement, sector assignment, or save/reopen on archive support.
+- Next focus: validate the disk-resource wizard and investigate the native no-donor static NODE record contract.
