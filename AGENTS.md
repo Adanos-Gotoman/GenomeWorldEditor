@@ -1260,3 +1260,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Before writing it creates a timestamped byte-for-byte backup beside the destination layer. Uses camera target + 25 world units as initial placement; factory creates Diego + Stand + Head + Body. `Static` menu branch is visible but disabled until a separate measured static factory exists.
 - After creation, current scene source index is invalidated and user is told to reopen project to refresh viewport. UI compile/runtime validation is still required; no claim that this code has been built locally.
 - Verify `_saveDataFolder` points at the loose game `Data` directory (not `Projects_compiled`) and `_openWorldDir` resolves to the currently opened disposable project's world directory. Never run this against the retail game world.
+
+
+## DEC-54 — choose registered sector Dynamic destination for Create Diego
+- Replaced hard-coded `SysDyn*` folder scan with `ProjectChain`/`.wrldatasc`/`.secdat` enumeration. The Create Diego action now offers a picker of enabled sectors and their registered `.lrentdat` entries, resolving each path against the active world's directory and refusing unresolved/ambiguous entries.
+- Destination selection is user-visible; storage file is chosen only from sector-registered Dynamic entries. Placement transform remains independent and uses camera target +25 units.
+- Before writing, the selected `.lrentdat` receives a timestamped byte-for-byte backup. Retail Data remains read-only. Reopen project to refresh viewport.
+- Still requires local Debug build and WPF interaction test. Do not claim compiled until verified. Follow-up: select placement point in viewport and validate that the factory's requested world transform is respected; then refresh the in-memory scene rather than requiring reopen.
