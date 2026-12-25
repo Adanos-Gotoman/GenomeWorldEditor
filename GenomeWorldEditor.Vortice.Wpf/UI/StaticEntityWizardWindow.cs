@@ -209,16 +209,19 @@ internal sealed class StaticEntityWizardWindow : Window
     {
         string normalized = (path ?? "").Replace('\\', '/').Trim('/');
         string[] parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        foreach (string part in parts)
+        var meaningful = parts.Where(part =>
+            !part.Equals("Data", StringComparison.OrdinalIgnoreCase) &&
+            !part.Equals("_compiledMesh", StringComparison.OrdinalIgnoreCase) &&
+            !part.Equals("_compiled", StringComparison.OrdinalIgnoreCase) &&
+            !part.Equals("Projects_compiled", StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+        return meaningful.Length switch
         {
-            if (part.Equals("Data", StringComparison.OrdinalIgnoreCase) ||
-                part.Equals("_compiledMesh", StringComparison.OrdinalIgnoreCase) ||
-                part.Equals("_compiled", StringComparison.OrdinalIgnoreCase) ||
-                part.Equals("Projects_compiled", StringComparison.OrdinalIgnoreCase))
-                continue;
-            return part;
-        }
-        return "Other";
+            0 => "Other",
+            1 => meaningful[0],
+            _ => meaningful[0] + " / " + meaningful[1]
+        };
     }
 
     private void ApplyFilter()
@@ -234,7 +237,9 @@ internal sealed class StaticEntityWizardWindow : Window
         _status.Text = rows.Count + " static mesh resources";
         if (rows.Count == 0)
         {
-            _details.Text = "No matching compiled static meshes. Check the configured Data roots and resource index.";
+            _previewCts?.Cancel();
+            _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
+            _details.Text = "No matching compiled static meshes. Check the configured unpacked Data roots and resource index.";
             _create.IsEnabled = false;
         }
         else if (_assets.SelectedItem is not AssetRow selected || !rows.Contains(selected))
