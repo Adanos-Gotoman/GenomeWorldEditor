@@ -62,9 +62,11 @@ internal sealed class EntityProxyCatalog
         {
             token.ThrowIfCancellationRequested();
             string path = layerPaths[i];
+            byte[]? fileBytes = null;
             try
             {
-                var file = WorldFile.Open(File.ReadAllBytes(path), path);
+                fileBytes = File.ReadAllBytes(path);
+                var file = WorldFile.Open(fileBytes, path);
                 foreach (var entity in file.Ents)
                 {
                     if (entity.Guid == null || entity.Guid.Length != 16) continue;
@@ -80,7 +82,18 @@ internal sealed class EntityProxyCatalog
             catch (Exception ex)
             {
                 entityFailed++;
-                entityFileIssues.Add(path + " — " + ex.Message);
+                int length = fileBytes?.Length ?? 0;
+                string header = fileBytes == null || fileBytes.Length == 0
+                    ? "(unreadable)"
+                    : Convert.ToHexString(fileBytes, 0, Math.Min(fileBytes.Length, 24));
+                string format = fileBytes == null || fileBytes.Length < 2
+                    ? "unknown"
+                    : System.Text.Encoding.ASCII.GetString(fileBytes, 0, Math.Min(fileBytes.Length, 8))
+                        .TrimEnd('\0', ' ');
+                entityFileIssues.Add(path + " — bytes=" + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + "; signature=" + format
+                    + "; head=" + header
+                    + "; parser=" + ex.GetType().Name + ": " + ex.Message);
             }
             if ((i + 1) % 100 == 0)
                 progress?.Report($"Proxy index: world layers {i + 1:N0}/{layerPaths.Length:N0}...");
