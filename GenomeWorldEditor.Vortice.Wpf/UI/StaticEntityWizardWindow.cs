@@ -29,8 +29,11 @@ internal sealed class StaticEntityWizardWindow : Window
     }
 
     private readonly List<AssetRow> _all;
+    private readonly WpfResourceResolver _resolver;
     private readonly BrowserThumbnails _thumbnails;
     private CancellationTokenSource? _previewCts;
+    private CancellationTokenSource? _scanCts;
+    private readonly Button _scan;
     private readonly Image _preview;
     private readonly ListBox _assets;
     private readonly TextBox _search;
@@ -44,6 +47,7 @@ internal sealed class StaticEntityWizardWindow : Window
     public StaticEntityWizardWindow(WpfResourceResolver resolver, BrowserThumbnails thumbnails)
     {
         if (resolver == null) throw new ArgumentNullException(nameof(resolver));
+        _resolver = resolver;
         _thumbnails = thumbnails ?? throw new ArgumentNullException(nameof(thumbnails));
 
         _all = resolver.EnumerateEntries()
@@ -139,6 +143,17 @@ internal sealed class StaticEntityWizardWindow : Window
             DialogResult = true;
         };
 
+        _scan = new Button
+        {
+            Content = "Analyze NODE corpus",
+            MinWidth = 150,
+            Padding = new Thickness(12, 6, 12, 6),
+            Background = UiTheme.Button,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.Border
+        };
+        _scan.Click += async (_, _) => await ScanNodeSchemasAsync();
+
         var cancel = new Button
         {
             Content = "Cancel",
@@ -178,6 +193,8 @@ internal sealed class StaticEntityWizardWindow : Window
 
         var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 10, 0, 0) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        actions.Children.Add(_scan);
+        actions.Children.Add(new Border { Width = 8 });
         actions.Children.Add(_create);
         var cancelWrap = new Border { Margin = new Thickness(8, 0, 0, 0), Child = cancel };
         actions.Children.Add(cancelWrap);
@@ -252,7 +269,117 @@ internal sealed class StaticEntityWizardWindow : Window
         _previewCts?.Cancel();
         _previewCts?.Dispose();
         _previewCts = null;
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+        _scanCts = null;
         base.OnClosed(e);
+    }
+
+    private async Task ScanNodeSchemasAsync()
+    {
+        if (_scanCts != null)
+        {
+            _scanCts.Cancel();
+            _status.Text = "Cancelling NODE schema scan...";
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _scanCts = cts;
+        _scan.Content = "Cancel scan";
+        _status.Text = "Enumerating configured Data roots...";
+        var warnings = new List<string>();
+        try
+        {
+            var report = await Task.Run(() =>
+            {
+                var paths = EnumerateNodeFiles(_resolver.Roots, cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
+                return GenomeWorldEditor.Dx11.Formats.World.StaticEntitySchemaInventory.BuildFromPaths(
+                    paths,
+                    (done, total, path) =>
+                    {
+                        cts.Token.ThrowIfCancellationRequested();
+                        if (done == 1 || done == total || done % 25 == 0)
+                            Dispatcher.BeginInvoke(new Action(() =>
+                                _status.Text = "Analyzing NODE files: " + done + " / " + total));
+                    },
+                    warning =>
+                    {
+                        lock (warnings)
+                        {
+                            if (warnings.Count < 20) warnings.Add(warning);
+                        }
+                    });
+            }, cts.Token);
+
+            _details.Text = report.ToText();
+            lock (warnings)
+            {
+                if (warnings.Count > 0)
+                    _details.Text += "\nWarnings (first " + warnings.Count + "):\n" + string.Join("\n", warnings);
+            }
+            _status.Text = "NODE scan finished. Parsed " + report.FilesScanned +
+                ", failed " + report.FilesFailed + ", static visuals " + report.StaticVisualEntities + ".";
+        }
+        catch (OperationCanceledException)
+        {
+            _status.Text = "NODE schema scan cancelled.";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "NODE schema scan failed: " + ex.Message;
+        }
+        finally
+        {
+            if (ReferenceEquals(_scanCts, cts))
+            {
+                _scanCts.Dispose();
+                _scanCts = null;
+                _scan.Content = "Analyze NODE corpus";
+            }
+        }
+    }
+
+    private static List<string> EnumerateNodeFiles(IEnumerable<string> roots, CancellationToken token)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (roots == null) return result;
+
+        foreach (string root in roots)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            var pending = new Stack<string>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                string directory = pending.Pop();
+                try
+                {
+                    foreach (string file in Directory.EnumerateFiles(directory, "*.node", SearchOption.TopDirectoryOnly))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (seen.Add(file)) result.Add(file);
+                    }
+                    foreach (string child in Directory.EnumerateDirectories(directory, "*", SearchOption.TopDirectoryOnly))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        try
+                        {
+                            if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) continue;
+                        }
+                        catch { continue; }
+                        pending.Push(child);
+                    }
+                }
+                catch (UnauthorizedAccessException) { }
+                catch (IOException) { }
+            }
+        }
+        return result;
     }
 
     private async Task UpdateDetailsAsync()
