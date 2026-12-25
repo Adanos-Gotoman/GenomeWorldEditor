@@ -964,3 +964,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Viewport RMB menu: Create Entity -> Dynamic / Static.
 - Dynamic directly denotes NPC creation; user does not separately label the object NPC. It opens an NPC-filtered TPLE chooser, then spawns a preview in front of camera for viewport placement. Instance identity, seed and sector/layer routing remain automatic internals.
 - Static is a separate static placement path and must not call the Dynamic writer.
+
+
+2026-12-25 — DEC-51 assigned: one-click Diego NPC
+- Grok owns local-game investigation and prototype: canonical Diego TPLE/base chain, complete ordered NPC Property Sets, Diego instance, FreePoint requirement/link mechanism, fresh GUID/reference remapping, save/reopen, disposable-world runtime spawn verification.
+- Acceptance target: user presses one button; GWE creates a new Diego plus required FreePoint/link automatically. No manual template/seed/GUID/property/layer/file steps. No retail source files modified. Assistant integrates UI after measured prototype/API contract arrives.
