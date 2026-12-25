@@ -992,3 +992,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Corpus unchanged: 297 `.secdat`, 2505 stems, 5010 artifact rows. Hits 98/100 dynamic and 2403/2405 geometry. Misses are only KapDun U+00E4.
 - Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
 - Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## Grok assignment — DEC-47 malformed manifest stem hardening (2026-12-25)
+- Pull exact current `gwe_projectStruct` HEAD after `5e5b91d` and `19982e3`.
+- Read-only review `ReadPayloadRows(.secdat)` and dispatch: empty, `.`, `..`, rooted/drive-qualified, slash/backslash and NUL stems must be Invalid; ensure no filesystem path is constructed/probed for invalid input, no traversal or fallback occurs, and invalid rows remain visible/non-navigable. Valid plain stems must still resolve exact `.lrent/.lrentdat` and `.lrgeo/.lrgeodat` siblings; KapDun remains Missing, not Invalid.
+- Verify original stem, role, source-list ordinal and two-row-per-stem invariant are retained. Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests `--no-incremental`, and full harness; report SDK/runtime, exit codes, warnings and all suite/skip lines. Do not edit source/fixtures/reports.
+- Interactive UI acceptance remains unperformed unless actually launched and clicked; DEC-17 remains open.
