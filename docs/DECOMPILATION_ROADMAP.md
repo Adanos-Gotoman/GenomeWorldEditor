@@ -726,3 +726,11 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-49 seed-tail safety (2026-12-25)
 - Writer validates aligned entity/raw/deleted collections and reparses the entire seed class tail from raw bytes using the donor string table. It refuses to replace a class tail if any trailing or inconsistent bytes remain outside the measured layout.
 - A negative harness case verifies such rejection leaves the empty destination unchanged. Exact-HEAD build/harness remains pending.
+
+
+## DEC-50 — Entity Admin Dynamic creation vertical slice (planned; blocked by DEC-49 gate)
+- Current state: Entity Admin supports browsing/inspection of existing NODE/LRENTDAT records, TPLE catalog/audit, template-chain inspection, show-in-world and GUID copy. It has no creation UI.
+- Current save pipeline: `SectorSaveService` saves scene-selected objects through donor cloning/adoption. It does not yet call `TryAppendDynamicEntityFromTemplate`.
+- First target: a constrained create action that selects a TPLE, a compatible measured seed (including external donor), a target sector `.lrentdat`, instance name and world transform; calls the DEC-49 writer; saves to a disposable project copy; reopens and verifies the new record in Entity Admin and viewport.
+- For a genuinely new layer, use `NewLrentShell` only after confirming the target sector's required `.lrent`/`.secdat` registration from measured files. Never invent metadata or overwrite original game data.
+- Gate: no DEC-50 code until exact-HEAD DEC-49 solution build, Formats.Tests build and full harness pass. Retail game acceptance is a separate later check.
