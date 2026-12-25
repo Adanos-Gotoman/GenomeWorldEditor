@@ -1025,3 +1025,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — Static creation UX decision
 - Collision is not exposed in Static Entity creation or placement. The user selects a visual, places it, assigns a sector and saves.
 - Collision baking remains automatic during Build World. Internal format/build collision handling may remain, but no user-facing collision picker, checkbox, assignment or preview belongs in this workflow.
+
+
+2026-12-26 — STATIC-04 mesh preview and picker refinement
+- Static Entity wizard now uses the existing BrowserThumbnails mesh renderer to show a real preview of the selected `.xcmsh`/`.xmsh`; previous preview requests are cancelled when selection changes or the dialog closes.
+- Refined category extraction to skip technical root folders (`Data`, `_compiledMesh`, `_compiled`, `Projects_compiled`) and show the first meaningful resource folder.
+- Added `.xmsh` to shared browser mesh classification.
+- Kept collision out of the wizard; it remains automatically baked during Build World.
+- Updated implementation plan. Build and in-app visual verification have not yet been run; this branch is still isolated from `gwe_projectStruct`.
