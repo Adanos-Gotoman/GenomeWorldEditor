@@ -1022,3 +1022,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Configured Data roots that are themselves reparse points are now skipped, in addition to reparse-point child directories.
 - Added Copy report to the Static Entity wizard. After scan completion it copies the full NODE schema inventory and retained warnings; disabled until a report exists.
 - Scanner remains read-only. No files are modified or uploaded; report leaves the machine only if the user explicitly copies and shares it.
+
+2026-12-26 — STATIC-11 representative NODE schema samples
+- Inventory signatures now include a sample entity name and visual resource; each field includes one decoded sample text where available and the first 16 raw payload bytes in hex.
+- Samples are explicitly observational only; opaque bytes are not interpreted as defaults. Multiple real examples must be compared before implementing any writer.
