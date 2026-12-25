@@ -918,3 +918,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - The appended in-memory `Entity` now retains the seed mesh, bounds, envelope versions and creator semantics; translated bounds are reflected in the model as well as raw bytes.
 - Added harness coverage for empty shell creation, one-record append from the Paladin donor, serialization/reopen, GUID/name/creator stamp/world transform, and byte-stable second round-trip.
 - Commits: `dd57bca`, `f85d730`, `34e2ad6`, `52ec43c`, `925d56e`. Exact-HEAD build/harness and retail load pending.
+
+
+2026-12-25 — DEC-49 writer review hardening
+- Reviewed the external-seed transform path and corrected the in-memory entity bounds to be read back from the already-shifted serialized record, so model and raw bytes cannot disagree when a seed has sentinel/invalid bounds.
+- Added a harness assertion that TreeMin/TreeMax/NodeMin/NodeMax in the appended in-memory entity exactly match the entity parsed back from serialized bytes.
+- Commits: `4a3ebd4`, `7bf42e1`, `8508196`. Exact-HEAD build/harness still pending.
