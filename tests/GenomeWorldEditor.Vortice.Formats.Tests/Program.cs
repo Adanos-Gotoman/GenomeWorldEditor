@@ -459,6 +459,22 @@ Check(Math.Abs(reopenedEmptyDynamic.Ents[0].World[12] - shellDynamicMatrix[12]) 
     "empty-shell entity retains its world position");
 Check(reopenedEmptyDynamic.Bytes().AsSpan().SequenceEqual(emptyDynamicBytes),
     "empty Dynamic shell is byte-stable after reopen");
+
+var tailedDynamicSeed = WorldFile.Open(paladin.Bytes(), paladinPath + "#unmeasured-tail");
+var tailedSeedRaw = tailedDynamicSeed.Raw[1];
+Array.Resize(ref tailedSeedRaw, tailedSeedRaw.Length + 1);
+tailedSeedRaw[^1] = 0x7F;
+tailedDynamicSeed.Raw[1] = tailedSeedRaw;
+tailedDynamicSeed.Ents[1].Span.End = tailedDynamicSeed.Ents[1].Span.Start + tailedSeedRaw.Length;
+var rejectTailedShell = WorldFile.NewLrentShell(paladin);
+Check(!rejectTailedShell.TryAppendDynamicEntityFromTemplate(
+    tailedDynamicSeed, 1, paladinTple, "GWE_Unmeasured_Tail",
+    Convert.FromHexString("C1D2E3F405162738495A6B7C8D9EAFB0"),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(), out _, out string tailedSeedError),
+    "Dynamic writer rejects unmeasured trailing seed bytes: " + tailedSeedError);
+Check(rejectTailedShell.Ents.Count == 0 && rejectTailedShell.Raw.Count == 0 &&
+      rejectTailedShell.Table.Count == 0,
+    "unmeasured seed-tail rejection leaves the destination shell unchanged");
 var mismatchedDynamicDoc = WorldFile.Open(paladin.Bytes(), paladinPath + "#dynamic-mismatch-seed");
 int mismatchedTableCount = mismatchedDynamicDoc.Table.Count;
 Check(!mismatchedDynamicDoc.TryAppendDynamicEntityFromTemplate(
