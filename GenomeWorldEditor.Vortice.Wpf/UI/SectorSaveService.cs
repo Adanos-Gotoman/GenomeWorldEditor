@@ -873,18 +873,27 @@ internal static class SectorSaveService
     public static void NoteRemoved(LoadedScene.Item? item)
     {
         if (item == null || item.ViewportOnly || item.Water) return;
-        string guid = SceneIds.Norm(item.Guid);
-        string source = item.SourceFile ?? "";
+        NoteRemovedGuid(item.Guid, item.SourceFile);
+    }
+
+    public static void NoteRemovedGuid(string? guidHex, string? source)
+    {
+        string guid = SceneIds.Norm(guidHex);
         if (guid.Length != 32 || !IsSectorFile(source)) return;
         for (int i = 0; i < Removed.Count; i++)
             if (Removed[i].Guid == guid && SameFile(Removed[i].Source, source)) return;
-        Removed.Add((guid, source));
+        Removed.Add((guid, source ?? ""));
     }
 
     public static void ForgetRemoved(LoadedScene.Item? item)
     {
         if (item == null) return;
-        string guid = SceneIds.Norm(item.Guid);
+        ForgetRemovedGuid(item.Guid);
+    }
+
+    public static void ForgetRemovedGuid(string? guidHex)
+    {
+        string guid = SceneIds.Norm(guidHex);
         if (guid.Length != 32) return;
         for (int i = Removed.Count - 1; i >= 0; i--)
             if (Removed[i].Guid == guid) Removed.RemoveAt(i);

@@ -110,6 +110,12 @@ public partial class MainWindow
             && _activeTab == "world"
             && !ReferenceEquals(System.Windows.Input.Keyboard.FocusedElement, DataList))
         {
+            if (IsInList(System.Windows.Input.Keyboard.FocusedElement as System.Windows.DependencyObject, SectorDataList)
+                && TryDeleteSelectedSectorEntity())
+            {
+                e.Handled = true;
+                return;
+            }
             DeleteSelected();
             e.Handled = true;
             return;

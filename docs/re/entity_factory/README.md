@@ -914,3 +914,7 @@ The earlier §17.6 and §19.4/§19.9 statements describing the old `!= 0` GWE be
 ### 20.3 Sector Data disk authority
 
 `BeginPayload` no longer merges unsaved scene insertions into parsed source-file rows. Sector Data displays only entities physically present in the selected file; unsaved objects appear after save and payload refresh. Commit `3ecaa25`. Independent DEC-40 audit remains open.
+
+### 20.4 Diego bundle delete
+
+Create Diego writes Diego + Stand + Head + Body. Scene Delete/X only removes viewport items, so a meshless Diego/Stand leftover can remain in the `.lrentdat` and in Sector Data. `WorldFile.TryDeleteEntityBundle` deletes that bundle from the Dynamic layer. Evidence: [../lrentdat/ENTITY_DELETE.md](../lrentdat/ENTITY_DELETE.md).

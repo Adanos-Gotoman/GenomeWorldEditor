@@ -171,3 +171,4 @@ Harness `tests/GenomeWorldEditor.Vortice.Formats.Tests` проверяет synth
 - 2026-12-24: Faring VFX и MoraSul Lights `0x38` пройдены до EOF. StartUp SysDyn walk остаётся открытым.
 - 2026-12-24: StartUp SysDyn unwrapped `eCEntityDynamicContext` пройден до EOF, leftover 0.
 - 2026-12-24: creator stamp census и retail `Read@eCDynamicEntity` / `PatchWithTemplate` записаны в [../worldgraph/WORLD_LOAD_PATCH.md](../worldgraph/WORLD_LOAD_PATCH.md).
+- 2026-12-26: `WorldFile.TryDeleteEntityBundle` removes a Dynamic NPC bundle, including meshless Diego/Stand leftovers. См. [ENTITY_DELETE.md](ENTITY_DELETE.md).

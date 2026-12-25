@@ -38,6 +38,7 @@ public partial class MainWindow
         public System.Numerics.Vector3[]? AfterC;
         public LoadedScene.Item[]? Born;
         public int[]? BornIndex;
+        public (string Guid, string Source)[]? ExtraRemoved;
     }
     private readonly System.Collections.Generic.Stack<SceneOp> _undo = new();
     private readonly System.Collections.Generic.Stack<SceneOp> _redo = new();
@@ -109,12 +110,14 @@ public partial class MainWindow
                 }
                 // AttachItem leaves only the last restored part selected. Put the whole group back.
                 MeshViewport.SelectSet(op.GroupIndex);
+                ForgetExtraRemoved(op);
             }
             else
             {
                 var order = Enumerable.Range(0, op.Group.Length).OrderByDescending(i => op.GroupIndex[i]).ToArray();
                 for (int k = 0; k < order.Length; k++)
                     DetachItem(op.Group[order[k]], refreshLists: false);
+                NoteExtraRemoved(op);
             }
             RefreshObjectParams();
             RefreshSelectedGroups();
@@ -194,19 +197,33 @@ public partial class MainWindow
         if (ids.Length == 0) return;
         Array.Sort(ids);
         var perf = System.Diagnostics.Stopwatch.StartNew();
-        var items = new LoadedScene.Item[ids.Length];
-        for (int i = 0; i < ids.Length; i++) items[i] = sc.Items[ids[i]];
+        var selected = new System.Collections.Generic.List<LoadedScene.Item>();
+        for (int i = 0; i < ids.Length; i++) selected.Add(sc.Items[ids[i]]);
+        var extra = new System.Collections.Generic.List<(string Guid, string Source)>();
+        ExpandSceneDeleteBundle(sc, selected, extra);
+        var ordered = selected
+            .Select(item => (Item: item, Index: sc.Items.IndexOf(item)))
+            .Where(pair => pair.Index >= 0)
+            .OrderBy(pair => pair.Index)
+            .ToArray();
+        var items = ordered.Select(pair => pair.Item).ToArray();
+        ids = ordered.Select(pair => pair.Index).ToArray();
+        if (ids.Length == 0) return;
         HoldSectorTouch();
         try
         {
         for (int i = ids.Length - 1; i >= 0; i--) DetachItem(items[i], refreshLists: false);
+        for (int i = 0; i < extra.Count; i++)
+            SectorSaveService.NoteRemovedGuid(extra[i].Guid, extra[i].Source);
         MeshViewport.Select(-1);
         SyncSelectionPanels(-1);
-        _undo.Push(new SceneOp { Kind = SceneOpKind.Remove, Item = items[0], Index = ids[0], Group = items, GroupIndex = ids });
+        _undo.Push(new SceneOp { Kind = SceneOpKind.Remove, Item = items[0], Index = ids[0], Group = items, GroupIndex = ids, ExtraRemoved = extra.ToArray() });
         _redo.Clear();
         RefreshObjectParams();
         RefreshSelectedGroups();
         Log(ids.Length == 1 ? $"Deleted {items[0].Name}" : $"Deleted {ids.Length}");
+        if (extra.Count > 0)
+            Log("Delete: also marked " + extra.Count + " meshless bundle record(s) for Save world.");
         }
         finally
         {

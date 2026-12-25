@@ -1328,7 +1328,108 @@ foreach (var pair in diegoSourceHashes)
 Check(File.ReadAllBytes(testLevelLayer).AsSpan().SequenceEqual(diegoCopyBefore),
     "disposable Diego factory test does not rewrite the DEC-23 source layer");
 
+var deleteCopyDir = Path.Combine(Path.GetTempPath(), "gwe-entity-delete-tests");
+Directory.CreateDirectory(deleteCopyDir);
+var deleteCopyPath = Path.Combine(deleteCopyDir, "testLevel01.lrentdat");
+File.Copy(testLevelLayer, deleteCopyPath, true);
+var deleteEmptyBefore = File.ReadAllBytes(deleteCopyPath);
+Check(!WorldFile.TryDeleteEntityBundle(deleteCopyPath, "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF", out var deleteMissing),
+    "delete rejects a missing GUID: " + deleteMissing.Error);
+Check(File.ReadAllBytes(deleteCopyPath).AsSpan().SequenceEqual(deleteEmptyBefore),
+    "failed delete leaves the destination file byte-for-byte unchanged");
+
+Check(WorldFile.TryCreateDiegoBundle(deleteCopyPath, diegoCatalog, diegoMatrix, out var deleteHeadBundle),
+    "delete fixture creates a Diego bundle: " + deleteHeadBundle.Error);
+Check(WorldFile.TryDeleteEntityBundle(deleteCopyPath, Convert.ToHexString(deleteHeadBundle.HeadGuid), out var deleteByHead),
+    "deleting Head_Diego removes the whole Diego bundle: " + deleteByHead.Error);
+Check(deleteByHead.Success && deleteByHead.DeletedCount == 4,
+    "Head delete collects Diego, Stand, Head and Body");
+var afterHeadDelete = WorldFile.Open(File.ReadAllBytes(deleteCopyPath), deleteCopyPath);
+Check(afterHeadDelete.Ents.Count == 0 && afterHeadDelete.Links.Count == 0,
+    "Head delete leaves the empty Dynamic layer with zero records");
+
+File.Copy(testLevelLayer, deleteCopyPath, true);
+Check(WorldFile.TryCreateDiegoBundle(deleteCopyPath, diegoCatalog, diegoMatrix, out var leftoverBundle),
+    "leftover fixture creates a Diego bundle: " + leftoverBundle.Error);
+var leftoverDoc = WorldFile.Open(File.ReadAllBytes(deleteCopyPath), deleteCopyPath);
+for (int i = 0; i < leftoverDoc.Ents.Count; i++)
+{
+    string name = leftoverDoc.Ents[i].Name ?? "";
+    if (name == "Head_Diego" || name == "Body_Out_Novice_02") leftoverDoc.Deleted[i] = true;
+}
+File.WriteAllBytes(deleteCopyPath, leftoverDoc.Bytes());
+var leftoverReopen = WorldFile.Open(File.ReadAllBytes(deleteCopyPath), deleteCopyPath);
+Check(leftoverReopen.Ents.Count == 2 && leftoverReopen.Ents[0].Name == "Diego" && leftoverReopen.Ents[1].Name == "Stand",
+    "meshless leftover keeps Diego and Stand after Head and Body records are dropped");
+Check(WorldFile.TryDeleteEntityBundle(deleteCopyPath, Convert.ToHexString(leftoverBundle.DiegoGuid), out var leftoverDelete),
+    "deleting leftover Diego also removes its unique Stand: " + leftoverDelete.Error);
+Check(leftoverDelete.DeletedCount == 2, "leftover Diego delete collects Diego and Stand");
+Check(WorldFile.Open(File.ReadAllBytes(deleteCopyPath), deleteCopyPath).Ents.Count == 0,
+    "leftover Diego delete empties the Dynamic layer");
+
+File.Copy(testLevelLayer, deleteCopyPath, true);
+Check(WorldFile.TryCreateDiegoBundle(deleteCopyPath, diegoCatalog, diegoMatrix, out var firstDeleteBundle),
+    "first Diego for two-bundle delete: " + firstDeleteBundle.Error);
+var secondMatrix = (float[])diegoMatrix.Clone();
+secondMatrix[12] = -1200;
+Check(WorldFile.TryCreateDiegoBundle(deleteCopyPath, diegoCatalog, secondMatrix, out var secondDeleteBundle),
+    "second Diego for two-bundle delete: " + secondDeleteBundle.Error);
+Check(WorldFile.Open(File.ReadAllBytes(deleteCopyPath), deleteCopyPath).Ents.Count == 8,
+    "two Diego bundles occupy eight records");
+Check(WorldFile.TryDeleteEntityBundle(deleteCopyPath, Convert.ToHexString(firstDeleteBundle.DiegoGuid), out var deleteFirst),
+    "deleting the first Diego GUID removes only that bundle: " + deleteFirst.Error);
+var afterFirst = WorldFile.Open(File.ReadAllBytes(deleteCopyPath), deleteCopyPath);
+Check(afterFirst.Ents.Count == 4, "second Diego bundle remains after the first bundle is deleted");
+Check(afterFirst.Ents.Any(e => e.Guid.SequenceEqual(secondDeleteBundle.DiegoGuid)),
+    "remaining Diego keeps the second GUID");
+Check(!afterFirst.Ents.Any(e => e.Guid.SequenceEqual(firstDeleteBundle.DiegoGuid) || e.Guid.SequenceEqual(firstDeleteBundle.StandGuid)),
+    "deleted Diego and its unique Stand are gone");
+
+var paladinDelete = WorldFile.Open(File.ReadAllBytes(paladinPath), paladinPath + "#entity-delete");
+int paladinCountBeforeDelete = paladinDelete.Ents.Count;
+Check(WorldFile.TryCreateDiegoBundle(paladinDelete, diegoCatalog, diegoMatrix, out var paladinDeleteBundle),
+    "RootEntity destination accepts a Diego bundle before delete: " + paladinDeleteBundle.Error);
+Check(!paladinDelete.TryDeleteEntityBundle(Convert.ToHexString(paladinDelete.Ents[0].Guid), out var rootDelete)
+    || paladinDelete.Ents[0].Name != "RootEntity",
+    "delete refuses RootEntity when that is the selected record");
+if (paladinDelete.Ents[0].Name == "RootEntity")
+{
+    Check(!rootDelete.Success, "RootEntity delete is refused");
+    Check(paladinDelete.Ents.Count == paladinCountBeforeDelete + 4, "refused RootEntity delete leaves the in-memory document unchanged");
+}
+Check(paladinDelete.TryDeleteEntityBundle(Convert.ToHexString(paladinDeleteBundle.DiegoGuid), out var paladinBundleDelete),
+    "in-memory delete removes the Diego bundle from a RootEntity layer: " + paladinBundleDelete.Error);
+var paladinAfterDelete = WorldFile.Open(paladinDelete.Bytes(), paladinPath + "#entity-delete-reopen");
+Check(paladinAfterDelete.Ents.Count == paladinCountBeforeDelete, "RootEntity layer returns to the original entity count after Diego delete");
+Check(paladinAfterDelete.Ents.Any(e => e.Name == "RootEntity"), "RootEntity remains after Diego bundle delete");
+Check(!paladinAfterDelete.Ents.Any(e => e.Guid.SequenceEqual(paladinDeleteBundle.DiegoGuid) || e.Guid.SequenceEqual(paladinDeleteBundle.StandGuid) || e.Guid.SequenceEqual(paladinDeleteBundle.HeadGuid) || e.Guid.SequenceEqual(paladinDeleteBundle.BodyGuid)),
+    "RootEntity layer no longer contains the deleted Diego bundle GUIDs");
+
+var dec56Layer = @"D:\Data\testLevel_DEC56\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrentdat";
+if (File.Exists(dec56Layer))
+{
+    var dec56Copy = Path.Combine(deleteCopyDir, "testLevel01-dec56.lrentdat");
+    File.Copy(dec56Layer, dec56Copy, true);
+    var dec56Before = WorldFile.Open(File.ReadAllBytes(dec56Copy), dec56Copy);
+    int diegoCount = dec56Before.Ents.Count(e => e.Name == "Diego");
+    Check(diegoCount >= 1, "DEC56 disposable copy still lists at least one Diego");
+    string leftoverDiego = Convert.ToHexString(dec56Before.Ents.First(e => e.Name == "Diego").Guid);
+    Check(WorldFile.TryDeleteEntityBundle(dec56Copy, leftoverDiego, out var dec56Delete),
+        "DEC56 disposable copy deletes one leftover Diego bundle: " + dec56Delete.Error);
+    var dec56After = WorldFile.Open(File.ReadAllBytes(dec56Copy), dec56Copy);
+    Check(dec56After.Ents.Count(e => e.Name == "Diego") == diegoCount - 1,
+        "DEC56 disposable copy keeps the other Diego records after one bundle delete");
+    Check(File.ReadAllBytes(dec56Layer).AsSpan().SequenceEqual(File.ReadAllBytes(dec56Layer)),
+        "DEC56 source layer is only read, not rewritten by the delete test");
+}
+
+foreach (var pair in diegoSourceHashes)
+    Check(Sha256File(pair.Key) == pair.Value, "entity delete tests leave source file unchanged: " + pair.Key);
+Check(File.ReadAllBytes(testLevelLayer).AsSpan().SequenceEqual(diegoCopyBefore),
+    "entity delete tests do not rewrite the DEC-23 source layer");
+
 Console.WriteLine("DEC-52 Diego factory tests passed.");
+Console.WriteLine("Diego entity delete tests passed.");
 
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");

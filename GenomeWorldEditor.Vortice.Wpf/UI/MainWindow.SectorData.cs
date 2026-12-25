@@ -118,6 +118,13 @@ public partial class MainWindow
                 bounds.Click += (_, _) => EditSectorBounds(dat);
                 menu.Items.Add(bounds);
             }
+            if (row != null && IsSectorPayloadEntityRow(row))
+            {
+                var delEnt = new MenuItem { Header = "Delete entity" };
+                EyeRow target = row;
+                delEnt.Click += (_, _) => DeleteSectorPayloadEntity(target);
+                menu.Items.Add(delEnt);
+            }
             if (menu.Items.Count == 0) return;
             menu.PlacementTarget = SectorDataList;
             menu.IsOpen = true;

@@ -1304,3 +1304,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, ten passed suite lines. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
 - Diego head parser: 2 submesh, 3920 verts. `XactActor.Read` Success 387/387. DEC56 scene probe: items=10, skipped=2, Head_Diego and Body placed. Interactive WPF click не выполнялся.
 - Game files and `D:\Data\testLevel` не менялись.
+
+## Grok result — Diego entity delete (2026-12-26)
+- User request: leftover Diego cannot be removed from Sector Data or the world, so a new Diego cannot be inserted cleanly. Starting HEAD `d64470ac0128aa4740a7d17b4619888fb4ef5f42`.
+- Cause: scene Delete/X and Save world drop only scene-removed GUIDs. Diego skeleton and Stand are not scene items. After Head/Body save, DEC56 `testLevel01.lrentdat` still held leftover Diego `1BA65CC479B8B24BBFB6DCF7C6E1F394` plus two later bundles; file size 40223 SHA `F2A26A3388CD87155830A04BE81FC3CEFBAD0083EC28F7D75BEC6D1218434A53`.
+- Fix: `WorldFile.TryDeleteEntityBundle` cascades NPC + Head/Body + unique Stand. Sector Data **Delete entity** writes the file immediately. Scene Delete also marks meshless bundle GUIDs for Save world.
+- Evidence: `docs/re/lrentdat/ENTITY_DELETE.md`. `D:\Data\testLevel` and live DEC56 were not written by the harness.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 92 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, eleven passed suite lines including `Diego entity delete tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
+- Interactive WPF Delete entity click не выполнялся. Protected hashes unchanged: testLevel/DEC23 8636, DEC52 21215, DEC56 40223, game mesh 8734.
