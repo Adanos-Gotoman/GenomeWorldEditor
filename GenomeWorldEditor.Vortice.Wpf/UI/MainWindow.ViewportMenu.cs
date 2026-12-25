@@ -86,6 +86,16 @@ public partial class MainWindow
     private void InitializeViewportMenu()
     {
         var cm = new ContextMenu();
+        var createEntity = new MenuItem { Header = "Create Entity" };
+        var dynamic = new MenuItem { Header = "Dynamic" };
+        var createDiego = new MenuItem { Header = "Diego (NPC)" };
+        createDiego.Click += CreateDiego_Click;
+        dynamic.Items.Add(createDiego);
+        var statik = new MenuItem { Header = "Static", IsEnabled = false, ToolTip = "Static placement is the next step." };
+        createEntity.Items.Add(dynamic);
+        createEntity.Items.Add(statik);
+        cm.Items.Add(createEntity);
+        cm.Items.Add(new Separator());
         var showFp = new MenuItem { Header = "Show FP", Visibility = Visibility.Collapsed };
         showFp.Click += (_, _) => ShowActorFreePoint();
         _showFpItem = showFp;
