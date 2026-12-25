@@ -1,0 +1,102 @@
+# Human NPC dress factory
+
+**Date:** 2026-12-26
+**Branch:** `gwe_projectStruct`
+**Evidence owner:** Grok
+**Starting HEAD:** `9049422cdecbb02554be07365cb35004281e97c9`
+**Rule:** `D:\Data\testLevel` was not opened or saved. Retail/game files were not rewritten. Original Genome was not launched.
+
+Related documents: [DEC52_DIEGO_FACTORY.md](DEC52_DIEGO_FACTORY.md), [DEC51_DIEGO_NPC.md](DEC51_DIEGO_NPC.md), [../lrentdat/ENTITY_DELETE.md](../lrentdat/ENTITY_DELETE.md).
+
+This records the first-time Gothic 3 NPC path requested after Diego create/delete/game spawn were accepted. The new NPC is not the Diego template clone.
+
+## 1. How a Gothic 3 human NPC is actually built
+
+Measured on retail Paladin_02 and Diego:
+
+- A playable human NPC is a skeleton entity plus two children, Head and Body.
+- The NPC visual is `G3_Hero_Skeleton.FXA`. The skeleton has no mesh, so the viewport shows Head and Body.
+- Weapon is not a child entity in the `.lrentdat`.
+- Inventory lives on `gCInventory_PS` as `TreasureSet1`..`TreasureSet5`.
+- Treasure-set TPLEs store item stacks as template GUIDs. The dress catalog resolves those GUIDs to item names.
+
+`Humans_Master_HUMAN.tple` (`MASTERHUMAN`) is the editor master, but its 16 Property Sets are in a different order and include `gCTouchDamage_PS` without `gCFocus_PS`. Paladin and SysDyn scans found no MASTERHUMAN-layout world seed. DEC-38 still blocks a no-donor writer, so this slice writes the playable 16-set layout from `Outlaws_OutNovice_01.tple`.
+
+## 2. Sources
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `D:\Data\Data\Templates\NPC\_NPCs\Outlaws_OutNovice_01.tple` | 15965 | `5695B752F3E8484DC9156BB0FA96FDB3B6A271A3F760E83F1D3B6066D0A2B03C` |
+| `D:\Data\Data\Templates\Navigation\Navigation\Nav_Freepoints_Stand.tple` | 1398 | `B73F9B97838039C8DBAE6A01203911C56B393A1E0CBCCF96CA15640C3E877CE5` |
+
+OutNovice_01 stamp `9199EF8D92584543BD5BCE4857FF3B8800000000`. Paladin seed and SysDyn Head/Body/Stand seeds are the same measured records used by the Diego factory.
+
+Dress catalog under `D:\Data\Data`:
+
+- Heads: 459
+- Bodies: 66 (`HumanBodyParts_Body_Body_King_02.tple` excluded; extra `eCIlluminated_PS`)
+- Weaponry sets: 58
+- Plunder sets: 33
+
+`HumanBodyParts_Head_Head01.tple` visual `G3_Hero_Head_Head01.FXA`, GUID `7B19D7DA622D7844955F94A32C0ACB3900000000`.
+`HumanBodyParts_Body_Body_Paladin_02.tple` visual `G3_Hero_Body_Paladin.FXA`, GUID `842672B0973CB74498DE38A76F47D79100000000`.
+`TS_Weaponry_Out_1H` lists `It_1H_Sword_Rust_01`.
+`TS_Plunder_Out_Novice` lists `It_Plant_Health_04`, `It_Rice`, `It_Gold`.
+
+Four body TPLEs share `G3_Hero_Body_Paladin.FXA`: `Body_Merc_Orcish`, `Body_Paladin`, `Body_Paladin_02`, `Body_Paladin_03`. The picker lists the TPLE name and the visual.
+
+## 3. Production API
+
+File: `GenomeWorldEditor.Vortice.Formats/World/WorldFile.HumanNpcFactory.cs`.
+
+- `WorldFile.TryLoadHumanNpcDressCatalog`
+- `WorldFile.TryCreateHumanNpcBundle` memory and file overloads
+- `WorldFile.TrySetStringProperty`
+
+The factory writes NPC + Stand + Head + Body. TreasureSet1 is the chosen weaponry set. TreasureSet2..5 are the chosen inventory sets. Head/Body keep the chosen TPLE visuals. The NPC name is the user name, not `Diego`.
+
+UI: viewport context menu **Create Entity** → **Dynamic** → **New NPC...**. The English dialog asks for name, destination layer, body, head, weapon set, and 1-4 inventory sets. After write it refreshes Sector Data and reopens the current project.
+
+## 4. Build and harness
+
+- `dotnet build GenomeWorldEditor.Vortice.sln -c Debug --no-incremental` — exit 0, 0 errors, 96 warnings.
+- Formats.Tests `--no-incremental` — exit 0, 0 errors, 44 warnings.
+- Full harness — exit 0, twelve passed suite lines, including `Human NPC dress factory tests passed.`
+
+Host SDK `11.0.101`. Runtime `Microsoft.NETCore.App 8.0.34`. Desktop `Microsoft.WindowsDesktop.App 8.0.34`.
+
+## 5. Disposable write / reopen / delete
+
+TEMP copy of `D:\Data\testLevel_DEC23\...\testLevel01.lrentdat` (8636 bytes, SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`).
+
+Created `Marek` with Head01, the first catalog body that uses `G3_Hero_Body_Paladin.FXA` (`Body_Merc_Orcish`), `TS_Weaponry_Out_1H`, and `TS_Plunder_Out_Novice`.
+
+Reopen:
+
+- 4 entities: `Marek`, `Stand_Marek`, `Head_Marek`, `Body_Body_Merc_Orcish`
+- NPC visual `G3_Hero_Skeleton.FXA`
+- Head visual `G3_Hero_Head_Head01.FXA`
+- Body visual `G3_Hero_Body_Paladin.FXA`
+- TreasureSet1 `TS_Weaponry_Out_1H`
+- TreasureSet2 `TS_Plunder_Out_Novice`
+- TreasureSet3 empty
+- rewritten layer 20806 bytes, SHA-256 `FF14327217A6830BEFED895479A690D17A718784478CE81BE141FFEEBC531BD6`
+- GUIDs `8CAFE57899DC894096F05DCDD4F96451`, `3A488841B629AA4BA0F9C626E44A2062`, `57924A5AE339104982F69417D8FE9524`, `5BE0D2AF1B6CDB49893AD7F869DE0724`
+
+Delete by NPC GUID left 0 entities. DEC23 source stayed 8636 / `76B158AC...`.
+
+Protected hashes after the harness and probe:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC52: 21215 / `326BC768F3B4FA726144975187B2DB16841F9B253FF13EC62D7A6C6B9E9FB29A`
+- DEC56: 21215 / `ED2C578023D801C3962CF40FB1EFA49F2B17704FCFEB0F406B931E3F2403857A`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+
+## 6. Not done
+
+- Interactive WPF **New NPC...** click was not run.
+- Scene placement of the chosen Head/Body after a UI create was not run.
+- Gothic 3 spawn of a dressed non-Diego NPC was not launched.
+- Per-item `gCInventory_PS` Rest rewrite was not implemented.
+- MASTERHUMAN remains unwritable with the current seed writer.
+- `origin/npc-creator-prototype` was inspected and not merged.

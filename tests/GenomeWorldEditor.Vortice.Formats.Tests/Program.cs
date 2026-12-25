@@ -1431,6 +1431,74 @@ Check(File.ReadAllBytes(testLevelLayer).AsSpan().SequenceEqual(diegoCopyBefore),
 Console.WriteLine("DEC-52 Diego factory tests passed.");
 Console.WriteLine("Diego entity delete tests passed.");
 
+var npcCatalog = new WorldFile.HumanNpcFactoryCatalog();
+Check(File.Exists(npcCatalog.NpcTplePath) && File.Exists(npcCatalog.StandTplePath) && File.Exists(npcCatalog.PaladinSeedPath) && File.Exists(npcCatalog.SysDynSeedPath),
+    "measured human NPC factory sources present");
+Check(WorldFile.TryLoadHumanNpcDressCatalog(npcCatalog, out var npcDress, out var npcDressError),
+    "human NPC dress catalog loads heads, bodies, weapons and inventory: " + npcDressError);
+Check(npcDress.Heads.Count >= 400 && npcDress.Bodies.Count >= 60 && npcDress.Weaponry.Count >= 40 && npcDress.Plunder.Count >= 20,
+    "human NPC dress catalog counts");
+Check(npcDress.Heads.Any(h => h.Visual.IndexOf("G3_Hero_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC head catalog includes Head01 visual");
+Check(npcDress.Bodies.Any(b => b.Visual.IndexOf("G3_Hero_Body_Paladin.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC body catalog includes Paladin visual");
+Check(npcDress.Weaponry.Any(w => w.SetName == "TS_Weaponry_Out_1H" && w.Items.Contains("It_1H_Sword_Rust_01")),
+    "weaponry Out_1H lists It_1H_Sword_Rust_01");
+Check(npcDress.Plunder.Any(p => p.SetName == "TS_Plunder_Out_Novice" && p.Items.Contains("It_Gold")),
+    "plunder Out_Novice lists It_Gold");
+Check(!npcDress.Bodies.Any(b => b.TemplatePath.IndexOf("Body_King_02", StringComparison.OrdinalIgnoreCase) >= 0),
+    "King_02 body is excluded because its Property Set layout is not the measured 3-set body");
+
+var npcCopyDir = Path.Combine(Path.GetTempPath(), "gwe-human-npc-tests");
+Directory.CreateDirectory(npcCopyDir);
+var npcCopyPath = Path.Combine(npcCopyDir, "testLevel01.lrentdat");
+File.Copy(testLevelLayer, npcCopyPath, true);
+var npcCopyBefore = File.ReadAllBytes(npcCopyPath);
+var npcFailRequest = new WorldFile.HumanNpcCreateRequest { Name = "" };
+Check(!WorldFile.TryCreateHumanNpcBundle(npcCopyPath, npcCatalog, npcFailRequest, diegoMatrix, out var npcFailResult),
+    "human NPC factory rejects an empty name: " + npcFailResult.Error);
+Check(File.ReadAllBytes(npcCopyPath).AsSpan().SequenceEqual(npcCopyBefore),
+    "failed human NPC factory leaves the destination file byte-for-byte unchanged");
+
+var head01 = npcDress.Heads.First(h => h.Visual.IndexOf("G3_Hero_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0);
+var bodyPaladin = npcDress.Bodies.First(b => b.Visual.IndexOf("G3_Hero_Body_Paladin.FXA", StringComparison.OrdinalIgnoreCase) >= 0);
+var npcRequest = new WorldFile.HumanNpcCreateRequest
+{
+    Name = "Marek",
+    HeadTplePath = head01.TemplatePath,
+    BodyTplePath = bodyPaladin.TemplatePath,
+    WeaponrySetName = "TS_Weaponry_Out_1H"
+};
+npcRequest.InventorySetNames.Add("TS_Plunder_Out_Novice");
+Check(WorldFile.TryCreateHumanNpcBundle(npcCopyPath, npcCatalog, npcRequest, diegoMatrix, out var npcBundle),
+    "human NPC factory creates a dressed bundle in a disposable testLevel_DEC23 copy: " + npcBundle.Error);
+Check(npcBundle.Success && npcBundle.NpcIndex == 0 && npcBundle.StandIndex == 1 && npcBundle.HeadIndex == 2 && npcBundle.BodyIndex == 3,
+    "human NPC factory returns the four created entity indices");
+var npcReopen = WorldFile.Open(File.ReadAllBytes(npcCopyPath), npcCopyPath);
+Check(npcReopen.Ents.Count == 4, "dressed human NPC reopen has four entities");
+Check(npcReopen.Ents[0].Name == "Marek" && npcReopen.Ents[1].Name == "Stand_Marek" && npcReopen.Ents[2].Name == "Head_Marek",
+    "dressed human NPC keeps the requested name and child names");
+var npcBody = npcReopen.BodyOf(0);
+Check(npcBody.Classes.First(c => c.Name == "eCVisualAnimation_PS").Fields.First(f => f.Name == "ResourceFilePath").Text == "G3_Hero_Skeleton.FXA",
+    "dressed human NPC keeps the hero skeleton visual");
+Check(npcBody.Classes.First(c => c.Name == "gCInventory_PS").Fields.First(f => f.Name == "TreasureSet1").Text == "TS_Weaponry_Out_1H",
+    "dressed human NPC stores the chosen weaponry set");
+Check(npcBody.Classes.First(c => c.Name == "gCInventory_PS").Fields.First(f => f.Name == "TreasureSet2").Text == "TS_Plunder_Out_Novice",
+    "dressed human NPC stores the chosen inventory set");
+Check(npcReopen.BodyOf(2).Classes.First(c => c.Name == "eCVisualAnimation_PS").Fields.First(f => f.Name == "ResourceFilePath").Text.IndexOf("G3_Hero_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0,
+    "dressed human NPC head keeps the chosen Head01 visual");
+Check(npcReopen.BodyOf(3).Classes.First(c => c.Name == "eCVisualAnimation_PS").Fields.First(f => f.Name == "ResourceFilePath").Text.IndexOf("G3_Hero_Body_Paladin.FXA", StringComparison.OrdinalIgnoreCase) >= 0,
+    "dressed human NPC body keeps the chosen Paladin visual");
+Check(npcReopen.Ents[0].Name != "Diego" && npcReopen.Ents[2].Name != "Head_Diego",
+    "dressed human NPC is not the Diego template clone");
+Check(WorldFile.TryDeleteEntityBundle(npcCopyPath, Convert.ToHexString(npcBundle.NpcGuid), out var npcDelete),
+    "dressed human NPC bundle deletes by NPC GUID: " + npcDelete.Error);
+var npcAfterDelete = WorldFile.Open(File.ReadAllBytes(npcCopyPath), npcCopyPath);
+Check(npcAfterDelete.Ents.Count == 0, "dressed human NPC delete removes the whole bundle");
+Check(Sha256File(testLevelLayer) == "76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E",
+    "human NPC tests leave the DEC-23 source layer unchanged");
+Console.WriteLine("Human NPC dress factory tests passed.");
+
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");
 Check(shyb.Links[0][0] == 0 && shyb.Links[0][1] == 1, "SHyb link 0->1");

@@ -918,3 +918,7 @@ The earlier §17.6 and §19.4/§19.9 statements describing the old `!= 0` GWE be
 ### 20.4 Diego bundle delete
 
 Create Diego writes Diego + Stand + Head + Body. Scene Delete/X only removes viewport items, so a meshless Diego/Stand leftover can remain in the `.lrentdat` and in Sector Data. `WorldFile.TryDeleteEntityBundle` deletes that bundle from the Dynamic layer. Evidence: [../lrentdat/ENTITY_DELETE.md](../lrentdat/ENTITY_DELETE.md).
+
+### 20.5 Human NPC dress factory
+
+After Diego create/delete/game spawn were accepted, the next NPC path writes a named human from chosen Head/Body TPLEs and TreasureSet weapon/inventory. MASTERHUMAN remains unwritable with the current seed writer. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

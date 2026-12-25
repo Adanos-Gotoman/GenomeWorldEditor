@@ -88,6 +88,9 @@ public partial class MainWindow
         var cm = new ContextMenu();
         var createEntity = new MenuItem { Header = "Create Entity" };
         var dynamic = new MenuItem { Header = "Dynamic" };
+        var createNpc = new MenuItem { Header = "New NPC..." };
+        createNpc.Click += CreateNpc_Click;
+        dynamic.Items.Add(createNpc);
         var createDiego = new MenuItem { Header = "Diego (NPC)" };
         createDiego.Click += CreateDiego_Click;
         dynamic.Items.Add(createDiego);

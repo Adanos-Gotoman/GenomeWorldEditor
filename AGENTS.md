@@ -1320,3 +1320,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/lrentdat/ENTITY_DELETE.md`. TEMP DEC23 copy: create scene items=10, delete ents=0 and scene items=8. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, eleven passed suite lines including `Diego entity delete tests passed.`
 - Interactive WPF create/delete click не выполнялся.
+
+## Grok result — Human NPC dress factory (2026-12-26)
+- User request: the next NPC must not be template Diego. It must be a new NPC from scratch, with visual assignment of body, head, weapon and inventory, done as first-time Gothic 3 modding. Starting HEAD `9049422cdecbb02554be07365cb35004281e97c9`.
+- Measured retail human NPC: skeleton + Head + Body. Weapon and inventory are `gCInventory_PS` TreasureSet names, not child item meshes. MASTERHUMAN layout has no measured world seed, so the writable class skeleton is `Outlaws_OutNovice_01.tple`.
+- Fix: `TryCreateHumanNpcBundle` writes a named NPC with chosen Head/Body TPLEs and TreasureSet1..5. Viewport **Create Entity → Dynamic → New NPC...** opens the dress dialog, refreshes Sector Data, and reopens the project.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. TEMP DEC23 copy created `Marek` with Head01 / Paladin visual / Out_1H / Out_Novice, reopen ents=4, delete ents=0. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the dressed NPC were not run.
