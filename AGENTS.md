@@ -973,3 +973,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Defects, source not edited: `BeginPayload` logs artifact-row count as `manifest layer stems=`; `StampSectorRow` rewrites Entity labels to full `ArtifactPath` and drops `[Missing]`; eye click hides 0 scene items but still toggles the artifact glyph; synthetic keys are indexed in `_sectorRowByKey` without overwriting disk keys.
 - Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
 - Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+
+## Grok assignment — DEC-47 correction re-verification (2026-12-25)
+- Pull latest `gwe_projectStruct` after the manifest UI correction commits (preserve labels/stem counts, disable viewport eye action, hide eye glyph).
+- Verify exact source behavior: `[Missing]` remains visible after `StampSectorRow`; resolved rows retain just the intended artifact label; no assignment `+` appears; no eye glyph/action can affect viewport; manifest diagnostic counts stems, not doubled header/data artifacts.
+- Re-run exact-HEAD solution Debug build `--no-incremental`, Formats.Tests build `--no-incremental`, and full harness. Report exact HEAD, SDK/runtime, warnings and suite/skip lines.
+- Interactive UI acceptance remains separate and open; do not claim DEC-17 closed without actual clicks for CPT Dynamic, Ardea/Lowpoly Geometry and KapDun Missing rows.
