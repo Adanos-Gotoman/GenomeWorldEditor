@@ -232,7 +232,7 @@ public partial class MainWindow
             }
             DisarmAssign();
             for (int i = 0; i < opened.Count; i++) RevealAssigned(opened[i]);
-            Log("Assign: " + n + " linked. One object stays in one layer. Save world writes the file.");
+            Log("Assign: " + n + " linked to the sector in this session. Sector Data marks each unsaved object as [Pending save]; Save world writes the NODE/LRENTDAT record.");
         }
         catch (Exception ex) { Log("Assign error: " + ex.Message); }
     }
