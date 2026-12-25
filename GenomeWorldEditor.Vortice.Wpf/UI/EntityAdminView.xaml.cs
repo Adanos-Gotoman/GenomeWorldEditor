@@ -123,6 +123,7 @@ public partial class EntityAdminView : UserControl
         var token = request.Token;
         var resources = _resolver;
         Status.Text = "Building project-wide proxy indexes…";
+        Status.ToolTip = null;
         var progress = new Progress<string>(message =>
         {
             if (_proxyCatalogRequest == request && version == _proxyCatalogVersion)
