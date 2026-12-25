@@ -59,4 +59,9 @@ The viewport command now opens a dedicated Static Entity wizard instead of requi
 
 The wizard hands the chosen visual to the same `PlaceMeshInFront` pipeline already used by Data Browser drag/drop. This preserves one placement implementation, scene GUID generation, selection, Gizmo, and Undo insertion. Drag/drop remains the fast path for users who already found a resource; the wizard is the discoverable guided path for users who start from Create Entity.
 
-**Important boundary:** this is a guided visual-selection and placement scaffold, not yet the native no-donor Static Entity Factory. NODE serialization still uses the existing donor/adoption mechanism. The factory work must supply and validate the native static class/property-set record, collision policy, sector registration, and save/reopen behavior before the UI can claim fully native creation.
+**Important boundary:** this is a guided visual-selection and placement scaffold, not yet the native no-donor Static Entity Factory. NODE serialization still uses the existing donor/adoption mechanism. The factory work must supply and validate the native static class/property-set record, sector registration, and save/reopen behavior before the UI can claim fully native creation. Collision is deliberately absent from this creation workflow: GWE handles collision baking automatically during world build. Do not add a collision picker, checkbox, preview, or manual collision assignment to this wizard. Any internal collision data needed by serialization/build remains an implementation detail, not a user-facing creation step.
+
+
+## UX decision — collision is not a Static creation step
+
+Do not expose collision in the Static Entity wizard or placement workflow. The user-facing process is visual selection → placement → sector assignment → save. Collision is baked automatically during Build World. Keep any internal collision processing required by formats/build intact, but do not ask the user to select, attach, configure, or preview collision here.
