@@ -862,3 +862,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Loose corpus unchanged: local 2501, world fallback 0, missing 4, ambiguous 0. KapDun U+00E4 stays missing.
 - Retail second list still selects `.lrgeo`; same-stem `.node` remains the entity payload. `.lrgeodat` is not a WorldFile entity list.
 - Solution build and Formats.Tests passed on this HEAD. Entity Admin UI was not interactively accepted. DEC-17 remains open. DEC-48 remains open.
+
+2026-12-25 — Grok DEC-48 Entity Admin project-layer source mapping
+- Exact HEAD `e482014`. Evidence `docs/re/secdat/DEC48_ENTITY_ADMIN_LAYER_MAPPING.md`. Source and fixtures unchanged.
+- Retail geometry list opens `.lrgeo` / `.lrgeodat`. Same-stem `.node` is the entity payload. `.lrgeodat` is not a WorldFile entity list.
+- Loose same-folder `.node` 2403/2405. Entity Admin still reads `.node` / `.lrentdat`. Switching to `.lrgeo` / `.lrgeodat` would break Open.
+- DEC-17 remains open. Interactive UI was not run.

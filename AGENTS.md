@@ -1033,3 +1033,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Retail: second SECDAT list selects `.lrgeo`; geometry data file is `.lrgeodat`; same-stem `.node` is the entity payload opened later by `ReadNodes`. `.lrgeodat` / `.lrgeo` fail `WorldFile.Open`. Entity Admin / Proxy Catalog still index `.node` / `.lrentdat`.
 - Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Entity Admin UI.
 - Interactive UI was not run. DEC-17 is not accepted. DEC-48 remains open. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+## Grok result — DEC-48 Entity Admin project-layer source mapping (2026-12-25)
+- Exact HEAD `e4820146693780774a938f3efa9be13efd93402c`. Evidence: `docs/re/secdat/DEC48_ENTITY_ADMIN_LAYER_MAPPING.md`. Source, fixtures, existing passports and original game files were not edited.
+- Retail second SECDAT list selects `.lrgeo`; geometry data file is `.lrgeodat`. Same-stem `.node` is the spatial-entity payload opened later by `ReadNodes@eCGeometrySpatialContext`. `OriginImportName` is a mesh import path, not a `.node` association.
+- Loose corpus: 2405 geometry stems, same-folder `.lrgeo/.lrgeodat/.node` 2403/2403/2403, misses both KapDun U+00E4. Cross-folder `.node` 0. Unreferenced `.node` 18. All 2421 `.node` have same-stem `.lrgeo`.
+- Entity Admin / Proxy Catalog currently open `.node` / `.lrentdat`. Referenced `.node` WorldFile.Open OK 2401 / fail 2. All present referenced `.lrgeo` and `.lrgeodat` fail WorldFile.Open. Switching the catalog to those files would break entity inspection.
+- Safest boundary: keep `.node` / `.lrentdat` as entity payloads; label retail `.lrgeo` / `.lrgeodat` separately; do not Unicode-fold KapDun. ChatGPT owns any code correction.
+- Playtest and interactive UI were not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.

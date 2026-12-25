@@ -139,3 +139,5 @@
 - **DEC-47 malformed manifest stem hardening** — HEAD `29e3487`. Empty/`.`/`..`/rooted/separator/NUL stems are Invalid before path construction. Valid siblings still resolve. KapDun U+00E4 stays Missing, not Invalid. См. [secdat/SECTOR_DATA_MANIFEST_STEMS.md](secdat/SECTOR_DATA_MANIFEST_STEMS.md).
 
 - **Sector-local Entity Proxy Catalog resolution** — HEAD `528f6fd`. `ResolveSectorLayer` prefers same-folder `.node` / `.lrentdat`. Loose corpus local 2501 / fallback 0 / miss 4 / ambiguous 0. Synthetic duplicate-leaf local wins. См. [secdat/SECTOR_LOCAL_PROXY_RESOLUTION.md](secdat/SECTOR_LOCAL_PROXY_RESOLUTION.md).
+
+- **DEC-48 Entity Admin layer mapping** — HEAD `e482014`. Retail second list opens `.lrgeo`; same-stem `.node` is entity payload. Catalog still indexes `.node` / `.lrentdat`. См. [secdat/DEC48_ENTITY_ADMIN_LAYER_MAPPING.md](secdat/DEC48_ENTITY_ADMIN_LAYER_MAPPING.md).
