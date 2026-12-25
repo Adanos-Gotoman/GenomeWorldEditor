@@ -120,7 +120,7 @@ public partial class MainWindow
     private static bool IsPlaceableMesh(string path)
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext == ".xcmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".xnvmsh" || ext == ".spt";
+        return ext == ".xcmsh" || ext == ".xmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".xnvmsh" || ext == ".spt";
     }
 
     private void DataList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
