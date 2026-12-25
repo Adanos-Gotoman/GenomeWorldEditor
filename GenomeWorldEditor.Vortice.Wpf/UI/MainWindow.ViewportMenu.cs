@@ -91,7 +91,8 @@ public partial class MainWindow
         var createDiego = new MenuItem { Header = "Diego (NPC)" };
         createDiego.Click += CreateDiego_Click;
         dynamic.Items.Add(createDiego);
-        var statik = new MenuItem { Header = "Static", IsEnabled = false, ToolTip = "Static placement is the next step." };
+        var statik = new MenuItem { Header = "Static", ToolTip = "Select a compiled static mesh in Data Browser, then place it here." };
+        statik.Click += CreateStaticEntity_Click;
         createEntity.Items.Add(dynamic);
         createEntity.Items.Add(statik);
         cm.Items.Add(createEntity);
