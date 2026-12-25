@@ -140,3 +140,11 @@ Next: validate the migrated UI and donor-backed save on a disposable project, th
 - CI completed successfully for the integration code at `ac2357ea` (solution build and Formats checks). Later changes on the integration branch were limited to explanatory UI text and documentation; a new main-branch CI run was triggered after migration.
 - Follow-up hardening: NODE scan now skips a reparse-point Data root as well as reparse-point child directories.
 - The factory is still not donor-free. The next acceptance step is a read-only scan of the user's unpacked Data roots and disposable-project placement/save/reopen validation.
+
+## STATIC-10 — make the corpus evidence portable
+
+- Added a **Copy report** action to the wizard. After the asynchronous NODE scan completes, the complete schema inventory and retained warnings can be copied directly for review; the button remains disabled until a report exists.
+- Hardened root enumeration: configured roots that are themselves reparse points are skipped, as are reparse-point child directories. This prevents a configured junction/symlink from causing the scan to walk outside the intended Data roots or loop back into itself.
+- No corpus data is uploaded or written by the scanner. The scan reads files only and the report is copied only on explicit user action.
+
+Next: user runs the scan on unpacked Gothic 3 Data roots and shares the report. That report is required before selecting a minimal native static Property Set signature or inventing any default payload.
