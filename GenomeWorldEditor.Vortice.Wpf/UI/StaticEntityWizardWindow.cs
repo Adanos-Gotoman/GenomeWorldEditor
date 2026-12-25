@@ -356,6 +356,11 @@ internal sealed class StaticEntityWizardWindow : Window
         {
             token.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            try
+            {
+                if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) continue;
+            }
+            catch { continue; }
             var pending = new Stack<string>();
             pending.Push(root);
             while (pending.Count > 0)
