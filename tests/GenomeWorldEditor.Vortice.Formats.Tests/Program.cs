@@ -424,6 +424,11 @@ Check(appendedDynamicTask.ValueKind == WorldFile.FieldValueKind.StringTableRefer
     "reopened Dynamic Entity resolves template Property Set string references in the destination table");
 Check(Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[12] - appendedDynamicMatrix[12]) < 0.001f,
     "reopened Dynamic Entity retains requested world position");
+Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].TreeMin.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].TreeMin) &&
+      reopenedDynamicAppend.Ents[appendedDynamicIndex].TreeMax.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].TreeMax) &&
+      reopenedDynamicAppend.Ents[appendedDynamicIndex].NodeMin.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].NodeMin) &&
+      reopenedDynamicAppend.Ents[appendedDynamicIndex].NodeMax.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].NodeMax),
+    "in-memory Dynamic Entity bounds match the serialized/reopened record");
 Check(reopenedDynamicAppend.Bytes().AsSpan().SequenceEqual(appendedDynamicBytes),
     "appended Dynamic Entity document is byte-stable after reopen");
 
