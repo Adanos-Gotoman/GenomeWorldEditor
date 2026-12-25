@@ -855,3 +855,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - This aligns project-wide proxy indexing with the selected-sector `EntityAdminSource` path, which already prefers the `.secdat` directory. A same-named file in another sector no longer makes a valid local payload ambiguous. HashSet still deduplicates the same physical path referenced more than once.
 - Comments distinguish the retail second-list geometry stem (`.lrgeo` / `.lrgeodat`) from its same-stem `.node` spatial-entity payload; this is supported by current DEC-47 corpus evidence (2403 same-folder `.node` siblings for 2405 geometry stems, with only KapDun Unicode misses). Grok DEC-48 remains responsible for independent call-chain/corpus reconciliation.
 - Commit `0bc5f81`. Exact-HEAD build, harness, and a synthetic duplicate-leaf regression are pending. No UI acceptance or retail playtest is claimed.
+
+2026-12-25 — Grok sector-local Entity Proxy Catalog resolution verification
+- Exact HEAD `528f6fd`. Evidence `docs/re/secdat/SECTOR_LOCAL_PROXY_RESOLUTION.md`. Source and fixtures unchanged.
+- `ResolveSectorLayer` local sibling wins over a duplicate leaf in another sector. Fallback `Unique(leaf)` remains; 0 or >1 hits return null. Both `.node` and `.lrentdat` checked.
+- Loose corpus unchanged: local 2501, world fallback 0, missing 4, ambiguous 0. KapDun U+00E4 stays missing.
+- Retail second list still selects `.lrgeo`; same-stem `.node` remains the entity payload. `.lrgeodat` is not a WorldFile entity list.
+- Solution build and Formats.Tests passed on this HEAD. Entity Admin UI was not interactively accepted. DEC-17 remains open. DEC-48 remains open.

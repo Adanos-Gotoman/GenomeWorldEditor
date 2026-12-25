@@ -137,3 +137,5 @@
 - **DEC-47 correction re-verification** — HEAD `8315bb8`. `[Missing]`/filename labels, no assign `+`, inert empty eye, stem-count diagnostic, and SECDAT list ordinals verified. KapDun U+00E4 stays Missing. См. [secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md](secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md).
 
 - **DEC-47 malformed manifest stem hardening** — HEAD `29e3487`. Empty/`.`/`..`/rooted/separator/NUL stems are Invalid before path construction. Valid siblings still resolve. KapDun U+00E4 stays Missing, not Invalid. См. [secdat/SECTOR_DATA_MANIFEST_STEMS.md](secdat/SECTOR_DATA_MANIFEST_STEMS.md).
+
+- **Sector-local Entity Proxy Catalog resolution** — HEAD `528f6fd`. `ResolveSectorLayer` prefers same-folder `.node` / `.lrentdat`. Loose corpus local 2501 / fallback 0 / miss 4 / ambiguous 0. Synthetic duplicate-leaf local wins. См. [secdat/SECTOR_LOCAL_PROXY_RESOLUTION.md](secdat/SECTOR_LOCAL_PROXY_RESOLUTION.md).
