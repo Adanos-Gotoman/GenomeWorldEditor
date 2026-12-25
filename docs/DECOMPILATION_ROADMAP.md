@@ -721,3 +721,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-49 review hardening (2026-12-25)
 - Appended in-memory entity bounds are now copied from the shifted raw record, ensuring the inspector/model sees exactly the values that serialization will persist. Harness compares all four bounds arrays against the reopened record.
 - Exact-HEAD build/harness and disposable retail runtime acceptance remain pending.
+
+
+### DEC-49 seed-tail safety (2026-12-25)
+- Writer validates aligned entity/raw/deleted collections and reparses the entire seed class tail from raw bytes using the donor string table. It refuses to replace a class tail if any trailing or inconsistent bytes remain outside the measured layout.
+- A negative harness case verifies such rejection leaves the empty destination unchanged. Exact-HEAD build/harness remains pending.
