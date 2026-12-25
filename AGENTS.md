@@ -1288,3 +1288,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Fixes: import `GenomeWorldEditor.Dx11.Rendering`; append `.lrentdat` to registered stems before resolving; resolve factory Data root only from configured folder or indexed resolver roots that contain every measured TPLE and Paladin seed; swap render Y/Z into file matrix.
 - Grok must now run full Debug solution `--no-incremental`, Formats.Tests and full harness on exact current HEAD; inspect DataRoot selection and registered target list on disposable `testLevel_DEC52`; verify camera transform in file coordinates; then run UI action only on disposable copy and validate save/reopen. No user test request until build and disposable write pass.
 - Report exact HEAD, commands, exit codes, warnings/errors, selected DataRoot, resolved sector/layer path and test results. Never edit retail game files.
+
+## Grok result — DEC-56 Create Diego UI re-verification (2026-12-25)
+- Exact HEAD `461c7615c396d42d0304d69f28aa1ee797ac914a`. Evidence: `docs/re/entity_factory/DEC56_CREATE_DIEGO_UI.md`. ChatGPT UI source не редактировался.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, nine passed suite lines. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
+- Selected DataRoot `D:\Data\Data`. `savedata=D:\Gothic 3\Data` не содержит factory TPLE/Paladin sources и пропускается.
+- Disposable `testLevel_DEC52`: stems без `.lrentdat` резолвятся в два registered layers, SysDyn 420918 и testLevel01 21215.
+- Camera spawn пишет file `spawn.X,spawn.Z,spawn.Y`. Probe roundtrip `FileToRender` совпал. UI write на `D:\Data\testLevel_DEC56` создал Diego+Stand+Head+Body в `testLevel01`; reopen сохранил 4 entities. Game files не менялись.
+- Gothic 3 после UI create не запускался.
