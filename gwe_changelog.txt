@@ -1011,3 +1011,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Current persistence remains donor/adoption based: populated NODE uses CloneLike (local donor or FindVisualDonor), empty NODE adopts a donor from another NODE. No donor-free static record writer exists yet.
 - Wizard now explicitly explains sector assignment and the current save limitation. No collision controls are shown; collision remains automatic during world build.
 - Next: disposable-project save/reopen validation, then implement a bounded no-donor writer based on real NODE corpus evidence.
+
+2026-12-26 — STATIC ENTITY merged into gwe_projectStruct
+- PR #2 merged as `033e63c881d855fc72b9a7692d56e7aef78281e9`. Grok's NPC factory/paper-doll commits remain intact.
+- Integrated Static Entity picker, scene placement wiring, .xmsh support, read-only NODE schema inventory and cancellable corpus scan, plus regression tests and format documentation.
+- CI passed for integration commit `ac2357ea` (Windows solution build + Formats regression harness); post-merge main CI was triggered for follow-up hardening.
+- Scanner now skips reparse-point roots and subdirectories. Static save still relies on donor/adoption; no-donor writer remains unimplemented.
