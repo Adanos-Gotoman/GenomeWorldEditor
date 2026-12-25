@@ -982,3 +982,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Interactive UI acceptance remains separate and open; do not claim DEC-17 closed without actual clicks for CPT Dynamic, Ardea/Lowpoly Geometry and KapDun Missing rows.
 
 - Also verify commit `1f75a65`: every Dynamic/Geometry header/data artifact retains the original zero-based ordinal from its own SECDAT list (not the flattened UI index), and details show that ordinal consistently for the header/data pair.
+
+
+## Grok result — DEC-47 correction re-verification (2026-12-25)
+- Exact HEAD `8315bb8d5960e976c9857aa2855d7e7aaf7fa58b` on `gwe_projectStruct`, matching `origin/gwe_projectStruct` at measurement time. Working tree dirty only for `gwe_runtime.log` plus this evidence. Source, fixtures, save path and original Genome/game files were not edited.
+- Evidence: `docs/re/secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md`. Typed-manifest HEAD `b522606` is not validation of this HEAD.
+- Corrections verified in source: `StampSectorRow` keeps `[Missing]` and filename labels; resolved rows keep the artifact filename; artifact rows get no assignment `+`; eye glyph is empty and eye click returns immediately for `manifest-*`; `.secdat` diagnostic logs `rows.Length / 2` stems.
+- `1f75a65`: Dynamic/Geometry header and data rows keep the zero-based ordinal of their own SECDAT list. Details show that ordinal for the header/data pair. Flattened UI index remains only the synthetic row key. Corpus `pairOrdinalMismatch=0`; Lowpoly Geometry second pair is list ordinal 1 while flat indexes are 4/5.
+- Corpus unchanged: 297 `.secdat`, 2505 stems, 5010 artifact rows. Hits 98/100 dynamic and 2403/2405 geometry. Misses are only KapDun U+00E4.
+- Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Sector Data UI.
+- Interactive Sector Data UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.

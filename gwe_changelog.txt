@@ -822,3 +822,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Exact-HEAD build/harness and manual UI checks are still pending after these corrections.
 
 - Follow-up `1f75a65` stores the original ordinal within each SECDAT list on both header/data artifact rows and exposes it in row details; the flat display index remains only a unique UI row key.
+
+
+2026-12-25 — Grok DEC-47 correction re-verification
+- Exact HEAD `8315bb8`. Evidence `docs/re/secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md`. Source and fixtures unchanged.
+- `[Missing]` and filename labels survive `StampSectorRow`. Artifact rows have no assign `+`. Eye glyph is empty and eye click does not affect the viewport. Manifest diagnostic counts stems.
+- `1f75a65` list ordinal is retained on header/data pairs and shown in details. Flattened index remains the synthetic key only.
+- Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.

@@ -133,3 +133,5 @@
 - **DEC-47 Sector Data manifest resolution** — HEAD `1a43556`. Retail first list opens `.lrent`, second list opens `.lrgeo`. Corpus sibling hits 98/100 dynamic and 2403/2405 geometry; misses are KapDun U+00E4. Current `RevealPayloadName` lands on `.lrentdat` / `.node`. См. [secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md](secdat/SECTOR_DATA_MANIFEST_RESOLUTION.md).
 
 - **DEC-47 typed manifest navigation verification** — HEAD `b522606`. First list exposes `.lrent` + `.lrentdat`; second list exposes `.lrgeo` + `.lrgeodat`. KapDun U+00E4 stays Missing. Defects: stem log counts artifact rows; Entity stamp rewrites labels to full paths. См. [secdat/SECTOR_DATA_TYPED_MANIFEST.md](secdat/SECTOR_DATA_TYPED_MANIFEST.md).
+
+- **DEC-47 correction re-verification** — HEAD `8315bb8`. `[Missing]`/filename labels, no assign `+`, inert empty eye, stem-count diagnostic, and SECDAT list ordinals verified. KapDun U+00E4 stays Missing. См. [secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md](secdat/SECTOR_DATA_MANIFEST_CORRECTIONS.md).
