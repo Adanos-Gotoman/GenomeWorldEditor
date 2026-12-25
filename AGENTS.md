@@ -1273,3 +1273,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Create Diego now computes initial translation 25 world units along normalized camera view direction (`GetEye()` toward `Target`) rather than adding a fixed world-X offset.
 - Registered Dynamic destination resolution is constrained to the active world's canonical directory. Direct paths escaping the world root are rejected; leaf-name fallback is accepted only when exactly one matching file exists inside that root.
 - Build/runtime verification remains pending; do not ask user to test until local WPF build succeeds.
+
+## Grok result — DEC-53/54/55 Create Diego UI verification (2026-12-25)
+- Exact HEAD `0fabc1253d4b47f7dcb6ebecd20e512a993a616e`. Evidence: `docs/re/entity_factory/DEC55_CREATE_DIEGO_UI.md`. ChatGPT UI source не редактировался.
+- Solution Debug `--no-incremental` exit 1, 1 error, 66 warnings. `MainWindow.Diego.cs(118,19)` CS0103: `MeshViewport` недоступен без `using GenomeWorldEditor.Dx11.Rendering`. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, nine passed suite lines. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
+- `_saveDataFolder` сейчас `D:\Gothic 3\Data`. Factory catalog с этим root не находит measured TPLE и Paladin seed. Те же sources есть под `D:\Data\Data`.
+- Disposable `testLevel_DEC52` `.secdat` хранит Dynamic stems без `.lrentdat`. `FindDiegoTargets` требует suffix `.lrentdat` и на этой копии даст 0 destinations.
+- Camera Target — render Z-up: X east, Y north, Z up. UI пишет `spawn.Y/Z` в file Y/Z без inverse Y/Z swap. Spawn 25 units = 25 cm от eye.
+- Interactive WPF не запускался. Пользователя просить тест нельзя, пока WPF Debug не соберётся.
