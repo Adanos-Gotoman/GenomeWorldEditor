@@ -318,6 +318,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
             Entity seed = Ents[seedIndex];
             byte[] seedRaw = Raw[seedIndex];
+            if (seed == null || seedRaw == null || !seed.Span.Valid
+                || seed.Span.End - seed.Span.Start != seedRaw.Length)
+            {
+                error = "Dynamic seed has no valid raw record span.";
+                return false;
+            }
             if (seed.LrentEntityVersion != 0x40 || seed.DynamicEntityVersion != 0x53)
             {
                 error = "Dynamic seed envelope versions are outside the measured 0x40/0x53 pair.";
@@ -327,11 +333,6 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 && !TryDecodeTemplateIdentity(template.EntityHeader.Guid, out _))
             {
                 error = "Seed has a creator stamp, but the TPLE does not provide a valid 20-byte identity.";
-                return false;
-            }
-            if (seed == null || !seed.Span.Valid || seed.Span.End - seed.Span.Start != seedRaw.Length)
-            {
-                error = "Dynamic seed has no valid raw record span.";
                 return false;
             }
 
