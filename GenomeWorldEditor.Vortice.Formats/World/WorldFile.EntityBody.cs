@@ -296,15 +296,33 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             out int entityIndex,
             out string error)
         {
+            return TryAppendDynamicEntityFromTemplate(this, seedIndex, template, instanceName,
+                guid16, worldMatrix, out entityIndex, out error);
+        }
+
+        /// <summary>
+        /// Append into this destination using a seed record from a separate measured LRENTDAT.
+        /// When the seed is external, the new record is emitted as a root with world == local transform.
+        /// </summary>
+        public bool TryAppendDynamicEntityFromTemplate(
+            WorldFile seedFile,
+            int seedIndex,
+            TemplateFileReader.Document template,
+            string instanceName,
+            byte[] guid16,
+            float[] worldMatrix,
+            out int entityIndex,
+            out string error)
+        {
             entityIndex = -1;
             error = "";
-            if (!IsLrent)
+            if (!IsLrent || seedFile == null || !seedFile.IsLrent)
             {
-                error = "Destination is not an LRENTDAT document.";
+                error = "Destination and seed must both be LRENTDAT documents.";
                 return false;
             }
-            if (seedIndex < 0 || seedIndex >= Ents.Count || seedIndex >= Raw.Count
-                || seedIndex >= Deleted.Count || Deleted[seedIndex])
+            if (seedIndex < 0 || seedIndex >= seedFile.Ents.Count || seedIndex >= seedFile.Raw.Count
+                || seedIndex >= seedFile.Deleted.Count || seedFile.Deleted[seedIndex])
             {
                 error = "Dynamic seed entity is missing or deleted.";
                 return false;
@@ -316,8 +334,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 return false;
             }
 
-            Entity seed = Ents[seedIndex];
-            byte[] seedRaw = Raw[seedIndex];
+            Entity seed = seedFile.Ents[seedIndex];
+            byte[] seedRaw = seedFile.Raw[seedIndex];
             if (seed == null || seedRaw == null || !seed.Span.Valid
                 || seed.Span.End - seed.Span.Start != seedRaw.Length)
             {
@@ -350,8 +368,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
 
             int storedNameIndex = ReadU16(seedRaw, nameOffset);
-            if (storedNameIndex < 0 || storedNameIndex >= Table.Count
-                || !string.Equals(Table[storedNameIndex], seed.Name, StringComparison.Ordinal))
+            if (storedNameIndex < 0 || storedNameIndex >= seedFile.Table.Count
+                || !string.Equals(seedFile.Table[storedNameIndex], seed.Name, StringComparison.Ordinal))
             {
                 error = "Dynamic seed name offset does not resolve through the destination string table.";
                 return false;
@@ -433,7 +451,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             MoveCloneSpheres(copy, matrixOffset, dx, dy, dz, turned);
 
             float[] parent = null;
-            int parentIndex = ParentIndex(seedIndex);
+            int parentIndex = ReferenceEquals(seedFile, this) ? ParentIndex(seedIndex) : -1;
             if (parentIndex >= 0 && parentIndex < Ents.Count && Ents[parentIndex].World != null)
                 parent = Ents[parentIndex].World;
             WriteCloneLocal(copy, matrixOffset, worldMatrix, parent);
@@ -472,12 +490,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             entity.Span.Matrix = matrixOffset;
             entity.Span.Valid = true;
 
-            int oldLinkCount = Links.Count;
-            for (int i = 0; i < oldLinkCount; i++)
+            if (ReferenceEquals(seedFile, this))
             {
-                int[] link = Links[i];
-                if (link != null && link.Length >= 2 && link[1] == seedIndex && link[0] != seedIndex)
-                    Links.Add(new int[] { link[0], newIndex });
+                int oldLinkCount = Links.Count;
+                for (int i = 0; i < oldLinkCount; i++)
+                {
+                    int[] link = Links[i];
+                    if (link != null && link.Length >= 2 && link[1] == seedIndex && link[0] != seedIndex)
+                        Links.Add(new int[] { link[0], newIndex });
+                }
             }
 
             Ents.Add(entity);
