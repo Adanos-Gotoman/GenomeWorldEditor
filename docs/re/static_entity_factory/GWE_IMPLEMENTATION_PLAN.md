@@ -148,3 +148,11 @@ Next: validate the migrated UI and donor-backed save on a disposable project, th
 - No corpus data is uploaded or written by the scanner. The scan reads files only and the report is copied only on explicit user action.
 
 Next: user runs the scan on unpacked Gothic 3 Data roots and shares the report. That report is required before selecting a minimal native static Property Set signature or inventing any default payload.
+
+## STATIC-11 — representative NODE field evidence
+
+- Extended each schema signature with one representative entity name and visual resource name, so common class signatures can be traced back to a real game object.
+- Extended field inventory with a representative decoded text value (when available) and the first 16 raw payload bytes in hex. This is diagnostic evidence only; it does not reinterpret opaque payloads or propose defaults.
+- The report remains grouped by ordered Property Set signature and occurrence count. It now provides enough context to identify which real static objects and values should be compared during corpus review.
+
+Next: run the inventory on the user's unpacked Data roots. Compare multiple examples of the same signature before deriving any constructor defaults; one sample is never treated as authoritative.
