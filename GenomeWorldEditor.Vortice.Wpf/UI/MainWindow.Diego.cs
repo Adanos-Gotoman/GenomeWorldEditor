@@ -149,14 +149,21 @@ public partial class MainWindow
                 if (string.IsNullOrWhiteSpace(entry) ||
                     !entry.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase)) continue;
                 string normalized = entry.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                string direct = Path.GetFullPath(Path.Combine(chain.WorldDirectory, normalized));
+                string worldRoot = Path.GetFullPath(chain.WorldDirectory)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string direct = Path.GetFullPath(Path.Combine(worldRoot, normalized));
                 string[] matches;
-                if (File.Exists(direct)) matches = new[] { direct };
+                if (direct.StartsWith(worldRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(direct))
+                    matches = new[] { direct };
                 else
                 {
+                    // A registered entry may be stored as a leaf name; resolve it only
+                    // when exactly one file with that name exists inside the active world.
                     string leaf = Path.GetFileName(normalized);
-                    matches = Directory.GetFiles(chain.WorldDirectory, leaf, SearchOption.AllDirectories)
+                    matches = Directory.GetFiles(worldRoot, leaf, SearchOption.AllDirectories)
                         .Where(p => Path.GetFileName(p).Equals(leaf, StringComparison.OrdinalIgnoreCase))
+                        .Select(Path.GetFullPath)
+                        .Where(p => p.StartsWith(worldRoot, StringComparison.OrdinalIgnoreCase))
                         .ToArray();
                 }
                 if (matches.Length != 1) continue;
