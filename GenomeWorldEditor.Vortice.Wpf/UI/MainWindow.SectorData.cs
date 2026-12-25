@@ -1707,6 +1707,12 @@ public partial class MainWindow
             MarkAssign(row);
             return;
         }
+        if (row.Tag.StartsWith("manifest-", StringComparison.Ordinal))
+        {
+            // Manifest artifact rows are navigation metadata, not viewport entities.
+            row.SetAssign(false);
+            return;
+        }
         if (row.Mode == EyeRow.Kind.Entity)
         {
             row.SetLabel(string.IsNullOrEmpty(row.Leaf) ? row.Label : row.Leaf);
@@ -2466,7 +2472,7 @@ public partial class MainWindow
                 _payloadCache[key] = rows;
                 string payloadExt = System.IO.Path.GetExtension(key);
                 if (payloadExt.Equals(".secdat", StringComparison.OrdinalIgnoreCase))
-                    Log(System.IO.Path.GetFileName(key) + ": manifest layer stems=" + rows.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    Log(System.IO.Path.GetFileName(key) + ": manifest layer stems=" + (rows.Length / 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
                 else if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
                     || payloadExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
                     Log(System.IO.Path.GetFileName(key) + ": " + DescribePayloadRead(rows));
