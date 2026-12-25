@@ -1084,3 +1084,12 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Read-only review of the record writer: confirm it only accepts LRENTDAT `0x40/0x53`, same ordered Property Set names, valid raw span/name index, and measured creator-stamp semantics. Check that class count and entity/raw/deleted lists remain aligned and links are copied only for the seed's existing parent. Confirm no source TPLE/game files are changed.
 - If build and harness pass, try loading only a disposable copy of the generated LRENTDAT in the retail game/runtime if a safe existing test world is available; never overwrite original game data. Report clearly if game-load test is unavailable. Do not edit source, fixtures or reports during verification.
 - This is constrained same-layout insertion, not yet blank `.lrentdat` creation, arbitrary TPLE serialization, UI placement or accepted in-game behavior. Keep the next task focused on a new dynamic layer shell + seed-source separation, then wire a minimal Entity Admin action.
+
+
+## Grok assignment — verify empty LRENTDAT shell + external-seed Dynamic writer (2026-12-25)
+- Pull exact latest `gwe_projectStruct` HEAD after `925d56e`.
+- Run solution Debug build `--no-incremental`, Formats.Tests build `--no-incremental`, and full harness against the configured corpus. Report exact HEAD, SDK/runtime, exit codes, warning counts and all suite lines.
+- Verify both writer paths: same-document append from Paladin seed entity 1; and `NewLrentShell(paladin)` followed by external-seed append from `(paladin,1)`. Confirm the empty shell initially has zero entities/raw records/strings; the appended shell has exactly one root record; `Bytes()` reopens; name/GUID/creator stamp/property sets/string references/world position are correct; second Bytes() is byte-identical.
+- Review all guards: only `0x40/0x53` LRENTDAT seed; exact ordered Property Set names; source name index resolves against seed file table; destination name and TPLE references map into the new destination table; creator stamp only emitted when seed carries the measured flag; no parent links imported from external seed; entity/raw/deleted counts stay aligned. Confirm rejected input does not mutate destination.
+- If harness passes, test a disposable generated `.lrentdat` in the retail runtime/game if safely possible. Do not overwrite any original data. Report game-load result separately from parser round-trip.
+- No source/fixture/report edits during verification. UI placement is not yet implemented. Original Genome remains a separate Grok task.
