@@ -710,3 +710,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - It currently requires a same-document seed record with envelope `gCEntity 0x40` / `eCDynamicEntity 0x53` and an exact ordered Property Set-name match to the selected TPLE. It replaces the class blocks with converted TPLE data and patches instance GUID, name string index and world/local transform. The seed's existing creator-stamp presence controls whether the TPLE 20-byte identity is written.
 - Non-template common-body fields are copied from the seed. Therefore this is not yet a universal TPLE writer, empty-layer factory, or game-accepted placement. The Paladin round-trip harness and exact-HEAD build are pending.
 - Next: verify writer, separate donor seed from destination, create a valid empty `.lrentdat` shell, then expose a minimal Entity Admin creation action and test a disposable world copy.
+
+
+### DEC-49 update — empty dynamic shell and external seed (2026-12-25)
+- `NewLrentShell` now preserves the measured LRENTDAT header while starting with zero entities and an empty string table.
+- `TryAppendDynamicEntityFromTemplate` has an overload that accepts a seed file separate from the destination shell. External seed records become unparented roots; donor links are not copied.
+- This makes a one-entity `.lrentdat` file constructible without retaining donor entities in the destination. Exact-HEAD harness and retail runtime load are pending; UI placement and full template-driven common-field serialization remain open.
