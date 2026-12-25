@@ -1,0 +1,31 @@
+name: Static Entity Prototype
+
+on:
+  push:
+    branches:
+      - static-entity-prototype
+  pull_request:
+    branches:
+      - gwe_projectStruct
+      - static-entity-prototype
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore solution
+        run: dotnet restore GenomeWorldEditor.Vortice.sln
+
+      - name: Build solution
+        run: dotnet build GenomeWorldEditor.Vortice.sln --configuration Release --no-restore
+
+      - name: Run Formats regression checks
+        run: dotnet run --project tests/GenomeWorldEditor.Vortice.Formats.Tests/GenomeWorldEditor.Vortice.Formats.Tests.csproj --configuration Release
