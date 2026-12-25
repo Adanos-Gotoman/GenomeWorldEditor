@@ -31,7 +31,7 @@ internal sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
     public int SceneIndex { get; set; }
     public Kind Mode { get; }
     public bool Hidden { get; private set; }
-    public string EyeGlyph => Hidden ? "\uED1A" : "\uE890";
+    public string EyeGlyph => Tag.StartsWith("manifest-", System.StringComparison.Ordinal) ? "" : Hidden ? "\uED1A" : "\uE890";
     public bool Open { get; private set; }
     public bool Twist { get; }
     public bool Assign { get; private set; }
