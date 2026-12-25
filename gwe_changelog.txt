@@ -948,3 +948,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Grok harness exposed that the Dynamic writer updated the local matrix (+64) but did not overwrite the seed's world matrix (first 64 bytes). Added explicit copy of all 16 requested world floats into the raw record before `WriteCloneLocal`.
 - Strengthened test to compare all 16 reopened world-matrix components, not only translation X.
 - Commits: `c3453df`, `c5f5e1f`. CurrentTask/LastTask string-reference mismatch remains unresolved; exact-HEAD build/harness pending.
+
+
+2026-12-25 — DEC-49 test expectation corrected (`a83567a`)
+- Grok reported successful builds and diagnostic probes for all 21 string references and all 16 world matrix components on both append paths. Full harness stopped at obsolete ZS_Guard expectation.
+- Tests now compare CurrentTask/LastTask to source TPLE indices on both paths and check all 16 matrix components in the empty shell. Full rerun pending.
