@@ -118,3 +118,17 @@ Next: connect this path scanner to the Static Entity wizard as an explicit read-
 - Added a Windows GitHub Actions workflow for solution build plus the Formats regression harness. The workflow file is committed, but GitHub has not reported a run for the commit yet; build status remains unverified.
 
 Next: let the user run the corpus scan on the configured Gothic 3 Data roots and return the report. Use that evidence to identify common minimal static signatures, then design the smallest safe writer. Do not treat the current scene preview/placement + donor-copy save path as a no-donor factory.
+
+## STATIC-09 — placement and save path traced on current main
+
+The guided wizard is now wired alongside the NPC menu on the current main-line code. Source trace confirms:
+
+1. `Create Entity → Static` opens `StaticEntityWizardWindow`; it lists unpacked disk `.xcmsh` / `.xmsh` resources only. Archive resources remain deferred.
+2. Choosing a visual calls `PlaceMeshInFront`. That creates a `LoadedScene.Item` with a fresh scene GUID, `KindForPlaced(path)` (NODE for compiled static meshes), `Inserted=true`, source visual path, and an Undo insert operation. This is a scene instance, not yet a serialized NODE entity.
+3. The user must assign the loose insert to a target sector in Sector Data. `SaveSector_Click` / `SaveOpenProject` routes project files through `SectorSaveService.TrySaveInProject`.
+4. The current `SectorSaveService` still uses `SeedEmpty` / `InsertMissing`; for populated NODE files, it clones a local donor or `FindVisualDonor` + `CloneLike` and may retarget the visual. Empty NODE seeding adopts a donor from another NODE. It does not construct a fresh static record.
+5. The save path also updates NODE spatial bounds and may update the sibling `.lrgeodat` ContextBox. No manual collision control is added to the wizard; collision remains part of the automatic world-build pipeline.
+
+The wizard's introductory text now tells the user to assign the placed instance to a sector and explains that current persistence still depends on a compatible existing NODE record. Do not describe this as donor-free creation or guarantee game load until S2 acceptance tests pass.
+
+Next: validate the migrated UI and donor-backed save on a disposable project, then use the real NODE corpus inventory to design a strictly bounded no-donor writer. Do not modify the shared static/dynamic save service until the new static record API can be kept isolated.
