@@ -20,6 +20,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public WorldFile.FieldValueKind ValueKind { get; init; }
             public int PayloadLength { get; init; }
             public bool HasDecodedValue { get; init; }
+            public bool IsRemainder { get; init; }
             public int Occurrences { get; internal set; }
         }
 
@@ -58,6 +59,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                             .Append(" | ").Append(field.ValueKind)
                             .Append(" | bytes=").Append(field.PayloadLength.ToString(CultureInfo.InvariantCulture))
                             .Append(" | decoded=").Append(field.HasDecodedValue ? "yes" : "no")
+                            .Append(" | remainder=").Append(field.IsRemainder ? "yes" : "no")
                             .Append(" | occurrences=").AppendLine(field.Occurrences.ToString(CultureInfo.InvariantCulture));
                     }
                 }
@@ -103,9 +105,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     {
                         foreach (WorldFile.Field field in cls.Fields)
                         {
+                            bool remainder = string.Equals(field.Name, "Rest", StringComparison.Ordinal);
+                            int payloadLength = field.DataSize;
+                            if (remainder && !int.TryParse(field.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out payloadLength))
+                                payloadLength = 0;
+                            bool decoded = field.ValueKind != WorldFile.FieldValueKind.Unknown
+                                && field.ValueKind != WorldFile.FieldValueKind.OpaqueBytes;
                             FieldShape existing = shape.Fields.FirstOrDefault(x =>
                                 x.ClassName == cls.Name && x.FieldName == field.Name && x.FieldType == field.Type
-                                && x.ValueKind == field.ValueKind && x.PayloadLength == field.DataSize);
+                                && x.ValueKind == field.ValueKind && x.PayloadLength == payloadLength
+                                && x.IsRemainder == remainder);
                             if (existing == null)
                             {
                                 existing = new FieldShape
@@ -114,8 +123,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                                     FieldName = field.Name ?? "",
                                     FieldType = field.Type ?? "",
                                     ValueKind = field.ValueKind,
-                                    PayloadLength = field.DataSize,
-                                    HasDecodedValue = field.ValueKind != WorldFile.FieldValueKind.Unknown
+                                    PayloadLength = payloadLength,
+                                    HasDecodedValue = decoded,
+                                    IsRemainder = remainder
                                 };
                                 shape.Fields.Add(existing);
                             }
