@@ -770,3 +770,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Convert DEC-51's measured TEMP prototype into an atomic production Formats API creating Diego + Stand FreePoint + Head + Body with fresh GUIDs, remapped NPC PropertyIDs, parent links and Owner proxies.
 - Add permanent regression tests for structure, references, transforms, uniqueness, atomic failure, save/reopen and source immutability. Test on disposable testLevel_DEC23 using its already registered Dynamic layer.
 - Grok owns production Formats API, tests and local Gothic 3 runtime check; no WPF UI. ChatGPT integrates one-button UI after API contract is stable.
+
+
+## DEC-53 — One-click Diego viewport command (first UI slice)
+- RMB -> Create Entity -> Dynamic -> Diego (NPC) invokes `WorldFile.TryCreateDiegoBundle` with the open project's existing SysDyn layer and configured game Data root.
+- Action creates a timestamped backup automatically, refuses missing/ambiguous Dynamic layers, and does not invent sector metadata. Initial transform is near camera target. Static branch remains disabled pending its own writer/factory.
+- Current scene index invalidation is requested; project reopen refreshes viewport. Build and interactive WPF validation remain outstanding. Only use a disposable project copy, never retail game world.
