@@ -875,3 +875,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Corpus evidence: geometry stems 2405; same-folder `.lrgeo/.lrgeodat/.node` = 2403/2403/2403; cross-folder `.node` 0; unreferenced `.node` 18. Referenced `.node` `WorldFile.Open` OK 2401 / fail 2; referenced `.lrgeo` and `.lrgeodat` fail `WorldFile.Open` as expected. Dynamic referenced `.lrentdat` has 3 present files rejected. KapDun Unicode remains unresolved; no folding.
 - Added `EntityProxyCatalog.EntityFileIssues` to retain exact failed paths and exception messages instead of silently discarding them; Entity Admin shows up to 30 failures in `Status.ToolTip` and clears stale diagnostics at rebuild start. Commits `74b66ed`, `26a60f6`, `681bbd7`.
 - Latest source build/harness and UI verification pending. No UI acceptance or retail playtest claimed.
+
+
+2026-12-25 — Entity Admin rejected-layer binary diagnostics
+- `EntityProxyCatalog.Build` now reads each candidate entity payload once into a retained byte array before `WorldFile.Open`. On rejection it records path, byte length, ASCII signature (up to 8 bytes), first 24 bytes as hex, exception type and parser message. This distinguishes unwrapped `GENOMEDL`/property-object inputs from malformed or unreadable files without guessing a parser or changing the input.
+- Entity Admin already exposes up to 30 `EntityFileIssues` through the status tooltip. This makes the five known corpus failures actionable for later dedicated-reader work. No fallback reader was invoked; no file bytes are changed.
+- Commit `f5b4835`. Exact-HEAD build/harness and UI verification pending.
