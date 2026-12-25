@@ -931,3 +931,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Before replacing the seed class tail, the writer now reparses every class block from the seed's own raw bytes using its own string table and requires the parsed cursor to end exactly at the record boundary and the class order to match. Records with unknown trailing bytes are rejected instead of silently truncated.
 - Added a regression test that appends an unmeasured byte to a valid seed record and confirms rejection leaves the empty destination's entity lists and string table untouched.
 - Commits: `5ec3eba`, `dedb3e1`, `34b91b7`. Exact-HEAD build/harness pending.
+
+
+2026-12-25 — DEC-49 compile fix
+- Added missing `using System.IO;` required by the seed-tail guard's `InvalidDataException` catch filter. Previous exact-HEAD build stopped at CS0246 before tests could run.
+- Commit: `cf87e848`. Full solution build, Formats.Tests build/harness and retail load remain pending on this new HEAD.
