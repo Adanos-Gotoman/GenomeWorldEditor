@@ -1048,3 +1048,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Removed collision wording from the user-facing wizard detail panel entirely, per UX decision. Internal build/serialization behavior is untouched.
 - Audited resolver: `EnumerateEntries()` distinguishes `disk` and `pak`; wizard deliberately filters to `disk` and requires an existing filesystem path. Existing preview renderer supports direct disk paths.
 - No local build or in-app verification available through this Git-only workflow; do not treat this commit as compiled/tested.
+
+
+2026-12-26 — STATIC-06 read-only NODE schema inventory
+- Added `StaticEntitySchemaInventory` in Formats. It inventories NODE records containing `eCVisualMeshStatic_PS`, groups by ordered Property Set signature, and records field class/name/type, decoded value kind, exact payload length and occurrence count.
+- The inventory is read-only and does not choose or copy a donor entity.
+- Added empty/null corpus tests to the Formats test harness.
+- Added `STATIC_NODE_RECORD_FORMAT.md` with confirmed NODE envelope/property framing/link-table facts and explicit unknowns. No serializer is claimed; unknown opaque fields must not be zero-filled.
+- Build/test and real-game corpus scan have not yet been executed in this Git-only session.
