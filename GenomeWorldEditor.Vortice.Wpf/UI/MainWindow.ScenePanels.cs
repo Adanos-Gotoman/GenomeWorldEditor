@@ -161,6 +161,7 @@ public partial class MainWindow
         {
             if (sender is not System.Windows.Controls.Button btn || btn.DataContext is not EyeRow row) return;
             e.Handled = true;
+            if (row.Tag.StartsWith("manifest-", StringComparison.Ordinal)) return;
             var scene = _demoWorld.Context.Scene ?? MeshViewport.CurrentScene;
             if (scene == null) { Log("Eye toggle: no scene"); return; }
             bool hidden = !RowIsHidden(scene, row);
