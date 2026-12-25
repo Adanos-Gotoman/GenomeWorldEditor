@@ -1,0 +1,53 @@
+# Static Entity insertion and factory — implementation track
+
+**Branch:** `static-entity-prototype`  
+**Base:** `gwe_projectStruct` at branch creation  
+**Owner:** ChatGPT  
+**Scope:** static world objects only. Dynamic/NPC creation remains on the separate NPC prototype track.
+
+## Current code facts
+
+The current insertion path is already capable of reusing an existing static record:
+
+- `SectorSaveService.Write` dispatches `.node` edits through `SeedEmpty` for small/empty files and `InsertMissing` for populated files.
+- `InsertMissing` first tries an explicit donor GUID, same-resource donor, or mesh-stem donor in the target NODE. If none matches, it chooses a visual-class donor with `WorldFile.FindVisualDonor`, clones the record through `CloneLike`, and retargets the visual resource.
+- `SeedEmpty` finds a matching entity in another NODE and adopts it through `AdoptRoot` / `AdoptForeign`; it cannot synthesize a class record.
+- `WorldFile.Bytes()` serializes existing raw records and links. It is not a new-record constructor.
+- Static collision handling (`AimStaticCollision`, `MatchWorldCollision`, collision cooking) operates on existing collision class payloads or copied donor payloads.
+- `Write` writes one selected sector file. A complete new-entity operation still needs a validated multi-file save plan for NODE and SECDAT registration.
+
+These behaviors are compatibility insertion, not a no-donor Static Entity Factory.
+
+## Work split
+
+### S1 — Make the existing static insertion path explicit and dependable
+
+1. Trace the UI action from Data Browser selection to scene item creation and identify how the target geometry NODE is chosen.
+2. Ensure the inserted scene item is classified as static and routed only to a geometry `.node`, never to `.lrentdat`.
+3. Preserve donor selection, GUID uniqueness, transform/bounds update, Root/helper links and existing collision behavior.
+4. Verify destination NODE membership and `.secdat` registration; do not silently report success if only the NODE was written.
+5. Add regression tests for existing same-file donor, cross-file donor, empty NODE adoption, missing donor and collision-bearing donor cases.
+6. Keep edits staged on a copied project; no writes to the original game Data tree.
+
+### S2 — Build a genuine no-donor static record factory
+
+Blocked until the record contract is evidence-backed. Do not synthesize opaque bytes as zeroes or borrow a dynamic TPLE record.
+
+Required evidence:
+- a native/editor-produced static entity created without a donor record, or an equivalent fully measured native construction path;
+- exact static NODE envelope and common entity body fields;
+- Property Set list and class/property framing, including required defaults and opaque tails;
+- resource dependency and geometry-layer/Root registration behavior;
+- bounds and collision policy for both ordinary and collision-bearing static resources.
+
+Then implement a dedicated static record builder and NODE mutation API. Keep it separate from the dynamic LRENTDAT builder. Add synthetic bounded tests and copied-project save/reopen validation before game testing.
+
+## Acceptance
+
+S1 is accepted only when a static mesh can be selected, placed, saved to the intended geometry NODE, reopened in GWE, and its sector registration and transform remain correct. Collision acceptance is separate.
+
+S2 is accepted only when a resource with no existing donor becomes a new serialized static record, survives close/reopen, resolves dependencies, and loads in the original game. Donor cloning never counts toward S2.
+
+## Current next action
+
+Trace the Data Browser / scene insertion entry point and the project save/SECDAT update path. Avoid editing the shared `SectorSaveService.cs` until the caller flow and file ownership are fully mapped; this file is shared by static and dynamic save operations.
