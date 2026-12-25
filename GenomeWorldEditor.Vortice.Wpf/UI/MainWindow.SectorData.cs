@@ -2632,7 +2632,8 @@ public partial class MainWindow
             if (guid.Length == 32) persisted.Add(guid);
         }
 
-        int insertAt = FolderChildEnd(_sectorRowByKey.TryGetValue(key, out int parentAt) ? parentAt : -1);
+        if (!_sectorRowByKey.TryGetValue(key, out int parentAt) || parentAt < 0 || parentAt >= SectorDataList.Items.Count) return;
+        int insertAt = FolderChildEnd(parentAt);
         int added = 0;
         for (int i = 0; i < scene.Items.Count; i++)
         {
@@ -2645,11 +2646,11 @@ public partial class MainWindow
             string mesh = System.IO.Path.GetFileName(item.Mesh?.SourceName ?? item.Name ?? "static object");
             string label = "[Pending save] " + mesh;
             string detail = "SESSION ASSIGNMENT — NOT YET CONFIRMED ON DISK"
-                + "\\nTarget file: " + key
-                + "\\nGUID: " + guid
-                + "\\nThis object is assigned to this sector in the current editor session. It becomes a normal NODE entry only after Save world writes it successfully.";
+                + "\nTarget file: " + key
+                + "\nGUID: " + guid
+                + "\nThis object is assigned to this sector in the current editor session. It becomes a normal NODE entry only after Save world writes it successfully.";
             var pendingRow = new EyeRow(label,
-                key + "\\u001fscene-pending\\u001f" + guid,
+                key + "\u001fscene-pending\u001f" + guid,
                 -1, EyeRow.Kind.Entity, false, depth, label, false, false, guid, detail);
             MarkAssign(pendingRow);
             SectorDataList.Items.Insert(insertAt++, pendingRow);
