@@ -776,3 +776,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - RMB -> Create Entity -> Dynamic -> Diego (NPC) invokes `WorldFile.TryCreateDiegoBundle` with the open project's existing SysDyn layer and configured game Data root.
 - Action creates a timestamped backup automatically, refuses missing/ambiguous Dynamic layers, and does not invent sector metadata. Initial transform is near camera target. Static branch remains disabled pending its own writer/factory.
 - Current scene index invalidation is requested; project reopen refreshes viewport. Build and interactive WPF validation remain outstanding. Only use a disposable project copy, never retail game world.
+
+
+### DEC-54 — sector-aware Dynamic destination
+- One-click Create Diego now has a destination picker populated from enabled `.wrldatasc` sectors and their `.secdat`-registered `.lrentdat` files. It does not infer a target from `SysDyn` folder names.
+- Sector/layer storage selection is independent of the NPC's world transform. Paths must resolve uniquely inside the active project's world directory. A timestamped backup is made before writing; retail game Data is never modified.
+- WPF build and manual interaction verification remain pending.
