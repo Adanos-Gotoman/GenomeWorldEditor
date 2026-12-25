@@ -103,6 +103,15 @@ Check(emptyStaticInventory.ToText().Contains("STATIC NODE SCHEMA INVENTORY", Str
 Check(StaticEntitySchemaInventory.Build(null).FilesScanned == 0,
       "static NODE schema inventory accepts a null input safely");
 
+var missingNodePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+    "gwe-static-schema-missing-" + Guid.NewGuid().ToString("N") + ".node");
+var pathInventory = StaticEntitySchemaInventory.BuildFromPaths(
+    new[] { missingNodePath, missingNodePath, "ignored-not-a-node.lrentdat" });
+Check(pathInventory.FilesVisited == 1 && pathInventory.FilesFailed == 1 &&
+      pathInventory.FilesScanned == 0,
+      "static NODE schema path scan deduplicates paths and reports unreadable NODE files");
+
+
 
 
 static void ExpectInvalid(Action action, string fragment, string message)
