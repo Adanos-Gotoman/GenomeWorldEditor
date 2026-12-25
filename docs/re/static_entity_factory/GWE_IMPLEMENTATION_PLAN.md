@@ -74,4 +74,9 @@ Do not expose collision in the Static Entity wizard or placement workflow. The u
 - `.xmsh` is included in the common browser mesh classification so picker and browser agree.
 - Collision remains entirely absent from the UI; automatic collision baking remains part of Build World.
 
-Next: validate this UI with a local build and real game Data index; then expand the wizard with VFS/PAK resource selection without creating a second placement path. The no-donor native static record builder remains a separate evidence-gated task.
+Next: validate this UI with a local build and real game Data index, then continue the native no-donor static record contract and factory using unpacked disk resources only. PAK/VFS resource selection is explicitly deferred to a later phase; do not spend implementation time on archives now. The no-donor native static record builder remains a separate evidence-gated task.
+
+
+## Scope decision — defer PAK/VFS
+
+PAK archive and VFS resource selection are explicitly out of scope for the current Static Entity milestone. The wizard should work with already unpacked/indexed disk resources. Do not block the factory, preview, placement, sector assignment, or save/reopen work on archive support. Revisit PAK/VFS only after the disk-resource workflow is complete and verified.
