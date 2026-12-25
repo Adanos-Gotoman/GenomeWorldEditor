@@ -1639,6 +1639,24 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return wf;
         }
 
+        /// <summary>
+        /// Create an empty Dynamic document while retaining the measured LRENTDAT file header.
+        /// The caller must append records before writing the new file.
+        /// </summary>
+        public static WorldFile NewLrentShell(WorldFile donor)
+        {
+            if (donor == null || !donor.IsLrent || donor.CountOff < 22 || donor.CountOff > donor.Src.Length)
+                throw new InvalidDataException("The dynamic document has no supported LRENTDAT header.");
+            byte[] src = new byte[donor.CountOff];
+            Buffer.BlockCopy(donor.Src, 0, src, 0, src.Length);
+            WriteU32(src, 10, (uint)src.Length);
+            WorldFile wf = new WorldFile(donor.Path, src, true);
+            wf.CountOff = donor.CountOff;
+            wf.LinksEnd = src.Length;
+            wf.TableChanged = true;
+            return wf;
+        }
+
         public int TakeNodeEntities(WorldFile donor, IList<int> ids)
         {
             if (donor == null || donor.IsLrent || ids == null) return -1;
