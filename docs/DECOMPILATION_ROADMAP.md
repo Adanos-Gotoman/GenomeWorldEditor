@@ -750,3 +750,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Primary creation workflow is in the viewport. The user chooses a TPLE from the catalogue/Create menu and places it by clicking in the scene; transform gizmo handles adjustments. Name can default from template, GUID is automatic.
 - Entity Admin is the catalogue and advanced inspector, not a required multi-step technical wizard. Compatible seed resolution, sector/layer routing, string-table handling and TryAppendDynamicEntityFromTemplate are internal implementation details.
 - First slice targets an existing Dynamic layer. New-layer creation is allowed only after its `.lrent`/`.secdat` registration is supported by measured source files. Verify save/reopen on a disposable project copy.
+
+
+### DEC-50 interaction — RMB Create Entity
+- RMB in viewport -> Create Entity -> Dynamic or Static.
+- First Dynamic path creates NPCs directly. The user chooses an NPC TPLE from a filtered chooser (identified by parsed `gCNPC_PS`), then receives a preview in front of the camera and places it in the viewport. No separate NPC classification step.
+- Editor automatically generates name/GUID, chooses compatible seed and target sector Dynamic layer, then persists through the original LRENTDAT format. First slice targets an existing Dynamic layer.
+- Static placement is a separate branch and format path, not a call to the Dynamic writer.
