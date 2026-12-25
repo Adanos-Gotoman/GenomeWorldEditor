@@ -156,3 +156,16 @@ Next: user runs the scan on unpacked Gothic 3 Data roots and shares the report. 
 - The report remains grouped by ordered Property Set signature and occurrence count. It now provides enough context to identify which real static objects and values should be compared during corpus review.
 
 Next: run the inventory on the user's unpacked Data roots. Compare multiple examples of the same signature before deriving any constructor defaults; one sample is never treated as authoritative.
+
+## STATIC-12 — category taxonomy and explicit sector ownership state
+
+- Fixed the Static picker category bug. Resource resolver entries are frequently flat leaf names, so deriving categories from path segments made each mesh name its own category. Categories now group known Gothic 3 resource families (World & architecture, Objects & props, Nature, Characters, Items, Weapons, Armor & clothing, Effects); unknown prefixes are grouped into Other. The mesh list remains the asset list; the category selector is now a real family filter.
+- Kept Sector Data disk-authoritative: parsed NODE rows still represent only records actually read from the file. To make assignment state visible without pretending it has been serialized, the expanded target NODE now appends separate `[Pending save]` scene rows for inserted scene items assigned to that file whose GUID is not yet present in the parsed NODE.
+- Pending rows carry the live scene GUID and target file in their details and can be double-clicked to focus/select the scene object. They are excluded from the pending overlay automatically when a successful save makes the GUID appear in the disk payload; failed/no-donor inserts remain visibly pending.
+- Empty .lrentdat files can now still display pending scene assignments without inventing an empty payload record.
+
+Manual acceptance:
+1. Create a static mesh from the picker; confirm the category selector contains grouped family names rather than one entry per mesh.
+2. Assign it to a sector NODE. Confirm it appears under that NODE as `[Pending save]`, and the detail identifies target NODE + GUID.
+3. Double-click the pending row; it should select/focus the same scene object.
+4. Save world. After the payload refresh, a successful inserted record should appear as a normal NODE entity row (not pending). If insertion is rejected for lack of donor, it must remain marked pending.
