@@ -1055,3 +1055,16 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Read-only review `EntityProxyCatalog.Build`: candidate bytes are read once; successful files unchanged; failed reads report exact path, byte length, ASCII signature, at most 24 leading bytes in hex, exception type and message. Check empty/unreadable path case, files shorter than 8 bytes, and no out-of-range `Encoding.ASCII.GetString` / `Convert.ToHexString`.
 - Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests `--no-incremental`, full harness. Confirm DEC-48 corpus five known parse failures produce expected diagnostic families (2 unwrapped NODE; 1 StartUp property-object; 2 GENOMEDL 0x38) without opening any alternate parser. Do not edit source/fixtures/reports.
 - Interactive UI acceptance remains separate and open. No source-format acceptance or retail playtest is implied.
+
+## Grok result — Entity Admin parse-failure diagnostics (2026-12-25)
+- Exact HEAD `0bd78826a82e397e75a46358e3ac6daf3fa62c29`. Evidence: `docs/re/secdat/PROXY_CATALOG_BINARY_DIAGNOSTICS.md`. Source, fixtures, existing passports and original game files were not edited.
+- `EntityFileIssues` keeps one diagnostic per failed `.node` / `.lrentdat` parse, with exact path and exception message. Successful files increment `EntityFilesRead` and contribute targets; failed files increment `EntityFilesFailed` only. Synthetic catalog: read 1, failed 43, issues 43. `BuildProxyCatalog` clears `Status.ToolTip` before rebuild and shows at most 30 issues.
+- `ProjectChain.Open` catalog: 2472 paths, read 2472, failed 0. DEC-48 loose referenced Open remains `.node` 2401/2 fail and `.lrentdat` 95/3 fail. Those five parser-gap files exist beside their `.secdat` and are outside the active project chain; they are not missing siblings.
+- Commands: solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings; Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings; full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Formats.Tests does not cover Entity Admin UI.
+- Interactive UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved. Original Genome diagnosis was not performed in this GWE chat.
+
+## Grok result — binary signature diagnostics for rejected Entity layers (2026-12-25)
+- Exact HEAD `0bd78826a82e397e75a46358e3ac6daf3fa62c29`. Evidence: `docs/re/secdat/PROXY_CATALOG_BINARY_DIAGNOSTICS.md`. Source, fixtures and reports were not edited.
+- `EntityProxyCatalog.Build` reads each candidate once, then `WorldFile.Open`. Failed reads report path, byte length, ASCII signature, at most 24 leading bytes in hex, exception type and message. Empty/unreadable files use `signature=unknown` and `head=(unreadable)`. Length 1/7/8/24/25 did not throw from `Encoding.ASCII.GetString` or `Convert.ToHexString`.
+- Five known DEC-48 parse failures produced the expected families without an alternate parser: 2 unwrapped NODE (`0x38` / `0x48`), 1 StartUp property-object, 2 `GENOMEDL` `0x38`. `WorldFile.Open` still rejects them as `need GENOMFLE`.
+- Project catalog on `Projects.prj` currently has 0 failed entity files, so those five diagnostics appear only when the files are actually opened. Interactive UI was not run. DEC-17 is not accepted.

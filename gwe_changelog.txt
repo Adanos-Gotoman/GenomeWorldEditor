@@ -881,3 +881,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `EntityProxyCatalog.Build` now reads each candidate entity payload once into a retained byte array before `WorldFile.Open`. On rejection it records path, byte length, ASCII signature (up to 8 bytes), first 24 bytes as hex, exception type and parser message. This distinguishes unwrapped `GENOMEDL`/property-object inputs from malformed or unreadable files without guessing a parser or changing the input.
 - Entity Admin already exposes up to 30 `EntityFileIssues` through the status tooltip. This makes the five known corpus failures actionable for later dedicated-reader work. No fallback reader was invoked; no file bytes are changed.
 - Commit `f5b4835`. Exact-HEAD build/harness and UI verification pending.
+
+2026-12-25 — Grok Entity Admin proxy catalog diagnostics verification
+- Exact HEAD `0bd7882`. Evidence `docs/re/secdat/PROXY_CATALOG_BINARY_DIAGNOSTICS.md`. Source and fixtures unchanged.
+- Failed entity layers keep path, bytes, signature, 24-byte hex head, exception type and message. Empty/short/locked cases stayed in range.
+- Five DEC-48 parser gaps still fail `WorldFile.Open` and are outside the active project catalog. Project Build read 2472 / failed 0.
+- Solution build and Formats.Tests passed on this HEAD. Entity Admin UI was not interactively accepted. DEC-17 remains open.
