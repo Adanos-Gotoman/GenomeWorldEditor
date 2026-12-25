@@ -1063,3 +1063,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Corrected opaque payload classification: OpaqueBytes is not decoded; synthetic Rest tails are shown as unparsed remainder bytes, not as ordinary properties.
 - Added tests for duplicate paths, non-NODE filtering and unreadable NODE files.
 - No retail corpus scan or compilation/test execution has been performed yet; no GitHub Actions workflow is configured in this repository.
+
+2026-12-26 — STATIC-08 wizard corpus scan
+- Static Entity wizard now has “Analyze NODE corpus”: scans configured disk Data roots asynchronously, skips reparse-point directories, reports progress, supports cancellation, and displays a scrollable schema report with first 20 warnings.
+- Added Windows GitHub Actions workflow: restore/build solution and run Formats regression checks. No workflow run has appeared yet; build remains unverified.
+- This remains evidence collection only. Scene preview and donor-based sector insertion are not yet a no-donor static entity factory.
