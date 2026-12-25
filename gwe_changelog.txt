@@ -894,3 +894,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Sector Data now shows a third exact-sibling row (`Spatial entity payload`) beneath each geometry stem, alongside `.lrgeo` header and `.lrgeodat` data. It does not normalize Unicode, search other folders, or substitute `.lrgeo`/`.lrgeodat` for entity records. Missing `.node` siblings remain explicitly `[Missing]`.
 - Double-clicking a resolved `.node` association opens its on-disk payload rows, using only existing validated dispatch (`0x1E` or `GENOMFLE` `0x53`). The bounded `0x38`/`0x48` reader is deliberately not wired; unsupported files continue to show parser errors pending DEC-22/28 runtime gate.
 - Manifest stem summary now counts header rows rather than assuming exactly two artifacts per stem. Commit `ac5cb8a`. Build, harness, corpus comparison and interactive UI acceptance pending.
+
+
+### Manual verification — Sector Data geometry-to-entity association (pending)
+- Open a world/project with a geometry `.secdat` entry. Expand it and confirm each geometry stem shows exactly the expected `.lrgeo` header, `.lrgeodat` data and separate same-stem `.node` spatial entity payload row.
+- Double-click a resolved `.node` row. Confirm the file is selected and its on-disk entity rows expand; inspect one entity with Property Sets/proxy fields. Confirm no scene-only inserted entity appears before save.
+- Confirm missing exact `.node` sibling remains `[Missing]` and is not resolved from another folder. Include a KapDun U+00E4 case; no Unicode-folded substitution is allowed.
+- Confirm dynamic stems still show only `.lrent` header + `.lrentdat` data. `.lrgeo` / `.lrgeodat` continue opening geometry inspection, not `WorldFile` entity parsing.
+- Do not use `0x38` / `0x48` files as acceptance until DEC-22/28 is closed. Record screenshots/logs and any focus/selection failures in one manual test batch.
