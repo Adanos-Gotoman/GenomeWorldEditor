@@ -1068,3 +1068,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - `EntityProxyCatalog.Build` reads each candidate once, then `WorldFile.Open`. Failed reads report path, byte length, ASCII signature, at most 24 leading bytes in hex, exception type and message. Empty/unreadable files use `signature=unknown` and `head=(unreadable)`. Length 1/7/8/24/25 did not throw from `Encoding.ASCII.GetString` or `Convert.ToHexString`.
 - Five known DEC-48 parse failures produced the expected families without an alternate parser: 2 unwrapped NODE (`0x38` / `0x48`), 1 StartUp property-object, 2 `GENOMEDL` `0x38`. `WorldFile.Open` still rejects them as `need GENOMFLE`.
 - Project catalog on `Projects.prj` currently has 0 failed entity files, so those five diagnostics appear only when the files are actually opened. Interactive UI was not run. DEC-17 is not accepted.
+
+
+## Grok assignment — verify Sector Data spatial-entity manifest association (2026-12-25)
+- Pull exact latest `gwe_projectStruct` HEAD after `ac5cb8a`.
+- Read-only review `MainWindow.SectorData.cs`: geometry stems should show `.lrgeo` header, `.lrgeodat` data and same-stem `.node` spatial entity payload; `.node` must be described as a retail runtime association, not a third SECDAT list member. Dynamic stems remain `.lrent` + `.lrentdat` only.
+- Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests and full harness against configured local corpus. Compare at least the DEC-48 controls and report exact same-folder `.node` hits/misses, including KapDun Unicode missing cases; do not normalize or cross-folder fallback. Verify clicking is wired to existing `.node` payload parser and that 0x38/0x48 remain unintegrated pending DEC-22/28.
+- No production source or fixture edits during verification. Interactive WPF UI should be run if available; otherwise explicitly report not run. Original Genome remains separate.
