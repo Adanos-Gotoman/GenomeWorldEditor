@@ -887,3 +887,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Failed entity layers keep path, bytes, signature, 24-byte hex head, exception type and message. Empty/short/locked cases stayed in range.
 - Five DEC-48 parser gaps still fail `WorldFile.Open` and are outside the active project catalog. Project Build read 2472 / failed 0.
 - Solution build and Formats.Tests passed on this HEAD. Entity Admin UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — Sector Data: expose geometry same-stem spatial entity payload
+- DEC-48 established that retail geometry stems load `.lrgeo` / `.lrgeodat`, then `ReadNodes@eCGeometrySpatialContext` opens the same-stem `.node` spatial-entity payload. The `.node` is not a third SECDAT list entry; it is a separate runtime association.
+- Sector Data now shows a third exact-sibling row (`Spatial entity payload`) beneath each geometry stem, alongside `.lrgeo` header and `.lrgeodat` data. It does not normalize Unicode, search other folders, or substitute `.lrgeo`/`.lrgeodat` for entity records. Missing `.node` siblings remain explicitly `[Missing]`.
+- Double-clicking a resolved `.node` association opens its on-disk payload rows, using only existing validated dispatch (`0x1E` or `GENOMFLE` `0x53`). The bounded `0x38`/`0x48` reader is deliberately not wired; unsupported files continue to show parser errors pending DEC-22/28 runtime gate.
+- Manifest stem summary now counts header rows rather than assuming exactly two artifacts per stem. Commit `ac5cb8a`. Build, harness, corpus comparison and interactive UI acceptance pending.
