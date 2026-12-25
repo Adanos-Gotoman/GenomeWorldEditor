@@ -93,6 +93,18 @@ Check(propertyIdIndex.FindCandidate(new byte[15]).Resolution == PropertyIdCandid
 Console.WriteLine("Proxy parser/resolver tests passed.");
 Console.WriteLine("PropertyID candidate index tests passed.");
 
+var emptyStaticInventory = StaticEntitySchemaInventory.Build(Array.Empty<WorldFile>());
+Check(emptyStaticInventory.FilesScanned == 0 &&
+      emptyStaticInventory.StaticVisualEntities == 0 &&
+      emptyStaticInventory.Signatures.Count == 0,
+      "static NODE schema inventory accepts an empty corpus");
+Check(emptyStaticInventory.ToText().Contains("STATIC NODE SCHEMA INVENTORY", StringComparison.Ordinal),
+      "static NODE schema inventory produces a readable report");
+Check(StaticEntitySchemaInventory.Build(null).FilesScanned == 0,
+      "static NODE schema inventory accepts a null input safely");
+
+
+
 static void ExpectInvalid(Action action, string fragment, string message)
 {
     try
