@@ -171,6 +171,47 @@ public partial class MainWindow
         catch (Exception ex) { Log("Data open error: " + ex.Message); }
     }
 
+    private void CreateStaticEntity_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeTab != "world" || string.IsNullOrWhiteSpace(_projectDir) ||
+            string.IsNullOrWhiteSpace(_openWorldDir) || !Directory.Exists(_openWorldDir) ||
+            SectorStamp.IsLibrary(_projectDir))
+        {
+            MessageBox.Show(this, "Open a writable GWE world project before placing a static object.",
+                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (DataList.SelectedItem is not DataListItem selected || selected.IsFolder || selected.IsBack)
+        {
+            MessageBox.Show(this,
+                "In Data Browser, select a compiled static mesh (.xcmsh, .xmsh or .xnvmsh), then choose Create Entity → Static in the viewport.",
+                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        string? path = ResolveDataPath(selected);
+        string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path) ||
+            ext is not (".xcmsh" or ".xmsh" or ".xnvmsh"))
+        {
+            MessageBox.Show(this,
+                "The selected Data Browser item is not an available compiled static mesh. Actors, NPC templates, animations and .spt resources are not accepted by this static placement command.",
+                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (_browserRoot != null && !BrowserFolders.Contains(_browserRoot, path))
+        {
+            MessageBox.Show(this, "The selected resource is outside the active Data Browser root.",
+                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        Log("Create Static Entity: " + path);
+        PlaceMeshInFront(path);
+    }
+
     private void DataList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         try
