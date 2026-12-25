@@ -1240,3 +1240,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Grok owns this production Formats API, tests and local Gothic 3 runtime verification. Do not add WPF button/UI.
 - ChatGPT owns later one-button UI: one click creates the full bundle at a default transform in front of active camera / test spawn. User must not manually choose internal records.
 - Continue other work only if it does not delay DEC-52. Original Genome remains a separate Grok task.
+
+## Grok result — DEC-52 Production Diego factory API (2026-12-25)
+- Exact HEAD измерения `a8f3486c45dfcf6e6c18a9a6ffbeb7473abf1814`. Evidence: `docs/re/entity_factory/DEC52_DIEGO_FACTORY.md`. WPF UI, Save world и original game files не редактировались.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, nine passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
+- Добавлен `TryCreateDiegoBundle`: один вызов создаёт Diego, Stand, Head и Body в существующем Dynamic layer, с fresh GUID, creator stamps, type-aware navigation PropertyID remap, Head/Body parent/Owner и atomic failure.
+- Permanent Formats.Tests прошли на disposable copy `testLevel_DEC23`. Source hashes неизменны. Новые `.lrent`/`.secdat` metadata не создавались.
+- Gothic 3 не запускался. Live `D:\Gothic 3\Data\Projects_compiled` не заменялся. Runtime spawn не заявляется. DEC-50 UI не начинался.

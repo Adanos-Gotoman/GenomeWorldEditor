@@ -1198,6 +1198,137 @@ if (File.Exists(liveStartSec))
     Check(liveStartBytes.AsSpan().SequenceEqual(startSecBytes), "live StartUp secdat byte-identical");
 }
 
+
+string Sha256File(string path) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
+var diegoCatalog = new WorldFile.DiegoFactoryCatalog();
+var testLevelLayer = @"D:\Data\testLevel_DEC23\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrentdat";
+var testLevelLrent = @"D:\Data\testLevel_DEC23\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrent";
+var testLevelSecdat = @"D:\Data\testLevel_DEC23\Projects_compiled\G3_World_01\testLevel01\testLevel01.secdat";
+Check(File.Exists(testLevelLayer) && File.Exists(testLevelLrent) && File.Exists(testLevelSecdat), "DEC-23 disposable Dynamic layer files present");
+Check(File.Exists(diegoCatalog.DiegoTplePath) && File.Exists(diegoCatalog.StandTplePath) && File.Exists(diegoCatalog.HeadTplePath) && File.Exists(diegoCatalog.BodyTplePath), "measured Diego bundle TPLE files present");
+Check(File.Exists(diegoCatalog.PaladinSeedPath) && File.Exists(diegoCatalog.SysDynSeedPath), "measured Diego bundle seed files present");
+var diegoSourceHashes = new Dictionary<string, string>
+{
+    [testLevelLayer] = Sha256File(testLevelLayer),
+    [testLevelLrent] = Sha256File(testLevelLrent),
+    [testLevelSecdat] = Sha256File(testLevelSecdat),
+    [diegoCatalog.DiegoTplePath] = Sha256File(diegoCatalog.DiegoTplePath),
+    [diegoCatalog.StandTplePath] = Sha256File(diegoCatalog.StandTplePath),
+    [diegoCatalog.HeadTplePath] = Sha256File(diegoCatalog.HeadTplePath),
+    [diegoCatalog.BodyTplePath] = Sha256File(diegoCatalog.BodyTplePath),
+    [diegoCatalog.PaladinSeedPath] = Sha256File(diegoCatalog.PaladinSeedPath),
+    [diegoCatalog.SysDynSeedPath] = Sha256File(diegoCatalog.SysDynSeedPath)
+};
+Check(diegoSourceHashes[testLevelLayer] == "76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E", "testLevel_DEC23 Dynamic layer baseline SHA-256");
+Check(diegoSourceHashes[diegoCatalog.DiegoTplePath] == "3311EAFD020994A8785D42EC2A1E1812E5A595660C778D76D50A925B9FE29998", "Diego TPLE baseline SHA-256");
+Check(diegoSourceHashes[diegoCatalog.StandTplePath] == "B73F9B97838039C8DBAE6A01203911C56B393A1E0CBCCF96CA15640C3E877CE5", "Stand TPLE baseline SHA-256");
+
+var diegoCopyDir = Path.Combine(Path.GetTempPath(), "gwe-dec52-factory-tests");
+Directory.CreateDirectory(diegoCopyDir);
+var diegoCopyPath = Path.Combine(diegoCopyDir, "testLevel01.lrentdat");
+File.Copy(testLevelLayer, diegoCopyPath, true);
+var diegoCopyBefore = File.ReadAllBytes(diegoCopyPath);
+var diegoFailCatalog = new WorldFile.DiegoFactoryCatalog { DataRoot = @"D:\missing-gwe-dec52" };
+var diegoMatrix = new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -1400, 0, 50, 1 };
+Check(!WorldFile.TryCreateDiegoBundle(diegoCopyPath, diegoFailCatalog, diegoMatrix, out var diegoFailResult),
+    "Diego factory rejects a missing measured catalog: " + diegoFailResult.Error);
+Check(File.ReadAllBytes(diegoCopyPath).AsSpan().SequenceEqual(diegoCopyBefore),
+    "failed Diego factory leaves the destination file byte-for-byte unchanged");
+var diegoMemoryFail = WorldFile.Open(diegoCopyBefore, diegoCopyPath + "#fail");
+Check(!WorldFile.TryCreateDiegoBundle(diegoMemoryFail, diegoFailCatalog, diegoMatrix, out _),
+    "in-memory Diego factory rejects a missing measured catalog");
+Check(diegoMemoryFail.Bytes().AsSpan().SequenceEqual(diegoCopyBefore) && diegoMemoryFail.Ents.Count == 0,
+    "failed in-memory Diego factory leaves the destination document unchanged");
+
+Check(WorldFile.TryCreateDiegoBundle(diegoCopyPath, diegoCatalog, diegoMatrix, out var diegoBundle),
+    "Diego factory creates the complete bundle in a disposable testLevel_DEC23 copy: " + diegoBundle.Error);
+Check(diegoBundle.Success && diegoBundle.DiegoIndex == 0 && diegoBundle.StandIndex == 1 && diegoBundle.HeadIndex == 2 && diegoBundle.BodyIndex == 3,
+    "Diego factory returns the four created entity indices");
+var diegoGuids = new[] { diegoBundle.DiegoGuid, diegoBundle.StandGuid, diegoBundle.HeadGuid, diegoBundle.BodyGuid };
+Check(diegoGuids.All(g => g != null && g.Length == 16) && diegoGuids.Select(Convert.ToHexString).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 4,
+    "Diego factory returns four fresh unique GUIDs");
+var reopenedDiego = WorldFile.Open(File.ReadAllBytes(diegoCopyPath), diegoCopyPath);
+Check(reopenedDiego.Ents.Count == 4 && reopenedDiego.Links.Count == 2, "reopened Diego bundle has four entities and Head/Body parent links");
+Check(reopenedDiego.Ents[0].Name == "Diego" && reopenedDiego.Ents[1].Name == "Stand" && reopenedDiego.Ents[2].Name == "Head_Diego" && reopenedDiego.Ents[3].Name == "Body_Out_Novice_02",
+    "reopened Diego bundle keeps measured instance names");
+Check(reopenedDiego.Ents[0].Guid.SequenceEqual(diegoBundle.DiegoGuid) && reopenedDiego.Ents[1].Guid.SequenceEqual(diegoBundle.StandGuid) && reopenedDiego.Ents[2].Guid.SequenceEqual(diegoBundle.HeadGuid) && reopenedDiego.Ents[3].Guid.SequenceEqual(diegoBundle.BodyGuid),
+    "reopened Diego bundle keeps the four created GUIDs");
+Check(reopenedDiego.Ents[0].HasEntityCreatorStamp && Convert.ToHexString(reopenedDiego.Ents[0].EntityCreatorStamp) == "AF238290D40B354793440B9BD0F5144800000000",
+    "reopened Diego keeps the measured Diego creator stamp");
+Check(reopenedDiego.Ents[1].HasEntityCreatorStamp && Convert.ToHexString(reopenedDiego.Ents[1].EntityCreatorStamp) == "8B5872C18FD4F24BBA2EA6BA8BC3C4C900000000",
+    "reopened Stand keeps the measured Stand creator stamp");
+Check(reopenedDiego.Ents[2].HasEntityCreatorStamp && Convert.ToHexString(reopenedDiego.Ents[2].EntityCreatorStamp) == "E2B57C4F8F3A0B40B4D4F3B76171341400000000",
+    "reopened Head keeps the measured Head creator stamp");
+Check(reopenedDiego.Ents[3].HasEntityCreatorStamp && Convert.ToHexString(reopenedDiego.Ents[3].EntityCreatorStamp) == "26BF147E4688B546977F6C6F377EC31C00000000",
+    "reopened Body keeps the measured Body creator stamp");
+var diegoNpcClasses = new[] { "gCNavigation_PS", "eCRigidBody_PS", "eCCollisionShape_PS", "gCCharacterMovement_PS", "gCNPC_PS", "gCInventory_PS", "gCScriptRoutine_PS", "gCInteraction_PS", "gCDamage_PS", "gCDamageReceiver_PS", "gCFocus_PS", "gCDialog_PS", "eCIlluminated_PS", "gCParty_PS", "gCEffect_PS", "eCVisualAnimation_PS" };
+Check(reopenedDiego.Ents[0].Classes.SequenceEqual(diegoNpcClasses), "reopened Diego keeps all 16 NPC Property Sets in order");
+Check(reopenedDiego.Ents[1].Classes.SequenceEqual(new[] { "gCAIHelper_FreePoint_PS", "gCInteraction_PS" }), "reopened Stand keeps both FreePoint Property Sets");
+Check(reopenedDiego.Ents[2].Classes.SequenceEqual(new[] { "gCItem_PS", "gCInteraction_PS", "eCVisualAnimation_PS" }) && reopenedDiego.Ents[3].Classes.SequenceEqual(new[] { "gCItem_PS", "gCInteraction_PS", "eCVisualAnimation_PS" }),
+    "reopened Head and Body keep the measured 3-set body-part layout");
+var diegoNav = reopenedDiego.BodyOf(0).Classes.Single(c => c.Name == "gCNavigation_PS");
+string standHex = Convert.ToHexString(diegoBundle.StandGuid);
+foreach (string pointName in new[] { "WorkingPoint", "RelaxingPoint", "SleepingPoint" })
+{
+    var point = diegoNav.Fields.Single(f => f.Name == pointName);
+    Check(point.ValueKind == WorldFile.FieldValueKind.PropertyId && point.PropertyIdGuidHex == standHex && point.PropertyIdOpaqueTail.SequenceEqual(new byte[4]),
+        "reopened Diego " + pointName + " resolves to the new Stand and keeps the measured tail");
+}
+foreach (string arrayName in new[] { "WorkingPoints", "RelaxingPoints", "SleepingPoints" })
+{
+    var navArray = diegoNav.Fields.Single(f => f.Name == arrayName);
+    Check(navArray.ValueKind == WorldFile.FieldValueKind.PropertyIdArray && navArray.PropertyIdArrayGuidHex.Count == 2 && navArray.PropertyIdArrayGuidHex.All(g => g == standHex),
+        "reopened Diego " + arrayName + " entries resolve to the new Stand");
+    Check(navArray.RawData.AsSpan(21, 4).SequenceEqual(new byte[4]) && navArray.RawData.AsSpan(41, 4).SequenceEqual(Convert.FromHexString("1BF40800")),
+        "reopened Diego " + arrayName + " keeps measured PropertyID tails");
+}
+var zoneId = diegoNav.Fields.Single(f => f.Name == "LastUseableNavigationZoneID");
+Check(zoneId.PropertyIdGuidHex == "9F6F36FD4EEF5044A60F3A5368FC2775",
+    "Diego factory does not blanket-replace unrelated navigation PropertyIDs");
+Check(!reopenedDiego.BodyOf(0).HasEntityParent && !reopenedDiego.BodyOf(1).HasEntityParent,
+    "empty testLevel Dynamic layer keeps Diego and Stand as roots");
+Check(reopenedDiego.BodyOf(2).HasEntityParent && reopenedDiego.BodyOf(2).ParentName == "Diego" && reopenedDiego.BodyOf(2).ParentGuid.SequenceEqual(diegoBundle.DiegoGuid),
+    "reopened Head parent resolves to Diego");
+Check(reopenedDiego.BodyOf(3).HasEntityParent && reopenedDiego.BodyOf(3).ParentName == "Diego" && reopenedDiego.BodyOf(3).ParentGuid.SequenceEqual(diegoBundle.DiegoGuid),
+    "reopened Body parent resolves to Diego");
+foreach (int childIndex in new[] { 2, 3 })
+{
+    var owner = reopenedDiego.BodyOf(childIndex).Classes.Single(c => c.Name == "gCInteraction_PS").Fields.Single(f => f.Name == "Owner");
+    Check(owner.RawData.Length == 23 && owner.ProxyReference != null && !owner.ProxyReference.IsNull && owner.ProxyReference.GuidBytes.SequenceEqual(diegoBundle.DiegoGuid) && owner.ProxyReference.OpaqueTail.SequenceEqual(new byte[4]),
+        reopenedDiego.Ents[childIndex].Name + " Owner proxy resolves to Diego with the measured tail");
+    int childMatrix = reopenedDiego.Ents[childIndex].Span.Matrix - reopenedDiego.Ents[childIndex].Span.Start;
+    var childLocal = Enumerable.Range(0, 16).Select(i => BitConverter.ToSingle(reopenedDiego.Raw[childIndex], childMatrix + 64 + i * 4)).ToArray();
+    Check(childLocal.SequenceEqual(new float[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 }),
+        reopenedDiego.Ents[childIndex].Name + " local transform is identity under Diego");
+}
+Check(Enumerable.Range(0, 16).All(i => Math.Abs(reopenedDiego.Ents[0].World[i] - diegoMatrix[i]) < 0.001f),
+    "reopened Diego keeps the requested world transform");
+Check(Math.Abs(reopenedDiego.Ents[1].World[12] + 1400) < 0.001f && Math.Abs(reopenedDiego.Ents[1].World[13]) < 0.001f && Math.Abs(reopenedDiego.Ents[1].World[14] - 40) < 0.001f,
+    "reopened Stand keeps the measured Z-10 spawn offset");
+Check(Enumerable.Range(0, 16).All(i => Math.Abs(reopenedDiego.Ents[2].World[i] - diegoMatrix[i]) < 0.001f) && Enumerable.Range(0, 16).All(i => Math.Abs(reopenedDiego.Ents[3].World[i] - diegoMatrix[i]) < 0.001f),
+    "reopened Head and Body keep Diego world transform");
+byte[] diegoRoundTrip = reopenedDiego.Bytes();
+Check(WorldFile.Open(diegoRoundTrip, diegoCopyPath + "#roundtrip").Bytes().AsSpan().SequenceEqual(diegoRoundTrip),
+    "Diego bundle document is byte-stable after a second reopen");
+
+var paladinDiegoDoc = WorldFile.Open(File.ReadAllBytes(paladinPath), paladinPath + "#diego-root");
+int paladinCountBeforeDiego = paladinDiegoDoc.Ents.Count;
+Check(WorldFile.TryCreateDiegoBundle(paladinDiegoDoc, diegoCatalog, diegoMatrix, out var paladinDiegoBundle),
+    "Diego factory creates the bundle in a Dynamic layer that already has RootEntity: " + paladinDiegoBundle.Error);
+Check(paladinDiegoDoc.Ents.Count == paladinCountBeforeDiego + 4, "RootEntity destination receives four new bundle records");
+var reopenedPaladinDiego = WorldFile.Open(paladinDiegoDoc.Bytes(), paladinPath + "#diego-root-reopen");
+Check(reopenedPaladinDiego.BodyOf(paladinDiegoBundle.DiegoIndex).ParentName == "RootEntity" && reopenedPaladinDiego.BodyOf(paladinDiegoBundle.StandIndex).ParentName == "RootEntity",
+    "Diego and Stand parent to existing RootEntity");
+Check(reopenedPaladinDiego.BodyOf(paladinDiegoBundle.HeadIndex).ParentName == "Diego" && reopenedPaladinDiego.BodyOf(paladinDiegoBundle.BodyIndex).ParentName == "Diego",
+    "Head and Body still parent to Diego when RootEntity exists");
+
+foreach (var pair in diegoSourceHashes)
+    Check(Sha256File(pair.Key) == pair.Value, "Diego factory leaves source file unchanged: " + pair.Key);
+Check(File.ReadAllBytes(testLevelLayer).AsSpan().SequenceEqual(diegoCopyBefore),
+    "disposable Diego factory test does not rewrite the DEC-23 source layer");
+
+Console.WriteLine("DEC-52 Diego factory tests passed.");
+
 Console.WriteLine("Local corpus format-gap tests passed.");
 Check(shyb.Links.Count == 15, "SHyb link count");
 Check(shyb.Links[0][0] == 0 && shyb.Links[0][1] == 1, "SHyb link 0->1");
