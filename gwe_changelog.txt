@@ -829,3 +829,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - `[Missing]` and filename labels survive `StampSectorRow`. Artifact rows have no assign `+`. Eye glyph is empty and eye click does not affect the viewport. Manifest diagnostic counts stems.
 - `1f75a65` list ordinal is retained on header/data pairs and shown in details. Flattened index remains the synthetic key only.
 - Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — DEC-47 malformed manifest stem hardening
+- Manifest stems are now validated before constructing sibling paths. Empty names, `.` / `..`, rooted/drive-qualified values, separators, and NUL are classified Invalid; no `Path.Combine` is performed for them.
+- Invalid entries retain their original stem, list role, and per-list ordinal, appear as `[Invalid]`, and are non-navigable. Missing remains reserved for a valid plain stem whose exact sibling does not exist. No fallback or normalization is introduced.
+- Commits `5e5b91d` and `19982e3`. Exact-HEAD WPF build and synthetic malformed-stem verification are pending; no interactive acceptance is claimed.
