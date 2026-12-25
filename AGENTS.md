@@ -1209,3 +1209,34 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Retail Diego WorkingPoint resolves to SysDyn Stand FreePoint. Link direction is NPC `bCPropertyID` -> FreePoint GUID. Census npc=10279 wpResolved=2481 wpUnresolved=7757 wpTemplateDefault=4992, so FreePoint is not proven mandatory for spawn.
 - TEMP prototype on a copy of `testLevel_DEC23` `testLevel01.lrentdat` appended Diego, Stand, Head and Body, then remapped Working/Relaxing/Sleeping IDs to the new FreePoint. Reopen kept class order, stamps, transforms and the remapped link. Source hashes were unchanged.
 - Current DEC-49 writer still leaves TPLE WorkingPoint defaults and does not write parent links or Head/Body Owner proxies. Gothic 3 was not launched. DEC-50 UI was not started.
+
+## DEC-52 — Production Diego factory API (next Grok task; 2026-12-25)
+
+### Goal
+- Convert the measured DEC-51 TEMP prototype into a tested production Formats API, without adding UI. The UI remains ChatGPT's responsibility after the API contract is stable.
+- One factory operation must create a complete Diego bundle in an existing Dynamic layer: Diego NPC + Stand FreePoint + Head + Body, with fresh unique GUIDs, complete parent/Owner relations, and all NPC navigation PropertyID references remapped to the new Stand.
+- Never modify retail source files. Work only on disposable project copies.
+
+### Required implementation
+1. Add a narrowly scoped factory API (e.g. `TryCreateDiegoBundle`) using measured original TPLE/seed data and DEC-49 append path. Keep the public contract simple: destination file, source catalog/data provider, requested world transform; return created entity IDs/GUIDs and diagnostics.
+2. Extend writer support for PropertyID remapping in a type-aware way. For Diego's gCNavigation_PS, remap WorkingPoint, RelaxingPoint, SleepingPoint and arrays using exact measured 16-byte PropertyID layout. Do not blanket-replace arbitrary 16-byte sequences.
+3. Create Stand using measured 2-set TPLE and compatible seed. Remap Diego navigation references to the fresh Stand GUID. Preserve measured tails and string-table references.
+4. Create Head_Diego and Body_Out_Novice_02. Add parent relations to Diego and set Head/Body `gCInteraction_PS.Owner` to Diego's fresh GUID using exact measured proxy representation. Ensure entity parent links and local/world transforms are correct.
+5. Ensure creation is atomic: on any failure destination remains byte-for-byte unchanged. Provide snapshot/rollback or stage all output in memory before commit. Generate all GUIDs once per operation and reject collisions against destination and bundle.
+6. Expose a single factory API suitable for later one-button UI. Do not require the user to select seeds, TPLEs, FreePoint or child objects.
+
+### Tests and proof
+- Add permanent Formats.Tests for complete bundle, 4 fresh unique GUIDs, expected creator stamps, all 16 NPC classes and 2 FreePoint classes, Diego Working/Relaxing/Sleeping links resolve to the new Stand, Head/Body parent and Owner resolve to Diego, all transforms persist after Bytes()/reopen, source/destination seed files unchanged, and failed operation is atomic.
+- Test in a disposable copy of `testLevel_DEC23` using its existing registered Dynamic layer. Do not invent `.lrent`/`.secdat` metadata.
+- Build full solution and Formats.Tests with `--no-incremental`; run full harness and report exact HEAD, SDK/runtime, warnings, all suite lines.
+- Then run Gothic 3 against disposable world copy and verify spawned Diego. If the editor/game pipeline cannot yet load it, identify exact blocker and do not claim runtime success.
+
+### Evidence references
+- `docs/re/entity_factory/DEC51_DIEGO_NPC.md` is the measured source of truth. It documents exact TPLE paths, class order, seed IDs, GUID fields, FreePoint link direction, test world, temp prototype and known writer gaps.
+- Critical measured relation: NPC gCNavigation_PS PropertyID -> FreePoint GUID; FreePoint does not store NPC GUID. Retail Diego has Head/Body child records whose Owner proxies target Diego.
+- FreePoint is not proven mandatory for spawn in general, but Diego's actual WorkingPoint resolves to a Stand. For the one-click Diego bundle create and link a new Stand as measured.
+
+### Coordination
+- Grok owns this production Formats API, tests and local Gothic 3 runtime verification. Do not add WPF button/UI.
+- ChatGPT owns later one-button UI: one click creates the full bundle at a default transform in front of active camera / test spawn. User must not manually choose internal records.
+- Continue other work only if it does not delay DEC-52. Original Genome remains a separate Grok task.
