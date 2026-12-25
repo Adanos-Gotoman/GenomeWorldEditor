@@ -973,3 +973,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 
 2026-12-25 — DEC-52 assigned: production one-click Diego bundle factory
 - Grok converts the measured DEC-51 TEMP prototype into a production Formats API: Diego + Stand FreePoint + Head + Body, fresh GUIDs, NPC navigation PropertyID remap, parent links and Head/Body Owner proxies. Must be atomic and covered by permanent harness tests. Runtime Gothic 3 validation on disposable world required. No WPF UI; ChatGPT owns one-button UI after API contract stabilizes.
+
+
+2026-12-25 — DEC-53 first one-click Diego UI integration
+- Viewport RMB menu now has Create Entity -> Dynamic -> Diego (NPC), calling the production Diego bundle factory. Static branch is visible but disabled.
+- Action requires an open project, configured Data folder and exactly one existing SysDyn `.lrentdat`; refuses ambiguous targets. Writes a timestamped backup before factory call. No second confirmation dialog. Initial placement is camera target +25 units.
+- Build/UI runtime verification pending. Use disposable project only; do not invoke on retail game data.
