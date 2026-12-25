@@ -280,14 +280,6 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             return true;
         }
 
-        private static byte[] BufferFor(float[] values)
-        {
-            var bytes = new byte[12];
-            if (values != null && values.Length >= 3)
-                Buffer.BlockCopy(values, 0, bytes, 0, 12);
-            return bytes;
-        }
-
         /// <summary>
         /// Append a Dynamic Entity using an existing same-document record as the measured
         /// common-envelope seed and the TPLE's converted Property Sets as the entity body.
@@ -490,10 +482,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 Buffer.BlockCopy(seed.EntityCreatorStamp, 0, entity.EntityCreatorStamp, 0, 20);
             }
             Array.Copy(worldMatrix, entity.World, 16);
-            Buffer.BlockCopy(copy, matrixOffset + 128, BufferFor(entity.TreeMin), 0, 12);
-            Buffer.BlockCopy(copy, matrixOffset + 140, BufferFor(entity.TreeMax), 0, 12);
-            Buffer.BlockCopy(copy, matrixOffset + 176, BufferFor(entity.NodeMin), 0, 12);
-            Buffer.BlockCopy(copy, matrixOffset + 188, BufferFor(entity.NodeMax), 0, 12);
+            Buffer.BlockCopy(copy, matrixOffset + 128, entity.TreeMin, 0, 12);
+            Buffer.BlockCopy(copy, matrixOffset + 140, entity.TreeMax, 0, 12);
+            Buffer.BlockCopy(copy, matrixOffset + 176, entity.NodeMin, 0, 12);
+            Buffer.BlockCopy(copy, matrixOffset + 188, entity.NodeMax, 0, 12);
             for (int i = 0; i < prepared.PropertySets.Count; i++)
                 entity.Classes.Add(prepared.PropertySets[i].Name ?? "");
             entity.Span.Start = 0;
