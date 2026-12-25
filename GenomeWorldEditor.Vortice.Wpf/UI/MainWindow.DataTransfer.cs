@@ -186,7 +186,7 @@ public partial class MainWindow
         {
             _resolver.Paks = _paks;
             _resolver.IndexRoots();
-            var wizard = new StaticEntityWizardWindow(_resolver) { Owner = this };
+            var wizard = new StaticEntityWizardWindow(_resolver, _thumbnails) { Owner = this };
             if (wizard.ShowDialog() != true || string.IsNullOrWhiteSpace(wizard.SelectedResourcePath)) return;
 
             string path = wizard.SelectedResourcePath;
