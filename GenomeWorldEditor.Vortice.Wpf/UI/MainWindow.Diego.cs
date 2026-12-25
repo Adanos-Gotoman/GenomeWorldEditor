@@ -92,13 +92,20 @@ public partial class MainWindow
             // Keep a byte-for-byte rollback copy before touching the selected project layer.
             File.Copy(destination, backup, false);
             var catalog = new WorldFile.DiegoFactoryCatalog { DataRoot = dataRoot };
+            // Spawn in front of the active camera, not on an arbitrary world X offset.
+            var eye = _camera.GetEye();
             var target = _camera.Target;
+            var forward = target - eye;
+            if (forward.LengthSquared() < 0.0001f)
+                throw new InvalidOperationException("Camera direction is degenerate; cannot choose a safe spawn transform.");
+            forward = System.Numerics.Vector3.Normalize(forward);
+            var spawn = eye + forward * 25f;
             float[] matrix =
             {
                 1,0,0,0,
                 0,1,0,0,
                 0,0,1,0,
-                target.X + 25f,target.Y,target.Z,1
+                spawn.X,spawn.Y,spawn.Z,1
             };
             if (!WorldFile.TryCreateDiegoBundle(destination, catalog, matrix, out var result))
             {
