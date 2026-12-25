@@ -186,7 +186,12 @@ internal sealed class StaticEntityWizardWindow : Window
         var detailPanel = new DockPanel();
         DockPanel.SetDock(_preview, Dock.Top);
         detailPanel.Children.Add(_preview);
-        detailPanel.Children.Add(_details);
+        detailPanel.Children.Add(new ScrollViewer
+        {
+            Content = _details,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
+        });
         Grid.SetColumn(detailPanel, 1);
         split.Children.Add(_assets);
         split.Children.Add(detailPanel);
