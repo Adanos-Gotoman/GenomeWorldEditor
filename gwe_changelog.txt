@@ -813,3 +813,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Typed `.secdat` rows expose Dynamic `.lrent`/`.lrentdat` and Geometry `.lrgeo`/`.lrgeodat` from the containing directory. KapDun U+00E4 stays Missing. No `.node` fallback.
 - Defects recorded: stem log now counts artifact rows; Entity stamp rewrites labels to full paths; eye glyph still toggles with hide count 0.
 - Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — DEC-47 corrections from Grok verification
+- Corrected three reported UI defects: manifest artifact rows now preserve their `[Missing]`/filename labels during `StampSectorRow`, never receive assignment affordances, and report actual layer-stem count (`artifact rows / 2`) rather than artifact count.
+- Viewport eye interaction now returns immediately for `manifest-*` tags; manifest artifact rows display no eye glyph. They remain logical navigation rows and cannot hide/show scene entities.
+- Commits: see `fix: preserve manifest artifact labels and stem counts`, `fix: disable viewport eye action for manifest artifacts`, `fix: hide eye glyph on manifest navigation rows`.
+- Exact-HEAD build/harness and manual UI checks are still pending after these corrections.
