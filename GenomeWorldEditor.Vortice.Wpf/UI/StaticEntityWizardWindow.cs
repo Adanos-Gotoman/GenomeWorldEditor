@@ -34,6 +34,7 @@ internal sealed class StaticEntityWizardWindow : Window
     private CancellationTokenSource? _previewCts;
     private CancellationTokenSource? _scanCts;
     private readonly Button _scan;
+    private readonly Button _copyReport;
     private readonly Image _preview;
     private readonly ListBox _assets;
     private readonly TextBox _search;
@@ -154,6 +155,29 @@ internal sealed class StaticEntityWizardWindow : Window
         };
         _scan.Click += async (_, _) => await ScanNodeSchemasAsync();
 
+        _copyReport = new Button
+        {
+            Content = "Copy report",
+            MinWidth = 110,
+            Padding = new Thickness(12, 6, 12, 6),
+            IsEnabled = false,
+            Background = UiTheme.Button,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.Border
+        };
+        _copyReport.Click += (_, _) =>
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(_details.Text))
+                {
+                    Clipboard.SetText(_details.Text);
+                    _status.Text = "NODE schema report copied to clipboard.";
+                }
+            }
+            catch (Exception ex) { _status.Text = "Could not copy report: " + ex.Message; }
+        };
+
         var cancel = new Button
         {
             Content = "Cancel",
@@ -199,6 +223,8 @@ internal sealed class StaticEntityWizardWindow : Window
         var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 10, 0, 0) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(_scan);
+        actions.Children.Add(new Border { Width = 8 });
+        actions.Children.Add(_copyReport);
         actions.Children.Add(new Border { Width = 8 });
         actions.Children.Add(_create);
         var cancelWrap = new Border { Margin = new Thickness(8, 0, 0, 0), Child = cancel };
@@ -319,6 +345,7 @@ internal sealed class StaticEntityWizardWindow : Window
             }, cts.Token);
 
             _details.Text = report.ToText();
+            _copyReport.IsEnabled = true;
             lock (warnings)
             {
                 if (warnings.Count > 0)
