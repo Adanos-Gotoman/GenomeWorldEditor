@@ -1152,3 +1152,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Loose 297 `.secdat`: geometry same-folder `.node` 2403/2. Misses are both KapDun U+00E4 stems; folder siblings keep U+005F or U+0434 and are not substituted. Dynamic same-stem `.node` 0/100.
 - Double-click of an existing `.node` artifact reveals the file and expands payload through `ReadPayloadRows`. `0x1E` uses `UnwrappedNodeFile.Read`; other `.node` files use `WorldFile.Open`. Seven `0x38`/`0x48` files still fail `need GENOMFLE`. `UnwrappedNode3848File` is not dispatched.
 - Interactive WPF UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved.
+
+
+## DEC-50 — viewport-first Dynamic placement (supersedes Entity Admin wizard plan)
+- User-facing workflow must be simple and viewport-centered. Do not make the user manually select a seed record, raw `.lrentdat` file, GUID, or internal string-table details.
+- Entity Admin remains the searchable TPLE/entity catalogue and advanced inspector. User selects a template there (or via viewport Create menu), then invokes Place/Create in Viewport.
+- First usable interaction: choose TPLE -> enter placement mode -> show preview/ghost if an existing preview asset can be resolved -> click a point in the viewport -> adjust with existing transform gizmo -> commit. Name may default from template with optional rename; GUID is generated automatically.
+- Editor internally resolves active project/sector and target Dynamic layer from placement position, selects a compatible measured seed, calls the DEC-49 writer, updates the in-memory scene/catalog and persists through the existing save path. Seed selection and writer calls are implementation details, never user steps.
+- Initial scope: placement into an existing sector Dynamic layer. If no Dynamic layer exists, do not ask user to manufacture metadata; only create/register one if the `.lrent`/`.secdat` pattern is proven from existing project files. Otherwise give a clear actionable message and record the missing format evidence.
+- Keep the first vertical slice small: template selection, viewport placement, automatic GUID/name, save/reopen verification. Avoid building a multi-field technical creation wizard.
+- Preserve original game data; all write tests use a disposable project copy. Grok continues independent Sector Data/runtime verification. Original Genome remains separate.
