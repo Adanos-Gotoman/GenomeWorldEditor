@@ -1020,3 +1020,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Chosen resource reuses `PlaceMeshInFront`, the same scene placement path used by Data Browser drag/drop. No duplicate placement implementation was introduced.
 - Drag/drop remains the quick path; the wizard is the guided path when starting from Create Entity.
 - Current limitation: disk-indexed resources only; PAK-only resources are not selectable until the placement path can consume/materialize VFS resources. No native no-donor static record builder yet; current save still relies on donor/adoption.
+
+
+2026-12-26 — Static creation UX decision
+- Collision is not exposed in Static Entity creation or placement. The user selects a visual, places it, assigns a sector and saves.
+- Collision baking remains automatic during Build World. Internal format/build collision handling may remain, but no user-facing collision picker, checkbox, assignment or preview belongs in this workflow.
