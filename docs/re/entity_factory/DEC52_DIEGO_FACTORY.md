@@ -5,7 +5,7 @@
 **Владелец evidence:** Grok
 **HEAD измерения:** `a8f3486c45dfcf6e6c18a9a6ffbeb7473abf1814`
 **Тикет:** DEC-52 Production Diego factory API
-**Правило:** WPF UI, Save world и original game files не редактировались. Gothic 3 не запускался.
+**Правило:** WPF UI, Save world и original game files не редактировались. Gothic 3 запускал пользователь после копирования disposable мира.
 
 Связанные документы: [DEC51_DIEGO_NPC.md](DEC51_DIEGO_NPC.md), [README.md](README.md), [../lrentdat/DEC49_EXACT_HEAD.md](../lrentdat/DEC49_EXACT_HEAD.md), [../proxy/README.md](../proxy/README.md).
 
@@ -89,9 +89,19 @@ Stand ставится в requested transform с Z-10, как в DEC-51 prototyp
 
 ## 6. Gothic 3
 
-Процесс Gothic 3 не запускался. Live `D:\Gothic 3\Data\Projects_compiled` не заменялся.
+Этот чат не перезаписывал live `D:\Gothic 3\Data\Projects_compiled`. Пользователь скопировал disposable мир сам.
 
-Точный blocker: игра грузит loose `D:\Gothic 3\Data\Projects_compiled`. `HOW_TO_COPY.txt` требует удалить эту папку и скопировать disposable `Projects_compiled` на её место. Этот чат не перезаписывает original game data. Пользователь копирует миры сам. Runtime spawn нового Diego не наблюдался и не заявляется.
+Собранная копия: `D:\Data\testLevel_DEC52`. Factory записала Diego bundle в `testLevel01.lrentdat`:
+
+- размер 21215 байт, SHA-256 `000119EF345177F70BC362F65E1173C3402C0A789111680480147F01EA5A6B20`
+- Diego `-1400,0,50`, Stand `-1400,0,40`
+- GUID Diego `7DC5A62A26EF604ABC7829E2E1DD5007`, Stand `AA9E41C11E89F6489D3EEA4AD1C72F8E`
+- `.lrent` / `.secdat` не менялись
+- `D:\Data\testLevel` и `D:\Data\testLevel_DEC23` `testLevel01.lrentdat` остались SHA-256 `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+
+После копирования пользователя live game `D:\Gothic 3\Data\Projects_compiled\G3_World_01\testLevel01\testLevel01.lrentdat` совпал с этой копией: 21215 байт, тот же SHA-256. Игровой ландшафтный меш остался 8734 байта.
+
+Пользователь прислал скриншот Gothic 3: NPC с именем «Диего», голова и тело на месте, мир testLevel загружен. Затем пользователь подтвердил: «со спавно порядок». Runtime spawn Diego в Gothic 3 принят по этой пользовательской проверке.
 
 GWE WPF / Save world по-прежнему не вызывают `TryCreateDiegoBundle`. DEC-50 UI не начинался.
 

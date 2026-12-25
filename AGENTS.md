@@ -1247,3 +1247,8 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Добавлен `TryCreateDiegoBundle`: один вызов создаёт Diego, Stand, Head и Body в существующем Dynamic layer, с fresh GUID, creator stamps, type-aware navigation PropertyID remap, Head/Body parent/Owner и atomic failure.
 - Permanent Formats.Tests прошли на disposable copy `testLevel_DEC23`. Source hashes неизменны. Новые `.lrent`/`.secdat` metadata не создавались.
 - Gothic 3 не запускался. Live `D:\Gothic 3\Data\Projects_compiled` не заменялся. Runtime spawn не заявляется. DEC-50 UI не начинался.
+
+## Grok result — DEC-52 Gothic 3 runtime spawn (2026-12-25)
+- Disposable мир `D:\Data\testLevel_DEC52` собран через `TryCreateDiegoBundle`. `testLevel01.lrentdat` 21215 байт, SHA-256 `000119EF345177F70BC362F65E1173C3402C0A789111680480147F01EA5A6B20`. Diego `-1400,0,50`, Stand `-1400,0,40`. Source `D:\Data\testLevel` и `D:\Data\testLevel_DEC23` не менялись.
+- Этот чат live game data не перезаписывал. Пользователь скопировал `Projects_compiled` сам. После копирования game `testLevel01.lrentdat` совпал с DEC52 copy. Игровой `New_Landscape_Cell_00.xcmsh` остался 8734 байта.
+- Пользователь прислал скриншот Gothic 3 с NPC «Диего» и подтвердил, что со спавном порядок. Runtime spawn Diego принят. DEC-50 UI не начинался.

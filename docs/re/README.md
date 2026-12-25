@@ -150,4 +150,4 @@
 
 - **DEC-51 Diego NPC creation evidence** — HEAD `e8380ca`. Canonical Diego TPLE/instance, 16-set NPC chain, FreePoint link and TEMP prototype measured. Gothic 3 load was not run. См. [entity_factory/DEC51_DIEGO_NPC.md](entity_factory/DEC51_DIEGO_NPC.md).
 
-- **DEC-52 production Diego factory API** — HEAD `a8f3486`. `TryCreateDiegoBundle` создаёт Diego + Stand + Head + Body на disposable `testLevel_DEC23` copy. Gothic 3 load не запускался. См. [entity_factory/DEC52_DIEGO_FACTORY.md](entity_factory/DEC52_DIEGO_FACTORY.md).
+- **DEC-52 production Diego factory API** — HEAD `a8f3486`. `TryCreateDiegoBundle` создаёт Diego + Stand + Head + Body на disposable `testLevel_DEC23` copy. Пользователь подтвердил Gothic 3 spawn Diego из `D:\Data\testLevel_DEC52`. См. [entity_factory/DEC52_DIEGO_FACTORY.md](entity_factory/DEC52_DIEGO_FACTORY.md).
