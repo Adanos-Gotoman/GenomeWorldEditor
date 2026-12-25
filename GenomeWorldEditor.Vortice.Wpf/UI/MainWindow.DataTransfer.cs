@@ -177,39 +177,36 @@ public partial class MainWindow
             string.IsNullOrWhiteSpace(_openWorldDir) || !Directory.Exists(_openWorldDir) ||
             SectorStamp.IsLibrary(_projectDir))
         {
-            MessageBox.Show(this, "Open a writable GWE world project before placing a static object.",
+            MessageBox.Show(this, "Open a writable GWE world project before creating a static object.",
                 "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        if (DataList.SelectedItem is not DataListItem selected || selected.IsFolder || selected.IsBack)
+        try
         {
-            MessageBox.Show(this,
-                "In Data Browser, select a compiled static mesh (.xcmsh, .xmsh or .xnvmsh), then choose Create Entity → Static in the viewport.",
-                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+            var wizard = new StaticEntityWizardWindow(_resolver) { Owner = this };
+            if (wizard.ShowDialog() != true || string.IsNullOrWhiteSpace(wizard.SelectedResourcePath)) return;
 
-        string? path = ResolveDataPath(selected);
-        string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path) ||
-            ext is not (".xcmsh" or ".xmsh" or ".xnvmsh"))
+            string path = wizard.SelectedResourcePath;
+            if (!File.Exists(path) || !IsPlaceableMesh(path) ||
+                Path.GetExtension(path).Equals(".xact", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetExtension(path).Equals(".xmac", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(this, "The selected resource is no longer available as a compiled static mesh.",
+                    "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            Log("Create Static Entity wizard: " + path);
+            PlaceMeshInFront(path);
+        }
+        catch (Exception ex)
         {
-            MessageBox.Show(this,
-                "The selected Data Browser item is not an available compiled static mesh. Actors, NPC templates, animations and .spt resources are not accepted by this static placement command.",
-                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            Log("Create Static Entity wizard failed: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-
-        if (_browserRoot != null && !BrowserFolders.Contains(_browserRoot, path))
-        {
-            MessageBox.Show(this, "The selected resource is outside the active Data Browser root.",
-                "Create Static Entity", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        Log("Create Static Entity: " + path);
-        PlaceMeshInFront(path);
     }
 
     private void DataList_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
