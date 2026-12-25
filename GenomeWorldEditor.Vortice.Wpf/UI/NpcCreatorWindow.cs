@@ -63,7 +63,6 @@ internal sealed class NpcCreatorWindow : Window
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
-        Grid.SetColumn(BuildSteps(), 0);
         var steps = BuildSteps();
         Grid.SetColumn(steps, 0);
         body.Children.Add(steps);
@@ -75,6 +74,9 @@ internal sealed class NpcCreatorWindow : Window
         body.Children.Add(preview);
         root.Children.Add(body);
         Content = root;
+        _name.TextChanged += (_, _) => UpdateSummary();
+        foreach (var picker in new[] { _body, _head, _armor, _weapon })
+            picker.SelectionChanged += (_, _) => UpdateSummary();
         UpdateSummary();
     }
 
