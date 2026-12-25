@@ -422,8 +422,9 @@ var appendedDynamicTask = reopenedDynamicAppend.BodyOf(appendedDynamicIndex).Cla
 Check(appendedDynamicTask.ValueKind == WorldFile.FieldValueKind.StringTableReference &&
       reopenedDynamicAppend.Table[BitConverter.ToUInt16(appendedDynamicTask.RawData, 0)] == "ZS_Guard",
     "reopened Dynamic Entity resolves template Property Set string references in the destination table");
-Check(Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[12] - appendedDynamicMatrix[12]) < 0.001f,
-    "reopened Dynamic Entity retains requested world position");
+Check(Enumerable.Range(0, 16).All(i =>
+        Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[i] - appendedDynamicMatrix[i]) < 0.001f),
+    "reopened Dynamic Entity retains all 16 requested world-matrix components");
 Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].TreeMin.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].TreeMin) &&
       reopenedDynamicAppend.Ents[appendedDynamicIndex].TreeMax.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].TreeMax) &&
       reopenedDynamicAppend.Ents[appendedDynamicIndex].NodeMin.SequenceEqual(dynamicAppendDoc.Ents[appendedDynamicIndex].NodeMin) &&
