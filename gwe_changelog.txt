@@ -910,3 +910,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added `WorldFile.TryAppendDynamicEntityFromTemplate`: appends a new LRENTDAT record using a same-document measured seed with envelope versions `0x40/0x53` and the exact same ordered Property Set names as the TPLE. It replaces the seed's class blocks with converted TPLE blocks, patches GUID/name/matrix, updates bounds and local transform, copies the seed's parent relationship, and uses the TPLE's 20-byte identity only when the measured seed already has a creator stamp. Unknown common-body fields remain copied from the seed; this is intentionally a constrained same-layout writer, not a universal TPLE serializer and not yet a blank-file factory.
 - Added harness coverage using the Paladin LRENTDAT/TPLE pair: append, serialize, reopen, verify GUID/name/creator stamp/class list/string references/position, and byte-stable second round-trip; reject a mismatched seed without mutation.
 - Commits: `78b3499`, `f391124`, `918d5f3`, `7d57646`, `d9a217e`, `a34b058`. Exact-HEAD build/harness and retail load remain pending.
+
+
+2026-12-25 — DEC-49 expanded: empty Dynamic shell + external seed source
+- Added `WorldFile.NewLrentShell`, parallel to the measured NODE shell builder: preserves only the LRENTDAT header, resets the table offset, starts with zero records and a fresh string table.
+- Added an external-seed overload of `TryAppendDynamicEntityFromTemplate`. It can append into the empty shell using a donor record from a separate measured `.lrentdat`; external-seed insertion is a root with world==local transform and does not import donor links.
+- The appended in-memory `Entity` now retains the seed mesh, bounds, envelope versions and creator semantics; translated bounds are reflected in the model as well as raw bytes.
+- Added harness coverage for empty shell creation, one-record append from the Paladin donor, serialization/reopen, GUID/name/creator stamp/world transform, and byte-stable second round-trip.
+- Commits: `dd57bca`, `f85d730`, `34e2ad6`, `52ec43c`, `925d56e`. Exact-HEAD build/harness and retail load pending.
