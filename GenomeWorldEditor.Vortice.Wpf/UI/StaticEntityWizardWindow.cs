@@ -209,9 +209,16 @@ internal sealed class StaticEntityWizardWindow : Window
     {
         string normalized = (path ?? "").Replace('\\', '/').Trim('/');
         string[] parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length >= 2 && string.Equals(parts[0], "Data", StringComparison.OrdinalIgnoreCase))
-            return parts[1];
-        return parts.Length >= 2 ? parts[0] : "Other";
+        foreach (string part in parts)
+        {
+            if (part.Equals("Data", StringComparison.OrdinalIgnoreCase) ||
+                part.Equals("_compiledMesh", StringComparison.OrdinalIgnoreCase) ||
+                part.Equals("_compiled", StringComparison.OrdinalIgnoreCase) ||
+                part.Equals("Projects_compiled", StringComparison.OrdinalIgnoreCase))
+                continue;
+            return part;
+        }
+        return "Other";
     }
 
     private void ApplyFilter()
