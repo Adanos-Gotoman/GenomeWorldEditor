@@ -703,3 +703,10 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### Sector Data — geometry header visibility
 - `.lrgeo` is the `gCGeometryLayer` header and `.lrgeodat` is its separate spatial-context/ContextBox data file. Both are now visible in the disk-authoritative Sector Data tree; neither is expandable pending a validated reader. Commit `3f724d7`.
 - Grok DEC-47 assigned to reconcile `.secdat` stem lists with retail `.lrent/.lrentdat` and `.lrgeo/.lrgeodat` paths, census missing/ambiguous/Unicode cases, and recommend manifest navigation model.
+
+
+## DEC-49 — Template-backed Dynamic Entity record append (constrained first writer)
+- Source implementation is in `WorldFile.TryAppendDynamicEntityFromTemplate`.
+- It currently requires a same-document seed record with envelope `gCEntity 0x40` / `eCDynamicEntity 0x53` and an exact ordered Property Set-name match to the selected TPLE. It replaces the class blocks with converted TPLE data and patches instance GUID, name string index and world/local transform. The seed's existing creator-stamp presence controls whether the TPLE 20-byte identity is written.
+- Non-template common-body fields are copied from the seed. Therefore this is not yet a universal TPLE writer, empty-layer factory, or game-accepted placement. The Paladin round-trip harness and exact-HEAD build are pending.
+- Next: verify writer, separate donor seed from destination, create a valid empty `.lrentdat` shell, then expose a minimal Entity Admin creation action and test a disposable world copy.
