@@ -69,8 +69,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         }
 
         /// <summary>
-        /// Validated in-memory input for a future Dynamic LRENTDAT record writer.
-        /// This is deliberately not a serialized record and contains no guessed envelope bytes.
+        /// Validated TPLE-derived input used by the measured-seed Dynamic LRENTDAT record appender.
+        /// It is not itself an on-disk record.
         /// </summary>
         public sealed class PreparedDynamicEntity
         {
@@ -135,6 +135,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             if (!TryConvertTemplatePropertySets(
                 header.PropertySetData, template.StringTable, mapStringIndex, out var propertySets))
                 return false;
+            for (int i = 0; i < propertySets.Count; i++)
+                if (propertySets[i]?.ClassBlock == null || propertySets[i].ClassBlock.Length == 0)
+                    return false;
 
             prepared = new PreparedDynamicEntity
             {
