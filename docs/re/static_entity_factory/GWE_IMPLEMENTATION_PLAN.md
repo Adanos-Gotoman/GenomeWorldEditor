@@ -109,3 +109,12 @@ Next: wire a small read-only report command/test fixture over representative unp
 - Still no retail corpus has been scanned from this session and no build/test runner is configured in the repository's GitHub Actions. Runtime validation remains outstanding.
 
 Next: connect this path scanner to the Static Entity wizard as an explicit read-only “Analyze NODE corpus” action, using the configured game/project roots. Display common signatures and opaque/remainder fields. Only after a real scan should we choose the minimal supported static class set and implement a no-donor writer.
+
+## STATIC-08 — wizard integration for schema evidence
+
+- Added an explicit **Analyze NODE corpus** action to the Static Entity wizard.
+- The action enumerates configured disk Data roots only, skips reparse-point directories, de-duplicates NODE paths, and scans asynchronously with progress and cancellation.
+- The report is shown in a scrollable details panel; the first 20 parse/access warnings are retained for diagnosis. This is read-only and does not alter the scene or game files.
+- Added a Windows GitHub Actions workflow for solution build plus the Formats regression harness. The workflow file is committed, but GitHub has not reported a run for the commit yet; build status remains unverified.
+
+Next: let the user run the corpus scan on the configured Gothic 3 Data roots and return the report. Use that evidence to identify common minimal static signatures, then design the smallest safe writer. Do not treat the current scene preview/placement + donor-copy save path as a no-donor factory.
