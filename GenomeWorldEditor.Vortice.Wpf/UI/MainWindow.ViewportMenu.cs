@@ -88,7 +88,15 @@ public partial class MainWindow
         var cm = new ContextMenu();
         var createEntity = new MenuItem { Header = "Create Entity" };
         var dynamic = new MenuItem { Header = "Dynamic" };
-        var createDiego = new MenuItem { Header = "Diego (NPC)" };
+        var createNpc = new MenuItem { Header = "Новый NPC..." };
+        createNpc.Click += (_, _) =>
+        {
+            var creator = new NpcCreatorWindow { Owner = this };
+            creator.ShowDialog();
+        };
+        dynamic.Items.Add(createNpc);
+        dynamic.Items.Add(new Separator());
+        var createDiego = new MenuItem { Header = "Тестовый персонаж: Diego" };
         createDiego.Click += CreateDiego_Click;
         dynamic.Items.Add(createDiego);
         var statik = new MenuItem { Header = "Static", IsEnabled = false, ToolTip = "Static placement is the next step." };
