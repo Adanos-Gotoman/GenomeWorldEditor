@@ -936,3 +936,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — DEC-49 compile fix
 - Added missing `using System.IO;` required by the seed-tail guard's `InvalidDataException` catch filter. Previous exact-HEAD build stopped at CS0246 before tests could run.
 - Commit: `cf87e848`. Full solution build, Formats.Tests build/harness and retail load remain pending on this new HEAD.
+
+
+2026-12-25 — DEC-50 planning gate
+- Audited current Entity Admin and save pipeline. Entity Admin is currently read-only for object creation (browse/inspect/template audit/show/copy GUID). `SectorSaveService` inserts scene objects by cloning/adopting donor records and does not invoke DEC-49's template-backed dynamic writer.
+- DEC-50 is therefore the next vertical slice after DEC-49 verification: connect TPLE selection + compatible seed + target `.lrentdat` + name/transform to the writer, then save/reopen a disposable project copy and verify in Entity Admin/viewport.
+- Creation of new layer registrations must rely on measured project metadata; no guessed `.lrent`/`.secdat` edits. DEC-50 implementation is blocked until DEC-49 exact-HEAD builds and harness pass.
