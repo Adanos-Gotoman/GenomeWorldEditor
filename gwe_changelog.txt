@@ -848,3 +848,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Invalid stems are rejected before `Path.Combine` / `File.Exists`. Rows stay visible as `[Invalid]` and non-navigable. Original stem, role and list ordinal are retained.
 - Valid plain stems still resolve exact siblings. KapDun U+00E4 remains Missing, not Invalid. Corpus invalidRows=0.
 - Solution build and Formats.Tests passed on this HEAD. Sector Data UI was not interactively accepted. DEC-17 remains open.
+
+
+2026-12-25 — Entity Admin proxy catalog sector-local resolution
+- `EntityAdminSource.Project.EnumerateLayerPaths` now resolves each `.node` / `.lrentdat` entity payload in the directory containing that sector's `.secdat` first, then falls back to the existing project-wide `Unique(leaf)` lookup only when the exact local sibling is absent.
+- This aligns project-wide proxy indexing with the selected-sector `EntityAdminSource` path, which already prefers the `.secdat` directory. A same-named file in another sector no longer makes a valid local payload ambiguous. HashSet still deduplicates the same physical path referenced more than once.
+- Comments distinguish the retail second-list geometry stem (`.lrgeo` / `.lrgeodat`) from its same-stem `.node` spatial-entity payload; this is supported by current DEC-47 corpus evidence (2403 same-folder `.node` siblings for 2405 geometry stems, with only KapDun Unicode misses). Grok DEC-48 remains responsible for independent call-chain/corpus reconciliation.
+- Commit `0bc5f81`. Exact-HEAD build, harness, and a synthetic duplicate-leaf regression are pending. No UI acceptance or retail playtest is claimed.
