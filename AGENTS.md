@@ -1162,3 +1162,13 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Initial scope: placement into an existing sector Dynamic layer. If no Dynamic layer exists, do not ask user to manufacture metadata; only create/register one if the `.lrent`/`.secdat` pattern is proven from existing project files. Otherwise give a clear actionable message and record the missing format evidence.
 - Keep the first vertical slice small: template selection, viewport placement, automatic GUID/name, save/reopen verification. Avoid building a multi-field technical creation wizard.
 - Preserve original game data; all write tests use a disposable project copy. Grok continues independent Sector Data/runtime verification. Original Genome remains separate.
+
+
+## DEC-50 — RMB Create Entity workflow (user's clarified interaction)
+- Viewport RMB context menu must expose `Create Entity` with two choices: `Dynamic` and `Static`.
+- `Dynamic` means the first implementation creates NPCs directly; do not ask the user to separately classify an entity as NPC. Since the user still needs to choose which NPC, Dynamic opens a filtered NPC TPLE chooser (templates whose parsed entity header/property sets identify `gCNPC_PS`), then enters viewport placement mode.
+- After NPC TPLE selection, create a preview/ghost in front of the active camera. User moves it to the desired location by viewport interaction and confirms placement; existing gizmo is used for later transform adjustment. The editor generates instance name/GUID and resolves sector, Dynamic layer and compatible seed internally.
+- `Static` is a separate branch for static mesh/entity placement; do not route it through the Dynamic writer. It can be implemented after the first NPC path if necessary, but keep the context menu branch visible as the intended workflow.
+- No technical seed/raw-file/GUID workflow exposed to user. Existing Entity Admin remains catalogue/inspector; it may host the filtered NPC template chooser but must not be a required technical wizard.
+- First vertical slice: RMB -> Create Entity -> Dynamic -> choose NPC template -> preview in front of camera -> place -> save/reopen. Target existing Dynamic layer first. Never invent new layer registration; prove `.lrent`/`.secdat` metadata from measured project data before creating a new layer.
+- All persistence tests use disposable project copies. Grok continues Sector Data/runtime verification independently.
