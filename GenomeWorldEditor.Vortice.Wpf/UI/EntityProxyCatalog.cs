@@ -17,6 +17,7 @@ internal sealed class EntityProxyCatalog
     internal TemplateCreatorStampResolver CreatorStampResolver { get; }
     internal int EntityFilesRead { get; }
     internal int EntityFilesFailed { get; }
+    internal string[] EntityFileIssues { get; }
     internal int EntityTargets { get; }
     internal int TemplateFilesRead { get; }
     internal int TemplateFilesFailed { get; }
@@ -25,13 +26,14 @@ internal sealed class EntityProxyCatalog
     private EntityProxyCatalog(
         EntityProxyResolver resolver,
         TemplateCreatorStampResolver creatorStampResolver,
-        int entityFilesRead, int entityFilesFailed, int entityTargets,
+        int entityFilesRead, int entityFilesFailed, string[] entityFileIssues, int entityTargets,
         int templateFilesRead, int templateFilesFailed, int templateTargets)
     {
         Resolver = resolver;
         CreatorStampResolver = creatorStampResolver;
         EntityFilesRead = entityFilesRead;
         EntityFilesFailed = entityFilesFailed;
+        EntityFileIssues = entityFileIssues ?? Array.Empty<string>();
         EntityTargets = entityTargets;
         TemplateFilesRead = templateFilesRead;
         TemplateFilesFailed = templateFilesFailed;
@@ -53,6 +55,7 @@ internal sealed class EntityProxyCatalog
         if (project == null) throw new ArgumentNullException(nameof(project));
 
         var entities = new List<EntityProxyResolver.Target>();
+        var entityFileIssues = new List<string>();
         int entityRead = 0, entityFailed = 0;
         string[] layerPaths = project.EnumerateLayerPaths();
         for (int i = 0; i < layerPaths.Length; i++)
@@ -74,7 +77,11 @@ internal sealed class EntityProxyCatalog
                 }
                 entityRead++;
             }
-            catch { entityFailed++; }
+            catch (Exception ex)
+            {
+                entityFailed++;
+                entityFileIssues.Add(path + " — " + ex.Message);
+            }
             if ((i + 1) % 100 == 0)
                 progress?.Report($"Proxy index: world layers {i + 1:N0}/{layerPaths.Length:N0}...");
         }
@@ -140,7 +147,7 @@ internal sealed class EntityProxyCatalog
         return new EntityProxyCatalog(
             new EntityProxyResolver(entities, templates),
             new TemplateCreatorStampResolver(creatorStampTemplates),
-            entityRead, entityFailed, entities.Count,
+            entityRead, entityFailed, entityFileIssues.ToArray(), entities.Count,
             templateRead, templateFailed, templates.Count);
     }
 }
