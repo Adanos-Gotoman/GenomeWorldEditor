@@ -1048,3 +1048,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Read-only review: `EntityProxyCatalog.EntityFileIssues` must retain one diagnostic per failed `.node` / `.lrentdat` parse, including exact path and exception message. Successful files still increment EntityFilesRead and contribute targets; failed files increment EntityFilesFailed only. Entity Admin `BuildProxyCatalog` must expose up to 30 diagnostics via `Status.ToolTip`, clear stale tooltip before rebuild, and leave summary counts intact.
 - Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests `--no-incremental`, full harness. Report exact HEAD, SDK/runtime, exit codes, warnings, all suite/skip lines. Compare project corpus counts with DEC48 report: geometry `.node` WorldFile.Open 2401/2 fail; dynamic `.lrentdat` 3 fail; do not reinterpret expected parser gaps as missing siblings.
 - Interactive UI acceptance remains separate; if unavailable, state not run. No source/fixture/report edits during verification. Original Genome remains separate from GWE.
+
+
+## Grok assignment — verify binary signature diagnostics for rejected Entity layers (2026-12-25)
+- Pull latest `gwe_projectStruct` HEAD after `f5b4835`.
+- Read-only review `EntityProxyCatalog.Build`: candidate bytes are read once; successful files unchanged; failed reads report exact path, byte length, ASCII signature, at most 24 leading bytes in hex, exception type and message. Check empty/unreadable path case, files shorter than 8 bytes, and no out-of-range `Encoding.ASCII.GetString` / `Convert.ToHexString`.
+- Run exact-HEAD solution Debug `--no-incremental`, Formats.Tests `--no-incremental`, full harness. Confirm DEC-48 corpus five known parse failures produce expected diagnostic families (2 unwrapped NODE; 1 StartUp property-object; 2 GENOMEDL 0x38) without opening any alternate parser. Do not edit source/fixtures/reports.
+- Interactive UI acceptance remains separate and open. No source-format acceptance or retail playtest is implied.
