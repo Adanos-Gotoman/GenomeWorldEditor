@@ -764,3 +764,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - Grok uses local game access to measure the canonical Diego TPLE/base chain, known-good instance, complete class list, FreePoint TPLE/instance and exact relation. Compare with other NPCs. Clone/adapt through DEC-49 or a documented extension, regenerate identifiers and remap references.
 - Required proof: build, harness, save/reopen, unique GUID/link checks, then launch Gothic 3 with disposable world and observe the new Diego. Viewport visibility or binary round-trip alone is insufficient.
 - Assistant implements one-button UI only after Grok returns a measured API/data contract. Retail originals must remain unchanged.
+
+
+## DEC-52 — Production Diego bundle factory API
+- Convert DEC-51's measured TEMP prototype into an atomic production Formats API creating Diego + Stand FreePoint + Head + Body with fresh GUIDs, remapped NPC PropertyIDs, parent links and Owner proxies.
+- Add permanent regression tests for structure, references, transforms, uniqueness, atomic failure, save/reopen and source immutability. Test on disposable testLevel_DEC23 using its already registered Dynamic layer.
+- Grok owns production Formats API, tests and local Gothic 3 runtime check; no WPF UI. ChatGPT integrates one-button UI after API contract is stable.
