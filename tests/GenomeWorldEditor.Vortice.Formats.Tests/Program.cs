@@ -93,6 +93,25 @@ Check(propertyIdIndex.FindCandidate(new byte[15]).Resolution == PropertyIdCandid
 Console.WriteLine("Proxy parser/resolver tests passed.");
 Console.WriteLine("PropertyID candidate index tests passed.");
 
+var emptyStaticInventory = StaticEntitySchemaInventory.Build(Array.Empty<WorldFile>());
+Check(emptyStaticInventory.FilesScanned == 0 &&
+      emptyStaticInventory.StaticVisualEntities == 0 &&
+      emptyStaticInventory.Signatures.Count == 0,
+      "static NODE schema inventory accepts an empty corpus");
+Check(emptyStaticInventory.ToText().Contains("STATIC NODE SCHEMA INVENTORY", StringComparison.Ordinal),
+      "static NODE schema inventory produces a readable report");
+Check(StaticEntitySchemaInventory.Build(null).FilesScanned == 0,
+      "static NODE schema inventory accepts a null input safely");
+
+var missingNodePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+    "gwe-static-schema-missing-" + Guid.NewGuid().ToString("N") + ".node");
+var pathInventory = StaticEntitySchemaInventory.BuildFromPaths(
+    new[] { missingNodePath, missingNodePath, "ignored-not-a-node.lrentdat" });
+Check(pathInventory.FilesVisited == 1 && pathInventory.FilesFailed == 1 &&
+      pathInventory.FilesScanned == 0,
+      "static NODE schema path scan deduplicates paths and reports unreadable NODE files");
+
+
 static void ExpectInvalid(Action action, string fragment, string message)
 {
     try
