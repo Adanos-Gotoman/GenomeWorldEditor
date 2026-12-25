@@ -55,12 +55,6 @@ public partial class MainWindow
             return;
         }
 
-        var confirm = MessageBox.Show(this,
-            "Create a new Diego (NPC + Stand FreePoint + Head + Body) in the currently open project's existing Dynamic layer?\n\n" +
-            "The original game Data folder is read-only for this operation. The selected project layer will be backed up before writing.",
-            "Create Diego", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
-
         string destination = candidates[0];
         string backup = destination + ".before-diego-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
         try
