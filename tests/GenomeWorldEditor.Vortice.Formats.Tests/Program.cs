@@ -417,11 +417,26 @@ Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].Classes.SequenceEqual(pal
 Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].HasEntityCreatorStamp &&
       reopenedDynamicAppend.Ents[appendedDynamicIndex].EntityCreatorStamp.SequenceEqual(Convert.FromHexString(paladinTple.EntityHeader.Guid)),
     "reopened Dynamic Entity uses the TPLE creator identity when the measured seed carries a creator stamp");
-var appendedDynamicTask = reopenedDynamicAppend.BodyOf(appendedDynamicIndex).Classes
-    .First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
-Check(appendedDynamicTask.ValueKind == WorldFile.FieldValueKind.StringTableReference &&
-      reopenedDynamicAppend.Table[BitConverter.ToUInt16(appendedDynamicTask.RawData, 0)] == "ZS_Guard",
-    "reopened Dynamic Entity resolves template Property Set string references in the destination table");
+void CheckTemplateTasks(WorldFile reopened, int index)
+{
+    foreach (string name in new[] { "CurrentTask", "LastTask" })
+    {
+        var source = paladinTple.EntityHeader!.Properties.Single(p =>
+            p.PropertySet == "gCScriptRoutine_PS" && p.Name == name);
+        var field = reopened.BodyOf(index).Classes
+            .Single(c => c.Name == "gCScriptRoutine_PS").Fields.Single(p => p.Name == name);
+        Check(source.Type == "bCString" && source.RawData.Length == 2 &&
+              field.ValueKind == WorldFile.FieldValueKind.StringTableReference &&
+              field.RawData.Length == 2, "template task string payload: " + name);
+        int sourceIndex = BitConverter.ToUInt16(source.RawData, 0);
+        int destinationIndex = BitConverter.ToUInt16(field.RawData, 0);
+        Check(sourceIndex < paladinTple.StringTable.Length &&
+              destinationIndex < reopened.Table.Count &&
+              reopened.Table[destinationIndex] == paladinTple.StringTable[sourceIndex],
+            "reopened Dynamic Entity retains TPLE task string: " + name);
+    }
+}
+CheckTemplateTasks(reopenedDynamicAppend, appendedDynamicIndex);
 Check(Enumerable.Range(0, 16).All(i =>
         Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[i] - appendedDynamicMatrix[i]) < 0.001f),
     "reopened Dynamic Entity retains all 16 requested world-matrix components");
@@ -456,8 +471,10 @@ Check(reopenedEmptyDynamic.Ents[0].Name == "GWE_Empty_Shell_Paladin" &&
 Check(reopenedEmptyDynamic.Ents[0].HasEntityCreatorStamp &&
       reopenedEmptyDynamic.Ents[0].EntityCreatorStamp.SequenceEqual(Convert.FromHexString(paladinTple.EntityHeader.Guid)),
     "empty-shell entity retains the TPLE creator identity");
-Check(Math.Abs(reopenedEmptyDynamic.Ents[0].World[12] - shellDynamicMatrix[12]) < 0.001f,
-    "empty-shell entity retains its world position");
+CheckTemplateTasks(reopenedEmptyDynamic, 0);
+Check(Enumerable.Range(0, 16).All(i =>
+        Math.Abs(reopenedEmptyDynamic.Ents[0].World[i] - shellDynamicMatrix[i]) < 0.001f),
+    "empty-shell entity retains all 16 requested world-matrix components");
 Check(reopenedEmptyDynamic.Bytes().AsSpan().SequenceEqual(emptyDynamicBytes),
     "empty Dynamic shell is byte-stable after reopen");
 
