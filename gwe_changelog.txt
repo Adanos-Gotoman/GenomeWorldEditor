@@ -958,3 +958,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — DEC-50 UX direction changed to viewport-first
 - User-facing creation should happen in the viewport, not through a technical Entity Admin wizard. Entity Admin is the TPLE catalogue/advanced inspector; seed choice, GUID generation, sector/layer routing and DEC-49 writer invocation are internal editor operations.
 - First vertical slice: choose TPLE, enter placement mode, click in viewport, adjust with existing gizmo, commit, save/reopen. Target existing Dynamic layer first; new layer creation only with measured `.lrent`/`.secdat` evidence.
+
+
+2026-12-25 — DEC-50 interaction clarified by user
+- Viewport RMB menu: Create Entity -> Dynamic / Static.
+- Dynamic directly denotes NPC creation; user does not separately label the object NPC. It opens an NPC-filtered TPLE chooser, then spawns a preview in front of camera for viewport placement. Instance identity, seed and sector/layer routing remain automatic internals.
+- Static is a separate static placement path and must not call the Dynamic writer.
