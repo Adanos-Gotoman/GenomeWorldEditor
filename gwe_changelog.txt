@@ -984,3 +984,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-25 — DEC-54 sector destination picker for Create Diego
 - Create Diego no longer hardcodes a `SysDyn*` layer. It reads the active project's registered sectors from `.wrldatasc`/`.secdat` via `ProjectChain` and presents enabled sector + registered `.lrentdat` destinations.
 - Unresolved/ambiguous registered file paths are skipped; no unregistered folder/file is invented. Selected destination gets timestamped backup before factory write. Build and interactive WPF test pending.
+
+
+2026-12-25 — DEC-55 camera-relative placement and path guard
+- Diego initial transform is now placed 25 units in front of active camera.
+- Destination resolution rejects paths outside active world directory and accepts fallback leaf resolution only when unique within that directory.
+- WPF build verification pending.
