@@ -1281,3 +1281,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Disposable `testLevel_DEC52` `.secdat` хранит Dynamic stems без `.lrentdat`. `FindDiegoTargets` требует suffix `.lrentdat` и на этой копии даст 0 destinations.
 - Camera Target — render Z-up: X east, Y north, Z up. UI пишет `spawn.Y/Z` в file Y/Z без inverse Y/Z swap. Spawn 25 units = 25 cm от eye.
 - Interactive WPF не запускался. Пользователя просить тест нельзя, пока WPF Debug не соберётся.
+
+
+## DEC-56 — Grok re-verification after UI fixes
+- Grok's DEC55 report identified four blockers: missing Rendering using (CS0103), `.secdat` LRENT stems without extension, wrong configured Data root vs actual resolver root, and render/file Y-Z coordinate swap. ChatGPT committed fixes in `MainWindow.Diego.cs` at `088221d24f815b61fc890abf683c23de1ab5df21`.
+- Fixes: import `GenomeWorldEditor.Dx11.Rendering`; append `.lrentdat` to registered stems before resolving; resolve factory Data root only from configured folder or indexed resolver roots that contain every measured TPLE and Paladin seed; swap render Y/Z into file matrix.
+- Grok must now run full Debug solution `--no-incremental`, Formats.Tests and full harness on exact current HEAD; inspect DataRoot selection and registered target list on disposable `testLevel_DEC52`; verify camera transform in file coordinates; then run UI action only on disposable copy and validate save/reopen. No user test request until build and disposable write pass.
+- Report exact HEAD, commands, exit codes, warnings/errors, selected DataRoot, resolved sector/layer path and test results. Never edit retail game files.
