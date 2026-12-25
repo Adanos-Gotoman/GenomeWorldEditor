@@ -46,6 +46,11 @@ public partial class MainWindow
             }
             if (row.Mode == EyeRow.Kind.Entity)
             {
+                if (string.Equals(row.Tag, "manifest-invalid", StringComparison.Ordinal))
+                {
+                    Log("Sector manifest: invalid layer stem; no filesystem path was resolved.");
+                    return;
+                }
                 if (string.Equals(row.Tag, "manifest-missing", StringComparison.Ordinal))
                 {
                     Log("Sector manifest: exact sibling is missing; no fallback path was selected.");
