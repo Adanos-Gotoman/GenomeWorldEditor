@@ -22,12 +22,16 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public int PayloadLength { get; init; }
             public bool HasDecodedValue { get; init; }
             public bool IsRemainder { get; init; }
+            public string SampleText { get; internal set; } = "";
+            public string SampleRawHex { get; internal set; } = "";
             public int Occurrences { get; internal set; }
         }
 
         public sealed class RecordShape
         {
             public string ClassSignature { get; init; } = "";
+            public string SampleEntityName { get; internal set; } = "";
+            public string SampleVisualName { get; internal set; } = "";
             public int Occurrences { get; internal set; }
             public readonly List<FieldShape> Fields = new List<FieldShape>();
         }
@@ -57,6 +61,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     sb.AppendLine();
                     sb.Append("Signature (").Append(signature.Occurrences).Append("): ")
                         .AppendLine(signature.ClassSignature);
+                    sb.Append("  sample entity: ").AppendLine(signature.SampleEntityName);
+                    sb.Append("  sample visual: ").AppendLine(signature.SampleVisualName);
                     foreach (FieldShape field in signature.Fields)
                     {
                         sb.Append("  ").Append(field.ClassName).Append('.').Append(field.FieldName)
@@ -65,7 +71,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                             .Append(" | bytes=").Append(field.PayloadLength.ToString(CultureInfo.InvariantCulture))
                             .Append(" | decoded=").Append(field.HasDecodedValue ? "yes" : "no")
                             .Append(" | remainder=").Append(field.IsRemainder ? "yes" : "no")
-                            .Append(" | occurrences=").AppendLine(field.Occurrences.ToString(CultureInfo.InvariantCulture));
+                            .Append(" | occurrences=").Append(field.Occurrences.ToString(CultureInfo.InvariantCulture));
+                        if (field.SampleText.Length > 0) sb.Append(" | sample=").Append(field.SampleText);
+                        if (field.SampleRawHex.Length > 0) sb.Append(" | raw16=").Append(field.SampleRawHex);
+                        sb.AppendLine();
                     }
                 }
                 return sb.ToString();
@@ -162,7 +171,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
                 if (!signatures.TryGetValue(signature, out RecordShape shape))
                 {
-                    shape = new RecordShape { ClassSignature = signature };
+                    shape = new RecordShape
+                    {
+                        ClassSignature = signature,
+                        SampleEntityName = entity.Name ?? "",
+                        SampleVisualName = file.PictureOf(i).Tree ?? ""
+                    };
                     signatures.Add(signature, shape);
                 }
                 shape.Occurrences++;
@@ -195,6 +209,10 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                             };
                             shape.Fields.Add(existing);
                         }
+                        if (existing.SampleText.Length == 0 && !string.IsNullOrWhiteSpace(field.Text))
+                            existing.SampleText = field.Text.Replace("\r", " ").Replace("\n", " ");
+                        if (existing.SampleRawHex.Length == 0 && field.RawData != null && field.RawData.Length > 0)
+                            existing.SampleRawHex = BitConverter.ToString(field.RawData, 0, Math.Min(16, field.RawData.Length));
                         existing.Occurrences++;
                     }
                 }
