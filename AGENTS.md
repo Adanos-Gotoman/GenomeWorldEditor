@@ -1172,3 +1172,32 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - No technical seed/raw-file/GUID workflow exposed to user. Existing Entity Admin remains catalogue/inspector; it may host the filtered NPC template chooser but must not be a required technical wizard.
 - First vertical slice: RMB -> Create Entity -> Dynamic -> choose NPC template -> preview in front of camera -> place -> save/reopen. Target existing Dynamic layer first. Never invent new layer registration; prove `.lrent`/`.secdat` metadata from measured project data before creating a new layer.
 - All persistence tests use disposable project copies. Grok continues Sector Data/runtime verification independently.
+
+## DEC-51 — One-click Diego NPC creation (Grok owns game-data investigation; 2026-12-25)
+
+### User-visible acceptance goal
+- The user presses ONE button in GWE (e.g. toolbar/context action "Create Diego"). No TPLE browsing, seed selection, GUID entry, FreePoint selection, Property Set editing, sector/layer selection, or manual file editing.
+- GWE creates a NEW Diego instance in the currently open TEST project/world, with a unique instance GUID and a valid initial world transform. It must not overwrite or mutate the original Diego/game files.
+- The created NPC must have the complete, correct NPC Property Set chain and any required runtime links/metadata. Determine whether a FreePoint is required for startup/spawn; if required, create a new compatible FreePoint instance and link Diego using the exact mechanism proven from retail game files. Do not assume a guessed relation.
+- Save using original Gothic 3 formats; close/reopen the project and confirm both NPC and FreePoint/link are preserved. Final acceptance is loading the disposable world in Gothic 3 and observing the new Diego at the intended location. A model visible in viewport or a successful byte round-trip alone is not acceptance.
+
+### Grok — required local research and prototype
+1. On local game installation, locate the canonical Diego TPLE/template chain and at least one known-good Diego instance in retail world data. Record exact paths, GUIDs, ordered Property Sets, parent/base template references, creator/template identity, transform and relevant raw record offsets.
+2. Trace the full base Property Set inheritance and identify the complete minimum runtime NPC class set. Compare with at least two other known-good NPCs to separate generic NPC requirements from Diego-specific data. gCNPC_PS alone is not sufficient proof.
+3. Find Diego's current spawn/start behavior and determine whether a FreePoint is mandatory. Inspect actual FreePoint TPLE and instance records, NPC fields/links, GUID references, parent/owner/sector data, and relevant layer/sector metadata. Establish exact direction/cardinality of the relation from real bytes and in-game evidence.
+4. Identify a safe test world/project copy and a spawn location. Do not edit retail source files. Preserve backups and record hashes before/after.
+5. Produce a small reproducible prototype that clones/adapts the measured Diego template/instance and required FreePoint using DEC-49 writer or a clearly documented extension. Ensure fresh GUIDs, remap all internal GUID/string references, and do not duplicate creator IDs or instance IDs.
+6. Build/save/reopen and validate with existing harness plus targeted assertions for full class order, critical property values, GUID uniqueness, FreePoint link integrity, sector/layer registration and transforms.
+7. Launch Gothic 3 with the disposable test world and verify the new Diego actually spawns/loads. Record logs/screenshots and exact steps. If full runtime launch is unavailable, state that explicitly and do not claim game acceptance.
+
+### Deliverables
+- Findings report with exact source files and measured evidence for Diego TPLE, base chain, NPC Property Sets, FreePoint TPLE/instance and link mechanism.
+- Minimal prototype/commits on gwe_projectStruct, or a precise blocker if the format cannot yet be safely written.
+- One-click integration contract: what single UI action calls, what files are changed, where it places the NPC, how it creates/links FreePoint, and how it can be undone.
+- Tests proving save/reopen and runtime spawn where possible.
+
+### Scope and coordination
+- Grok has local game/content access and owns this research/runtime prototype. Continue Sector Data verification in parallel only if it does not delay DEC-51.
+- Assistant integrates the one-button GWE UI after Grok supplies the measured data contract/prototype API. Do not create a speculative UI-only stub that claims to create a valid NPC.
+- User's only required action for the first acceptance flow is one button press; default location is in front of active camera or the chosen safe test-world spawn point.
+- Original Genome diagnosis remains Grok's separate task. Keep all work focused on GWE and original Gothic 3 file formats.
