@@ -1456,7 +1456,7 @@ Check(File.Exists(npcCatalog.NpcTplePath) && File.Exists(npcCatalog.StandTplePat
 Check(WorldFile.TryLoadHumanNpcDressCatalog(npcCatalog, out var npcDress, out var npcDressError),
     "human NPC dress catalog loads heads, bodies, weapons and inventory: " + npcDressError);
 Check(npcDress.Heads.Count >= 400 && npcDress.Bodies.Count >= 60 && npcDress.Weaponry.Count >= 40 && npcDress.Plunder.Count >= 20
-    && npcDress.Hairs.Count >= 200 && npcDress.Items.Count >= 800,
+    && npcDress.Hairs.Count >= 200 && npcDress.Items.Count >= 700,
     "human NPC dress catalog counts");
 Check(npcDress.Hairs.Any(h => h.Visual.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC hair catalog includes a compiled hair mesh");
@@ -1473,8 +1473,16 @@ Check(npcKey.Visual.IndexOf("Banana", StringComparison.OrdinalIgnoreCase) < 0,
     "It_Key visual is not the banana placeholder mesh");
 Check(npcDress.Items.Any(i => i.UseType == 5 && i.Visual.IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC item catalog includes a bow visual");
-Check(npcDress.Items.Count >= 800,
+Check(npcDress.Items.Count >= 700,
     "human NPC item catalog keeps the readable item TPLEs");
+Check(!npcDress.Items.Any(i => (i.TemplateName ?? "").IndexOf("It_Perk", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC item catalog excludes It_Perk skills");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_Helmet_Horn_01" && (i.Visual ?? "").IndexOf("Myrtana_06", StringComparison.OrdinalIgnoreCase) >= 0),
+    "It_Helmet_Horn_01 uses the named Myrtana_06 mesh");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_Helmet_LightHorn_01" && (i.Visual ?? "").IndexOf("Myrtana_04", StringComparison.OrdinalIgnoreCase) >= 0),
+    "It_Helmet_LightHorn_01 uses the named Myrtana_04 mesh");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_Helmet_LightMerc_01" && (i.Visual ?? "").IndexOf("Myrtana_01", StringComparison.OrdinalIgnoreCase) >= 0),
+    "It_Helmet_LightMerc_01 uses the named Myrtana_01 mesh");
 Check(npcDress.Items.Where(i => (i.Visual ?? "").IndexOf("Banana", StringComparison.OrdinalIgnoreCase) >= 0)
     .All(i => (i.TemplateName ?? "").IndexOf("Banana", StringComparison.OrdinalIgnoreCase) >= 0),
     "banana mesh visuals stay only on banana items");

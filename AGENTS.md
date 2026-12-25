@@ -1344,3 +1344,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. TEMP DEC23 copy created `CardMarek` with slave body/head, hair, shield and bow, reopen ents=5, Rest 1206, delete ents=0. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the slave NPC were not run.
+
+## Grok result — Human NPC slave form corrections (2026-12-26)
+- User request: chest `-`/`+` immediately under icons; remove Add item; swap left and right weapon/shield icons; draw the NPC full-height and clearly from the front without head/body gaps; remove Wrist L/R; remove icon captions and draw a pictogram only on an empty slot; remove `It_Perk` skills from the chest; fix helmets that showed as turbans; raster weapons and shields vertical and facing the viewer. Starting HEAD `b28eb6c5d62f59b531f23f9242ef94f74fa864c6`.
+- Cause of turban helmets: catalog scoring missed `Helm` versus `Helmet`, so many cards kept the first mesh `G3_Armor_Helm_Orient_04.xcmsh`. Horn, LightHorn and LightMerc name a different `ResourceFileName`. Leather, Merc and Guard TPLEs themselves still name Orient_04.
+- Fix: skill filter, ResourceFileName preference, front card raster after Z-up conversion, one seated body+head+hair doll, swapped hand columns, chest quantity under icons, empty-slot pictograms.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Catalog items 743, perk 0, Horn visual Myrtana_06. Front composite hair seated at Z 167.9..190.5. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 98 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.

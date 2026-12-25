@@ -930,3 +930,7 @@ The listing dress dialog was rejected. **New NPC...** now opens a paper-doll car
 ### 20.7 Human NPC slave paper-doll form
 
 The 01:18 card form was corrected. **New NPC...** opens on `Body_Slave` / `Head_Slave_01_S00`. Body, wrists, head, neck and face are clickable. Chosen visuals replace the open-window parts. Left and right vertical cards hold melee weapons. The left shield card clears the left-hand weapon. A ranged card sits beside the right hand. Quantity is only in the chest. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.8 Human NPC slave form corrections
+
+The 02:32 slave form was corrected. Chest quantity sits under the icons. The extra Add item button is gone. Hand cards follow a front-facing figure. The doll is one full-height front NPC. Wrist hits and icon captions are gone. Skills are excluded from the chest. Helmet visuals prefer `ResourceFileName`. Weapons and shields raster vertical and front-facing. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

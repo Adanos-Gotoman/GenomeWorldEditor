@@ -167,7 +167,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     foreach (string path in Directory.GetFiles(catalog.ItemFilesDirectory, "*.tple", SearchOption.AllDirectories)
                         .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                     {
-                        if (TryReadItem(path, out HumanNpcItem item))
+                        if (TryReadItem(path, out HumanNpcItem item) && !IsSkillItem(item))
                             dress.Items.Add(item);
                     }
                 }
@@ -752,6 +752,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 }
             }
             string visual = BestItemVisual(doc, header.Name);
+            string named = MeshResource(doc, header, "ResourceFileName");
+            if (named.Length > 0 && named.IndexOf("Banana", StringComparison.OrdinalIgnoreCase) < 0)
+                visual = named;
             string icon = FirstIcon(doc);
             item = new HumanNpcItem
             {
@@ -839,6 +842,35 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         static string FirstMeshVisual(TemplateFileReader.Document doc)
         {
             return BestItemVisual(doc, "");
+        }
+
+        static bool IsSkillItem(HumanNpcItem item)
+        {
+            if (item == null) return false;
+            if (item.Category == 10) return true;
+            string name = item.TemplateName ?? "";
+            string path = item.TemplatePath ?? "";
+            return name.IndexOf("It_Perk", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("Items_Skills", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        static string MeshResource(TemplateFileReader.Document doc, TemplateFileReader.Header header, string propertyName)
+        {
+            if (doc?.StringTable == null || header?.Properties == null) return "";
+            for (int i = 0; i < header.Properties.Length; i++)
+            {
+                TemplateFileReader.PropertyRow row = header.Properties[i];
+                if (row == null || row.Name != propertyName || row.RawData == null || row.RawData.Length < 2)
+                    continue;
+                int index = row.RawData[0] | (row.RawData[1] << 8);
+                if (index <= 0 || index >= doc.StringTable.Length) return "";
+                string value = doc.StringTable[index] ?? "";
+                if (value.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0
+                    || value.IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return value;
+                return "";
+            }
+            return "";
         }
 
         static string BestItemVisual(TemplateFileReader.Document doc, string itemName)

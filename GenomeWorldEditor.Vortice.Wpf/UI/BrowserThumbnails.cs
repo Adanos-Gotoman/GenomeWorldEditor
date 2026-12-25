@@ -243,7 +243,7 @@ internal sealed class BrowserThumbnails
                 }
                 catch { textures.Add(null); }
             }
-            var preview = await System.Threading.Tasks.Task.Run(() => Rasterize(mesh, textures, collision, token), token);
+            var preview = await System.Threading.Tasks.Task.Run(() => Rasterize(mesh, textures, collision, token, 0.6f, 0.4f, 128, 128), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Thumb: {name} parts={textures.Count}");
             return preview;
@@ -251,7 +251,7 @@ internal sealed class BrowserThumbnails
         catch { return null; }
     }
 
-    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token)
+    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token, float yaw, float pitch, int W, int H)
     {
         try
         {
@@ -272,7 +272,6 @@ internal sealed class BrowserThumbnails
 
 
             // camera like reset focus: look at center, fit whole mesh (orthographic fit)
-            float yaw = 0.6f, pitch = 0.4f;
             float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
             float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
             var forward = System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(-cp*cy, -cp*sy, -sp));
@@ -282,7 +281,6 @@ internal sealed class BrowserThumbnails
             var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(-eyeDir, new System.Numerics.Vector3(0,0,1)));
             var up = System.Numerics.Vector3.Cross(right, -eyeDir);
 
-            int W=128,H=128;
             var buf = new byte[W*H*4];
             var zbuf = new float[W*H];
             for(int i=0;i<zbuf.Length;i++) zbuf[i]=float.MaxValue;
@@ -612,4 +610,214 @@ internal sealed class BrowserThumbnails
         }
         catch { return null; }
     }
+
+    const float CardYaw = 1.57079637f;
+
+    internal async System.Threading.Tasks.Task<ImageSource?> RenderCardMeshAsync(
+        string name, System.Threading.CancellationToken token)
+    {
+        try
+        {
+            var loaded = await LoadCardMesh(name, token);
+            if (loaded == null) return null;
+            var preview = await System.Threading.Tasks.Task.Run(
+                () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, CardYaw, 0f, 128, 160), token);
+            if (preview != null && !token.IsCancellationRequested)
+                _trace($"Card: {name} parts={loaded.Value.textures.Count}");
+            return preview;
+        }
+        catch { return null; }
+    }
+
+    internal async System.Threading.Tasks.Task<ImageSource?> RenderNpcAsync(
+        string bodyVisual, string headVisual, string hairVisual, System.Threading.CancellationToken token)
+    {
+        try
+        {
+            string bodyName = CardMeshName(bodyVisual);
+            string headName = CardMeshName(headVisual);
+            if (bodyName.Length == 0 || headName.Length == 0) return null;
+            var body = await LoadCardMesh(bodyName, token);
+            var head = await LoadCardMesh(headName, token);
+            if (body == null || head == null) return null;
+            var mesh = new XmshData();
+            var textures = new List<byte[]?>();
+            AppendMesh(mesh, textures, body.Value.mesh, body.Value.textures);
+            AppendMesh(mesh, textures, head.Value.mesh, head.Value.textures);
+            string hairName = CardMeshName(hairVisual);
+            if (hairName.Length > 0)
+            {
+                var hair = await LoadCardMesh(hairName, token);
+                if (hair != null && TrySeatHair(hair.Value.mesh, headName))
+                    AppendMesh(mesh, textures, hair.Value.mesh, hair.Value.textures);
+            }
+            var preview = await System.Threading.Tasks.Task.Run(
+                () => Rasterize(mesh, textures, false, token, CardYaw, 0f, 240, 440), token);
+            if (preview != null && !token.IsCancellationRequested)
+                _trace($"NpcCard: {bodyName}+{headName} parts={textures.Count}");
+            return preview;
+        }
+        catch { return null; }
+    }
+
+    internal static ImageSource MakeSlotPictogram(string kind)
+    {
+        try
+        {
+            int w = 96, h = 96;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(42, 42, 46)),
+                    new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90, 90, 95)), 1),
+                    new Rect(0, 0, w, h), 6, 6);
+                var ink = new SolidColorBrush(System.Windows.Media.Color.FromRgb(197, 106, 34));
+                ink.Freeze();
+                var pen = new Pen(ink, 3);
+                string key = (kind ?? "").ToLowerInvariant();
+                if (key == "shield")
+                {
+                    var geo = new StreamGeometry();
+                    using (var gc = geo.Open())
+                    {
+                        gc.BeginFigure(new Point(48, 16), true, true);
+                        gc.LineTo(new Point(74, 28), true, false);
+                        gc.LineTo(new Point(70, 62), true, false);
+                        gc.LineTo(new Point(48, 80), true, false);
+                        gc.LineTo(new Point(26, 62), true, false);
+                        gc.LineTo(new Point(22, 28), true, false);
+                    }
+                    geo.Freeze();
+                    dc.DrawGeometry(null, pen, geo);
+                }
+                else if (key == "ranged")
+                {
+                    dc.DrawLine(pen, new Point(30, 18), new Point(30, 78));
+                    dc.DrawLine(pen, new Point(30, 18), new Point(68, 48));
+                    dc.DrawLine(pen, new Point(30, 78), new Point(68, 48));
+                    dc.DrawLine(pen, new Point(30, 48), new Point(68, 48));
+                }
+                else if (key == "helmet")
+                {
+                    dc.DrawEllipse(null, pen, new Point(48, 50), 24, 20);
+                    dc.DrawLine(pen, new Point(28, 58), new Point(68, 58));
+                }
+                else if (key == "amulet")
+                {
+                    dc.DrawEllipse(null, pen, new Point(48, 58), 12, 12);
+                    dc.DrawLine(pen, new Point(36, 28), new Point(48, 46));
+                    dc.DrawLine(pen, new Point(60, 28), new Point(48, 46));
+                }
+                else if (key == "ring")
+                {
+                    dc.DrawEllipse(null, pen, new Point(48, 50), 18, 18);
+                    dc.DrawEllipse(null, pen, new Point(48, 50), 10, 10);
+                }
+                else
+                {
+                    dc.DrawLine(pen, new Point(48, 14), new Point(48, 70));
+                    dc.DrawLine(pen, new Point(34, 62), new Point(62, 62));
+                    dc.DrawLine(pen, new Point(48, 70), new Point(48, 82));
+                }
+            }
+            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(dv); rtb.Freeze(); return rtb;
+        }
+        catch { return MakeTypeThumb("NPC"); }
+    }
+
+    static string CardMeshName(string? visual)
+    {
+        if (string.IsNullOrWhiteSpace(visual)) return "";
+        string leaf = System.IO.Path.GetFileName(visual.Replace('\\', '/'));
+        string ext = System.IO.Path.GetExtension(leaf);
+        if (ext.Equals(".fxa", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals(".xmac", StringComparison.OrdinalIgnoreCase)
+            || ext.Equals("._xmac", StringComparison.OrdinalIgnoreCase))
+            return System.IO.Path.GetFileNameWithoutExtension(leaf) + ".xact";
+        return leaf;
+    }
+
+    async System.Threading.Tasks.Task<(XmshData mesh, List<byte[]?> textures)?> LoadCardMesh(
+        string name, System.Threading.CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        byte[]? bytes = _resolver.ReadBytesByName(name);
+        if (bytes == null) return null;
+        string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+        XmshData? mesh = AssetImportService.TryParseMeshForPreview(bytes, ext, name);
+        if (mesh == null || mesh.SubMeshes.Count == 0) return null;
+        if (ext == ".xcmsh" || ext == ".xmsh" || ext == "._xcmsh")
+            XmshParser.ApplyZUpTransform(mesh);
+        var textures = new List<byte[]?>(mesh.SubMeshes.Count);
+        foreach (var sm in mesh.SubMeshes)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                string matName = (sm.MaterialName ?? "").Trim().TrimEnd('_');
+                byte[]? texDds = null;
+                if (!string.IsNullOrWhiteSpace(sm.DiffuseTexture))
+                {
+                    texDds = _resolver.TryLoadTextureByNameDirect(sm.DiffuseTexture);
+                    if (texDds == null || texDds.Length == 0)
+                        texDds = _resolver.TryLoadTextureDdsForMaterial(sm.DiffuseTexture);
+                }
+                if (texDds == null || texDds.Length == 0)
+                    texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                if ((texDds == null || texDds.Length == 0) && matName != (sm.MaterialName ?? ""))
+                    texDds = _resolver.TryLoadTextureDdsForMaterial(matName);
+                textures.Add(texDds);
+            }
+            catch { textures.Add(null); }
+        }
+        return (mesh, textures);
+    }
+
+    static void AppendMesh(XmshData dest, List<byte[]?> textures, XmshData src, List<byte[]?> srcTex)
+    {
+        for (int i = 0; i < src.SubMeshes.Count; i++)
+        {
+            dest.SubMeshes.Add(src.SubMeshes[i]);
+            textures.Add(i < srcTex.Count ? srcTex[i] : null);
+        }
+    }
+
+    bool TrySeatHair(XmshData hair, string headActorName)
+    {
+        try
+        {
+            byte[]? bytes = _resolver.ReadBytesByName(headActorName);
+            if (bytes == null || bytes.Length == 0) return false;
+            var actor = XactActor.Read(bytes, headActorName);
+            var g = AnimationRuntime.ComputeGlobals(actor, null, 0);
+            System.Numerics.Matrix4x4 slot = System.Numerics.Matrix4x4.Identity;
+            bool ok = false;
+            for (int i = 0; i < actor.Nodes.Count && i < g.Length; i++)
+            {
+                string n = actor.Nodes[i].Name ?? "";
+                if (n.Contains("Slot_Hair", StringComparison.OrdinalIgnoreCase))
+                {
+                    slot = g[i];
+                    ok = true;
+                    break;
+                }
+            }
+            if (!ok) return false;
+            foreach (var sm in hair.SubMeshes)
+            {
+                for (int i = 0; i + 2 < sm.Positions.Count; i += 3)
+                {
+                    var p = System.Numerics.Vector3.Transform(
+                        new System.Numerics.Vector3(sm.Positions[i], sm.Positions[i + 1], sm.Positions[i + 2]), slot);
+                    sm.Positions[i] = p.X;
+                    sm.Positions[i + 1] = p.Y;
+                    sm.Positions[i + 2] = p.Z;
+                }
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
 }

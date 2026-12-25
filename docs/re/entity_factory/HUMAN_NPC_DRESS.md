@@ -190,3 +190,36 @@ Protected hashes after harness and probe:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the slave NPC was not launched.
+
+## 9. Slave form corrections after the 02:32 test
+
+The user tested the slave form and asked for nine corrections.
+
+Form:
+
+- Chest quantity `-` / count / `+` sits immediately under each inventory icon. Item names are not drawn between the icon and the quantity.
+- The extra **Add item** button is gone. Clicking the chest still opens the item cards.
+- Side cards follow a front-facing figure: the viewer-left column is the right-hand weapon and the bow/crossbow card; the viewer-right column is the left-hand weapon and the shield.
+- The doll is one full-height front raster of body, head and optional hair. Hair is seated on the head `Slot_Hair` matrix. Body, face, hair and neck stay clickable through transparent hits.
+- Wrist L and Wrist R hits are gone. The separate ring cards remain.
+- Icon captions are gone. An empty slot draws an improvised pictogram. Picker cards keep the name only as a tooltip so search still works.
+
+Catalog and raster:
+
+- Skills are excluded from the chest catalog: Category 10, name contains `It_Perk`, or path contains `Items_Skills`. Readable catalog items went from 815 to 743. Perk count is 0.
+- Item visual prefers a non-banana `ResourceFileName` when that property names `.xcmsh` or `.FXA`. `It_Helmet_Horn_01` now uses `G3_Armor_Helm_Myrtana_06.xcmsh`. `It_Helmet_LightHorn_01` uses `Myrtana_04`. `It_Helmet_LightMerc_01` uses `Myrtana_01`.
+- `It_Helmet_Leather_01`, `It_Helmet_Leather_02`, `It_Helmet_Merc_01`, `It_Helmet_Guard_01`, `It_Helmet_LightLeather_01`, `It_Helmet_Turban_01` and `It_Helmet_HeavyTurban_01` still name `G3_Armor_Helm_Orient_04.xcmsh` in both `ResourceFilePath` and `ResourceFileName`. That mesh is the only helm mesh in those TPLEs. A front untextured raster of Orient_04 looks like a wrapped cap. No other mesh was invented for those items.
+- NPC cards convert Y-up `.xcmsh` back to Z-up and raster with yaw `PI/2`, pitch `0`. Weapons and shields stand vertical and face the viewer. Data Browser thumbs keep the old yaw `0.6` / pitch `0.4` camera.
+
+Measured front composite: slave body Z `-0.6..172.4`, head through `194.8`, seated slave hair Z `167.9..190.5`. Sword and leather shield rasters are vertical and front-facing. Horn helmet raster shows the horned Myrtana_06 mesh.
+
+Build after these corrections: solution Debug `--no-incremental` exit 0, 0 errors, 98 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 21215 / `ED2C578023D801C3962CF40FB1EFA49F2B17704FCFEB0F406B931E3F2403857A`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

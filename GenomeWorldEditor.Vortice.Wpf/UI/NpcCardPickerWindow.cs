@@ -15,6 +15,7 @@ internal sealed class NpcCardChoice
     public string Subtitle = "";
     public string Visual = "";
     public string Icon = "";
+    public string Kind = "item";
     public object? Tag;
 }
 
@@ -41,17 +42,17 @@ internal static class NpcCardPreview
     static readonly SemaphoreSlim Gate = new(2);
     static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static async void Load(Image image, BrowserThumbnails thumbs, string visual, string icon, CancellationToken token)
+    public static async void Load(Image image, BrowserThumbnails thumbs, string visual, string icon, CancellationToken token, string kind = "item")
     {
         try
         {
-            string cacheKey = (icon ?? "") + "|" + (visual ?? "");
+            string cacheKey = "card|" + (icon ?? "") + "|" + (visual ?? "") + "|" + (kind ?? "");
             if (Cache.TryGetValue(cacheKey, out var cached))
             {
                 image.Source = cached;
                 return;
             }
-            image.Source = BrowserThumbnails.MakeTypeThumb("NPC");
+            image.Source = BrowserThumbnails.MakeSlotPictogram(kind);
             if (!string.IsNullOrWhiteSpace(icon))
             {
                 var iconThumb = thumbs.TryMakeIcon(icon);
@@ -67,7 +68,37 @@ internal static class NpcCardPreview
             await Gate.WaitAsync(token);
             try
             {
-                var raster = await thumbs.RenderMeshAsync(mesh, null, token);
+                var raster = await thumbs.RenderCardMeshAsync(mesh, token);
+                if (raster != null && !token.IsCancellationRequested)
+                {
+                    image.Source = raster;
+                    Cache[cacheKey] = raster;
+                }
+            }
+            finally
+            {
+                Gate.Release();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    public static async void LoadNpc(Image image, BrowserThumbnails thumbs, string body, string head, string hair, CancellationToken token)
+    {
+        try
+        {
+            string cacheKey = "npc|" + (body ?? "") + "|" + (head ?? "") + "|" + (hair ?? "");
+            if (Cache.TryGetValue(cacheKey, out var cached))
+            {
+                image.Source = cached;
+                return;
+            }
+            image.Source = BrowserThumbnails.MakeSlotPictogram("item");
+            await Gate.WaitAsync(token);
+            try
+            {
+                var raster = await thumbs.RenderNpcAsync(body ?? "", head ?? "", hair ?? "", token);
                 if (raster != null && !token.IsCancellationRequested)
                 {
                     image.Source = raster;
@@ -244,7 +275,7 @@ internal sealed class NpcCardPickerWindow : Window
             }
             catch { continue; }
             bind.Loaded = true;
-            NpcCardPreview.Load(bind.Image, _thumbs, bind.Choice.Visual, bind.Choice.Icon, _cancel.Token);
+            NpcCardPreview.Load(bind.Image, _thumbs, bind.Choice.Visual, bind.Choice.Icon, _cancel.Token, bind.Choice.Kind);
         }
     }
 
@@ -252,29 +283,16 @@ internal sealed class NpcCardPickerWindow : Window
     {
         var image = new Image
         {
-            Width = 96, Height = 96, Stretch = Stretch.Uniform,
+            Width = 96, Height = 120, Stretch = Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Source = BrowserThumbnails.MakeTypeThumb("NPC")
+            Source = BrowserThumbnails.MakeSlotPictogram(card.Kind)
         };
-        var title = new TextBlock
-        {
-            Text = card.Title, Foreground = UiTheme.Text, TextWrapping = TextWrapping.Wrap,
-            TextAlignment = TextAlignment.Center, Margin = new Thickness(4, 6, 4, 0), MaxHeight = 36
-        };
-        var subtitle = new TextBlock
-        {
-            Text = card.Subtitle, Foreground = UiTheme.Muted, TextWrapping = TextWrapping.Wrap,
-            TextAlignment = TextAlignment.Center, FontSize = 11, Margin = new Thickness(4, 2, 4, 4), MaxHeight = 28
-        };
-        var stack = new StackPanel();
-        stack.Children.Add(image);
-        stack.Children.Add(title);
-        stack.Children.Add(subtitle);
         var button = new Button
         {
-            Content = stack, Width = 132, Height = 176, Margin = new Thickness(6),
+            Content = image, Width = 112, Height = 136, Margin = new Thickness(6),
             Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border,
             Cursor = Cursors.Hand, Padding = new Thickness(4),
+            ToolTip = card.Title,
             Tag = new CardBind { Choice = card, Image = image }
         };
         button.Click += (_, _) =>
@@ -299,7 +317,7 @@ internal sealed class NpcCardPickerWindow : Window
         return button;
     }
 
-    public static List<NpcCardChoice> FromParts(IEnumerable<WorldFile.HumanNpcPart> parts)
+    public static List<NpcCardChoice> FromParts(IEnumerable<WorldFile.HumanNpcPart> parts, string kind)
     {
         var cards = new List<NpcCardChoice>();
         foreach (var part in parts)
@@ -310,6 +328,7 @@ internal sealed class NpcCardPickerWindow : Window
                 Title = part.TemplateName,
                 Subtitle = part.Visual,
                 Visual = part.Visual,
+                Kind = kind,
                 Tag = part
             });
         }
@@ -328,10 +347,28 @@ internal sealed class NpcCardPickerWindow : Window
                 Subtitle = item.Visual,
                 Visual = item.Visual,
                 Icon = item.Icon,
+                Kind = KindOf(item),
                 Tag = item
             });
         }
         return cards;
+    }
+
+    static string KindOf(WorldFile.HumanNpcItem item)
+    {
+        if (item.UseType == 9 && (
+            (item.TemplateName ?? "").IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0
+            || (item.Visual ?? "").IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0))
+            return "shield";
+        if (item.UseType == 5 || item.UseType == 6) return "ranged";
+        if (item.UseType == 11 || (item.TemplateName ?? "").IndexOf("Helmet", StringComparison.OrdinalIgnoreCase) >= 0
+            || (item.TemplateName ?? "").IndexOf("Helm", StringComparison.OrdinalIgnoreCase) >= 0)
+            return "helmet";
+        if (item.UseType == 13) return "amulet";
+        if (item.UseType == 14) return "ring";
+        if (item.UseType == 2 || item.UseType == 3 || item.UseType == 12 || item.UseType == 51 || item.UseType == 52)
+            return "weapon";
+        return "item";
     }
 
     sealed class CardBind
