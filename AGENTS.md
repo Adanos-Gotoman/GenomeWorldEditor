@@ -1252,3 +1252,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Disposable мир `D:\Data\testLevel_DEC52` собран через `TryCreateDiegoBundle`. `testLevel01.lrentdat` 21215 байт, SHA-256 `000119EF345177F70BC362F65E1173C3402C0A789111680480147F01EA5A6B20`. Diego `-1400,0,50`, Stand `-1400,0,40`. Source `D:\Data\testLevel` и `D:\Data\testLevel_DEC23` не менялись.
 - Этот чат live game data не перезаписывал. Пользователь скопировал `Projects_compiled` сам. После копирования game `testLevel01.lrentdat` совпал с DEC52 copy. Игровой `New_Landscape_Cell_00.xcmsh` остался 8734 байта.
 - Пользователь прислал скриншот Gothic 3 с NPC «Диего» и подтвердил, что со спавном порядок. Runtime spawn Diego принят. DEC-50 UI не начинался.
+
+
+## DEC-53 — one-click Create Diego UI integration (2026-12-25)
+- Added viewport RMB `Create Entity -> Dynamic -> Diego (NPC)` command calling the production `WorldFile.TryCreateDiegoBundle` API. This is a one-click action; no second confirmation dialog.
+- Handler requires an open original project, configured game Data root and exactly one existing SysDyn `.lrentdat` under the project's world directory. It refuses ambiguous/missing targets and does not invent `.lrent`/`.secdat` metadata.
+- Before writing it creates a timestamped byte-for-byte backup beside the destination layer. Uses camera target + 25 world units as initial placement; factory creates Diego + Stand + Head + Body. `Static` menu branch is visible but disabled until a separate measured static factory exists.
+- After creation, current scene source index is invalidated and user is told to reopen project to refresh viewport. UI compile/runtime validation is still required; no claim that this code has been built locally.
+- Verify `_saveDataFolder` points at the loose game `Data` directory (not `Projects_compiled`) and `_openWorldDir` resolves to the currently opened disposable project's world directory. Never run this against the retail game world.
