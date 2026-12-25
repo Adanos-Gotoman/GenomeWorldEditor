@@ -5,6 +5,7 @@ on:
     branches:
       - static-entity-prototype
       - static-entity-migration
+      - gwe_projectStruct
   pull_request:
     branches:
       - gwe_projectStruct
