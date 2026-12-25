@@ -389,6 +389,44 @@ Check(paladinNonzeroTail.Bytes().AsSpan().SequenceEqual(paladinNonzeroTailBytes)
 var paladinTask = paladin.BodyOf(1).Classes.First(c => c.Name == "gCScriptRoutine_PS").Fields.First(f => f.Name == "CurrentTask");
 Check(paladinTask.RawData.Length == 2 && paladin.Table[BitConverter.ToUInt16(paladinTask.RawData, 0)] == "ZS_Guard", "Paladin_02 world CurrentTask ZS_Guard");
 var paladinTple = TemplateFileReader.Parse(File.ReadAllBytes(paladinTplePath), paladinTplePath);
+var dynamicAppendDoc = WorldFile.Open(paladin.Bytes(), paladinPath + "#dynamic-append-test");
+var paladinSeedClasses = dynamicAppendDoc.Ents[1].Classes;
+var paladinTemplateClasses = paladinTple.EntityHeader!.PropertySetData.Select(x => x.Name).ToArray();
+Check(paladinSeedClasses.SequenceEqual(paladinTemplateClasses),
+    "Paladin dynamic seed has the exact ordered Property Set layout of its TPLE");
+var appendedDynamicGuid = Convert.FromHexString("A1B2C3D4E5F60718293A4B5C6D7E8F90");
+var appendedDynamicMatrix = (float[])paladinTple.EntityHeader.WorldMatrix.Clone();
+appendedDynamicMatrix[12] += 125.0f;
+int dynamicCountBeforeAppend = dynamicAppendDoc.Ents.Count;
+Check(dynamicAppendDoc.TryAppendDynamicEntityFromTemplate(
+    1, paladinTple, "GWE_Test_Paladin_Instance", appendedDynamicGuid,
+    appendedDynamicMatrix, out int appendedDynamicIndex, out string dynamicAppendError),
+    "template-backed Dynamic Entity append succeeds from a matching measured seed: " + dynamicAppendError);
+Check(appendedDynamicIndex == dynamicCountBeforeAppend &&
+      dynamicAppendDoc.Ents.Count == dynamicCountBeforeAppend + 1,
+    "template-backed Dynamic Entity appends one aligned entity record");
+byte[] appendedDynamicBytes = dynamicAppendDoc.Bytes();
+var reopenedDynamicAppend = WorldFile.Open(appendedDynamicBytes, paladinPath + "#dynamic-append-reopen");
+Check(reopenedDynamicAppend.Ents.Count == dynamicCountBeforeAppend + 1,
+    "appended Dynamic Entity survives serialization and reopen");
+Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].Name == "GWE_Test_Paladin_Instance" &&
+      reopenedDynamicAppend.Ents[appendedDynamicIndex].Guid.SequenceEqual(appendedDynamicGuid),
+    "reopened Dynamic Entity retains requested name and GUID");
+Check(reopenedDynamicAppend.Ents[appendedDynamicIndex].Classes.SequenceEqual(paladinTemplateClasses),
+    "reopened Dynamic Entity retains all TPLE Property Sets in order");
+Check(Math.Abs(reopenedDynamicAppend.Ents[appendedDynamicIndex].World[12] - appendedDynamicMatrix[12]) < 0.001f,
+    "reopened Dynamic Entity retains requested world position");
+Check(reopenedDynamicAppend.Bytes().AsSpan().SequenceEqual(appendedDynamicBytes),
+    "appended Dynamic Entity document is byte-stable after reopen");
+var mismatchedDynamicDoc = WorldFile.Open(paladin.Bytes(), paladinPath + "#dynamic-mismatch-seed");
+int mismatchedTableCount = mismatchedDynamicDoc.Table.Count;
+Check(!mismatchedDynamicDoc.TryAppendDynamicEntityFromTemplate(
+    0, paladinTple, "GWE_Invalid_Seed", Convert.FromHexString("102030405060708090A0B0C0D0E0F000"),
+    (float[])paladinTple.EntityHeader.WorldMatrix.Clone(), out _, out _),
+    "template-backed Dynamic Entity rejects a seed with a different Property Set layout");
+Check(mismatchedDynamicDoc.Table.Count == mismatchedTableCount &&
+      mismatchedDynamicDoc.Ents.Count == paladin.Ents.Count,
+    "mismatched Dynamic seed rejection leaves document unchanged");
 Check(Convert.FromHexString(paladinTple.EntityHeader!.Guid).SequenceEqual(paladin.Ents[1].EntityCreatorStamp),
     "Paladin TPLE 20-byte header identity matches the native Dynamic creator stamp");
 var paladinTpleTask = paladinTple.EntityHeader!.Properties.First(r => r.PropertySet == "gCScriptRoutine_PS" && r.Name == "CurrentTask");
