@@ -1004,3 +1004,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Carried the static inventory regression checks into the current Formats test program, alongside Grok's NPC factory tests.
 - Added static NODE format/implementation notes and a Windows build/test workflow that also triggers on this migration branch.
 - Integration is staged on `static-entity-migration`; no direct write to `gwe_projectStruct`. Build/CI and PR review remain required before merge.
+
+2026-12-26 — STATIC-09 placement/save trace
+- Traced Create Entity → Static → StaticEntityWizardWindow → PlaceMeshInFront. A chosen .xcmsh/.xmsh creates a loose scene item with a fresh GUID, NODE kind, Inserted=true and Undo insertion; this is not yet a serialized NODE entity.
+- User assigns the loose insert to a target sector in Sector Data, then Save world routes through SectorSaveService.TrySaveInProject.
+- Current persistence remains donor/adoption based: populated NODE uses CloneLike (local donor or FindVisualDonor), empty NODE adopts a donor from another NODE. No donor-free static record writer exists yet.
+- Wizard now explicitly explains sector assignment and the current save limitation. No collision controls are shown; collision remains automatic during world build.
+- Next: disposable-project save/reopen validation, then implement a bounded no-donor writer based on real NODE corpus evidence.
