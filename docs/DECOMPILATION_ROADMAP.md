@@ -716,3 +716,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 - `NewLrentShell` now preserves the measured LRENTDAT header while starting with zero entities and an empty string table.
 - `TryAppendDynamicEntityFromTemplate` has an overload that accepts a seed file separate from the destination shell. External seed records become unparented roots; donor links are not copied.
 - This makes a one-entity `.lrentdat` file constructible without retaining donor entities in the destination. Exact-HEAD harness and retail runtime load are pending; UI placement and full template-driven common-field serialization remain open.
+
+
+### DEC-49 review hardening (2026-12-25)
+- Appended in-memory entity bounds are now copied from the shifted raw record, ensuring the inspector/model sees exactly the values that serialization will persist. Harness compares all four bounds arrays against the reopened record.
+- Exact-HEAD build/harness and disposable retail runtime acceptance remain pending.
