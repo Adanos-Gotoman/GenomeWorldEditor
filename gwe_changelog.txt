@@ -979,3 +979,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Viewport RMB menu now has Create Entity -> Dynamic -> Diego (NPC), calling the production Diego bundle factory. Static branch is visible but disabled.
 - Action requires an open project, configured Data folder and exactly one existing SysDyn `.lrentdat`; refuses ambiguous targets. Writes a timestamped backup before factory call. No second confirmation dialog. Initial placement is camera target +25 units.
 - Build/UI runtime verification pending. Use disposable project only; do not invoke on retail game data.
+
+
+2026-12-25 — DEC-54 sector destination picker for Create Diego
+- Create Diego no longer hardcodes a `SysDyn*` layer. It reads the active project's registered sectors from `.wrldatasc`/`.secdat` via `ProjectChain` and presents enabled sector + registered `.lrentdat` destinations.
+- Unresolved/ambiguous registered file paths are skipped; no unregistered folder/file is invented. Selected destination gets timestamped backup before factory write. Build and interactive WPF test pending.
