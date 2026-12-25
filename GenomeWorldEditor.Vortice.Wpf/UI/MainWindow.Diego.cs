@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +11,11 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class MainWindow
 {
+    private sealed record DiegoTarget(string Sector, string Layer, string Path)
+    {
+        public override string ToString() => Sector + "  /  " + Layer;
+    }
+
     private void CreateDiego_Click(object sender, RoutedEventArgs e)
     {
         if (_activeTab != "world" || string.IsNullOrWhiteSpace(_projectDir) ||
@@ -17,33 +23,6 @@ public partial class MainWindow
         {
             MessageBox.Show(this, "Open an original Gothic 3 project before creating Diego.", "Create Diego",
                 MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        // The factory writes only an existing Dynamic layer. Never guess a layer
-        // registration or create .lrent/.secdat metadata from the UI.
-        string[] candidates;
-        try
-        {
-            candidates = Directory.GetFiles(_openWorldDir, "*.lrentdat", SearchOption.AllDirectories)
-                .Where(p => Path.GetFileName(Path.GetDirectoryName(p) ?? "")
-                    .StartsWith("SysDyn", StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, "Could not locate the project's Dynamic layer: " + ex.Message,
-                "Create Diego", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (candidates.Length != 1)
-        {
-            MessageBox.Show(this,
-                candidates.Length == 0
-                    ? "This project has no existing SysDyn Dynamic layer. No files were changed."
-                    : "The project has more than one SysDyn layer. Automatic target selection is not safe yet; no files were changed.",
-                "Create Diego", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -55,10 +34,62 @@ public partial class MainWindow
             return;
         }
 
-        string destination = candidates[0];
+        List<DiegoTarget> targets;
+        try { targets = FindDiegoTargets(); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Could not read the project's registered sector layers: " + ex.Message,
+                "Create Diego", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (targets.Count == 0)
+        {
+            MessageBox.Show(this,
+                "No registered Dynamic (.lrentdat) layer was found in the enabled sectors of this world. No files were changed.",
+                "Create Diego", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var picker = new Window
+        {
+            Title = "Create Diego — destination",
+            Owner = this,
+            Width = 480,
+            Height = 190,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStyle = WindowStyle.ToolWindow
+        };
+        var panel = new StackPanel { Margin = new Thickness(14) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Choose the sector and registered Dynamic layer for the new Diego:",
+            Margin = new Thickness(0, 0, 0, 8),
+            TextWrapping = TextWrapping.Wrap
+        });
+        var list = new ComboBox { ItemsSource = targets, SelectedIndex = 0, MinHeight = 28 };
+        panel.Children.Add(list);
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 14, 0, 0)
+        };
+        var cancel = new Button { Content = "Cancel", MinWidth = 90, Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        var create = new Button { Content = "Create Diego", MinWidth = 110, IsDefault = true };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(create);
+        panel.Children.Add(buttons);
+        picker.Content = panel;
+        create.Click += (_, _) => { if (list.SelectedItem != null) picker.DialogResult = true; };
+        if (picker.ShowDialog() != true || list.SelectedItem is not DiegoTarget selected) return;
+
+        string destination = selected.Path;
         string backup = destination + ".before-diego-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
         try
         {
+            // Keep a byte-for-byte rollback copy before touching the selected project layer.
             File.Copy(destination, backup, false);
             var catalog = new WorldFile.DiegoFactoryCatalog { DataRoot = dataRoot };
             var target = _camera.Target;
@@ -67,10 +98,8 @@ public partial class MainWindow
                 1,0,0,0,
                 0,1,0,0,
                 0,0,1,0,
-                target.X,target.Y,target.Z,1
+                target.X + 25f,target.Y,target.Z,1
             };
-            // Put the first test instance near the current camera target.
-            matrix[12] += 25f;
             if (!WorldFile.TryCreateDiegoBundle(destination, catalog, matrix, out var result))
             {
                 try { File.Delete(backup); } catch { }
@@ -80,13 +109,14 @@ public partial class MainWindow
             }
 
             try { MeshViewport.CurrentScene?.InvalidateSourceIndex(); } catch { }
+            Log("Create Diego: sector=" + selected.Sector + " layer=" + selected.Layer);
             Log("Create Diego: " + destination);
             Log("Create Diego: backup " + backup);
             Log("Create Diego: GUID " + Convert.ToHexString(result.DiegoGuid));
             MessageBox.Show(this,
-                "Diego was created in the project's Dynamic layer.\n\n" +
+                "Diego was created in " + selected.Sector + " / " + selected.Layer + ".\n\n" +
                 "Backup: " + backup + "\n" +
-                "Save/reopen the project to refresh the viewport.",
+                "Reopen the project to refresh the viewport.",
                 "Create Diego", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -95,5 +125,40 @@ public partial class MainWindow
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Log("Create Diego exception: " + ex);
         }
+    }
+
+    private List<DiegoTarget> FindDiegoTargets()
+    {
+        if (string.IsNullOrWhiteSpace(_projectDir)) return new List<DiegoTarget>();
+        string projectFile = Directory.GetFiles(_projectDir, "*.prj", SearchOption.TopDirectoryOnly).SingleOrDefault()
+            ?? throw new InvalidDataException("Expected exactly one .prj file in the project directory.");
+        var chain = ProjectChain.Open(projectFile);
+        var found = new List<DiegoTarget>();
+        foreach (var sector in chain.Sectors)
+        {
+            if (!sector.Enabled || string.IsNullOrWhiteSpace(sector.SecDatPath)) continue;
+            foreach (string entry in sector.LrentdatFiles)
+            {
+                if (string.IsNullOrWhiteSpace(entry) ||
+                    !entry.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase)) continue;
+                string normalized = entry.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                string direct = Path.GetFullPath(Path.Combine(chain.WorldDirectory, normalized));
+                string[] matches;
+                if (File.Exists(direct)) matches = new[] { direct };
+                else
+                {
+                    string leaf = Path.GetFileName(normalized);
+                    matches = Directory.GetFiles(chain.WorldDirectory, leaf, SearchOption.AllDirectories)
+                        .Where(p => Path.GetFileName(p).Equals(leaf, StringComparison.OrdinalIgnoreCase))
+                        .ToArray();
+                }
+                if (matches.Length != 1) continue;
+                string layer = Path.GetFileNameWithoutExtension(matches[0]);
+                found.Add(new DiegoTarget(sector.Name, layer, matches[0]));
+            }
+        }
+        return found.GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First()).OrderBy(x => x.Sector, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Layer, StringComparer.OrdinalIgnoreCase).ToList();
     }
 }
