@@ -980,3 +980,5 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Verify exact source behavior: `[Missing]` remains visible after `StampSectorRow`; resolved rows retain just the intended artifact label; no assignment `+` appears; no eye glyph/action can affect viewport; manifest diagnostic counts stems, not doubled header/data artifacts.
 - Re-run exact-HEAD solution Debug build `--no-incremental`, Formats.Tests build `--no-incremental`, and full harness. Report exact HEAD, SDK/runtime, warnings and suite/skip lines.
 - Interactive UI acceptance remains separate and open; do not claim DEC-17 closed without actual clicks for CPT Dynamic, Ardea/Lowpoly Geometry and KapDun Missing rows.
+
+- Also verify commit `1f75a65`: every Dynamic/Geometry header/data artifact retains the original zero-based ordinal from its own SECDAT list (not the flattened UI index), and details show that ordinal consistently for the header/data pair.
