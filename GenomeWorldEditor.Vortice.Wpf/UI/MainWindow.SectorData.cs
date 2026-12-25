@@ -33,7 +33,8 @@ public partial class MainWindow
                 else
                 {
                     RevealSectorFile(artifact, false);
-                    if (artifactExt == ".lrentdat" && !_sectorExpanded.Contains(NormPath(artifact)))
+                    if ((artifactExt == ".lrentdat" || artifactExt == ".node")
+                        && !_sectorExpanded.Contains(NormPath(artifact)))
                         ToggleSectorPayload(artifact);
                     SelectSectorKey(artifact);
                 }
@@ -2480,7 +2481,9 @@ public partial class MainWindow
                 _payloadCache[key] = rows;
                 string payloadExt = System.IO.Path.GetExtension(key);
                 if (payloadExt.Equals(".secdat", StringComparison.OrdinalIgnoreCase))
-                    Log(System.IO.Path.GetFileName(key) + ": manifest layer stems=" + (rows.Length / 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    Log(System.IO.Path.GetFileName(key) + ": manifest layer stems=" +
+                        rows.Count(r => r.ManifestArtifact && r.ManifestRole.EndsWith("header", StringComparison.OrdinalIgnoreCase))
+                            .ToString(System.Globalization.CultureInfo.InvariantCulture));
                 else if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
                     || payloadExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
                     Log(System.IO.Path.GetFileName(key) + ": " + DescribePayloadRead(rows));
@@ -2521,7 +2524,8 @@ public partial class MainWindow
                     ? "[Invalid] " + rec.ManifestRole + ": " + artifactName
                     : exists ? artifactName : "[Missing] " + artifactName;
                 string rowKey = key + "\u001fmanifest-artifact\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                string detail = "SECDAT " + rec.ManifestRole + " layer"
+                bool spatialAssociation = rec.ManifestRole.Equals("Spatial entity payload", StringComparison.OrdinalIgnoreCase);
+                string detail = (spatialAssociation ? "Retail same-stem spatial entity association" : "SECDAT " + rec.ManifestRole + " layer")
                     + "\nManifest list ordinal: " + rec.ManifestOrdinal.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + "\nOriginal stem: " + rec.ManifestStem
                     + "\nArtifact: " + (invalid ? "(not resolved)" : rec.ArtifactPath)
@@ -2553,9 +2557,11 @@ public partial class MainWindow
             if (ext == ".secdat")
             {
                 var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(path));
-                var list = new System.Collections.Generic.List<PayloadRow>(2 * (sec.NodeFiles.Count + sec.LrentdatFiles.Count));
+                var list = new System.Collections.Generic.List<PayloadRow>(
+                    2 * (sec.NodeFiles.Count + sec.LrentdatFiles.Count) + sec.NodeFiles.Count);
                 string directory = System.IO.Path.GetDirectoryName(path) ?? "";
-                void AddManifestArtifacts(string role, System.Collections.Generic.IList<string> stems, string headerExt, string dataExt)
+                void AddManifestArtifacts(string role, System.Collections.Generic.IList<string> stems,
+                    string headerExt, string dataExt, string spatialEntityExt = "")
                 {
                     for (int i = 0; i < stems.Count; i++)
                     {
@@ -2566,39 +2572,37 @@ public partial class MainWindow
                             || System.IO.Path.IsPathRooted(stem)
                             || !string.Equals(System.IO.Path.GetFileName(stem), stem, StringComparison.Ordinal);
                         string error = invalid ? "Expected a plain relative layer stem without path separators, drive syntax, or traversal segments." : "";
-                        string header = invalid ? "" : System.IO.Path.Combine(directory, stem + headerExt);
-                        string data = invalid ? "" : System.IO.Path.Combine(directory, stem + dataExt);
-                        list.Add(new PayloadRow
+                        void AddArtifact(string artifactRole, string extension)
                         {
-                            Label = invalid ? "[Invalid] " + role + " header: " + stem : System.IO.Path.GetFileName(header),
-                            ManifestArtifact = true,
-                            ManifestFound = !invalid && System.IO.File.Exists(header),
-                            ManifestInvalid = invalid,
-                            ManifestError = error,
-                            ManifestRole = role + " header",
-                            ManifestOrdinal = i,
-                            ManifestStem = stem,
-                            ArtifactPath = header
-                        });
-                        list.Add(new PayloadRow
-                        {
-                            Label = invalid ? "[Invalid] " + role + " data: " + stem : System.IO.Path.GetFileName(data),
-                            ManifestArtifact = true,
-                            ManifestFound = !invalid && System.IO.File.Exists(data),
-                            ManifestInvalid = invalid,
-                            ManifestError = error,
-                            ManifestRole = role + " data",
-                            ManifestOrdinal = i,
-                            ManifestStem = stem,
-                            ArtifactPath = data
-                        });
+                            string artifact = invalid ? "" : System.IO.Path.Combine(directory, stem + extension);
+                            list.Add(new PayloadRow
+                            {
+                                Label = invalid ? "[Invalid] " + artifactRole + ": " + stem : System.IO.Path.GetFileName(artifact),
+                                ManifestArtifact = true,
+                                ManifestFound = !invalid && System.IO.File.Exists(artifact),
+                                ManifestInvalid = invalid,
+                                ManifestError = error,
+                                ManifestRole = artifactRole,
+                                ManifestOrdinal = i,
+                                ManifestStem = stem,
+                                ArtifactPath = artifact
+                            });
+                        }
+
+                        AddArtifact(role + " header", headerExt);
+                        AddArtifact(role + " data", dataExt);
+                        if (!string.IsNullOrEmpty(spatialEntityExt))
+                            AddArtifact("Spatial entity payload", spatialEntityExt);
                     }
                 }
                 // Retail gCSector loads the first list as DynamicLayer (.lrent)
                 // and the second as GeometryLayer (.lrgeo). Their data files are
                 // separate siblings; legacy SecDat field names are not extensions.
+                // Retail ReadNodes later opens the same-stem .node spatial-entity
+                // payload from the geometry spatial context. It is an association,
+                // not a third entry in the SECDAT list; resolve only the exact sibling.
                 AddManifestArtifacts("Dynamic", sec.LrentdatFiles, ".lrent", ".lrentdat");
-                AddManifestArtifacts("Geometry", sec.NodeFiles, ".lrgeo", ".lrgeodat");
+                AddManifestArtifacts("Geometry", sec.NodeFiles, ".lrgeo", ".lrgeodat", ".node");
                 return list.ToArray();
             }
             if (ext != ".node" && ext != ".lrentdat") return System.Array.Empty<PayloadRow>();
