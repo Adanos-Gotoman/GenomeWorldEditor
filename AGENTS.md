@@ -1101,3 +1101,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Confirm new bounds assertion passes for same-file and external-seed paths, and no existing static/dynamic byte-identical round-trip checks regress.
 - Read-only review only; do not modify sources, fixtures, changelog or roadmap during verification. If tests fail, report exact failing assertion/stack and wait for us to fix.
 - Retail runtime load of a disposable generated `.lrentdat` remains a separate acceptance step; do not overwrite original game data.
+
+
+## Grok assignment — verify DEC-49 seed-tail guards (2026-12-25)
+- Pull exact latest `gwe_projectStruct` HEAD after `34b91b7`.
+- Run full solution Debug build and Formats.Tests build with `--no-incremental`, then run full Formats.Tests harness against configured retail corpus. Report exact HEAD, SDK/runtime, exit codes, warnings and every suite line.
+- Verify Paladin seed passes full raw class-tail reparse; mutated seed with one appended trailing byte is rejected and destination shell remains empty (zero entities/raw records/string entries). Verify all previous round-trip and bounds assertions still pass.
+- Read-only review only; no source/fixture/report edits during verification. Retail game acceptance remains separate and must use disposable data only.
