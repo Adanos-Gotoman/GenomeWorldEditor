@@ -321,6 +321,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 error = "Destination and seed must both be LRENTDAT documents.";
                 return false;
             }
+            if (Ents.Count != Raw.Count || Ents.Count != Deleted.Count
+                || seedFile.Ents.Count != seedFile.Raw.Count || seedFile.Ents.Count != seedFile.Deleted.Count)
+            {
+                error = "Destination or seed entity/raw/deleted collections are not aligned.";
+                return false;
+            }
             if (seedIndex < 0 || seedIndex >= seedFile.Ents.Count || seedIndex >= seedFile.Raw.Count
                 || seedIndex >= seedFile.Deleted.Count || seedFile.Deleted[seedIndex])
             {
@@ -391,6 +397,32 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     error = "TPLE Property Set order differs from the Dynamic seed at index " + i.ToString(CultureInfo.InvariantCulture) + ".";
                     return false;
                 }
+            }
+
+            // The writer currently replaces the seed's complete class tail. Refuse records
+            // with any unmeasured trailing bytes instead of silently dropping them.
+            try
+            {
+                var seedCursor = new R(seedRaw) { Table = seedFile.Table.ToArray(), Pos = classCountOffset };
+                if (seedCursor.I32() != seedClassCount)
+                {
+                    error = "Dynamic seed class count changed during validation.";
+                    return false;
+                }
+                var parsedSeed = new Entity();
+                for (int i = 0; i < seedClassCount; i++)
+                    ReadClass(seedCursor, parsedSeed);
+                if (seedCursor.Pos != seedRaw.Length
+                    || !parsedSeed.Classes.SequenceEqual(seed.Classes, StringComparer.Ordinal))
+                {
+                    error = "Dynamic seed has trailing or inconsistent class data outside the measured Property Set layout.";
+                    return false;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentOutOfRangeException || ex is IndexOutOfRangeException)
+            {
+                error = "Dynamic seed class tail is not fully understood: " + ex.Message;
+                return false;
             }
 
             if (!TryPrepareDynamicEntity(this, template, instanceName, guid16, worldMatrix, out PreparedDynamicEntity prepared))
