@@ -1138,3 +1138,17 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 ## Active DEC-49 verification — supersedes previous string investigation
 - Grok's reported probe confirmed all 21 TPLE string references on both append paths and all 16 world matrix components after reopen. CurrentTask/LastTask are empty in the TPLE; ZS_Guard belongs to the existing world instance. No writer change is required for this discrepancy.
 - Pull latest HEAD containing `a83567a`; rerun both Debug builds --no-incremental and the complete Formats.Tests harness. Report exact HEAD and results. If green, test a disposable retail world copy; never overwrite original game data. DEC-50 remains gated on full harness success.
+
+## Grok result — Active DEC-49 verification (2026-12-25)
+- Exact HEAD `ba34d798d54d6b43cab6b7cdf766fc8c179d4ba9`. Evidence: `docs/re/lrentdat/DEC49_EXACT_HEAD.md`. Writer, tests, fixtures and original game files were not edited.
+- After `a83567a` this HEAD contains only docs commits `f03964e` / `49f3120` / `ba34d79`. Source and Formats.Tests match `a83567a`.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
+- Disposable copy `%TEMP%\gwe-dec49-retail-copy`: same-document and empty-shell appends reopened with requested name/GUID, all 16 world-matrix components, and TPLE-empty CurrentTask/LastTask. Original Data Paladin `.lrentdat` and TPLE hashes were unchanged. Loose game Paladin `.lrentdat` is absent. Gothic 3 was not launched.
+- WPF / Save world still do not call `TryAppendDynamicEntityFromTemplate` or `NewLrentShell`. DEC-50 was not started.
+
+## Grok result — Sector Data spatial-entity manifest association (2026-12-25)
+- Exact HEAD `ba34d798d54d6b43cab6b7cdf766fc8c179d4ba9`. Evidence: `docs/re/secdat/SECTOR_DATA_SPATIAL_ENTITY.md`. `MainWindow.SectorData.cs` was not edited. Last source commit remains `ac5cb8a`.
+- Geometry stems emit `.lrgeo` header, `.lrgeodat` data and same-stem `.node` with role `Spatial entity payload`. Tooltip: `Retail same-stem spatial entity association`. Dynamic stems remain `.lrent` + `.lrentdat` only.
+- Loose 297 `.secdat`: geometry same-folder `.node` 2403/2. Misses are both KapDun U+00E4 stems; folder siblings keep U+005F or U+0434 and are not substituted. Dynamic same-stem `.node` 0/100.
+- Double-click of an existing `.node` artifact reveals the file and expands payload through `ReadPayloadRows`. `0x1E` uses `UnwrappedNodeFile.Read`; other `.node` files use `WorldFile.Open`. Seven `0x38`/`0x48` files still fail `need GENOMFLE`. `UnwrappedNode3848File` is not dispatched.
+- Interactive WPF UI was not run. DEC-17 is not accepted. DEC-28 remains unresolved.

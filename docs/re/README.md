@@ -143,3 +143,7 @@
 - **DEC-48 Entity Admin layer mapping** — HEAD `e482014`. Retail second list opens `.lrgeo`; same-stem `.node` is entity payload. Catalog still indexes `.node` / `.lrentdat`. См. [secdat/DEC48_ENTITY_ADMIN_LAYER_MAPPING.md](secdat/DEC48_ENTITY_ADMIN_LAYER_MAPPING.md).
 
 - **Entity Admin proxy catalog diagnostics** — HEAD `0bd7882`. Parse-failure issues and binary signatures verified. Project catalog 2472/0 fail; DEC-48 loose five parser gaps remain outside the active chain. См. [secdat/PROXY_CATALOG_BINARY_DIAGNOSTICS.md](secdat/PROXY_CATALOG_BINARY_DIAGNOSTICS.md).
+
+- **DEC-49 exact-HEAD writer verification** — HEAD `ba34d79`. After `a83567a`, Debug builds and full harness passed. Disposable Paladin copy reopened both append paths. Retail Gothic 3 load was not run. См. [lrentdat/DEC49_EXACT_HEAD.md](lrentdat/DEC49_EXACT_HEAD.md).
+
+- **Sector Data spatial-entity manifest association** — HEAD `ba34d79`. Geometry stems show `.lrgeo` / `.lrgeodat` / same-stem `.node`. Loose `.node` 2403/2; both KapDun U+00E4 stay Missing. `0x38`/`0x48` remain unintegrated. См. [secdat/SECTOR_DATA_SPATIAL_ENTITY.md](secdat/SECTOR_DATA_SPATIAL_ENTITY.md).
