@@ -2566,9 +2566,8 @@ public partial class MainWindow
         if (rows.Length == 0)
         {
             string emptyExt = System.IO.Path.GetExtension(key);
-            if (emptyExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
-                return;
-            rows = new[] { new PayloadRow { Label = emptyExt.Equals(".lrent", StringComparison.OrdinalIgnoreCase) ? "(stub)" : "(empty)" } };
+            if (!emptyExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
+                rows = new[] { new PayloadRow { Label = emptyExt.Equals(".lrent", StringComparison.OrdinalIgnoreCase) ? "(stub)" : "(empty)" } };
         }
         int depth = parent.Depth + 1;
         int end = FolderChildEnd(at);
@@ -2610,6 +2609,58 @@ public partial class MainWindow
         int next = cursor + take;
         if (next < rows.Length)
             Dispatcher.BeginInvoke(new Action(() => PumpPayload(key, next)), System.Windows.Threading.DispatcherPriority.Background);
+        else
+            AppendPendingSceneAssignments(key, depth, rows);
+    }
+
+    /// <summary>
+    /// Shows scene-only assignments separately from parsed NODE/LRENTDAT records.
+    /// A pending row disappears automatically after a successful save because its
+    /// GUID is then present in the disk-authoritative payload read.
+    /// </summary>
+    private void AppendPendingSceneAssignments(string file, int depth, PayloadRow[] diskRows)
+    {
+        string key = NormPath(file);
+        if (key.Length == 0) return;
+        var scene = MeshViewport.CurrentScene;
+        if (scene == null) return;
+
+        var persisted = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < diskRows.Length; i++)
+        {
+            string guid = SceneIds.Norm(diskRows[i].Guid);
+            if (guid.Length == 32) persisted.Add(guid);
+        }
+
+        int insertAt = FolderChildEnd(_sectorRowByKey.TryGetValue(key, out int parentAt) ? parentAt : -1);
+        int added = 0;
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var item = scene.Items[i];
+            if (item == null || item.ViewportOnly || item.Water || !item.Inserted || !PathsEqual(item.SourceFile, key))
+                continue;
+            string guid = SceneIds.Norm(item.Guid);
+            if (guid.Length != 32 || persisted.Contains(guid)) continue;
+
+            string mesh = System.IO.Path.GetFileName(item.Mesh?.SourceName ?? item.Name ?? "static object");
+            string label = "[Pending save] " + mesh;
+            string detail = "SESSION ASSIGNMENT — NOT YET CONFIRMED ON DISK"
+                + "\\nTarget file: " + key
+                + "\\nGUID: " + guid
+                + "\\nThis object is assigned to this sector in the current editor session. It becomes a normal NODE entry only after Save world writes it successfully.";
+            var pendingRow = new EyeRow(label,
+                key + "\\u001fscene-pending\\u001f" + guid,
+                -1, EyeRow.Kind.Entity, false, depth, label, false, false, guid, detail);
+            MarkAssign(pendingRow);
+            SectorDataList.Items.Insert(insertAt++, pendingRow);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            ReindexSectorRows();
+            Log("Sector Data: " + added + " assigned object(s) pending save in " + System.IO.Path.GetFileName(key) + ".");
+        }
     }
 
     private static PayloadRow[] ReadPayloadRows(string path)
