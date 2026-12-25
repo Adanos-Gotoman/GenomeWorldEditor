@@ -787,3 +787,8 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 ### DEC-55 — safe destination and initial camera placement
 - Initial Diego transform follows the active camera view direction (25 world units from eye), not a fixed X-axis offset.
 - `.lrentdat` resolution is restricted to the active world's canonical root and ambiguous leaf matches are rejected. Build and runtime verification remain pending.
+
+
+### DEC-56 — Create Diego UI re-verification
+- Addressed DEC55 blockers: missing `MeshViewport` namespace import, `.secdat` registered stem extension, mismatched configured vs indexed game Data roots, and render/file coordinate axis conversion.
+- Grok must verify full Debug solution, Formats.Tests, full harness, exact DataRoot and registered sector destination on disposable `testLevel_DEC52`, then test UI write/save/reopen on disposable copy. No user testing until these pass.
