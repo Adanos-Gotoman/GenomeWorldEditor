@@ -484,6 +484,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             ShiftBox(copy, matrixOffset + 188, dx, dy, dz, ox, oy, oz);
             MoveCloneSpheres(copy, matrixOffset, dx, dy, dz, turned);
 
+            // The first 64 bytes of the measured transform block are the world matrix.
+            // WriteCloneLocal below writes only the local matrix at +64; omitting this
+            // write leaves the donor's world transform in the serialized record.
+            Buffer.BlockCopy(worldMatrix, 0, copy, matrixOffset, 64);
+
             float[] parent = null;
             int parentIndex = ReferenceEquals(seedFile, this) ? ParentIndex(seedIndex) : -1;
             if (parentIndex >= 0 && parentIndex < Ents.Count && Ents[parentIndex].World != null)
