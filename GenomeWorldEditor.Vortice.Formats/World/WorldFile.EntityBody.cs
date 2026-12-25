@@ -318,6 +318,17 @@ namespace GenomeWorldEditor.Dx11.Formats.World
 
             Entity seed = Ents[seedIndex];
             byte[] seedRaw = Raw[seedIndex];
+            if (seed.LrentEntityVersion != 0x40 || seed.DynamicEntityVersion != 0x53)
+            {
+                error = "Dynamic seed envelope versions are outside the measured 0x40/0x53 pair.";
+                return false;
+            }
+            if (seed.HasEntityCreatorStamp
+                && !TryDecodeTemplateIdentity(template.EntityHeader.Guid, out _))
+            {
+                error = "Seed has a creator stamp, but the TPLE does not provide a valid 20-byte identity.";
+                return false;
+            }
             if (seed == null || !seed.Span.Valid || seed.Span.End - seed.Span.Start != seedRaw.Length)
             {
                 error = "Dynamic seed has no valid raw record span.";
@@ -398,6 +409,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             Buffer.BlockCopy(guid16, 0, copy, guidOffset, 16);
             Buffer.BlockCopy(BitConverter.GetBytes((ushort)prepared.NameStringIndex), 0, copy, nameOffset, 2);
             Buffer.BlockCopy(BitConverter.GetBytes(seedClassCount), 0, copy, classCountOffset, 4);
+            if (seed.HasEntityCreatorStamp)
+                Buffer.BlockCopy(prepared.TemplateCreatorStamp, 0, copy, 5, 20);
 
             int write = prefixLength;
             for (int i = 0; i < prepared.PropertySets.Count; i++)
@@ -439,8 +452,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             Buffer.BlockCopy(guid16, 0, entity.Guid, 0, 16);
             if (seed.CreatorGuid != null && seed.CreatorGuid.Length >= 20)
                 Buffer.BlockCopy(seed.CreatorGuid, 0, entity.CreatorGuid, 0, 20);
-            if (seed.EntityCreatorStamp != null && seed.EntityCreatorStamp.Length >= 20)
+            if (seed.HasEntityCreatorStamp)
+            {
+                Buffer.BlockCopy(prepared.TemplateCreatorStamp, 0, entity.EntityCreatorStamp, 0, 20);
+                Buffer.BlockCopy(prepared.TemplateCreatorStamp, 0, entity.CreatorGuid, 0, 20);
+            }
+            else if (seed.EntityCreatorStamp != null && seed.EntityCreatorStamp.Length >= 20)
+            {
                 Buffer.BlockCopy(seed.EntityCreatorStamp, 0, entity.EntityCreatorStamp, 0, 20);
+            }
             Array.Copy(worldMatrix, entity.World, 16);
             for (int i = 0; i < prepared.PropertySets.Count; i++)
                 entity.Classes.Add(prepared.PropertySets[i].Name ?? "");
