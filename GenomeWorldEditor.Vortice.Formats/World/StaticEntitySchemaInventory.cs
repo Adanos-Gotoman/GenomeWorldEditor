@@ -124,9 +124,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         throw new InvalidDataException("Expected NODE but file has an LRENTDAT header.");
                     Accumulate(report, signatures, file);
                 }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
-                                           ex is InvalidDataException || ex is ArgumentException ||
-                                           ex is OverflowException)
+                catch (Exception ex)
                 {
                     report.FilesFailed++;
                     if (warning != null) warning(path + ": " + ex.Message);
