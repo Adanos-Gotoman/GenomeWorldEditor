@@ -744,3 +744,9 @@ DEC-04-PRJ-02 implementation update: commit `3c45aa9` replaces ASCII scanning wi
 
 ### DEC-49 string investigation resolved
 - Grok's diagnostic report confirms the remap preserves source TPLE values; the old assertion incorrectly expected a world-instance value. `a83567a` corrects both append-path tests. Matrix probes passed; full harness rerun and retail acceptance remain pending. DEC-50 gate unchanged.
+
+
+### DEC-50 UX decision — viewport-first placement
+- Primary creation workflow is in the viewport. The user chooses a TPLE from the catalogue/Create menu and places it by clicking in the scene; transform gizmo handles adjustments. Name can default from template, GUID is automatic.
+- Entity Admin is the catalogue and advanced inspector, not a required multi-step technical wizard. Compatible seed resolution, sector/layer routing, string-table handling and TryAppendDynamicEntityFromTemplate are internal implementation details.
+- First slice targets an existing Dynamic layer. New-layer creation is allowed only after its `.lrent`/`.secdat` registration is supported by measured source files. Verify save/reopen on a disposable project copy.
