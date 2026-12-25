@@ -1201,3 +1201,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Assistant integrates the one-button GWE UI after Grok supplies the measured data contract/prototype API. Do not create a speculative UI-only stub that claims to create a valid NPC.
 - User's only required action for the first acceptance flow is one button press; default location is in front of active camera or the chosen safe test-world spawn point.
 - Original Genome diagnosis remains Grok's separate task. Keep all work focused on GWE and original Gothic 3 file formats.
+
+## Grok result — DEC-51 Diego NPC creation (2026-12-25)
+- Exact HEAD `e8380ca0a1567fc180c54ab8595d9cfd4685866d`. Evidence: `docs/re/entity_factory/DEC51_DIEGO_NPC.md`. Production writer, Formats.Tests, WPF UI, save path and original game files were not edited.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 90 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, eight passed suite lines, zero skips. Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`.
+- Canonical Diego TPLE `Vier_Freunde_Diego.tple` has no RefTemplate and 16 ordered NPC Property Sets. Known-good instance is SysDyn entity 363. Gorn/Milten/Lester/Paladin/Goblin share the same 16-set list.
+- Retail Diego WorkingPoint resolves to SysDyn Stand FreePoint. Link direction is NPC `bCPropertyID` -> FreePoint GUID. Census npc=10279 wpResolved=2481 wpUnresolved=7757 wpTemplateDefault=4992, so FreePoint is not proven mandatory for spawn.
+- TEMP prototype on a copy of `testLevel_DEC23` `testLevel01.lrentdat` appended Diego, Stand, Head and Body, then remapped Working/Relaxing/Sleeping IDs to the new FreePoint. Reopen kept class order, stamps, transforms and the remapped link. Source hashes were unchanged.
+- Current DEC-49 writer still leaves TPLE WorkingPoint defaults and does not write parent links or Head/Body Owner proxies. Gothic 3 was not launched. DEC-50 UI was not started.

@@ -147,3 +147,5 @@
 - **DEC-49 exact-HEAD writer verification** — HEAD `ba34d79`. After `a83567a`, Debug builds and full harness passed. Disposable Paladin copy reopened both append paths. Retail Gothic 3 load was not run. См. [lrentdat/DEC49_EXACT_HEAD.md](lrentdat/DEC49_EXACT_HEAD.md).
 
 - **Sector Data spatial-entity manifest association** — HEAD `ba34d79`. Geometry stems show `.lrgeo` / `.lrgeodat` / same-stem `.node`. Loose `.node` 2403/2; both KapDun U+00E4 stay Missing. `0x38`/`0x48` remain unintegrated. См. [secdat/SECTOR_DATA_SPATIAL_ENTITY.md](secdat/SECTOR_DATA_SPATIAL_ENTITY.md).
+
+- **DEC-51 Diego NPC creation evidence** — HEAD `e8380ca`. Canonical Diego TPLE/instance, 16-set NPC chain, FreePoint link and TEMP prototype measured. Gothic 3 load was not run. См. [entity_factory/DEC51_DIEGO_NPC.md](entity_factory/DEC51_DIEGO_NPC.md).
