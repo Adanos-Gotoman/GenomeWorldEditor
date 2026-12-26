@@ -24,6 +24,7 @@ internal sealed class StaticEntityWizardWindow : Window
         public string Name { get; init; } = "";
         public string ResourceName { get; init; } = "";
         public string Category { get; init; } = "";
+        public string Region { get; init; } = "";
         public string Path { get; init; } = "";
         public string Format { get; init; } = "";
         public string FullPath => Path;
@@ -52,6 +53,10 @@ internal sealed class StaticEntityWizardWindow : Window
     private readonly ListBox _assets;
     private readonly TextBox _search;
     private readonly ComboBox _category;
+    private readonly ComboBox _speedTreeRegion;
+    private readonly ToggleButton _myrtanaFilter;
+    private readonly ToggleButton _varantFilter;
+    private readonly ToggleButton _nordmarFilter;
     private readonly TextBlock _details;
     private readonly TextBlock _status;
     private readonly Button _create;
@@ -79,6 +84,7 @@ internal sealed class StaticEntityWizardWindow : Window
                 Name = Path.GetFileNameWithoutExtension(x.name.Replace('/', Path.DirectorySeparatorChar)),
                 ResourceName = Path.GetFileName(x.name.Replace('/', Path.DirectorySeparatorChar)),
                 Category = CategoryOf(x.name),
+                Region = RegionOf(x.name, x.location),
                 Path = x.location,
                 Format = Path.GetExtension(x.name).ToUpperInvariant(),
                 Thumbnail = BrowserThumbnails.MakeTypeThumb(Path.GetExtension(x.name).TrimStart('.').ToUpperInvariant())
@@ -124,6 +130,18 @@ internal sealed class StaticEntityWizardWindow : Window
             SelectedIndex = 0
         };
         _category.SelectionChanged += (_, _) => ApplyFilter();
+
+        _speedTreeRegion = new ComboBox
+        {
+            Width = 150,
+            Height = 30,
+            Margin = new Thickness(0, 0, 8, 0),
+            ItemsSource = new[] { "All regions", "Myrtana", "Varant", "Nordmar" },
+            SelectedIndex = 0,
+            Visibility = Visibility.Collapsed,
+            ToolTip = "Filter SpeedTree assets by game region"
+        };
+        _speedTreeRegion.SelectionChanged += (_, _) => ApplyFilter();
 
         _assets = new ListBox
         {
@@ -207,6 +225,25 @@ internal sealed class StaticEntityWizardWindow : Window
             catch (Exception ex) { _status.Text = "Could not copy report: " + ex.Message; }
         };
 
+        _myrtanaFilter = MakeRegionFilterButton(
+            "Myrtana", "#3E8E46", "Myrtana SpeedTree resources",
+            new GeometryGroup
+            {
+                Children = { Geometry.Parse("M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z") }
+            });
+        _varantFilter = MakeRegionFilterButton(
+            "Varant", "#E2B340", "Varant SpeedTree resources",
+            Geometry.Parse("M0.8,11 C3.4,8 5.6,8.2 7.4,10.6 C9,12.6 10.8,8.2 13.4,9.2 C14.6,9.6 15.2,10.4 15.2,11.2 L15.2,14.4 L0.8,14.4 Z"));
+        _nordmarFilter = MakeRegionFilterButton(
+            "Nordmar", "#3D7EBF", "Nordmar SpeedTree resources",
+            Geometry.Parse("M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z"));
+        _myrtanaFilter.Checked += (_, _) => ApplyRegionButton("Myrtana", _myrtanaFilter);
+        _varantFilter.Checked += (_, _) => ApplyRegionButton("Varant", _varantFilter);
+        _nordmarFilter.Checked += (_, _) => ApplyRegionButton("Nordmar", _nordmarFilter);
+        _myrtanaFilter.Unchecked += (_, _) => ApplyRegionButton(null, _myrtanaFilter);
+        _varantFilter.Unchecked += (_, _) => ApplyRegionButton(null, _varantFilter);
+        _nordmarFilter.Unchecked += (_, _) => ApplyRegionButton(null, _nordmarFilter);
+
         var cancel = new Button
         {
             Content = "Cancel",
@@ -255,9 +292,11 @@ internal sealed class StaticEntityWizardWindow : Window
 
         var filters = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 10) };
         DockPanel.SetDock(_category, Dock.Right);
+        DockPanel.SetDock(_speedTreeRegion, Dock.Right);
         DockPanel.SetDock(_iconsView, Dock.Right);
         DockPanel.SetDock(_showMore, Dock.Right);
         filters.Children.Add(_category);
+        filters.Children.Add(_speedTreeRegion);
         filters.Children.Add(_iconsView);
         filters.Children.Add(_showMore);
         filters.Children.Add(_search);
@@ -282,9 +321,11 @@ internal sealed class StaticEntityWizardWindow : Window
 
         var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 10, 0, 0) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        actions.Children.Add(_scan);
-        actions.Children.Add(new Border { Width = 8 });
-        actions.Children.Add(_copyReport);
+        // NODE corpus analysis remains available internally for format research,
+        // but is not a user-facing placement action. The region shortcuts take its place.
+        actions.Children.Add(_myrtanaFilter);
+        actions.Children.Add(_varantFilter);
+        actions.Children.Add(_nordmarFilter);
         actions.Children.Add(new Border { Width = 8 });
         actions.Children.Add(_create);
         var cancelWrap = new Border { Margin = new Thickness(8, 0, 0, 0), Child = cancel };
@@ -376,12 +417,65 @@ internal sealed class StaticEntityWizardWindow : Window
         return "Other";
     }
 
+    private static string RegionOf(string resourceName, string fullPath)
+    {
+        string value = ((resourceName ?? "") + "/" + (fullPath ?? "")).Replace('\\', '/');
+        if (value.Contains("Myrtana", StringComparison.OrdinalIgnoreCase)) return "Myrtana";
+        if (value.Contains("Varant", StringComparison.OrdinalIgnoreCase)) return "Varant";
+        if (value.Contains("Nordmar", StringComparison.OrdinalIgnoreCase)) return "Nordmar";
+        return "";
+    }
+
+    private ToggleButton MakeRegionFilterButton(string region, string fill, string tooltip, Geometry shape)
+    {
+        var path = new System.Windows.Shapes.Path
+        {
+            Data = shape,
+            Fill = (Brush)new BrushConverter().ConvertFromString(fill)!,
+            Stretch = Stretch.Fill
+        };
+        var icon = new Viewbox { Width = 16, Height = 16, Child = path };
+        return new ToggleButton
+        {
+            Content = icon,
+            Width = 32,
+            Height = 30,
+            Margin = new Thickness(0, 0, 6, 0),
+            Padding = new Thickness(6),
+            ToolTip = tooltip,
+            Background = UiTheme.Button,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.Border,
+            Tag = region
+        };
+    }
+
+    private void ApplyRegionButton(string? region, ToggleButton source)
+    {
+        if (source.IsChecked == true)
+        {
+            foreach (var button in new[] { _myrtanaFilter, _varantFilter, _nordmarFilter })
+                if (!ReferenceEquals(button, source)) button.IsChecked = false;
+            _category.SelectedItem = "SpeedTree";
+            _speedTreeRegion.SelectedItem = region ?? "All regions";
+        }
+        else if (new[] { _myrtanaFilter, _varantFilter, _nordmarFilter }.All(b => b.IsChecked != true))
+        {
+            _speedTreeRegion.SelectedItem = "All regions";
+        }
+        ApplyFilter();
+    }
+
     private void ApplyFilter()
     {
         string query = _search.Text?.Trim() ?? "";
         string category = _category.SelectedItem as string ?? "All categories";
+        string region = _speedTreeRegion.SelectedItem as string ?? "All regions";
+        _speedTreeRegion.Visibility = category.Equals("SpeedTree", StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible : Visibility.Collapsed;
         _filteredRows = _all.Where(x =>
             (category == "All categories" || string.Equals(x.Category, category, StringComparison.OrdinalIgnoreCase)) &&
+            (category != "SpeedTree" || region == "All regions" || string.Equals(x.Region, region, StringComparison.OrdinalIgnoreCase)) &&
             (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
              x.Path.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .ToList();
