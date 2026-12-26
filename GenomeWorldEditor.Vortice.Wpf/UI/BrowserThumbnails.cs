@@ -709,20 +709,20 @@ internal sealed class BrowserThumbnails
             string helmetName = CardMeshName(helmetVisual);
             if (hairName.Length > 0 && helmetName.Length == 0)
             {
-                var hair = await LoadCardMesh(hairName, token);
+                var hair = await LoadCardMesh(hairName, token, zUpCompiledMesh: false);
                 if (hair != null && TrySeatFacial(hair.Value.mesh, headName, "Slot_Hair"))
                     AppendMesh(mesh, textures, hair.Value.mesh, hair.Value.textures);
             }
             string beardName = CardMeshName(beardVisual);
             if (beardName.Length > 0)
             {
-                var beard = await LoadCardMesh(beardName, token);
+                var beard = await LoadCardMesh(beardName, token, zUpCompiledMesh: false);
                 if (beard != null && TrySeatFacial(beard.Value.mesh, headName, "Slot_Beard"))
                     AppendMesh(mesh, textures, beard.Value.mesh, beard.Value.textures);
             }
             if (helmetName.Length > 0)
             {
-                var helmet = await LoadCardMesh(helmetName, token);
+                var helmet = await LoadCardMesh(helmetName, token, zUpCompiledMesh: false);
                 if (helmet != null && TrySeatFacial(helmet.Value.mesh, headName, "Slot_Helmet"))
                     AppendMesh(mesh, textures, helmet.Value.mesh, helmet.Value.textures);
             }
@@ -730,6 +730,33 @@ internal sealed class BrowserThumbnails
                 () => Rasterize(mesh, textures, false, token, CardYaw, 0f, 360, 640), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"NpcCard: {bodyName}+{headName} parts={textures.Count}");
+            return preview;
+        }
+        catch { return null; }
+    }
+
+    internal async System.Threading.Tasks.Task<ImageSource?> RenderFacialHeadAsync(
+        string headVisual, string partVisual, string kind, System.Threading.CancellationToken token, int width = 128, int height = 160)
+    {
+        try
+        {
+            string headName = CardMeshName(headVisual);
+            string partName = CardMeshName(partVisual);
+            string key = (kind ?? "").ToLowerInvariant();
+            string slot = key == "beard" ? "Slot_Beard" : key == "helmet" ? "Slot_Helmet" : "Slot_Hair";
+            if (headName.Length == 0 || partName.Length == 0) return null;
+            var head = await LoadCardMesh(headName, token);
+            var part = await LoadCardMesh(partName, token, zUpCompiledMesh: false);
+            if (head == null || part == null) return null;
+            if (!TrySeatFacial(part.Value.mesh, headName, slot)) return null;
+            var mesh = new XmshData();
+            var textures = new List<byte[]?>();
+            AppendMesh(mesh, textures, head.Value.mesh, head.Value.textures);
+            AppendMesh(mesh, textures, part.Value.mesh, part.Value.textures);
+            var preview = await System.Threading.Tasks.Task.Run(
+                () => Rasterize(mesh, textures, false, token, CardYaw, 0f, width, height), token);
+            if (preview != null && !token.IsCancellationRequested)
+                _trace($"FacialHead: {headName}+{partName} slot={slot}");
             return preview;
         }
         catch { return null; }

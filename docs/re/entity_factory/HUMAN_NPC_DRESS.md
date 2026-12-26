@@ -367,3 +367,23 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 16. Slave form corrections after the 19:12 test
+
+The user tested the 18:23 slave form and asked for two corrections.
+
+- After a helmet, hair or beard is chosen, the doll and the compact helmet, hair and beard slots draw that part seated on the current head. Facial compiled meshes stay in file space, matching the scene loader, then seat on `Slot_Helmet`, `Slot_Hair` or `Slot_Beard`. The extra card Z-up conversion is not applied. The doll and the compact slots use front yaw `CardYaw` and pitch `0`. Hair is omitted from the doll while a helmet is selected. The helmet still seats on the preview only and is not placed in the scene.
+- The hair and beard card menus draw each style on the current head, so the card shows how the part will sit on that head. Helmet picker cards stay loose Static Entity rasters.
+
+Cause of the sideways helmet: the doll loaded facial `.xcmsh` meshes with the extra Z-up conversion, then applied the file-space slot matrix. Scene import loads those compiled meshes without that extra Z-up. Measured slave head `G3_Head_Slave_Myrtana_01.xact`: `Slot_Hair` node 86 and `Slot_Helmet` node 88 are `[-1 0 0 | 0 -1 0 | 0 0 1 | 0 0 183.045]`. `Slot_Beard` node 87 is `[-1 0 0 | 0 -0.985 0.174 | 0 0.174 0.985 | 0 11.318 176.658]`.
+
+Build after these corrections: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, thirteen passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Starting HEAD `8278eee`.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `D55EB1628CDECB2C6EC79FF7102FBB3C1540D6ADFEBC6ACDAB2D8C79CA879638`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

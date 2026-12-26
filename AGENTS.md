@@ -1400,3 +1400,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - `ListSectorFiles` was made an instance method so the existing Sector Data visibility check compiles.
 - Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.
+
+## Grok result — Human NPC slave form 19:12 corrections (2026-12-26)
+- User request: after choosing a beard, helmet or hair, draw it directly on the head, seated the way it sits in the scene, because the helmet was rotated 90 degrees horizontally toward the viewer; in the hair and beard card menus, draw the head so the style is visible as it will look on the head. Starting HEAD `8278eee`.
+- Cause of the sideways helmet: the doll loaded facial `.xcmsh` meshes with the extra Z-up conversion, then applied the file-space slot matrix. Scene import loads those compiled meshes without that extra Z-up.
+- Fix: doll and compact helmet, hair and beard slots load facial meshes without extra Z-up and seat them on `Slot_Helmet`, `Slot_Hair` or `Slot_Beard`. Hair and beard picker cards draw the current head with the seated style. Helmet picker cards stay loose Static Entity rasters. Hair stays hidden on the doll while a helmet is selected. The helmet still seats on the preview only.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Slave head `Slot_Helmet` node 88. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, thirteen passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.

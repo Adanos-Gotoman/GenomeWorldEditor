@@ -172,3 +172,5 @@
 - **Human NPC slave form 04:10 corrections** — starting HEAD `5dd0158`. Amulet sits higher toward the neck, rings stay on the wrists, helmet/hair/beard cards raster at 45 degrees with the 180 degree yaw, rings raster at 45 degrees facing forward, the chest marks cards and fills inventory on Done, and the sector dropdown uses the application chrome. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
 
 - **Human NPC slave form 18:23 corrections** — starting HEAD `5c486e8`. Helmet, hair and beard cards use the Static Entity camera, picker cards stay one size in five columns with captions, armor cards show the worn body, arrows and bolts are in Ranged Weapon, and the chest filter is a ListView of sixteen categories. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
+
+- **Human NPC slave form 19:12 corrections** — starting HEAD `8278eee`. A chosen helmet, hair or beard draws seated on the current head with scene seating. Hair and beard card menus draw each style on that head. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).

@@ -1164,3 +1164,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Restrict folder creation to the working world's actual directories, not game/resource Data roots or sector payload folders. Validate names, duplicate destinations, traversal and junctions. Regression checks cover nested empty groups, discovery, rejected names/destinations and unchanged original link bytes.
 - Create Static Entity: removed introductory/explanatory text and fixed 390-pixel square preview. The right pane now devotes its remaining space to the mesh and shows only mesh name and resource path. The selected asset is independently rasterized from the source mesh/material/texture data at 1.5× the measured pane's physical pixel size (maximum 2048 px per axis), with high-quality downsampling. List/icon thumbnails keep their existing 128 px budget and paging; stale selected renders are cancelled.
 - Windows GitHub Actions run 51973413818 on 5a35400: Release solution build succeeded (0 errors, 96 warnings); regression harness, including folder creation checks, succeeded. Retail corpus skipped because D:\\Data\\Data is absent. Interactive WPF quality/placement and folder acceptance remain pending. No original format writer or placement pipeline changes.
+
+2026-12-26 — Human NPC slave form 19:12 corrections
+- A chosen helmet, hair or beard draws seated on the current head, matching scene seating.
+- Hair and beard card menus draw each style on that head.

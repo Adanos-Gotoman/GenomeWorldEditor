@@ -958,3 +958,7 @@ The 04:10 slave form was corrected. The amulet sits higher toward the neck and t
 ### 20.14 Human NPC slave form 18:23 corrections
 
 The 18:23 slave form was corrected. Helmet, hair and beard cards raster like Create Static Entity. Picker cards stay one size in five columns and every card is captioned. Armor cards raster the worn body mesh instead of the inventory packet. Arrow and bolt stacks are in the Ranged Weapon chest bucket. The search box is shorter, and a ListView to its right filters the sixteen named categories. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.15 Human NPC slave form 19:12 corrections
+
+The 19:12 slave form was corrected. A chosen helmet, hair or beard draws seated on the current head, using the same file-space seating as the scene. Hair and beard card menus draw each style on that head. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

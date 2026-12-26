@@ -90,6 +90,36 @@ internal static class NpcCardPreview
         catch { }
     }
 
+    public static async void LoadFacialHead(Image image, BrowserThumbnails thumbs, string head, string part, string kind, CancellationToken token)
+    {
+        try
+        {
+            string cacheKey = "facial|" + (head ?? "") + "|" + (part ?? "") + "|" + (kind ?? "");
+            if (Cache.TryGetValue(cacheKey, out var cached))
+            {
+                image.Source = cached;
+                return;
+            }
+            image.Source = BrowserThumbnails.MakeSlotPictogram(kind ?? "item");
+            await Gate.WaitAsync(token);
+            try
+            {
+                var raster = await thumbs.RenderFacialHeadAsync(head ?? "", part ?? "", kind ?? "hair", token);
+                if (raster != null && !token.IsCancellationRequested)
+                {
+                    image.Source = raster;
+                    Cache[cacheKey] = raster;
+                }
+            }
+            finally
+            {
+                Gate.Release();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
     public static async void LoadNpc(Image image, BrowserThumbnails thumbs, string body, string head, string hair, string beard, string helmet, CancellationToken token, Action? loaded = null)
     {
         try
@@ -138,6 +168,7 @@ internal sealed class NpcCardPickerWindow : Window
     CancellationTokenSource _cancel = new();
     readonly bool _allowClear;
     readonly bool _stockFill;
+    readonly string _headVisual;
     readonly Dictionary<string, int> _amounts = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _marked = new(StringComparer.OrdinalIgnoreCase);
     int _category;
@@ -145,12 +176,13 @@ internal sealed class NpcCardPickerWindow : Window
     public bool Cleared { get; private set; }
     public List<NpcCardStockPick> StockPicks { get; } = new();
 
-    public NpcCardPickerWindow(string title, List<NpcCardCategory> categories, BrowserThumbnails thumbs, bool allowClear, bool stockFill = false)
+    public NpcCardPickerWindow(string title, List<NpcCardCategory> categories, BrowserThumbnails thumbs, bool allowClear, bool stockFill = false, string headVisual = "")
     {
         _thumbs = thumbs ?? throw new ArgumentNullException(nameof(thumbs));
         _categories = categories ?? throw new ArgumentNullException(nameof(categories));
         _allowClear = allowClear;
         _stockFill = stockFill;
+        _headVisual = headVisual ?? "";
 
         Title = title;
         Width = 1360;
@@ -342,7 +374,11 @@ internal sealed class NpcCardPickerWindow : Window
             }
             catch { continue; }
             bind.Loaded = true;
-            NpcCardPreview.Load(bind.Image, _thumbs, bind.Choice.Visual, bind.Choice.Icon, _cancel.Token, bind.Choice.Kind);
+            string kind = bind.Choice.Kind ?? "";
+            if ((kind == "hair" || kind == "beard") && _headVisual.Length > 0)
+                NpcCardPreview.LoadFacialHead(bind.Image, _thumbs, _headVisual, bind.Choice.Visual, kind, _cancel.Token);
+            else
+                NpcCardPreview.Load(bind.Image, _thumbs, bind.Choice.Visual, bind.Choice.Icon, _cancel.Token, kind);
         }
     }
 

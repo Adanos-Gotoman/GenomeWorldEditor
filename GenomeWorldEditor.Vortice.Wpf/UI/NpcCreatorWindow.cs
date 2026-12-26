@@ -310,7 +310,7 @@ internal sealed class NpcCreatorWindow : Window
         {
             var picker = new NpcCardPickerWindow("Choose hair",
                 new List<NpcCardCategory> { Category("Hair", NpcCardPickerWindow.FromParts(_dress.Hairs, "hair")) },
-                _thumbs, allowClear: true) { Owner = this };
+                _thumbs, allowClear: true, headVisual: _head?.Visual ?? "") { Owner = this };
             if (picker.ShowDialog() != true) return;
             if (picker.Cleared)
             {
@@ -329,7 +329,7 @@ internal sealed class NpcCreatorWindow : Window
         {
             var picker = new NpcCardPickerWindow("Choose beard",
                 new List<NpcCardCategory> { Category("Beard", NpcCardPickerWindow.FromParts(_dress.Beards, "beard")) },
-                _thumbs, allowClear: true) { Owner = this };
+                _thumbs, allowClear: true, headVisual: _head?.Visual ?? "") { Owner = this };
             if (picker.ShowDialog() != true) return;
             if (picker.Cleared)
             {
@@ -503,6 +503,11 @@ internal sealed class NpcCreatorWindow : Window
         if (string.IsNullOrWhiteSpace(visual))
         {
             slot.Image.Source = BrowserThumbnails.MakeSlotPictogram(kind);
+            return;
+        }
+        if ((kind == "helmet" || kind == "hair" || kind == "beard") && !string.IsNullOrWhiteSpace(_head?.Visual))
+        {
+            NpcCardPreview.LoadFacialHead(slot.Image, _thumbs, _head!.Visual ?? "", visual ?? "", kind, _cancel.Token);
             return;
         }
         NpcCardPreview.Load(slot.Image, _thumbs, visual ?? "", icon ?? "", _cancel.Token, kind);
