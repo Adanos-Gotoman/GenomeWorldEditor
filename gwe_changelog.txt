@@ -1049,3 +1049,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — STATIC-13 follow-up: icon grid and preview background
 - Fixed icon-mode ListBox item sizing so the WrapPanel can wrap cards into multiple columns instead of stretching each card across the entire row.
 - Removed the checkerboard raster background from mesh previews; transparent texels still alpha-composite over one neutral solid background.
+
+2026-12-26 — STATIC-14 icon mode responsiveness
+- Moved the complete static mesh thumbnail pipeline (file read, mesh parse, resource/material/texture lookup and rasterization) off the WPF dispatcher via a single background worker per batch.
+- Icon mode now materializes the grid in pages of 96 items and renders at most 16 new previews per page. "Show more" adds the next batch; text/category filtering still searches the complete asset catalog.
+- This avoids blocking the window while thousands of resources are materialized and avoids synchronously decoding a large number of meshes during the view switch.
