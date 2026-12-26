@@ -6,6 +6,8 @@ static void Check(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
+SectorTreeInventoryChecks.Run();
+
 var empty = new byte[] { 0x01, 0x00, 0x00 };
 Check(EntityProxyReference.TryParseScalar(EntityProxyKind.Entity, empty, out var nullRef), "empty scalar parse");
 Check(nullRef.IsNull && nullRef.GuidBytes == null, "empty scalar identity");

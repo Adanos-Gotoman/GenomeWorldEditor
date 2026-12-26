@@ -1151,3 +1151,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Picker cards stay one size in five columns. Every card is captioned.
 - Armor cards show the worn body mesh. Arrow and bolt stacks are in Ranged Weapon.
 - Search is shorter. A ListView to its right filters the sixteen named categories.
+
+2026-12-26 — SECTOR-UI: logical registered sector/layer tree (supersedes SECDAT header summaries)
+- Sector Data uses the active PRJ/PRJDAT world, WRLDATASC registrations and exact SEC/SECDAT relationships. SECDAT is neither a visible file row nor a text summary. Region/folder grouping is presentation only.
+- Each registered Dynamic layer opens its LRENTDAT entity tree. Each Geometry layer groups the same-stem NODE entity payload with LRGEODAT bounds. Resolved SEC/LRENT/LRGEO headers remain optional; missing/invalid/ambiguous references and disabled sectors remain visible.
+- Unregistered files are not treated as registered layers. Duplicate names/artifacts are not resolved by selecting the first match. Raw/standalone projects without original links retain the legacy disk listing.
+- Exact physical payload keys, entity GUIDs, edit/delete/focus/assign operations and existing original-format writers are retained. Rename/delete of a whole sector remains available only for its uniquely owned physical sector folder; shared/flat layouts require explicit layer selection.
+- Added a synthetic PRJ/PRJDAT/WRLDATASC/SECDAT regression covering registered membership, missing sibling, invalid path, duplicate/ambiguous references, disabled sectors and read-only inventory. Windows CI build and interactive WPF acceptance pending; no retail Data changes.

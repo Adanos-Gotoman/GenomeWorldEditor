@@ -16,8 +16,8 @@ public partial class MainWindow
 
     private void SectorPassportVisibility_Changed(object sender, RoutedEventArgs e)
     {
-        _hideSectorPassports = ChkHideSectorPassports.IsChecked == true;
-        RebuildSectorTree();
+        _hideSectorPassports = (sender as CheckBox)?.IsChecked == true;
+        if (SectorDataList != null && _sectorTreeReady) RebuildSectorTree();
     }
 
     private static bool IsSectorPassport(string path)
@@ -36,24 +36,6 @@ public partial class MainWindow
             if (row == null) return;
             if (!ReferenceEquals(SectorDataList.SelectedItem, row))
                 SectorDataList.SelectedItem = row;
-            if (string.Equals(row.Tag, "manifest-artifact", StringComparison.Ordinal))
-            {
-                string artifact = row.Leaf;
-                string artifactExt = System.IO.Path.GetExtension(artifact).ToLowerInvariant();
-                if (artifactExt == ".lrgeo" || artifactExt == ".lrgeodat")
-                {
-                    ShowGeometryFile(artifact);
-                }
-                else
-                {
-                    RevealSectorFile(artifact, false);
-                    if ((artifactExt == ".lrentdat" || artifactExt == ".node")
-                        && !_sectorExpanded.Contains(NormPath(artifact)))
-                        ToggleSectorPayload(artifact);
-                    SelectSectorKey(artifact);
-                }
-                return;
-            }
             if (row.Mode == EyeRow.Kind.Folder)
             {
                 ToggleSectorFolder(row.Key);
@@ -61,14 +43,9 @@ public partial class MainWindow
             }
             if (row.Mode == EyeRow.Kind.Entity)
             {
-                if (string.Equals(row.Tag, "manifest-invalid", StringComparison.Ordinal))
+                if (row.Tag.StartsWith("manifest-", StringComparison.Ordinal))
                 {
-                    Log("Sector manifest: invalid layer stem; no filesystem path was resolved.");
-                    return;
-                }
-                if (string.Equals(row.Tag, "manifest-missing", StringComparison.Ordinal))
-                {
-                    Log("Sector manifest: exact sibling is missing; no fallback path was selected.");
+                    Log(row.Detail);
                     return;
                 }
                 if (SelectNavZone(row)) return;
@@ -95,6 +72,7 @@ public partial class MainWindow
         {
             var row = SectorRowAt(e.GetPosition(SectorDataList));
             if (row != null) SectorDataList.SelectedItem = row;
+            if (row?.Tag.StartsWith("manifest-", StringComparison.Ordinal) == true) return;
             var menu = new ContextMenu();
             if (row != null && (row.Mode == EyeRow.Kind.Folder || IsSectorPayload(row.Key)))
             {
@@ -193,8 +171,10 @@ public partial class MainWindow
         row.SetAssign(_assignArmed && CanTakeAssign(row));
     }
 
-    private static bool CanTakeAssign(EyeRow row)
+    private bool CanTakeAssign(EyeRow row)
     {
+        if (_logicalSectorTree && row.Mode == EyeRow.Kind.Folder)
+            return _logicalSectorFolders.TryGetValue(row.Key, out var folder) && folder.Sector && folder.Note.Length == 0;
         if (row.Mode == EyeRow.Kind.Folder) return row.Key.Length > 0;
         if (row.Mode != EyeRow.Kind.SourceFile) return false;
         string ext = System.IO.Path.GetExtension(row.Key).ToLowerInvariant();
@@ -254,6 +234,7 @@ public partial class MainWindow
     private string? RouteLayer(EyeRow row, LoadedScene.Item it)
     {
         bool dyn = ItemIsDynamic(it);
+        if (_logicalSectorTree) return RouteRegisteredLayer(row, dyn);
         string want = dyn ? ".lrentdat" : ".node";
         string ext = System.IO.Path.GetExtension(row.Key).ToLowerInvariant();
         if (ext == ".node" || ext == ".lrentdat")
@@ -435,6 +416,8 @@ public partial class MainWindow
 
     private bool IsDeletableSector(string key)
     {
+        if (_logicalSectorTree && (!_logicalSectorFolders.TryGetValue(key, out var logical)
+            || !logical.Sector || !logical.EditableFolder || logical.Note.Length != 0)) return false;
         if (string.IsNullOrEmpty(key) || key.StartsWith("loose:", StringComparison.OrdinalIgnoreCase)) return false;
         string folder = NormPath(key);
         string root = NormPath(_sectorTreeRoot ?? "");
@@ -1231,6 +1214,12 @@ public partial class MainWindow
     private void RefreshOpenFolder(string folder)
     {
         string n = NormPath(folder);
+        if (_logicalSectorTree)
+        {
+            _sectorExpanded.Add(n);
+            RebuildSectorTree();
+            return;
+        }
         if (!_sectorTreeReady || !_sectorRowByKey.TryGetValue(n, out int at))
         {
             RebuildSectorTree();
@@ -1257,6 +1246,15 @@ public partial class MainWindow
     private void ExpandSectorChildren(string dir, int at)
     {
         if (SectorDataList.Items[at] is not EyeRow folder) return;
+        if (_logicalSectorTree)
+        {
+            if (_logicalSectorFolders.TryGetValue(dir, out var logical))
+                InsertLogicalSectorChildren(logical, folder.Depth + 1, at + 1);
+            ReindexSectorRows();
+            ResumeOpenPayloads();
+            SettleSectorFocus();
+            return;
+        }
         int token = ++_sectorFillGen;
         string norm = NormPath(dir);
         _sectorFillToken[norm] = token;
@@ -1266,8 +1264,6 @@ public partial class MainWindow
             string leaf = System.IO.Path.GetFileName(sub);
             if (string.IsNullOrEmpty(leaf)) leaf = sub;
             var child = new EyeRow(leaf, sub, -1, EyeRow.Kind.Folder, false, depth, leaf, false);
-            string manifestSummary = SectorManifestSummary(sub);
-            if (manifestSummary.Length > 0) child.SetManifestSummary(manifestSummary);
             StampSectorRow(child);
             SectorDataList.Items.Insert(++at, child);
         }
@@ -1426,6 +1422,7 @@ public partial class MainWindow
         string? root = _sectorTreeRoot;
         string norm = NormPath(file);
         if (string.IsNullOrEmpty(root) || norm.Length == 0) return;
+        if (RevealLogicalSectorFile(norm, select)) return;
         if (!IsUnderPath(norm, root) && !PathsEqual(norm, root))
         {
             EnsureStemMap();
@@ -1546,6 +1543,7 @@ public partial class MainWindow
         string norm = NormPath(file);
         string root = _sectorTreeRoot ?? "";
         if (norm.Length == 0) return "";
+        if (_logicalSectorTree) return _logicalLayerParents.ContainsKey(norm) ? norm : "";
         if (root.Length == 0 || IsUnderPath(norm, root) || PathsEqual(norm, root)) return norm;
         EnsureStemMap();
         if (_sectorStemFolder.TryGetValue(SourceStem(file), out var home) && home.Length > 0)
@@ -1638,8 +1636,27 @@ public partial class MainWindow
 
     private void RebuildSectorTree()
     {
-        if (_listsHeld) return;
+        if (_listsHeld || SectorDataList == null) return;
         string? keep = (SectorDataList.SelectedItem as EyeRow)?.Key;
+        _sectorFillToken.Clear();
+        _sectorTreeRoot = NormPath(string.IsNullOrEmpty(_rawProjectDir) ? _projectDir : _rawProjectDir);
+        SectorDataList.Items.Clear();
+        _sectorRowByKey.Clear();
+        _sectorTreeReady = true;
+        var logicalStats = CollectSectorStats();
+        _sectorStatFiles = logicalStats.files;
+        _sectorStatDirs = logicalStats.dirs;
+        if (TryBuildLogicalSectorTree())
+        {
+            int loose = LooseSceneCount();
+            if (loose > 0)
+                SectorDataList.Items.Add(new EyeRow("unassigned (viewport: " + loose + ")",
+                    "loose:" + _sectorTreeRoot, -1, EyeRow.Kind.Folder, false, 0, "unassigned (viewport)"));
+            ReindexSectorRows();
+            if (!string.IsNullOrEmpty(keep)) SelectSectorKey(keep);
+            SettleSectorFocus();
+            return;
+        }
         if (!string.IsNullOrEmpty(_rawProjectDir))
         {
             _sectorTreeRoot = NormPath(_rawProjectDir);
@@ -1786,7 +1803,7 @@ public partial class MainWindow
         }
         string leaf = row.Mode == EyeRow.Kind.Folder
             ? (string.IsNullOrEmpty(row.Leaf) ? System.IO.Path.GetFileName(row.Key) : row.Leaf)
-            : SectorShownName(row.Key);
+            : _logicalSectorTree && _logicalLayerParents.ContainsKey(row.Key) ? row.Leaf : SectorShownName(row.Key);
         if (row.Twist) row.SetOpen(_sectorExpanded.Contains(row.Key));
         // The label is disk identity only. Hidden state remains an optional viewport overlay.
         row.SetLabel(leaf);
@@ -2017,59 +2034,17 @@ public partial class MainWindow
 
     private bool ShowInSectorTree(string path)
     {
-        // .secdat is represented by its layer summary on the sector folder row,
-        // not as a second standalone file node. Other passport files remain
-        // optionally visible through the user toggle.
+        // Raw/standalone disk fallback only. SECDAT is never a visible row.
         if (System.IO.Path.GetExtension(path).Equals(".secdat", StringComparison.OrdinalIgnoreCase))
             return false;
         if (_hideSectorPassports && IsSectorPassport(path)) return false;
         return IsSectorTreeFile(path);
     }
 
-    private string SectorManifestSummary(string folder)
-    {
-        try
-        {
-            var manifests = System.IO.Directory.EnumerateFiles(folder, "*.secdat", System.IO.SearchOption.TopDirectoryOnly).ToList();
-            if (manifests.Count == 0) return "";
-            var nodeNames = new System.Collections.Generic.List<string>();
-            var lrentNames = new System.Collections.Generic.List<string>();
-            foreach (string manifest in manifests)
-            {
-                var data = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(manifest));
-                foreach (var item in data.NodeFiles)
-                {
-                    string stem = SourceStem(item);
-                    if (stem.Length > 0) nodeNames.Add(stem + ".node");
-                }
-                foreach (var item in data.LrentdatFiles)
-                {
-                    string stem = SourceStem(item);
-                    if (stem.Length > 0) lrentNames.Add(stem + ".lrentdat");
-                }
-            }
-
-            string Format(string label, System.Collections.Generic.List<string> names)
-            {
-                if (names.Count == 0) return label + ": —";
-                string visible = string.Join(", ", names.Take(3));
-                if (names.Count > 3) visible += " +" + (names.Count - 3);
-                return label + ": " + visible;
-            }
-
-            return Format("NODE", nodeNames) + "   |   " + Format("LRENTDAT", lrentNames);
-        }
-        catch (Exception ex)
-        {
-            Log("Sector Data: could not read sector manifest for " + System.IO.Path.GetFileName(folder) + ": " + ex.Message);
-            return "SECDAT: unreadable";
-        }
-    }
-
     private static bool CanExpandSectorFile(string path)
     {
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        return ext == ".node" || ext == ".lrentdat" || ext == ".secdat";
+        return ext == ".node" || ext == ".lrentdat";
     }
 
     private static bool IsSectorTreeFile(string path)
@@ -2317,6 +2292,8 @@ public partial class MainWindow
         string src = it.SourceFile ?? "";
         if (src.Length == 0 || folder.Length == 0) return false;
         string full = NormPath(src);
+        if (_logicalSectorTree && _logicalSectorFolders.TryGetValue(folder, out var logical))
+            return logical.MemberPaths.Contains(full);
         if (IsUnderPath(full, folder) || PathsEqual(full, folder) || PathsEqual(System.IO.Path.GetDirectoryName(full), folder))
             return true;
         if (System.IO.Path.IsPathRooted(full)) return false;
@@ -2440,14 +2417,6 @@ public partial class MainWindow
     private sealed class PayloadRow
     {
         public string Label = "";
-        public bool ManifestArtifact;
-        public bool ManifestFound;
-        public bool ManifestInvalid;
-        public string ManifestError = "";
-        public string ManifestRole = "";
-        public int ManifestOrdinal = -1;
-        public string ManifestStem = "";
-        public string ArtifactPath = "";
         public string Guid = "";
         public string AltGuid = "";
         public string SourceGuid = "";
@@ -2558,12 +2527,12 @@ public partial class MainWindow
         string key = NormPath(source);
         if (key.Length == 0) return;
         InvalidatePayloadRead(key);
-        if (!_sectorTreeReady) RebuildSectorTree();
+        if (!_sectorTreeReady || (_logicalSectorTree && !_logicalLayerParents.ContainsKey(key))) RebuildSectorTree();
         RevealSectorFile(key, select: false);
         _sectorExpanded.Add(key);
         if (!_sectorRowByKey.TryGetValue(key, out int at) || at < 0 || at >= SectorDataList.Items.Count)
         {
-            if (_sectorFocusGuid.Length != 32) _sectorFocusFile = key;
+            if (!_logicalSectorTree && _sectorFocusGuid.Length != 32) _sectorFocusFile = key;
             return;
         }
         if (SectorDataList.Items[at] is EyeRow row) row.SetOpen(true);
@@ -2575,12 +2544,21 @@ public partial class MainWindow
     private void RefreshSavedSectorPayloads(System.Collections.Generic.IEnumerable<string> files)
     {
         if (files == null) return;
+        bool rebuild = false;
         foreach (string path in files)
         {
+            string key = NormPath(path);
             string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-            if (ext != ".lrentdat" && ext != ".node" && ext != ".secdat") continue;
+            if (ext == ".secdat" || ext == ".sec" || ext == ".lrgeo" || ext == ".lrgeodat" || ext == ".lrent")
+            {
+                rebuild = true;
+                continue;
+            }
+            if (ext != ".lrentdat" && ext != ".node") continue;
+            if (_logicalSectorTree && !_logicalLayerParents.ContainsKey(key)) rebuild = true;
             RefreshOpenPayload(path);
         }
+        if (rebuild) RebuildSectorTree();
     }
 
     private void BeginPayload(string file)
@@ -2622,11 +2600,7 @@ public partial class MainWindow
                 // present in the selected source file until a successful save.
                 _payloadCache[key] = rows;
                 string payloadExt = System.IO.Path.GetExtension(key);
-                if (payloadExt.Equals(".secdat", StringComparison.OrdinalIgnoreCase))
-                    Log(System.IO.Path.GetFileName(key) + ": manifest layer stems=" +
-                        rows.Count(r => r.ManifestArtifact && r.ManifestRole.EndsWith("header", StringComparison.OrdinalIgnoreCase))
-                            .ToString(System.Globalization.CultureInfo.InvariantCulture));
-                else if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
+                if (payloadExt.Equals(".node", StringComparison.OrdinalIgnoreCase)
                     || payloadExt.Equals(".lrentdat", StringComparison.OrdinalIgnoreCase))
                     Log(System.IO.Path.GetFileName(key) + ": " + DescribePayloadRead(rows));
                 if (!_sectorExpanded.Contains(key)) return;
@@ -2662,32 +2636,6 @@ public partial class MainWindow
         {
             PayloadRow rec = rows[cursor + i];
             int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
-            if (rec.ManifestArtifact)
-            {
-                if (_hideSectorPassports
-                    && (rec.ManifestRole.EndsWith("header", StringComparison.OrdinalIgnoreCase)))
-                    continue;
-                bool invalid = rec.ManifestInvalid;
-                bool exists = !invalid && rec.ManifestFound && System.IO.File.Exists(rec.ArtifactPath);
-                string artifactName = invalid ? rec.ManifestStem : System.IO.Path.GetFileName(rec.ArtifactPath);
-                string label = invalid
-                    ? "[Invalid] " + rec.ManifestRole + ": " + artifactName
-                    : exists ? artifactName : "[Missing] " + artifactName;
-                string rowKey = key + "\u001fmanifest-artifact\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                bool spatialAssociation = rec.ManifestRole.Equals("Spatial entity payload", StringComparison.OrdinalIgnoreCase);
-                string detail = (spatialAssociation ? "Retail same-stem spatial entity association" : "SECDAT " + rec.ManifestRole + " layer")
-                    + "\nManifest list ordinal: " + rec.ManifestOrdinal.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + "\nOriginal stem: " + rec.ManifestStem
-                    + "\nArtifact: " + (invalid ? "(not resolved)" : rec.ArtifactPath)
-                    + "\nResolution: " + (invalid ? "Invalid manifest stem: " + rec.ManifestError : exists ? "Resolved (exact sibling)" : "Missing (exact sibling not found)");
-                var artifactRow = new EyeRow(label, rowKey, -1,
-                    EyeRow.Kind.Entity, false, depth, rec.ArtifactPath, false, false,
-                    invalid ? "manifest-invalid" : exists ? "manifest-artifact" : "manifest-missing", detail);
-                MarkAssign(artifactRow);
-                SectorDataList.Items.Insert(end + inserted++, artifactRow);
-                continue;
-            }
-
             string entityLabel = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             string entityKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
             SectorDataList.Items.Insert(end + inserted++, new EyeRow(entityLabel, entityKey, -1, EyeRow.Kind.Entity, false, depth, entityLabel, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetDetails));
@@ -2757,57 +2705,6 @@ public partial class MainWindow
         string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         try
         {
-            if (ext == ".secdat")
-            {
-                var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(path));
-                var list = new System.Collections.Generic.List<PayloadRow>(
-                    2 * (sec.NodeFiles.Count + sec.LrentdatFiles.Count) + sec.NodeFiles.Count);
-                string directory = System.IO.Path.GetDirectoryName(path) ?? "";
-                void AddManifestArtifacts(string role, System.Collections.Generic.IList<string> stems,
-                    string headerExt, string dataExt, string spatialEntityExt = "")
-                {
-                    for (int i = 0; i < stems.Count; i++)
-                    {
-                        string stem = stems[i] ?? "";
-                        bool invalid = string.IsNullOrEmpty(stem)
-                            || stem == "." || stem == ".."
-                            || stem.IndexOfAny(new[] { '\\', '/', ':', '\0' }) >= 0
-                            || System.IO.Path.IsPathRooted(stem)
-                            || !string.Equals(System.IO.Path.GetFileName(stem), stem, StringComparison.Ordinal);
-                        string error = invalid ? "Expected a plain relative layer stem without path separators, drive syntax, or traversal segments." : "";
-                        void AddArtifact(string artifactRole, string extension)
-                        {
-                            string artifact = invalid ? "" : System.IO.Path.Combine(directory, stem + extension);
-                            list.Add(new PayloadRow
-                            {
-                                Label = invalid ? "[Invalid] " + artifactRole + ": " + stem : System.IO.Path.GetFileName(artifact),
-                                ManifestArtifact = true,
-                                ManifestFound = !invalid && System.IO.File.Exists(artifact),
-                                ManifestInvalid = invalid,
-                                ManifestError = error,
-                                ManifestRole = artifactRole,
-                                ManifestOrdinal = i,
-                                ManifestStem = stem,
-                                ArtifactPath = artifact
-                            });
-                        }
-
-                        AddArtifact(role + " header", headerExt);
-                        AddArtifact(role + " data", dataExt);
-                        if (!string.IsNullOrEmpty(spatialEntityExt))
-                            AddArtifact("Spatial entity payload", spatialEntityExt);
-                    }
-                }
-                // Retail gCSector loads the first list as DynamicLayer (.lrent)
-                // and the second as GeometryLayer (.lrgeo). Their data files are
-                // separate siblings; legacy SecDat field names are not extensions.
-                // Retail ReadNodes later opens the same-stem .node spatial-entity
-                // payload from the geometry spatial context. It is an association,
-                // not a third entry in the SECDAT list; resolve only the exact sibling.
-                AddManifestArtifacts("Dynamic", sec.LrentdatFiles, ".lrent", ".lrentdat");
-                AddManifestArtifacts("Geometry", sec.NodeFiles, ".lrgeo", ".lrgeodat", ".node");
-                return list.ToArray();
-            }
             if (ext != ".node" && ext != ".lrentdat") return System.Array.Empty<PayloadRow>();
             byte[] data = System.IO.File.ReadAllBytes(path);
             if (ext == ".node" && data.Length >= 2 &&

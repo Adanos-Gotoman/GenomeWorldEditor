@@ -285,6 +285,7 @@ public partial class MainWindow
         _worldIndex = index;
         UseProjectContext(new());
         _openWorldDir = worldDir ?? "";
+        _rawSectorProjectPath = path;
         UseRawProject(dir);
         MeshViewport.SetScene(scene);
         RefreshScenePanels();

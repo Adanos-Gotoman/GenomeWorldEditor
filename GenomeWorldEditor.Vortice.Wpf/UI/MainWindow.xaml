@@ -77,10 +77,6 @@
                         FontSize="16" FontWeight="Bold" Width="22" Height="22" Padding="0" Margin="6,0,2,0"
                         Background="Transparent" BorderThickness="0" Foreground="#3DDC84"
                         ToolTip="Write the object into this sector" PreviewMouseLeftButtonDown="SectorAssign_PreviewMouseDown"/>
-                <TextBlock Text="{Binding ManifestSummary}" ToolTip="{Binding ManifestSummary}"
-                           DockPanel.Dock="Right" Margin="8,0,4,0" VerticalAlignment="Center"
-                           FontSize="10" Foreground="{DynamicResource ChromeMuted}"
-                           TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="{Binding Label}" ToolTip="{Binding Detail}" VerticalAlignment="Center"
                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                            TextTrimming="CharacterEllipsis"/>
@@ -382,7 +378,7 @@
                         <DockPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="6,4,6,2">
                                 <CheckBox x:Name="ChkSectorAutofocus" Content="Autofocus entity from scene" Foreground="{DynamicResource ChromeInk}" Margin="0,2,16,2" VerticalAlignment="Center" IsChecked="True" ToolTip="When on, picking an object opens its folder in Sector Data, selects that entity, and scrolls to it."/>
-                                <CheckBox x:Name="ChkHideSectorPassports" Content="Hide sector passports" Foreground="{DynamicResource ChromeInk}" Margin="0,2,8,2" VerticalAlignment="Center" IsChecked="True" Checked="SectorPassportVisibility_Changed" Unchecked="SectorPassportVisibility_Changed" ToolTip="Hide .sec, .lrent and .lrgeo header/passport files. Data layers and the .secdat sector index remain visible."/>
+                                <CheckBox x:Name="ChkHideSectorPassports" Content="Hide sector passports" Foreground="{DynamicResource ChromeInk}" Margin="0,2,8,2" VerticalAlignment="Center" IsChecked="True" Checked="SectorPassportVisibility_Changed" Unchecked="SectorPassportVisibility_Changed" ToolTip="Hide resolved .sec, .lrent and .lrgeo headers. Missing headers remain visible; SECDAT is read internally."/>
                             </WrapPanel>
                             <ListBox x:Name="SectorDataList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"/>
                         </DockPanel>
