@@ -1134,3 +1134,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added a default-on "Hide sector passports" toggle beside "Autofocus entity from scene". It hides .sec, .lrent and .lrgeo header files both in the filesystem tree and in SECDAT manifest expansion; .node, .lrentdat, .lrgeodat and the .secdat index remain available.
 - Manifest child insertion now compacts visible rows after hidden headers are skipped, preventing invalid insertion indices.
 - Clarification: .secdat is the sector's authoritative layer index. It lists dynamic (.lrent/.lrentdat) and geometry (.lrgeo/.lrgeodat) layers; the same-stem .node is a spatial-entity association resolved alongside the geometry list. Its nested entries are manifest references to sibling files, not a second copy of their data.
+
+2026-12-26 — STATIC-24 cave opacity and scroll-driven asset paging
+- Static mesh previews whose resource name/path identifies cave/cavern/grotte assets now ignore texture alpha and cutout transparency; diffuse RGB remains textured, but cave geometry is rendered opaque.
+- Removed the manual "Show more (96)" control. The asset list now loads an initial page of 96 and automatically appends the next page when the user scrolls near the end, in both list and icon modes.
+- Uses an ObservableCollection so appending rows does not replace the ItemsSource or reset scroll position. Preview generation restarts across all currently displayed rows and skips completed thumbnails, avoiding lost pending work when the user reaches the next page during rendering.
+- Sector index design note: .secdat is a sector manifest; its NodeFiles and LrentdatFiles entries should be shown as compact layer metadata on the sector header, with links to their actual layer rows, rather than as a separate duplicate-looking file row. Implementation remains a follow-up pending a focused tree-model change.
