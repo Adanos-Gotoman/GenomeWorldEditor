@@ -90,10 +90,15 @@ internal sealed class StaticEntityWizardWindow : Window
             .ToList();
 
         Title = "Create Static Entity";
-        Width = 900;
-        Height = 620;
-        MinWidth = 720;
-        MinHeight = 480;
+        // Fixed geometry keeps the five-column icon grid at a predictable
+        // cell width, preserving equal gutters around every card.
+        Width = 1280;
+        Height = 820;
+        MinWidth = 1280;
+        MaxWidth = 1280;
+        MinHeight = 820;
+        MaxHeight = 820;
+        ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Window;
         Foreground = UiTheme.Text;
@@ -420,7 +425,19 @@ internal sealed class StaticEntityWizardWindow : Window
         ScrollViewer.SetHorizontalScrollBarVisibility(_assets, ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(_assets, ScrollBarVisibility.Auto);
         ScrollViewer.SetCanContentScroll(_assets, !icons);
-        _assets.ClearValue(ItemsControl.ItemContainerStyleProperty);
+        if (icons)
+        {
+            var baseStyle = (Style)Application.Current.FindResource(typeof(ListBoxItem));
+            var gridCardStyle = new Style(typeof(ListBoxItem), baseStyle);
+            gridCardStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
+            gridCardStyle.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
+            gridCardStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(6)));
+            _assets.ItemContainerStyle = gridCardStyle;
+        }
+        else
+        {
+            _assets.ClearValue(ItemsControl.ItemContainerStyleProperty);
+        }
 
         if (icons) RefreshAssetItems();
         else
