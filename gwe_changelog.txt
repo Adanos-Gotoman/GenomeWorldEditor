@@ -1109,3 +1109,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Reworked region detection to inspect directory segments in the resolver's relative resource path first, then the absolute disk path as fallback.
 - Recognizes Myrtana/Varant/Nordmar folder names and common G3-prefixed or suffixed folder variants (for example G3_Myrtana_*).
 - Mesh filenames no longer determine the region; this follows the game's region-organized folder layout and avoids false matches from asset names.
+
+2026-12-26 — STATIC-21 build correction
+- Resolved WPF namespace collisions in region shortcut glyph construction by qualifying System.Windows.Media.Geometry.Parse.
+- Replaced invalid Canvas.Left/Top object-initializer assignments with Canvas.SetLeft/SetTop for the Varant sun glyph.
