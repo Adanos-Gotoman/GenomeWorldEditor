@@ -1128,3 +1128,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — STATIC-23 larger right-side preview and wrapped details
 - Increased the selected static mesh preview area from 230 to 390 DIPs.
 - Moved resource details directly below the preview, removed the nested ScrollViewer, and enabled wrapping so text follows the right pane width.
+
+2026-12-26 — SECTOR-UI: select exact nested entity rows and hide sector passports
+- Viewport autofocus now resolves the selected scene GUID recursively through the NODE/LRENTDAT payload hierarchy, expands each logical parent row, and selects the exact entity record rather than falling back to the layer row. Uses original source ordinals for row keys.
+- Added a default-on "Hide sector passports" toggle beside "Autofocus entity from scene". It hides .sec, .lrent and .lrgeo header files both in the filesystem tree and in SECDAT manifest expansion; .node, .lrentdat, .lrgeodat and the .secdat index remain available.
+- Manifest child insertion now compacts visible rows after hidden headers are skipped, preventing invalid insertion indices.
+- Clarification: .secdat is the sector's authoritative layer index. It lists dynamic (.lrent/.lrentdat) and geometry (.lrgeo/.lrgeodat) layers; the same-stem .node is a spatial-entity association resolved alongside the geometry list. Its nested entries are manifest references to sibling files, not a second copy of their data.
