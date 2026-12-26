@@ -129,6 +129,16 @@ internal sealed class StaticEntityWizardWindow : Window
             ItemsSource = new[] { "All categories" }.Concat(_all.Select(x => x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x)).ToList(),
             SelectedIndex = 0
         };
+        // World & architecture remains visible as a planned category, but is
+        // temporarily unavailable until its dedicated user-defined filters exist.
+        var categoryItemStyle = new Style(typeof(ComboBoxItem));
+        categoryItemStyle.Triggers.Add(new Trigger
+        {
+            Property = ContentControl.ContentProperty,
+            Value = "World & architecture",
+            Setters = { new Setter(IsEnabledProperty, false), new Setter(OpacityProperty, 0.45) }
+        });
+        _category.ItemContainerStyle = categoryItemStyle;
         _category.SelectionChanged += (_, _) => ApplyFilter();
 
         _speedTreeRegion = new ComboBox
@@ -391,6 +401,17 @@ internal sealed class StaticEntityWizardWindow : Window
         if (lower.Contains("landscape", StringComparison.Ordinal)
             || lower.Contains("terrain", StringComparison.Ordinal)
             || lower.Contains("heightmap", StringComparison.Ordinal))
+            return false;
+
+        // Water surfaces and water-body meshes are not ordinary static props.
+        // Keep them out of All categories as well as the disabled architecture
+        // category until a dedicated, user-configurable filter system is added.
+        string[] waterTokens = { "water", "watersurface", "water_surface", "waterplane", "water_plane",
+            "watermesh", "water_mesh", "river", "lake", "ocean", "sea", "waterfall" };
+        string[] resourceTokens = lower.Split(new[] { '_', '-', '.', '/', '\\', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (waterTokens.Any(w => resourceTokens.Any(t => string.Equals(t, w, StringComparison.OrdinalIgnoreCase)))
+            || lower.Contains("water_surface", StringComparison.Ordinal)
+            || lower.Contains("waterplane", StringComparison.Ordinal))
             return false;
 
         // Hair and facial-hair meshes are character attachments, not world props.
