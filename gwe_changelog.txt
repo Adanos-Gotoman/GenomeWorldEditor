@@ -1045,3 +1045,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Icon captions returned under cards outside the doll and under chest icons, except armor, hair, helmets and beards.
 - Beard is selectable from `HumanBodyParts_FacialStuff_Beard_*.tple` and writes as child `Beard_<name>` in slot 4.
 - Forehead, chin and crown are the hair, beard and helmet hits, washed with transparent app orange.
+
+2026-12-26 — STATIC-13 follow-up: icon grid and preview background
+- Fixed icon-mode ListBox item sizing so the WrapPanel can wrap cards into multiple columns instead of stretching each card across the entire row.
+- Removed the checkerboard raster background from mesh previews; transparent texels still alpha-composite over one neutral solid background.
