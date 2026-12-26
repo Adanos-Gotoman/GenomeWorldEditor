@@ -285,8 +285,8 @@ internal sealed class StaticEntityWizardWindow : Window
         string ext = Path.GetExtension(name ?? "").ToLowerInvariant();
         if (ext is not (".xcmsh" or ".xmsh" or ".spt")) return false;
 
-        string leaf = Path.GetFileNameWithoutExtension((name ?? "").Replace('\\', '/'));
-        string lower = leaf.ToLowerInvariant();
+        string normalizedName = (name ?? "").Replace('\\', '/');
+        string lower = normalizedName.ToLowerInvariant();
         // Landscape/terrain resources are deliberately hidden from this first
         // static-object workflow; they will get a dedicated tool later.
         if (lower.Contains("landscape", StringComparison.Ordinal)
