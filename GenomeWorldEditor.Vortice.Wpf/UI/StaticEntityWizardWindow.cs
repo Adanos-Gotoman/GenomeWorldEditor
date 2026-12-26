@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Controls.Primitives;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,15 +18,26 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 /// </summary>
 internal sealed class StaticEntityWizardWindow : Window
 {
-    internal sealed class AssetRow
+    internal sealed class AssetRow : System.ComponentModel.INotifyPropertyChanged
     {
+        private ImageSource? _thumbnail;
         public string Name { get; init; } = "";
         public string ResourceName { get; init; } = "";
         public string Category { get; init; } = "";
         public string Path { get; init; } = "";
         public string Format { get; init; } = "";
-        public string DisplayName => Name + "   ·   " + Category;
-        public string Details => Path;
+        public string FullPath => Path;
+        public ImageSource? Thumbnail
+        {
+            get => _thumbnail;
+            set
+            {
+                if (ReferenceEquals(_thumbnail, value)) return;
+                _thumbnail = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Thumbnail)));
+            }
+        }
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
     }
 
     private readonly List<AssetRow> _all;
@@ -33,6 +45,7 @@ internal sealed class StaticEntityWizardWindow : Window
     private readonly BrowserThumbnails _thumbnails;
     private CancellationTokenSource? _previewCts;
     private CancellationTokenSource? _scanCts;
+    private CancellationTokenSource? _iconCts;
     private readonly Button _scan;
     private readonly Button _copyReport;
     private readonly Image _preview;
@@ -42,6 +55,7 @@ internal sealed class StaticEntityWizardWindow : Window
     private readonly TextBlock _details;
     private readonly TextBlock _status;
     private readonly Button _create;
+    private readonly ToggleButton _iconsView;
 
     public string? SelectedResourcePath { get; private set; }
 
@@ -61,7 +75,8 @@ internal sealed class StaticEntityWizardWindow : Window
                 ResourceName = Path.GetFileName(x.name.Replace('/', Path.DirectorySeparatorChar)),
                 Category = CategoryOf(x.name),
                 Path = x.location,
-                Format = Path.GetExtension(x.name).ToUpperInvariant()
+                Format = Path.GetExtension(x.name).ToUpperInvariant(),
+                Thumbnail = BrowserThumbnails.MakeTypeThumb(Path.GetExtension(x.name).TrimStart('.').ToUpperInvariant())
             })
             .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First())
@@ -105,8 +120,11 @@ internal sealed class StaticEntityWizardWindow : Window
             Background = UiTheme.Panel,
             Foreground = UiTheme.Text,
             BorderBrush = UiTheme.BorderSoft,
-            DisplayMemberPath = nameof(AssetRow.DisplayName),
-            MinWidth = 360
+            ItemTemplate = (DataTemplate)Application.Current.FindResource("StaticEntityRow"),
+            ItemsPanel = (ItemsPanelTemplate)Application.Current.FindResource("BrowserRowsPanel"),
+            MinWidth = 360,
+            VirtualizingPanel = { IsVirtualizing = true, VirtualizationMode = VirtualizationMode.Recycling },
+            ScrollViewer = { CanContentScroll = true }
         };
         _assets.SelectionChanged += async (_, _) => await UpdateDetailsAsync();
 
@@ -197,9 +215,23 @@ internal sealed class StaticEntityWizardWindow : Window
             Margin = new Thickness(0, 0, 0, 12)
         };
 
+        _iconsView = new ToggleButton
+        {
+            Content = "Icons",
+            Width = 72,
+            Height = 30,
+            Margin = new Thickness(0, 0, 8, 0),
+            ToolTip = "Switch between aligned list and Data Browser-style icon cards",
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+        _iconsView.Checked += (_, _) => ApplyAssetView(true);
+        _iconsView.Unchecked += (_, _) => ApplyAssetView(false);
+
         var filters = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 10) };
         DockPanel.SetDock(_category, Dock.Right);
+        DockPanel.SetDock(_iconsView, Dock.Right);
         filters.Children.Add(_category);
+        filters.Children.Add(_iconsView);
         filters.Children.Add(_search);
 
         var split = new Grid();
@@ -250,7 +282,31 @@ internal sealed class StaticEntityWizardWindow : Window
     private static bool IsStaticMesh(string name)
     {
         string ext = Path.GetExtension(name ?? "").ToLowerInvariant();
-        return ext is ".xcmsh" or ".xmsh";
+        if (ext is not (".xcmsh" or ".xmsh" or ".spt")) return false;
+
+        string leaf = Path.GetFileNameWithoutExtension((name ?? "").Replace('\\', '/'));
+        string lower = leaf.ToLowerInvariant();
+        // Landscape/terrain resources are deliberately hidden from this first
+        // static-object workflow; they will get a dedicated tool later.
+        if (lower.Contains("landscape", StringComparison.Ordinal)
+            || lower.Contains("terrain", StringComparison.Ordinal)
+            || lower.Contains("heightmap", StringComparison.Ordinal))
+            return false;
+
+        // Hair and facial-hair meshes are character attachments, not world props.
+        string[] tokens = lower.Split(new[] { '_', '-', '.', '/', '\\\\', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (string token in tokens)
+        {
+            if (token is "hair" or "hairs" or "haar" or "haare"
+                or "beard" or "beards" or "bart" or "moustache" or "mustache"
+                or "facialhair" or "facial_hair")
+                return false;
+            if (token.StartsWith("hair", StringComparison.Ordinal)
+                || token.StartsWith("beard", StringComparison.Ordinal)
+                || token.StartsWith("bart", StringComparison.Ordinal))
+                return false;
+        }
+        return true;
     }
 
     private static string CategoryOf(string path)
@@ -260,6 +316,8 @@ internal sealed class StaticEntityWizardWindow : Window
         // categories therefore turns every mesh into its own category. Use the
         // game's stable resource-family prefixes instead, with a single fallback.
         string name = Path.GetFileNameWithoutExtension((path ?? "").Replace('\\', '/'));
+        if (Path.GetExtension(path ?? "").Equals(".spt", StringComparison.OrdinalIgnoreCase))
+            return "SpeedTree";
 
         if (name.StartsWith("G3_World_", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith("G3_Building_", StringComparison.OrdinalIgnoreCase))
@@ -299,6 +357,7 @@ internal sealed class StaticEntityWizardWindow : Window
             (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
              x.Path.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .ToList();
+        _iconCts?.Cancel();
         _assets.ItemsSource = rows;
         _status.Text = rows.Count + " static mesh resources";
         if (rows.Count == 0)
@@ -310,6 +369,46 @@ internal sealed class StaticEntityWizardWindow : Window
         }
         else if (_assets.SelectedItem is not AssetRow selected || !rows.Contains(selected))
             _assets.SelectedIndex = 0;
+        if (_iconsView?.IsChecked == true) _ = LoadIconPreviewsAsync(rows);
+    }
+
+    private void ApplyAssetView(bool icons)
+    {
+        _assets.ItemsPanel = (ItemsPanelTemplate)Application.Current.FindResource(icons ? "BrowserIconsPanel" : "BrowserRowsPanel");
+        _assets.ItemTemplate = (DataTemplate)Application.Current.FindResource(icons ? "BrowserIcon" : "StaticEntityRow");
+        if (icons && _assets.ItemsSource is IEnumerable<AssetRow> rows)
+            _ = LoadIconPreviewsAsync(rows.ToList());
+    }
+
+    private async Task LoadIconPreviewsAsync(IReadOnlyList<AssetRow> rows)
+    {
+        _iconCts?.Cancel();
+        _iconCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _iconCts = cts;
+        int rendered = 0;
+        try
+        {
+            foreach (var row in rows)
+            {
+                cts.Token.ThrowIfCancellationRequested();
+                if (rendered++ >= 200) break;
+                if (row.Thumbnail != null && row.Thumbnail.Width > 64) continue;
+                var image = await _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                if (image != null) row.Thumbnail = image;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { _status.Text = "Icon previews: " + ex.Message; }
+        finally
+        {
+            if (ReferenceEquals(_iconCts, cts))
+            {
+                _iconCts.Dispose();
+                _iconCts = null;
+            }
+        }
     }
 
 
@@ -317,6 +416,9 @@ internal sealed class StaticEntityWizardWindow : Window
     {
         _previewCts?.Cancel();
         _previewCts?.Dispose();
+        _iconCts?.Cancel();
+        _iconCts?.Dispose();
+        _iconCts = null;
         _previewCts = null;
         _scanCts?.Cancel();
         _scanCts?.Dispose();
