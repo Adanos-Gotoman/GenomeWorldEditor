@@ -56,6 +56,11 @@ internal sealed class StaticEntityWizardWindow : Window
     private readonly TextBlock _status;
     private readonly Button _create;
     private readonly ToggleButton _iconsView;
+    private readonly Button _showMore;
+    private List<AssetRow> _filteredRows = new();
+    private const int IconPageSize = 120;
+    private const int IconPreviewBatchSize = 20;
+    private int _iconVisibleLimit = IconPageSize;
 
     public string? SelectedResourcePath { get; private set; }
 
@@ -228,11 +233,28 @@ internal sealed class StaticEntityWizardWindow : Window
         _iconsView.Checked += (_, _) => ApplyAssetView(true);
         _iconsView.Unchecked += (_, _) => ApplyAssetView(false);
 
+        _showMore = new Button
+        {
+            Content = "Show more",
+            MinWidth = 94,
+            Height = 30,
+            Margin = new Thickness(0, 0, 8, 0),
+            Visibility = Visibility.Collapsed,
+            ToolTip = "Add the next batch of matching assets to the icon grid"
+        };
+        _showMore.Click += (_, _) =>
+        {
+            _iconVisibleLimit += IconPageSize;
+            RefreshAssetItems();
+        };
+
         var filters = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 10) };
         DockPanel.SetDock(_category, Dock.Right);
         DockPanel.SetDock(_iconsView, Dock.Right);
+        DockPanel.SetDock(_showMore, Dock.Right);
         filters.Children.Add(_category);
         filters.Children.Add(_iconsView);
+        filters.Children.Add(_showMore);
         filters.Children.Add(_search);
 
         var split = new Grid();
@@ -353,15 +375,28 @@ internal sealed class StaticEntityWizardWindow : Window
     {
         string query = _search.Text?.Trim() ?? "";
         string category = _category.SelectedItem as string ?? "All categories";
-        var rows = _all.Where(x =>
+        _filteredRows = _all.Where(x =>
             (category == "All categories" || string.Equals(x.Category, category, StringComparison.OrdinalIgnoreCase)) &&
             (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
              x.Path.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .ToList();
+        _iconVisibleLimit = IconPageSize;
         _iconCts?.Cancel();
+        RefreshAssetItems();
+    }
+
+    private void RefreshAssetItems()
+    {
+        bool icons = _iconsView?.IsChecked == true;
+        var rows = icons ? _filteredRows.Take(_iconVisibleLimit).ToList() : _filteredRows;
         _assets.ItemsSource = rows;
-        _status.Text = rows.Count + " static mesh resources";
-        if (rows.Count == 0)
+        _showMore.Visibility = icons && rows.Count < _filteredRows.Count ? Visibility.Visible : Visibility.Collapsed;
+        _showMore.Content = "Show more (" + Math.Min(IconPageSize, _filteredRows.Count - rows.Count) + ")";
+        _status.Text = icons && rows.Count < _filteredRows.Count
+            ? "Showing " + rows.Count + " of " + _filteredRows.Count + " matching resources"
+            : _filteredRows.Count + " static mesh resources";
+
+        if (_filteredRows.Count == 0)
         {
             _previewCts?.Cancel();
             _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
@@ -370,7 +405,8 @@ internal sealed class StaticEntityWizardWindow : Window
         }
         else if (_assets.SelectedItem is not AssetRow selected || !rows.Contains(selected))
             _assets.SelectedIndex = 0;
-        if (_iconsView?.IsChecked == true) _ = LoadIconPreviewsAsync(rows);
+
+        if (icons) _ = LoadIconPreviewsAsync(rows);
     }
 
     private void ApplyAssetView(bool icons)
@@ -394,8 +430,13 @@ internal sealed class StaticEntityWizardWindow : Window
             _assets.ClearValue(ItemsControl.ItemContainerStyleProperty);
         }
 
-        if (icons && _assets.ItemsSource is IEnumerable<AssetRow> rows)
-            _ = LoadIconPreviewsAsync(rows.ToList());
+        if (icons) RefreshAssetItems();
+        else
+        {
+            _showMore.Visibility = Visibility.Collapsed;
+            _assets.ItemsSource = _filteredRows;
+            _status.Text = _filteredRows.Count + " static mesh resources";
+        }
     }
 
     private async Task LoadIconPreviewsAsync(IReadOnlyList<AssetRow> rows)
@@ -410,8 +451,9 @@ internal sealed class StaticEntityWizardWindow : Window
             foreach (var row in rows)
             {
                 cts.Token.ThrowIfCancellationRequested();
-                if (rendered++ >= 200) break;
                 if (row.Thumbnail != null && row.Thumbnail.Width > 64) continue;
+                if (rendered >= IconPreviewBatchSize) break;
+                rendered++;
                 var image = await _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token);
                 if (cts.IsCancellationRequested) return;
                 if (image != null) row.Thumbnail = image;
