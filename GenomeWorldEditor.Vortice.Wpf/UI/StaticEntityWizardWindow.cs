@@ -465,7 +465,7 @@ internal sealed class StaticEntityWizardWindow : Window
                 rendered++;
                 // Parsing, resource lookup and rasterization are CPU/I/O heavy. Keep the entire
                 // preview pipeline off the WPF dispatcher; only assign the frozen image on UI.
-                var image = await Task.Run(() => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token), cts.Token);
+                var image = await Task.Run(() => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token, fastPreview: true), cts.Token);
                 if (cts.IsCancellationRequested) return;
                 if (image != null) row.Thumbnail = image;
             }
