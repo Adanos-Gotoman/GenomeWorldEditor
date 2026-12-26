@@ -642,7 +642,10 @@ internal sealed class StaticEntityWizardWindow : Window
         _status.Text = _displayedRows.Count < _filteredRows.Count
             ? "Showing " + _displayedRows.Count + " of " + _filteredRows.Count + " matching resources"
             : _filteredRows.Count + " static mesh resources";
-        _ = LoadIconPreviewsAsync(next);
+        // If a page arrives while earlier previews are still rendering, restart
+        // over all currently displayed rows. Completed thumbnails are skipped, so
+        // the in-flight work from the previous page is not abandoned.
+        _ = LoadIconPreviewsAsync(_displayedRows.ToList());
     }
 
     private void ApplyAssetView(bool icons)
