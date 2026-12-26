@@ -122,10 +122,11 @@ internal sealed class StaticEntityWizardWindow : Window
             BorderBrush = UiTheme.BorderSoft,
             ItemTemplate = (DataTemplate)Application.Current.FindResource("StaticEntityRow"),
             ItemsPanel = (ItemsPanelTemplate)Application.Current.FindResource("BrowserRowsPanel"),
-            MinWidth = 360,
-            VirtualizingPanel = { IsVirtualizing = true, VirtualizationMode = VirtualizationMode.Recycling },
-            ScrollViewer = { CanContentScroll = true }
+            MinWidth = 360
         };
+        VirtualizingPanel.SetIsVirtualizing(_assets, true);
+        VirtualizingPanel.SetVirtualizationMode(_assets, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(_assets, true);
         _assets.SelectionChanged += async (_, _) => await UpdateDetailsAsync();
 
         _details = new TextBlock
@@ -294,7 +295,7 @@ internal sealed class StaticEntityWizardWindow : Window
             return false;
 
         // Hair and facial-hair meshes are character attachments, not world props.
-        string[] tokens = lower.Split(new[] { '_', '-', '.', '/', '\\\\', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        string[] tokens = lower.Split(new[] { '_', '-', '.', '/', '\\', ' ' }, StringSplitOptions.RemoveEmptyEntries);
         foreach (string token in tokens)
         {
             if (token is "hair" or "hairs" or "haar" or "haare"
