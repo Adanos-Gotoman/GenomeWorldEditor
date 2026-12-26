@@ -1085,3 +1085,6 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Restored the full diffuse/material texture resolution path for static picker icon previews (fastPreview=false).
 - Removed the accidental hard stop after 16 rendered cards. All visible assets on the current page are now processed.
 - Rendering yields to the WPF dispatcher after each 16 completed previews and reports progress, keeping the window responsive while the full page finishes.
+
+2026-12-26 — STATIC-18 build correction
+- Fixed CS0176 in static preview progress yielding: Dispatcher.Yield is a static WPF API and is now called through System.Windows.Threading.Dispatcher.
