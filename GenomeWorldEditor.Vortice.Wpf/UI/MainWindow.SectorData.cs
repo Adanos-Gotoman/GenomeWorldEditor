@@ -1266,6 +1266,8 @@ public partial class MainWindow
             string leaf = System.IO.Path.GetFileName(sub);
             if (string.IsNullOrEmpty(leaf)) leaf = sub;
             var child = new EyeRow(leaf, sub, -1, EyeRow.Kind.Folder, false, depth, leaf, false);
+            string manifestSummary = SectorManifestSummary(sub);
+            if (manifestSummary.Length > 0) child.SetManifestSummary(manifestSummary);
             StampSectorRow(child);
             SectorDataList.Items.Insert(++at, child);
         }
@@ -2015,11 +2017,53 @@ public partial class MainWindow
 
     private bool ShowInSectorTree(string path)
     {
-        // Header/passport files are optional visual noise. Their payload/data
-        // siblings remain available, and .secdat stays visible as the sector's
-        // authoritative layer index.
+        // .secdat is represented by its layer summary on the sector folder row,
+        // not as a second standalone file node. Other passport files remain
+        // optionally visible through the user toggle.
+        if (System.IO.Path.GetExtension(path).Equals(".secdat", StringComparison.OrdinalIgnoreCase))
+            return false;
         if (_hideSectorPassports && IsSectorPassport(path)) return false;
         return IsSectorTreeFile(path);
+    }
+
+    private string SectorManifestSummary(string folder)
+    {
+        try
+        {
+            var manifests = System.IO.Directory.EnumerateFiles(folder, "*.secdat", System.IO.SearchOption.TopDirectoryOnly).ToList();
+            if (manifests.Count == 0) return "";
+            var nodeNames = new System.Collections.Generic.List<string>();
+            var lrentNames = new System.Collections.Generic.List<string>();
+            foreach (string manifest in manifests)
+            {
+                var data = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(System.IO.File.ReadAllBytes(manifest));
+                foreach (var item in data.NodeFiles)
+                {
+                    string stem = SourceStem(item);
+                    if (stem.Length > 0) nodeNames.Add(stem + ".node");
+                }
+                foreach (var item in data.LrentdatFiles)
+                {
+                    string stem = SourceStem(item);
+                    if (stem.Length > 0) lrentNames.Add(stem + ".lrentdat");
+                }
+            }
+
+            string Format(string label, System.Collections.Generic.List<string> names)
+            {
+                if (names.Count == 0) return label + ": —";
+                string visible = string.Join(", ", names.Take(3));
+                if (names.Count > 3) visible += " +" + (names.Count - 3);
+                return label + ": " + visible;
+            }
+
+            return Format("NODE", nodeNames) + "   |   " + Format("LRENTDAT", lrentNames);
+        }
+        catch (Exception ex)
+        {
+            Log("Sector Data: could not read sector manifest for " + System.IO.Path.GetFileName(folder) + ": " + ex.Message);
+            return "SECDAT: unreadable";
+        }
     }
 
     private static bool CanExpandSectorFile(string path)
