@@ -2611,6 +2611,7 @@ public partial class MainWindow
         }
         int depth = parent.Depth + 1;
         int end = FolderChildEnd(at);
+        int inserted = 0;
         int take = Math.Min(300, rows.Length - cursor);
         if (take < 0) take = 0;
         for (int i = 0; i < take; i++)
@@ -2639,13 +2640,13 @@ public partial class MainWindow
                     EyeRow.Kind.Entity, false, depth, rec.ArtifactPath, false, false,
                     invalid ? "manifest-invalid" : exists ? "manifest-artifact" : "manifest-missing", detail);
                 MarkAssign(artifactRow);
-                SectorDataList.Items.Insert(end + i, artifactRow);
+                SectorDataList.Items.Insert(end + inserted++, artifactRow);
                 continue;
             }
 
             string entityLabel = string.IsNullOrWhiteSpace(rec.Label) ? "(unnamed)" : rec.Label;
             string entityKey = key + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SectorDataList.Items.Insert(end + i, new EyeRow(entityLabel, entityKey, -1, EyeRow.Kind.Entity, false, depth, entityLabel, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetDetails));
+            SectorDataList.Items.Insert(end + inserted++, new EyeRow(entityLabel, entityKey, -1, EyeRow.Kind.Entity, false, depth, entityLabel, false, rec.Children.Count > 0, rec.Guid, rec.PropertySetDetails));
         }
         ReindexSectorRows();
         TryFocusSectorEntity();
