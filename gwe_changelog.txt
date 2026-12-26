@@ -1032,3 +1032,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Sector Data now shows separate `[Pending save]` rows under the assigned NODE/LRENTDAT for inserted scene objects whose GUID is not yet present on disk. This preserves the disk-authoritative file view while making session ownership explicit.
 - Pending rows expose target file + GUID in details and focus the live scene item on double-click. They disappear automatically once the refreshed disk payload contains the GUID; rejected inserts remain pending.
 - Assignment log now explains that linking is session state and Save world serializes it.
+
+2026-12-26 — STATIC-13 static picker presentation and SpeedTree
+- Mesh previews now composite texture alpha over a checkerboard; fully transparent pixels are skipped and foliage cutouts keep alpha testing.
+- Static picker now switches between an aligned list (category in a fixed right-hand column) and Data Browser-style icon cards. Icon previews render up to 200 visible assets.
+- Added .spt resources as a SpeedTree category; existing SPT mesh builder/import path is used for preview and viewport placement.
+- Excluded hair/beard/facial-hair attachments and all landscape/terrain/heightmap resources from this static-object picker pending a dedicated landscape workflow.
