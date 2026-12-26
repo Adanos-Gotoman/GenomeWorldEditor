@@ -68,6 +68,7 @@
             </Setter>
         </Style>
         <ItemsPanelTemplate x:Key="BrowserIconsPanel"><WrapPanel/></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="StaticEntityIconsGrid"><UniformGrid Columns="5"/></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="BrowserRowsPanel"><VirtualizingStackPanel/></ItemsPanelTemplate>
         <Style x:Key="BrowserLabel" TargetType="TextBlock">
             <Style.Triggers>
