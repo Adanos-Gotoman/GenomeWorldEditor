@@ -962,3 +962,7 @@ The 18:23 slave form was corrected. Helmet, hair and beard cards raster like Cre
 ### 20.15 Human NPC slave form 19:12 corrections
 
 The 19:12 slave form was corrected. A chosen helmet, hair or beard draws seated on the current head, using the same file-space seating as the scene. Hair and beard card menus draw each style on that head. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.16 Human NPC slave form 19:19 corrections
+
+The 19:19 slave form was corrected. Potion, drink, plant, arrow and bolt cards raster vertically like swords. Picker categories sit in a dropdown instead of a horizontal list. The chest has a Plants category. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

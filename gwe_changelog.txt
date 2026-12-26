@@ -1168,3 +1168,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — Human NPC slave form 19:12 corrections
 - A chosen helmet, hair or beard draws seated on the current head, matching scene seating.
 - Hair and beard card menus draw each style on that head.
+
+2026-12-26 — Human NPC slave form 19:19 corrections
+- Potion, drink, plant, arrow and bolt cards raster vertically like swords.
+- Picker categories sit in a dropdown instead of a horizontal list.
+- The chest has a Plants category.

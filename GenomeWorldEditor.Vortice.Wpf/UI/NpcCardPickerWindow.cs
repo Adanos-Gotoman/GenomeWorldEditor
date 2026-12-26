@@ -3,6 +3,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using GenomeWorldEditor.Dx11.Formats.World;
 
@@ -48,6 +49,12 @@ internal static class NpcCardPreview
     static readonly SemaphoreSlim Gate = new(2);
     static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
 
+    static bool IsUprightCard(string? kind)
+    {
+        string key = (kind ?? "").ToLowerInvariant();
+        return key == "potion" || key == "drink" || key == "plant" || key == "ammo";
+    }
+
     public static async void Load(Image image, BrowserThumbnails thumbs, string visual, string icon, CancellationToken token, string kind = "item")
     {
         try
@@ -59,7 +66,7 @@ internal static class NpcCardPreview
                 return;
             }
             image.Source = BrowserThumbnails.MakeSlotPictogram(kind ?? "item");
-            if (!string.IsNullOrWhiteSpace(icon))
+            if (!IsUprightCard(kind) && !string.IsNullOrWhiteSpace(icon))
             {
                 var iconThumb = thumbs.TryMakeIcon(icon);
                 if (iconThumb != null)
@@ -161,7 +168,7 @@ internal sealed class NpcCardPickerWindow : Window
     readonly ScrollViewer _scroll;
     readonly TextBox _search;
     readonly TextBlock _status;
-    readonly ListView _filters;
+    readonly ComboBox _filters;
     const double CardWidth = 236;
     const double CardGap = 12;
     const int CardColumns = 5;
@@ -208,21 +215,13 @@ internal sealed class NpcCardPickerWindow : Window
             Margin = new Thickness(4),
             Width = CardColumns * (CardWidth + CardGap)
         };
-        _filters = new ListView
+        _filters = new ComboBox
         {
-            Margin = new Thickness(8, 0, 0, 0),
-            MinHeight = 64,
-            MaxHeight = 118,
-            Background = UiTheme.Panel,
-            Foreground = UiTheme.Text,
-            BorderBrush = UiTheme.Border,
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(4)
+            Width = 220, MinHeight = 28, Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+            MaxDropDownHeight = 320
         };
-        _filters.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
-        _filters.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
-        _filters.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
-        _filters.ItemContainerStyle = FilterItemStyle();
+        StyleFilterCombo(_filters);
         _scroll = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -282,19 +281,64 @@ internal sealed class NpcCardPickerWindow : Window
         FillCards();
     }
 
-    static Style FilterItemStyle()
+    static void StyleFilterCombo(ComboBox box)
     {
-        var style = new Style(typeof(ListViewItem));
-        style.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Text));
-        style.Setters.Add(new Setter(Control.BackgroundProperty, UiTheme.Button));
-        style.Setters.Add(new Setter(Control.BorderBrushProperty, UiTheme.Border));
-        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 3, 8, 3)));
-        var selected = new Trigger { Property = ListViewItem.IsSelectedProperty, Value = true };
-        selected.Setters.Add(new Setter(Control.BackgroundProperty, UiTheme.Accent));
-        selected.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.OnAccent));
-        selected.Setters.Add(new Setter(Control.BorderBrushProperty, UiTheme.Accent));
-        style.Triggers.Add(selected);
-        return style;
+        box.Background = UiTheme.Button;
+        box.Foreground = UiTheme.Text;
+        box.BorderBrush = UiTheme.Border;
+        box.Template = (ControlTemplate)XamlReader.Parse(@"
+<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+                 xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+                 TargetType='ComboBox'>
+  <Grid>
+    <ToggleButton Focusable='False' ClickMode='Press' IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
+      <ToggleButton.Template>
+        <ControlTemplate TargetType='ToggleButton'>
+          <Border Background='{DynamicResource ChromeButton}' BorderBrush='{DynamicResource ChromeBorder}' BorderThickness='1' Padding='8,3'>
+            <Path HorizontalAlignment='Right' VerticalAlignment='Center' Data='M 0 0 L 4 4 L 8 0 Z' Fill='{DynamicResource ChromeInk}'/>
+          </Border>
+        </ControlTemplate>
+      </ToggleButton.Template>
+    </ToggleButton>
+    <ContentPresenter Margin='8,3,22,3' VerticalAlignment='Center' HorizontalAlignment='Left'
+                      Content='{TemplateBinding SelectionBoxItem}' ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}'
+                      ContentTemplateSelector='{TemplateBinding ItemTemplateSelector}' IsHitTestVisible='False'/>
+    <Popup IsOpen='{TemplateBinding IsDropDownOpen}' Placement='Bottom' AllowsTransparency='True' Focusable='False' PopupAnimation='Fade'>
+      <Border Background='{DynamicResource ChromePanel}' BorderBrush='{DynamicResource ChromeBorder}' BorderThickness='1' MinWidth='{TemplateBinding ActualWidth}' MaxHeight='{TemplateBinding MaxDropDownHeight}'>
+        <ScrollViewer SnapsToDevicePixels='True'>
+          <ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained'/>
+        </ScrollViewer>
+      </Border>
+    </Popup>
+  </Grid>
+</ControlTemplate>");
+        box.ItemContainerStyle = (Style)XamlReader.Parse(@"
+<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+       xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+       TargetType='ComboBoxItem'>
+  <Setter Property='Background' Value='{DynamicResource ChromePanel}'/>
+  <Setter Property='Foreground' Value='{DynamicResource ChromeInk}'/>
+  <Setter Property='Padding' Value='8,4'/>
+  <Setter Property='Template'>
+    <Setter.Value>
+      <ControlTemplate TargetType='ComboBoxItem'>
+        <Border x:Name='Bd' Background='{TemplateBinding Background}' BorderBrush='Transparent' BorderThickness='3,0,0,0' Padding='{TemplateBinding Padding}'>
+          <ContentPresenter/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property='IsMouseOver' Value='True'>
+            <Setter TargetName='Bd' Property='Background' Value='{DynamicResource ChromeButtonHover}'/>
+          </Trigger>
+          <Trigger Property='IsSelected' Value='True'>
+            <Setter TargetName='Bd' Property='Background' Value='{DynamicResource ChromeSelected}'/>
+            <Setter TargetName='Bd' Property='BorderBrush' Value='{DynamicResource ChromeAccent}'/>
+            <Setter Property='Foreground' Value='{DynamicResource ChromeText}'/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>");
     }
 
     void BuildFilters()
@@ -307,18 +351,7 @@ internal sealed class NpcCardPickerWindow : Window
         }
         _filters.Visibility = Visibility.Visible;
         for (int i = 0; i < _categories.Count; i++)
-        {
-            _filters.Items.Add(new ListViewItem
-            {
-                Content = _categories[i].Label,
-                Tag = i,
-                Padding = new Thickness(8, 3, 8, 3),
-                Margin = new Thickness(0, 0, 4, 4),
-                Foreground = UiTheme.Text,
-                Background = UiTheme.Button,
-                BorderBrush = UiTheme.Border
-            });
-        }
+            _filters.Items.Add(_categories[i].Label);
         _category = 0;
         _filters.SelectedIndex = 0;
     }
@@ -588,7 +621,8 @@ internal sealed class NpcCardPickerWindow : Window
             name.IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0
             || visual.IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0))
             return "shield";
-        if (item.UseType == 4 || item.UseType == 5 || item.UseType == 6 || item.UseType == 7) return "ranged";
+        if (item.UseType == 4 || item.UseType == 7) return "ammo";
+        if (item.UseType == 5 || item.UseType == 6) return "ranged";
         if (item.UseType == 11 || name.IndexOf("Helmet", StringComparison.OrdinalIgnoreCase) >= 0
             || name.IndexOf("Helm", StringComparison.OrdinalIgnoreCase) >= 0)
             return "helmet";
@@ -603,6 +637,12 @@ internal sealed class NpcCardPickerWindow : Window
         if (item.UseType == 14) return "ring";
         if (item.UseType == 2 || item.UseType == 3 || item.UseType == 12 || item.UseType == 51 || item.UseType == 52)
             return "weapon";
+        if (name.IndexOf("Potion", StringComparison.OrdinalIgnoreCase) >= 0) return "potion";
+        if (item.UseType == 17
+            || name.IndexOf("It_Plant", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("It_FakePlant", StringComparison.OrdinalIgnoreCase) >= 0)
+            return "plant";
+        if (item.UseType == 16) return "drink";
         return "item";
     }
 

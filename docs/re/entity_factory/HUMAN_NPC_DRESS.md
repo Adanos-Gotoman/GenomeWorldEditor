@@ -387,3 +387,22 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 17. Slave form corrections after the 19:19 test
+
+The user tested the 19:12 slave form and asked for three corrections.
+
+- Potion, drink and plant cards skip the extra card Z-up conversion and raster with the sword camera: yaw `CardYaw + PI`, pitch `0`. Those meshes are already tall on file Z, so the extra Z-up laid them flat. Arrow and bolt cards keep Z-up because those meshes are tall on file Y like swords, and they use the same sword camera instead of the ranged pitch `PI/2`. Bows and crossbows stay pitched. Potion, drink, plant, arrow and bolt cards skip inventory icons so the mesh raster is shown.
+- Chest and other picker categories sit in a Chrome ComboBox dropdown to the right of search, matching the sector dropdown. The previous horizontal ListView chips are gone. Search with text still walks every category.
+- The chest has a Plants category after Potions. Plants are UseType 17 or names containing `It_Plant` or `It_FakePlant`. Drinks stay in Food & Drink and raster as bottles.
+
+Build after these corrections: WPF Debug to `%TEMP%\gwe-1919` exit 0, 0 errors, 54 warnings. Solution Debug `--no-incremental` into `bin\Debug` failed MSB3027/MSB3021 because GWE PID `9844` and Visual Studio PID `11776` locked the output. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, thirteen passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Starting HEAD `f0de964`.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `D55EB1628CDECB2C6EC79FF7102FBB3C1540D6ADFEBC6ACDAB2D8C79CA879638`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

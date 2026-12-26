@@ -1489,6 +1489,9 @@ Check(npcDress.Items.Any(i => i.TemplateName == "Arrow" && (i.Visual ?? "").Inde
     "human NPC item catalog includes Arrow");
 Check(npcDress.Items.Any(i => i.TemplateName == "Bolt" && (i.Visual ?? "").IndexOf("Bolt", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC item catalog includes Bolt");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_Plant_Health_02" && i.UseType == 17
+    && (i.Visual ?? "").IndexOf("G3_Item_Health_02", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC item catalog includes It_Plant_Health_02");
 var leatherArmor = npcDress.Items.First(i => i.TemplateName == "It_Armor_Leather");
 Check((leatherArmor.Visual ?? "").IndexOf("Packet", StringComparison.OrdinalIgnoreCase) < 0
     && (leatherArmor.Visual ?? "").IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0,

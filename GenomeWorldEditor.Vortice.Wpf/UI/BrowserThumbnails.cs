@@ -674,9 +674,10 @@ internal sealed class BrowserThumbnails
         {
             string key = (kind ?? "").ToLowerInvariant();
             bool facial = key == "hair" || key == "beard" || key == "helmet";
+            bool upright = key == "potion" || key == "drink" || key == "plant";
             bool ring = key == "ring";
             bool body = key == "body" || key == "armor";
-            var loaded = await LoadCardMesh(name, token, zUpCompiledMesh: !facial);
+            var loaded = await LoadCardMesh(name, token, zUpCompiledMesh: !facial && !upright);
             if (loaded == null) return null;
             float yaw = facial ? 0.6f + (float)Math.PI : (ring || body ? CardYaw : CardYaw + (float)Math.PI);
             float pitch = facial ? 0.4f : (key == "ranged" ? 1.57079637f : (ring ? 0.7853982f : 0f));

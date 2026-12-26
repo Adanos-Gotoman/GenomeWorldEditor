@@ -418,6 +418,7 @@ internal sealed class NpcCreatorWindow : Window
             ChestCategory("Shields", "shield"),
             ChestCategory("Food & Drink", "food"),
             ChestCategory("Potions", "potion"),
+            ChestCategory("Plants", "plant"),
             ChestCategory("Keys", "key"),
             ChestCategory("Documents", "document"),
             ChestCategory("Trophy", "trophy"),
@@ -554,12 +555,16 @@ internal sealed class NpcCreatorWindow : Window
     static string KindOfItem(WorldFile.HumanNpcItem item)
     {
         if (IsShieldItem(item)) return "shield";
+        if (IsAmmoItem(item)) return "ammo";
         if (IsRangedWeapon(item)) return "ranged";
         if (IsHelmetItem(item)) return "helmet";
         if (item.UseType == 13) return "amulet";
         if (item.UseType == 14) return "ring";
         if (IsMeleeWeapon(item)) return "weapon";
         if (IsBodyArmorItem(item)) return "body";
+        if (IsPotionItem(item)) return "potion";
+        if (IsPlantItem(item)) return "plant";
+        if (IsDrinkItem(item)) return "drink";
         return "item";
     }
 
@@ -581,6 +586,7 @@ internal sealed class NpcCreatorWindow : Window
         if (item.UseType == 13) return "amulet";
         if (item.UseType == 14) return "ring";
         if (IsPotionItem(item)) return "potion";
+        if (IsPlantItem(item)) return "plant";
         if (IsFoodItem(item)) return "food";
         if (IsDocumentItem(item)) return "document";
         if (IsKeyItem(item)) return "key";
@@ -593,6 +599,9 @@ internal sealed class NpcCreatorWindow : Window
         string name = item.TemplateName ?? "";
         return item.UseType == 12 || name.IndexOf("Staff", StringComparison.OrdinalIgnoreCase) >= 0;
     }
+
+    static bool IsAmmoItem(WorldFile.HumanNpcItem item) =>
+        item.UseType == 4 || item.UseType == 7;
 
     static bool IsRangedWeapon(WorldFile.HumanNpcItem item) =>
         item.UseType == 4 || item.UseType == 5 || item.UseType == 6 || item.UseType == 7;
@@ -617,9 +626,20 @@ internal sealed class NpcCreatorWindow : Window
     static bool IsPotionItem(WorldFile.HumanNpcItem item) =>
         (item.TemplateName ?? "").IndexOf("Potion", StringComparison.OrdinalIgnoreCase) >= 0;
 
+    static bool IsPlantItem(WorldFile.HumanNpcItem item)
+    {
+        string name = item.TemplateName ?? "";
+        return item.UseType == 17
+            || name.IndexOf("It_Plant", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("It_FakePlant", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool IsDrinkItem(WorldFile.HumanNpcItem item) =>
+        item.UseType == 16 && !IsPotionItem(item);
+
     static bool IsFoodItem(WorldFile.HumanNpcItem item)
     {
-        if (IsPotionItem(item)) return false;
+        if (IsPotionItem(item) || IsPlantItem(item)) return false;
         int use = item.UseType;
         return use == 16 || use == 18 || use == 19 || use == 20 || use == 22 || use == 23;
     }

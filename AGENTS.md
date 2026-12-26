@@ -1408,3 +1408,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Slave head `Slot_Helmet` node 88. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, thirteen passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.
+
+## Grok result — Human NPC slave form 19:19 corrections (2026-12-26)
+- User request: draw potions, drinks, plants, arrows and bolts vertically like swords; list categories in an expandable list instead of horizontal buttons; add a Plants category. Starting HEAD `f0de964`.
+- Cause of the flat bottles and plants: those compiled meshes are already tall on file Z, and the extra card Z-up conversion laid them on their side. Cause of the top-down arrows and bolts: those meshes are tall on file Y like swords, so they need Z-up, but they used the ranged pitch `PI/2`.
+- Fix: potion, drink and plant cards skip extra Z-up and use the sword camera. Arrow and bolt cards keep Z-up and use the sword camera. Those cards skip inventory icons so the mesh raster is shown. Picker categories sit in a Chrome ComboBox dropdown. The chest adds Plants after Potions.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. `It_Plant_Health_02` UseType 17 visual `G3_Item_Health_02`. `D:\Data\testLevel` unchanged.
+- WPF Debug to `%TEMP%\gwe-1919` exit 0, 0 errors, 54 warnings. Solution Debug `--no-incremental` into `bin\Debug` failed because GWE and Visual Studio locked the output. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, thirteen passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.
