@@ -934,3 +934,7 @@ The 01:18 card form was corrected. **New NPC...** opens on `Body_Slave` / `Head_
 ### 20.8 Human NPC slave form corrections
 
 The 02:32 slave form was corrected. Chest quantity sits under the icons. The extra Add item button is gone. Hand cards follow a front-facing figure. The doll is one full-height front NPC. Wrist hits and icon captions are gone. Skills are excluded from the chest. Helmet visuals prefer `ResourceFileName`. Weapons and shields raster vertical and front-facing. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.9 Human NPC slave form 02:59 corrections
+
+The 02:59 slave form was corrected. Ring, hair, beard and helmet cards keep the previous front view and flip vertically. Bows and crossbows raster toward the viewer. A two-handed weapon clears the other hand and the shield. The doll is larger. Captions sit under icons outside the doll, except armor, hair, helmets and beards. Beard is a catalog part written as a child in slot 4. Forehead, chin and crown are the hair, beard and helmet hits. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

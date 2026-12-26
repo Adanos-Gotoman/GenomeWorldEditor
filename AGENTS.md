@@ -1352,3 +1352,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Catalog items 743, perk 0, Horn visual Myrtana_06. Front composite hair seated at Z 167.9..190.5. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 98 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.
+
+## Grok result — Human NPC slave form 02:59 corrections (2026-12-26)
+- User request: flip ring/hair/beard/helmet rasters 180 vertically; rotate bows and crossbows 90 degrees toward the viewer; clear the other hand and shield when a two-handed weapon is chosen; enlarge the NPC; restore icon captions only outside the doll and strictly under the icon, excluding armor, hair, helmets and beards; make beard selectable; use forehead/chin/crown as the hair/beard/helmet pictograms with a more transparent orange wash; caption chest icons under the icons. Starting HEAD `f03cc9db3e3a578ac83e390779fd2fc11f2e108d`. After origin advanced, verification HEAD `cafd243f93c8ff8a8f69dceb8bb8ffddb953ad36`.
+- Cause of the missing beard: the form had no beard catalog, picker or head hit. Cause of flat bows: card raster used yaw `PI/2` pitch `0`, which shows a bow edge-on.
+- Fix: vertical flip of ring/hair/beard/helmet rasters, ranged pitch `PI/2`, 2H exclusivity, 360x640 doll, captions under outside icons, beard catalog/write slot 4, head-region hits with wash alpha 56.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Catalog heads 459, bodies 66, hairs 299, beards 421, items 743. TEMP DEC23 copy created `CardMarek` with hair and beard, reopen ents=6, delete ents=0. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.

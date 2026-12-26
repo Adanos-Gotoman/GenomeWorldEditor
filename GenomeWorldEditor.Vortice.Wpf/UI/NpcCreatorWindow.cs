@@ -21,10 +21,12 @@ internal sealed class NpcCreatorWindow : Window
     readonly Dictionary<string, SlotView> _slots = new();
     readonly List<InventoryRow> _inventory = new();
     readonly Image _doll;
+    static readonly SolidColorBrush HeadWash = MakeWash();
 
     WorldFile.HumanNpcPart? _body;
     WorldFile.HumanNpcPart? _head;
     WorldFile.HumanNpcPart? _hair;
+    WorldFile.HumanNpcPart? _beard;
     WorldFile.HumanNpcItem? _rightHand;
     WorldFile.HumanNpcItem? _leftHand;
     WorldFile.HumanNpcItem? _shield;
@@ -39,6 +41,7 @@ internal sealed class NpcCreatorWindow : Window
     public WorldFile.HumanNpcPart? SelectedHead => _head;
     public WorldFile.HumanNpcPart? SelectedBody => _body;
     public WorldFile.HumanNpcPart? SelectedHair => _hair;
+    public WorldFile.HumanNpcPart? SelectedBeard => _beard;
     public WorldFile.HumanNpcItem? SelectedRightHand => _rightHand;
     public WorldFile.HumanNpcItem? SelectedLeftHand => _shield ?? _leftHand;
     public WorldFile.HumanNpcItem? SelectedRanged => _ranged;
@@ -79,10 +82,10 @@ internal sealed class NpcCreatorWindow : Window
             ?? (_dress.Heads.Count > 0 ? _dress.Heads[0] : null);
 
         Title = "Create NPC";
-        Width = 1280;
-        Height = 860;
-        MinWidth = 1100;
-        MinHeight = 740;
+        Width = 1480;
+        Height = 1020;
+        MinWidth = 1280;
+        MinHeight = 860;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Window;
         Foreground = UiTheme.Text;
@@ -97,13 +100,13 @@ internal sealed class NpcCreatorWindow : Window
         };
         _status = new TextBlock
         {
-            Text = "The slave body is ready. Click body, head, neck or face to change the visual.",
+            Text = "The slave body is ready. Click body, face, forehead, beard or crown to change the visual.",
             Foreground = UiTheme.Muted, TextWrapping = TextWrapping.Wrap
         };
         _create = ActionButton("Create NPC", (_, _) => TryAccept(), accent: true);
         _destinationHost = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         _inventoryHost = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        _doll = new Image { Width = 240, Height = 440, Stretch = Stretch.Uniform };
+        _doll = new Image { Width = 360, Height = 640, Stretch = Stretch.Uniform };
 
         var root = new DockPanel { LastChildFill = true };
         var header = new StackPanel { Margin = new Thickness(18, 16, 18, 8) };
@@ -133,10 +136,10 @@ internal sealed class NpcCreatorWindow : Window
         root.Children.Add(footer);
 
         var board = new Grid { Margin = new Thickness(14, 4, 14, 8) };
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(168) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(176) });
         board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(168) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(176) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
         var left = BuildLeftCards();
         Grid.SetColumn(left, 0);
         board.Children.Add(left);
@@ -163,8 +166,8 @@ internal sealed class NpcCreatorWindow : Window
         var panel = new StackPanel { Margin = new Thickness(4) };
         panel.Children.Add(Heading("Right hand"));
         panel.Children.Add(Help("Melee weapon, then bow or crossbow."));
-        panel.Children.Add(MakeSideCard("right", "weapon", 88, 220, () => PickItem("right")));
-        panel.Children.Add(MakeSideCard("ranged", "ranged", 88, 180, () => PickItem("ranged")));
+        panel.Children.Add(MakeSideCard("right", "weapon", 96, 220, () => PickItem("right")));
+        panel.Children.Add(MakeSideCard("ranged", "ranged", 96, 180, () => PickItem("ranged")));
         return panel;
     }
 
@@ -173,8 +176,8 @@ internal sealed class NpcCreatorWindow : Window
         var panel = new StackPanel { Margin = new Thickness(4) };
         panel.Children.Add(Heading("Left hand"));
         panel.Children.Add(Help("Weapon card. A shield clears the left-hand weapon."));
-        panel.Children.Add(MakeSideCard("left", "weapon", 88, 220, () => PickItem("left")));
-        panel.Children.Add(MakeSideCard("shield", "shield", 88, 150, () => PickItem("shield")));
+        panel.Children.Add(MakeSideCard("left", "weapon", 96, 220, () => PickItem("left")));
+        panel.Children.Add(MakeSideCard("shield", "shield", 96, 150, () => PickItem("shield")));
         return panel;
     }
 
@@ -182,17 +185,18 @@ internal sealed class NpcCreatorWindow : Window
     {
         var panel = new StackPanel { Margin = new Thickness(8, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Center };
         panel.Children.Add(Heading("Slave"));
-        panel.Children.Add(Help("Click body, head, neck or face. The chosen visual replaces the figure shown at open."));
-        var canvas = new Canvas { Width = 420, Height = 520, Background = UiTheme.Panel };
-        Place(canvas, _doll, 90, 40);
-        PlaceHit(canvas, 148, 250, 124, 180, () => PickPart("body"), "Body");
-        PlaceHit(canvas, 168, 78, 84, 52, () => PickPart("head"), "Face");
-        PlaceHit(canvas, 158, 42, 104, 36, () => PickPart("hair"), "Hair");
-        PlaceHit(canvas, 186, 148, 48, 28, () => PickItem("amulet"), "Amulet");
-        Place(canvas, MakeSideCard("helmet", "helmet", 72, 92, () => PickItem("helmet")), 324, 18);
-        Place(canvas, MakeSideCard("amulet", "amulet", 72, 72, () => PickItem("amulet")), 18, 148);
-        Place(canvas, MakeSideCard("ring1", "ring", 72, 72, () => PickItem("ring1")), 18, 300);
-        Place(canvas, MakeSideCard("ring2", "ring", 72, 72, () => PickItem("ring2")), 330, 300);
+        panel.Children.Add(Help("Click body or face. Forehead, beard and crown choose hair, beard and helmet."));
+        var canvas = new Canvas { Width = 640, Height = 760, Background = UiTheme.Panel };
+        Place(canvas, _doll, 140, 40);
+        PlaceHit(canvas, 248, 206, 144, 320, () => PickPart("body"), "Body");
+        PlaceHit(canvas, 296, 170, 48, 14, () => PickPart("head"), "Face");
+        PlaceRegion(canvas, 292, 156, 56, 16, () => PickPart("hair"), "Hair");
+        PlaceRegion(canvas, 292, 182, 56, 16, () => PickPart("beard"), "Beard");
+        PlaceRegion(canvas, 292, 138, 56, 20, () => PickItem("helmet"), "Helmet");
+        PlaceHit(canvas, 300, 196, 40, 16, () => PickItem("amulet"), "Amulet");
+        Place(canvas, MakeSideCard("amulet", "amulet", 84, 84, () => PickItem("amulet")), 18, 250);
+        Place(canvas, MakeSideCard("ring1", "ring", 84, 84, () => PickItem("ring1")), 18, 470);
+        Place(canvas, MakeSideCard("ring2", "ring", 84, 84, () => PickItem("ring2")), 538, 470);
         panel.Children.Add(new Border
         {
             BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1),
@@ -225,12 +229,28 @@ internal sealed class NpcCreatorWindow : Window
         {
             Content = image, Width = width, Height = height, Padding = new Thickness(4),
             Background = UiTheme.Button, BorderBrush = UiTheme.Border, Cursor = Cursors.Hand,
-            Margin = new Thickness(0, 0, 0, 10), HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 2), HorizontalAlignment = HorizontalAlignment.Center,
             ToolTip = key
         };
         button.Click += (_, _) => click();
-        _slots[key] = new SlotView { Image = image, Kind = kind };
-        return button;
+        var caption = CaptionBlock(width + 24);
+        var stack = new StackPanel { Margin = new Thickness(0, 0, 0, 10), HorizontalAlignment = HorizontalAlignment.Center };
+        stack.Children.Add(button);
+        stack.Children.Add(caption);
+        _slots[key] = new SlotView { Image = image, Caption = caption, Kind = kind };
+        return stack;
+    }
+
+    void PlaceRegion(Canvas canvas, double x, double y, double w, double h, Action click, string tip)
+    {
+        var wash = new Border
+        {
+            Width = w, Height = h, Background = HeadWash,
+            BorderBrush = UiTheme.Accent, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10), IsHitTestVisible = false
+        };
+        Place(canvas, wash, x, y);
+        PlaceHit(canvas, x, y, w, h, click, tip);
     }
 
     void PlaceHit(Canvas canvas, double x, double y, double w, double h, Action click, string tip)
@@ -288,7 +308,7 @@ internal sealed class NpcCreatorWindow : Window
         if (slot == "body")
         {
             var picker = new NpcCardPickerWindow("Choose body",
-                new List<NpcCardCategory> { Category("Body", NpcCardPickerWindow.FromParts(_dress.Bodies, "item")) },
+                new List<NpcCardCategory> { Category("Body", NpcCardPickerWindow.FromParts(_dress.Bodies, "body")) },
                 _thumbs, allowClear: false) { Owner = this };
             if (picker.ShowDialog() != true || picker.Selected?.Tag is not WorldFile.HumanNpcPart body) return;
             _body = body;
@@ -298,7 +318,7 @@ internal sealed class NpcCreatorWindow : Window
         if (slot == "head")
         {
             var picker = new NpcCardPickerWindow("Choose head",
-                new List<NpcCardCategory> { Category("Head", NpcCardPickerWindow.FromParts(_dress.Heads, "item")) },
+                new List<NpcCardCategory> { Category("Head", NpcCardPickerWindow.FromParts(_dress.Heads, "head")) },
                 _thumbs, allowClear: false) { Owner = this };
             if (picker.ShowDialog() != true || picker.Selected?.Tag is not WorldFile.HumanNpcPart head) return;
             _head = head;
@@ -308,7 +328,7 @@ internal sealed class NpcCreatorWindow : Window
         if (slot == "hair")
         {
             var picker = new NpcCardPickerWindow("Choose hair",
-                new List<NpcCardCategory> { Category("Hair", NpcCardPickerWindow.FromParts(_dress.Hairs, "item")) },
+                new List<NpcCardCategory> { Category("Hair", NpcCardPickerWindow.FromParts(_dress.Hairs, "hair")) },
                 _thumbs, allowClear: true) { Owner = this };
             if (picker.ShowDialog() != true) return;
             if (picker.Cleared)
@@ -322,6 +342,25 @@ internal sealed class NpcCreatorWindow : Window
                 _hair = hair;
                 RefreshAll();
             }
+            return;
+        }
+        if (slot == "beard")
+        {
+            var picker = new NpcCardPickerWindow("Choose beard",
+                new List<NpcCardCategory> { Category("Beard", NpcCardPickerWindow.FromParts(_dress.Beards, "beard")) },
+                _thumbs, allowClear: true) { Owner = this };
+            if (picker.ShowDialog() != true) return;
+            if (picker.Cleared)
+            {
+                _beard = null;
+                RefreshAll();
+                return;
+            }
+            if (picker.Selected?.Tag is WorldFile.HumanNpcPart beard)
+            {
+                _beard = beard;
+                RefreshAll();
+            }
         }
     }
 
@@ -333,16 +372,25 @@ internal sealed class NpcCreatorWindow : Window
             _thumbs, allowClear: true) { Owner = this };
         if (picker.ShowDialog() != true) return;
         WorldFile.HumanNpcItem? chosen = picker.Cleared ? null : picker.Selected?.Tag as WorldFile.HumanNpcItem;
-        if (slot == "right") _rightHand = chosen;
+        if (slot == "right")
+        {
+            _rightHand = chosen;
+            ApplyTwoHanded("right", chosen);
+        }
         else if (slot == "left")
         {
             _leftHand = chosen;
             if (chosen != null) _shield = null;
+            ApplyTwoHanded("left", chosen);
         }
         else if (slot == "shield")
         {
             _shield = chosen;
-            if (chosen != null) _leftHand = null;
+            if (chosen != null)
+            {
+                _leftHand = null;
+                if (IsTwoHanded(_rightHand)) _rightHand = null;
+            }
         }
         else if (slot == "ranged") _ranged = chosen;
         else if (slot == "helmet") _helmet = chosen;
@@ -351,6 +399,29 @@ internal sealed class NpcCreatorWindow : Window
         else if (slot == "ring2") _ring2 = chosen;
         RefreshAll();
     }
+
+    void ApplyTwoHanded(string slot, WorldFile.HumanNpcItem? chosen)
+    {
+        if (chosen == null) return;
+        if (IsTwoHanded(chosen))
+        {
+            if (slot == "right")
+            {
+                _leftHand = null;
+                _shield = null;
+            }
+            else
+            {
+                _rightHand = null;
+                _shield = null;
+            }
+            return;
+        }
+        if (slot == "right" && IsTwoHanded(_leftHand)) _leftHand = null;
+        if (slot == "left" && IsTwoHanded(_rightHand)) _rightHand = null;
+    }
+
+    static bool IsTwoHanded(WorldFile.HumanNpcItem? item) => item != null && item.UseType == 3;
 
     void PickChestItem()
     {
@@ -404,12 +475,11 @@ internal sealed class NpcCreatorWindow : Window
 
     void RefreshAll()
     {
-        NpcCardPreview.LoadNpc(_doll, _thumbs, _body?.Visual ?? "", _head?.Visual ?? "", _hair?.Visual ?? "", _cancel.Token);
+        NpcCardPreview.LoadNpc(_doll, _thumbs, _body?.Visual ?? "", _head?.Visual ?? "", _hair?.Visual ?? "", _beard?.Visual ?? "", _cancel.Token);
         PaintSlot("left", _leftHand);
         PaintSlot("shield", _shield);
         PaintSlot("right", _rightHand);
         PaintSlot("ranged", _ranged);
-        PaintSlot("helmet", _helmet);
         PaintSlot("amulet", _amulet);
         PaintSlot("ring1", _ring1);
         PaintSlot("ring2", _ring2);
@@ -423,8 +493,10 @@ internal sealed class NpcCreatorWindow : Window
         if (item == null)
         {
             slot.Image.Source = BrowserThumbnails.MakeSlotPictogram(slot.Kind);
+            slot.Caption.Text = "";
             return;
         }
+        slot.Caption.Text = item.TemplateName ?? "";
         NpcCardPreview.Load(slot.Image, _thumbs, item.Visual ?? "", item.Icon ?? "", _cancel.Token, slot.Kind);
     }
 
@@ -434,8 +506,13 @@ internal sealed class NpcCreatorWindow : Window
         foreach (var row in _inventory.ToList())
         {
             var current = row;
-            var image = new Image { Width = 72, Height = 72, Stretch = Stretch.Uniform };
-            NpcCardPreview.Load(image, _thumbs, current.Item.Visual, current.Item.Icon, _cancel.Token, "item");
+            string kind = KindOfItem(current.Item);
+            var image = new Image { Width = 72, Height = 72, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
+            NpcCardPreview.Load(image, _thumbs, current.Item.Visual, current.Item.Icon, _cancel.Token, kind);
+            var stack = new StackPanel { Width = 120, Margin = new Thickness(4) };
+            stack.Children.Add(image);
+            if (ShowChestCaption(current.Item))
+                stack.Children.Add(CaptionBlock(116, current.Item.TemplateName ?? ""));
             var qty = new TextBlock
             {
                 Text = current.Amount.ToString(), Foreground = UiTheme.Text, Width = 28,
@@ -457,11 +534,24 @@ internal sealed class NpcCreatorWindow : Window
                 RefreshInventory();
                 UpdateStatus();
             }));
-            var stack = new StackPanel { Width = 108, Margin = new Thickness(4) };
-            stack.Children.Add(image);
             stack.Children.Add(qtyRow);
             _inventoryHost.Children.Add(stack);
         }
+    }
+
+    static bool ShowChestCaption(WorldFile.HumanNpcItem item) =>
+        !IsArmorItem(item) && !IsHelmetItem(item);
+
+    static string KindOfItem(WorldFile.HumanNpcItem item)
+    {
+        if (IsShieldItem(item)) return "shield";
+        if (IsRangedItem(item)) return "ranged";
+        if (IsHelmetItem(item)) return "helmet";
+        if (item.UseType == 13) return "amulet";
+        if (item.UseType == 14) return "ring";
+        if (IsMeleeWeapon(item)) return "weapon";
+        if (IsArmorItem(item)) return "armor";
+        return "item";
     }
 
     void TryAccept()
@@ -487,6 +577,7 @@ internal sealed class NpcCreatorWindow : Window
             "Body: " + (_body?.TemplateName ?? "(none)") +
             "   Head: " + (_head?.TemplateName ?? "(none)") +
             "   Hair: " + (_hair?.TemplateName ?? "(none)") +
+            "   Beard: " + (_beard?.TemplateName ?? "(none)") +
             "   Inventory cards: " + _inventory.Count.ToString();
     }
 
@@ -509,6 +600,13 @@ internal sealed class NpcCreatorWindow : Window
         category.Cards.AddRange(cards);
         return category;
     }
+
+    static TextBlock CaptionBlock(double width, string text = "") => new()
+    {
+        Text = text, Width = width, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
+        FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(0, 2, 0, 0)
+    };
 
     static Button QtyButton(string text, Action click)
     {
@@ -581,9 +679,17 @@ internal sealed class NpcCreatorWindow : Window
         canvas.Children.Add(shape);
     }
 
+    static SolidColorBrush MakeWash()
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(56, 197, 106, 34));
+        brush.Freeze();
+        return brush;
+    }
+
     sealed class SlotView
     {
         public Image Image = null!;
+        public TextBlock Caption = null!;
         public string Kind = "item";
     }
 

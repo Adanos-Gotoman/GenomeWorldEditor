@@ -65,6 +65,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly List<HumanNpcTreasureSet> Weaponry = new List<HumanNpcTreasureSet>();
             public readonly List<HumanNpcTreasureSet> Plunder = new List<HumanNpcTreasureSet>();
             public readonly List<HumanNpcPart> Hairs = new List<HumanNpcPart>();
+            public readonly List<HumanNpcPart> Beards = new List<HumanNpcPart>();
             public readonly List<HumanNpcItem> Items = new List<HumanNpcItem>();
         }
 
@@ -77,6 +78,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public readonly List<string> InventorySetNames = new List<string>();
             public bool WriteCardInventory;
             public string HairTplePath = "";
+            public string BeardTplePath = "";
             public string RightHandGuid = "";
             public string LeftHandGuid = "";
             public string HelmetGuid = "";
@@ -98,11 +100,13 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             public int HeadIndex = -1;
             public int BodyIndex = -1;
             public int HairIndex = -1;
+            public int BeardIndex = -1;
             public byte[] NpcGuid = Array.Empty<byte>();
             public byte[] StandGuid = Array.Empty<byte>();
             public byte[] HeadGuid = Array.Empty<byte>();
             public byte[] BodyGuid = Array.Empty<byte>();
             public byte[] HairGuid = Array.Empty<byte>();
+            public byte[] BeardGuid = Array.Empty<byte>();
         }
 
         const string HumanNpcStampHex = "9199EF8D92584543BD5BCE4857FF3B8800000000";
@@ -161,6 +165,12 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         if (TryReadHair(path, out HumanNpcPart hair))
                             dress.Hairs.Add(hair);
                     }
+                    foreach (string path in Directory.GetFiles(catalog.HairDirectory, "HumanBodyParts_FacialStuff_Beard_*.tple")
+                        .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+                    {
+                        if (TryReadHair(path, out HumanNpcPart beard))
+                            dress.Beards.Add(beard);
+                    }
                 }
                 if (Directory.Exists(catalog.ItemFilesDirectory))
                 {
@@ -179,7 +189,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             }
 
             if (dress.Heads.Count == 0 || dress.Bodies.Count == 0 || dress.Weaponry.Count == 0 || dress.Plunder.Count == 0
-                || dress.Hairs.Count == 0 || dress.Items.Count == 0)
+                || dress.Hairs.Count == 0 || dress.Beards.Count == 0 || dress.Items.Count == 0)
             {
                 error = "Human NPC dress catalog is incomplete.";
                 return false;
@@ -404,9 +414,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             TemplateFileReader.Document headTple;
             TemplateFileReader.Document bodyTple;
             TemplateFileReader.Document hairTple = null;
+            TemplateFileReader.Document beardTple = null;
             WorldFile paladinSeed;
             WorldFile sysDynSeed;
             bool writeHair = !string.IsNullOrWhiteSpace(request.HairTplePath);
+            bool writeBeard = !string.IsNullOrWhiteSpace(request.BeardTplePath);
             try
             {
                 npcTple = TemplateFileReader.Read(catalog.NpcTplePath);
@@ -415,6 +427,8 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 bodyTple = TemplateFileReader.Read(request.BodyTplePath);
                 if (writeHair)
                     hairTple = TemplateFileReader.Read(request.HairTplePath);
+                if (writeBeard)
+                    beardTple = TemplateFileReader.Read(request.BeardTplePath);
                 paladinSeed = Open(File.ReadAllBytes(catalog.PaladinSeedPath), catalog.PaladinSeedPath);
                 sysDynSeed = Open(File.ReadAllBytes(catalog.SysDynSeedPath), catalog.SysDynSeedPath);
             }
@@ -449,16 +463,22 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 result.Error = hairHeaderError;
                 return false;
             }
+            if (writeBeard && !LayoutMatches(beardTple, HairClasses, out string beardHeaderError))
+            {
+                result.Error = beardHeaderError;
+                return false;
+            }
 
             int paladinIndex = FindMeasuredSeed(paladinSeed, PaladinStampHex, DiegoNpcClasses);
             int standSeedIndex = FindMeasuredSeed(sysDynSeed, StandStampHex, StandClasses);
             int headSeedIndex = FindMeasuredSeed(sysDynSeed, HeadStampHex, BodyPartClasses);
             int bodySeedIndex = FindMeasuredSeed(sysDynSeed, BodyStampHex, BodyPartClasses);
             int hairSeedIndex = writeHair ? FindMeasuredSeed(sysDynSeed, HairStampHex, HairClasses) : -1;
+            int beardSeedIndex = writeBeard ? FindMeasuredSeed(sysDynSeed, BeardStampHex, HairClasses) : -1;
             if (paladinIndex < 0 || standSeedIndex < 0 || headSeedIndex < 0 || bodySeedIndex < 0
-                || (writeHair && hairSeedIndex < 0))
+                || (writeHair && hairSeedIndex < 0) || (writeBeard && beardSeedIndex < 0))
             {
-                result.Error = "Measured Dynamic seed record was not found for NPC, Stand, Head, Body or Hair.";
+                result.Error = "Measured Dynamic seed record was not found for NPC, Stand, Head, Body, Hair or Beard.";
                 return false;
             }
 
@@ -468,8 +488,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             byte[] headGuid = NewUniqueGuid(used);
             byte[] bodyGuid = NewUniqueGuid(used);
             byte[] hairGuid = writeHair ? NewUniqueGuid(used) : Array.Empty<byte>();
+            byte[] beardGuid = writeBeard ? NewUniqueGuid(used) : Array.Empty<byte>();
             if (npcGuid == null || standGuid == null || headGuid == null || bodyGuid == null
-                || (writeHair && hairGuid == null))
+                || (writeHair && hairGuid == null) || (writeBeard && beardGuid == null))
             {
                 result.Error = "Could not generate unique bundle GUIDs.";
                 return false;
@@ -524,6 +545,19 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                     return false;
                 }
             }
+            int beardIndex = -1;
+            string beardName = "";
+            if (writeBeard)
+            {
+                beardName = "Beard_" + npcName;
+                if (!work.TryAppendDynamicEntityFromTemplate(
+                        sysDynSeed, beardSeedIndex, beardTple, beardName, beardGuid, childMatrix,
+                        out beardIndex, out string beardError))
+                {
+                    result.Error = "Beard append failed: " + beardError;
+                    return false;
+                }
+            }
 
             if (!work.TryRemapDiegoNavigationToStand(npcIndex, standGuid, out string remapError))
             {
@@ -545,6 +579,14 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 if (!work.TryWriteInteractionOwner(hairIndex, npcGuid, out string hairOwnerError))
                 {
                     result.Error = "Hair Owner write failed: " + hairOwnerError;
+                    return false;
+                }
+            }
+            if (writeBeard)
+            {
+                if (!work.TryWriteInteractionOwner(beardIndex, npcGuid, out string beardOwnerError))
+                {
+                    result.Error = "Beard Owner write failed: " + beardOwnerError;
                     return false;
                 }
             }
@@ -570,7 +612,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 }
             }
 
-            if (request.WriteCardInventory || writeHair)
+            if (request.WriteCardInventory || writeHair || writeBeard)
             {
                 var slots = new List<HumanNpcEquipSlot>();
                 slots.Add(new HumanNpcEquipSlot
@@ -592,6 +634,15 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         Slot = HumanNpcSlotHair,
                         TemplateGuid = hairTple.EntityHeader.Guid ?? "",
                         ItemGuid = hairGuid
+                    });
+                }
+                if (writeBeard)
+                {
+                    slots.Add(new HumanNpcEquipSlot
+                    {
+                        Slot = HumanNpcSlotBeard,
+                        TemplateGuid = beardTple.EntityHeader.Guid ?? "",
+                        ItemGuid = beardGuid
                     });
                 }
                 AddEquipSlot(slots, HumanNpcSlotRightHand, request.RightHandGuid);
@@ -626,6 +677,11 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                 work.Links.Add(new int[] { npcIndex, hairIndex });
                 work.WriteChildLocal(hairIndex, npcIndex);
             }
+            if (writeBeard)
+            {
+                work.Links.Add(new int[] { npcIndex, beardIndex });
+                work.WriteChildLocal(beardIndex, npcIndex);
+            }
             work.Dirty = true;
 
             result.NpcIndex = npcIndex;
@@ -633,15 +689,18 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             result.HeadIndex = headIndex;
             result.BodyIndex = bodyIndex;
             result.HairIndex = hairIndex;
+            result.BeardIndex = beardIndex;
             result.NpcGuid = (byte[])npcGuid.Clone();
             result.StandGuid = (byte[])standGuid.Clone();
             result.HeadGuid = (byte[])headGuid.Clone();
             result.BodyGuid = (byte[])bodyGuid.Clone();
             result.HairGuid = writeHair ? (byte[])hairGuid.Clone() : Array.Empty<byte>();
+            result.BeardGuid = writeBeard ? (byte[])beardGuid.Clone() : Array.Empty<byte>();
             result.Diagnostics.Add("NPC TPLE " + catalog.NpcTplePath);
             result.Diagnostics.Add("Head TPLE " + request.HeadTplePath);
             result.Diagnostics.Add("Body TPLE " + request.BodyTplePath);
             if (writeHair) result.Diagnostics.Add("Hair TPLE " + request.HairTplePath);
+            if (writeBeard) result.Diagnostics.Add("Beard TPLE " + request.BeardTplePath);
             result.Diagnostics.Add("Weaponry " + treasure[0]);
             result.Diagnostics.Add("Inventory " + string.Join(",", treasure.Skip(1).Where(s => s.Length > 0)));
             result.Diagnostics.Add(rootIndex >= 0
@@ -685,6 +744,7 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             "eCVisualMeshDynamic_PS", "gCItem_PS", "gCInteraction_PS", "eCIlluminated_PS"
         };
         const string HairStampHex = "239F51D46058084E85B5EB8E5FFABDBC00000000";
+        const string BeardStampHex = "4549056B7D655D4E9E4F12818F42CFA400000000";
 
         static void AddEquipSlot(List<HumanNpcEquipSlot> slots, int slot, string guid)
         {

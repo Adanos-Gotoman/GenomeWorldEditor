@@ -223,3 +223,34 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 10. Slave form corrections after the 02:59 test
+
+The user tested the 02:32 slave form and asked for eight corrections.
+
+Raster:
+
+- Rings, hair, beards and helmets keep the previous front camera yaw `PI/2`, pitch `0`, then the finished raster is flipped vertically.
+- Bows and crossbows raster at pitch `PI/2` so the weapon faces the viewer. A yaw-only bow raster is a flat sliver. At `|sin(pitch)| > 0.9` the raster up-axis switches from `(0,0,1)` to `(0,1,0)`.
+- The NPC doll raster grew from `240x440` to `360x640`. Hair still seats on the head `Slot_Hair` matrix. A chosen beard seats on `Slot_Beard`.
+
+Form:
+
+- A two-handed `UseType` 3 weapon clears the other melee hand and the shield. Choosing a one-handed weapon or a shield clears an existing two-handed weapon.
+- Icon captions returned under cards that sit outside the doll, and under picker cards. Armor, hair, helmets and beards stay uncaptioned. Captions use Segoe UI 11 and `UiTheme.Text`, strictly under the icon. Chest quantity stays under that caption.
+- Beard can be chosen. The catalog reads `HumanBodyParts_FacialStuff_Beard_*.tple`. Measured counts: heads 459, bodies 66, hairs 299, beards 421, items 743. Sample beard `Beard_Head_01_Fat_01_S00` visual `G3_Animation_Head_Beard_Fat_01_01.xcmsh`. Beard layout matches hair: `eCVisualMeshDynamic_PS,gCItem_PS,gCInteraction_PS,eCIlluminated_PS`. SysDyn beard seed stamp `4549056B7D655D4E9E4F12818F42CFA400000000`. Beard slot is `gESlot` 4. The written child is `Beard_<name>`.
+- Hair, beard and helmet pictograms are the head regions themselves: forehead for hair, chin for beard, crown for helmet. Each region uses the app orange `197,106,34` at alpha 56, with an orange border.
+- Measured 360x640 slave composite `G3_Hero_Body_Slave.xact` + `G3_Head_Slave_Myrtana_01.xact`: bounds X `-65.9..66.1`, Y `-16.1..20.2`, Z `-0.6..194.8`. Doll hits sit on the crown, forehead, face, chin, neck and torso of that raster.
+
+TEMP DEC23 copy created `CardMarek` with hair and beard. Reopen showed 6 entities: NPC, Stand, Head, Body, Hair and Beard. Delete left 0. DEC23 source stayed 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`.
+
+Build after these corrections: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. The branch was fast-forwarded from `f03cc9d` to `cafd243` before this verification. Incoming `BrowserThumbnails.cs` alpha compositing was kept.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `7B349E4CBE4A1D261B09D6DE2597B4654D9C225C1C5B32051833D3456E732963`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

@@ -97,6 +97,7 @@ public partial class MainWindow
                 BodyTplePath = creator.SelectedBody.TemplatePath,
                 WriteCardInventory = true,
                 HairTplePath = creator.SelectedHair?.TemplatePath ?? "",
+                BeardTplePath = creator.SelectedBeard?.TemplatePath ?? "",
                 RightHandGuid = creator.SelectedRightHand?.Guid ?? "",
                 LeftHandGuid = creator.SelectedLeftHand?.Guid ?? "",
                 HelmetGuid = creator.SelectedHelmet?.Guid ?? "",

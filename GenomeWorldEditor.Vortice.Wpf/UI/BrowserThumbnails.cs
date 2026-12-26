@@ -251,7 +251,7 @@ internal sealed class BrowserThumbnails
         catch { return null; }
     }
 
-    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token, float yaw, float pitch, int W, int H)
+    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token, float yaw, float pitch, int W, int H, bool flipY = false)
     {
         try
         {
@@ -278,7 +278,8 @@ internal sealed class BrowserThumbnails
             // same as camera: eye = center + dir*dist, forward = center-eye
             var dir = new System.Numerics.Vector3(cp*cy, cp*sy, sp);
             var eyeDir = System.Numerics.Vector3.Normalize(dir);
-            var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(-eyeDir, new System.Numerics.Vector3(0,0,1)));
+            var upAxis = Math.Abs(sp) > 0.9f ? new System.Numerics.Vector3(0,1,0) : new System.Numerics.Vector3(0,0,1);
+            var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(-eyeDir, upAxis));
             var up = System.Numerics.Vector3.Cross(right, -eyeDir);
 
             var buf = new byte[W*H*4];
@@ -413,6 +414,14 @@ internal sealed class BrowserThumbnails
                         buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
                     }
                 }
+            }
+            if (flipY)
+            {
+                var flipped = new byte[buf.Length];
+                int stride = W * 4;
+                for (int y = 0; y < H; y++)
+                    Buffer.BlockCopy(buf, y * stride, flipped, (H - 1 - y) * stride, stride);
+                buf = flipped;
             }
             var bmp = BitmapSource.Create(W,H,96,96, PixelFormats.Bgra32, null, buf, W*4);
             bmp.Freeze();
@@ -634,14 +643,17 @@ internal sealed class BrowserThumbnails
     const float CardYaw = 1.57079637f;
 
     internal async System.Threading.Tasks.Task<ImageSource?> RenderCardMeshAsync(
-        string name, System.Threading.CancellationToken token)
+        string name, System.Threading.CancellationToken token, string kind = "item")
     {
         try
         {
             var loaded = await LoadCardMesh(name, token);
             if (loaded == null) return null;
+            string key = (kind ?? "").ToLowerInvariant();
+            float pitch = key == "ranged" ? 1.57079637f : 0f;
+            bool flipY = key == "ring" || key == "hair" || key == "beard" || key == "helmet";
             var preview = await System.Threading.Tasks.Task.Run(
-                () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, CardYaw, 0f, 128, 160), token);
+                () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, CardYaw, pitch, 128, 160, flipY), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Card: {name} parts={loaded.Value.textures.Count}");
             return preview;
@@ -650,7 +662,7 @@ internal sealed class BrowserThumbnails
     }
 
     internal async System.Threading.Tasks.Task<ImageSource?> RenderNpcAsync(
-        string bodyVisual, string headVisual, string hairVisual, System.Threading.CancellationToken token)
+        string bodyVisual, string headVisual, string hairVisual, string beardVisual, System.Threading.CancellationToken token)
     {
         try
         {
@@ -668,11 +680,18 @@ internal sealed class BrowserThumbnails
             if (hairName.Length > 0)
             {
                 var hair = await LoadCardMesh(hairName, token);
-                if (hair != null && TrySeatHair(hair.Value.mesh, headName))
+                if (hair != null && TrySeatFacial(hair.Value.mesh, headName, "Slot_Hair"))
                     AppendMesh(mesh, textures, hair.Value.mesh, hair.Value.textures);
             }
+            string beardName = CardMeshName(beardVisual);
+            if (beardName.Length > 0)
+            {
+                var beard = await LoadCardMesh(beardName, token);
+                if (beard != null && TrySeatFacial(beard.Value.mesh, headName, "Slot_Beard"))
+                    AppendMesh(mesh, textures, beard.Value.mesh, beard.Value.textures);
+            }
             var preview = await System.Threading.Tasks.Task.Run(
-                () => Rasterize(mesh, textures, false, token, CardYaw, 0f, 240, 440), token);
+                () => Rasterize(mesh, textures, false, token, CardYaw, 0f, 360, 640), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"NpcCard: {bodyName}+{headName} parts={textures.Count}");
             return preview;
@@ -721,6 +740,12 @@ internal sealed class BrowserThumbnails
                 {
                     dc.DrawEllipse(null, pen, new Point(48, 50), 24, 20);
                     dc.DrawLine(pen, new Point(28, 58), new Point(68, 58));
+                }
+                else if (key == "beard")
+                {
+                    dc.DrawLine(pen, new Point(30, 34), new Point(48, 78));
+                    dc.DrawLine(pen, new Point(66, 34), new Point(48, 78));
+                    dc.DrawLine(pen, new Point(34, 50), new Point(62, 50));
                 }
                 else if (key == "amulet")
                 {
@@ -805,6 +830,11 @@ internal sealed class BrowserThumbnails
 
     bool TrySeatHair(XmshData hair, string headActorName)
     {
+        return TrySeatFacial(hair, headActorName, "Slot_Hair");
+    }
+
+    bool TrySeatFacial(XmshData hair, string headActorName, string slotName)
+    {
         try
         {
             byte[]? bytes = _resolver.ReadBytesByName(headActorName);
@@ -816,7 +846,7 @@ internal sealed class BrowserThumbnails
             for (int i = 0; i < actor.Nodes.Count && i < g.Length; i++)
             {
                 string n = actor.Nodes[i].Name ?? "";
-                if (n.Contains("Slot_Hair", StringComparison.OrdinalIgnoreCase))
+                if (n.Contains(slotName, StringComparison.OrdinalIgnoreCase))
                 {
                     slot = g[i];
                     ok = true;

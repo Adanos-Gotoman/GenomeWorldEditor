@@ -1038,3 +1038,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Static picker now switches between an aligned list (category in a fixed right-hand column) and Data Browser-style icon cards. Icon previews render up to 200 visible assets.
 - Added .spt resources as a SpeedTree category; existing SPT mesh builder/import path is used for preview and viewport placement.
 - Excluded hair/beard/facial-hair attachments and all landscape/terrain/heightmap resources from this static-object picker pending a dedicated landscape workflow.
+
+2026-12-26 — Human NPC slave form 02:59 corrections
+- Ring, hair, beard and helmet card rasters keep the previous front view and flip vertically. Bows and crossbows raster at pitch 90 toward the viewer.
+- A two-handed weapon clears the other melee hand and the shield. The NPC doll raster is 360x640.
+- Icon captions returned under cards outside the doll and under chest icons, except armor, hair, helmets and beards.
+- Beard is selectable from `HumanBodyParts_FacialStuff_Beard_*.tple` and writes as child `Beard_<name>` in slot 4.
+- Forehead, chin and crown are the hair, beard and helmet hits, washed with transparent app orange.

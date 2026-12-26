@@ -52,7 +52,7 @@ internal static class NpcCardPreview
                 image.Source = cached;
                 return;
             }
-            image.Source = BrowserThumbnails.MakeSlotPictogram(kind);
+            image.Source = BrowserThumbnails.MakeSlotPictogram(kind ?? "item");
             if (!string.IsNullOrWhiteSpace(icon))
             {
                 var iconThumb = thumbs.TryMakeIcon(icon);
@@ -68,7 +68,7 @@ internal static class NpcCardPreview
             await Gate.WaitAsync(token);
             try
             {
-                var raster = await thumbs.RenderCardMeshAsync(mesh, token);
+                var raster = await thumbs.RenderCardMeshAsync(mesh, token, kind ?? "item");
                 if (raster != null && !token.IsCancellationRequested)
                 {
                     image.Source = raster;
@@ -84,11 +84,11 @@ internal static class NpcCardPreview
         catch { }
     }
 
-    public static async void LoadNpc(Image image, BrowserThumbnails thumbs, string body, string head, string hair, CancellationToken token)
+    public static async void LoadNpc(Image image, BrowserThumbnails thumbs, string body, string head, string hair, string beard, CancellationToken token)
     {
         try
         {
-            string cacheKey = "npc|" + (body ?? "") + "|" + (head ?? "") + "|" + (hair ?? "");
+            string cacheKey = "npc|" + (body ?? "") + "|" + (head ?? "") + "|" + (hair ?? "") + "|" + (beard ?? "");
             if (Cache.TryGetValue(cacheKey, out var cached))
             {
                 image.Source = cached;
@@ -98,7 +98,7 @@ internal static class NpcCardPreview
             await Gate.WaitAsync(token);
             try
             {
-                var raster = await thumbs.RenderNpcAsync(body ?? "", head ?? "", hair ?? "", token);
+                var raster = await thumbs.RenderNpcAsync(body ?? "", head ?? "", hair ?? "", beard ?? "", token);
                 if (raster != null && !token.IsCancellationRequested)
                 {
                     image.Source = raster;
@@ -287,9 +287,23 @@ internal sealed class NpcCardPickerWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             Source = BrowserThumbnails.MakeSlotPictogram(card.Kind)
         };
+        UIElement content = image;
+        bool caption = ShowCaption(card.Kind);
+        if (caption)
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(image);
+            stack.Children.Add(new TextBlock
+            {
+                Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(2, 4, 2, 0), MaxWidth = 104
+            });
+            content = stack;
+        }
         var button = new Button
         {
-            Content = image, Width = 112, Height = 136, Margin = new Thickness(6),
+            Content = content, Width = 112, Height = caption ? 168 : 136, Margin = new Thickness(6),
             Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border,
             Cursor = Cursors.Hand, Padding = new Thickness(4),
             ToolTip = card.Title,
@@ -354,6 +368,12 @@ internal sealed class NpcCardPickerWindow : Window
         return cards;
     }
 
+    static bool ShowCaption(string kind)
+    {
+        string key = (kind ?? "").ToLowerInvariant();
+        return key != "hair" && key != "helmet" && key != "beard" && key != "armor";
+    }
+
     static string KindOf(WorldFile.HumanNpcItem item)
     {
         if (item.UseType == 9 && (
@@ -364,6 +384,10 @@ internal sealed class NpcCardPickerWindow : Window
         if (item.UseType == 11 || (item.TemplateName ?? "").IndexOf("Helmet", StringComparison.OrdinalIgnoreCase) >= 0
             || (item.TemplateName ?? "").IndexOf("Helm", StringComparison.OrdinalIgnoreCase) >= 0)
             return "helmet";
+        if ((item.TemplateName ?? "").IndexOf("Beard", StringComparison.OrdinalIgnoreCase) >= 0)
+            return "beard";
+        if (item.UseType == 114 || item.UseType == 9)
+            return "armor";
         if (item.UseType == 13) return "amulet";
         if (item.UseType == 14) return "ring";
         if (item.UseType == 2 || item.UseType == 3 || item.UseType == 12 || item.UseType == 51 || item.UseType == 52)
