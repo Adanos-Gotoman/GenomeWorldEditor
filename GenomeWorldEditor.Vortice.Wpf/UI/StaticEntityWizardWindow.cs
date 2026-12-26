@@ -239,12 +239,12 @@ internal sealed class StaticEntityWizardWindow : Window
         myrtanaIcon.Children.Add(new System.Windows.Shapes.Path
         {
             Fill = new SolidColorBrush(Color.FromRgb(0x3E, 0x8E, 0x46)),
-            Data = Geometry.Parse("M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z")
+            Data = System.Windows.Media.Geometry.Parse("M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z")
         });
         myrtanaIcon.Children.Add(new System.Windows.Shapes.Path
         {
             Fill = new SolidColorBrush(Color.FromRgb(0x67, 0xC1, 0x6A)),
-            Data = Geometry.Parse("M6,5.2 L8.4,8.6 L7.1,8.6 L6.6,7.4 Z")
+            Data = System.Windows.Media.Geometry.Parse("M6,5.2 L8.4,8.6 L7.1,8.6 L6.6,7.4 Z")
         });
         _myrtanaFilter = MakeRegionFilterButton("Myrtana", "Myrtana SpeedTree resources", myrtanaIcon);
 
@@ -252,30 +252,34 @@ internal sealed class StaticEntityWizardWindow : Window
         nordmarIcon.Children.Add(new System.Windows.Shapes.Path
         {
             Fill = new SolidColorBrush(Color.FromRgb(0x3D, 0x7E, 0xBF)),
-            Data = Geometry.Parse("M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z")
+            Data = System.Windows.Media.Geometry.Parse("M1.2,13.8 L6,5.2 L8.4,8.6 L11.8,3 L15,13.8 Z")
         });
         nordmarIcon.Children.Add(new System.Windows.Shapes.Path
         {
             Fill = new SolidColorBrush(Color.FromRgb(0xE7, 0xF3, 0xFB)),
-            Data = Geometry.Parse("M10.4,5.4 L11.8,3 L13.2,5.4 Z")
+            Data = System.Windows.Media.Geometry.Parse("M10.4,5.4 L11.8,3 L13.2,5.4 Z")
         });
         _nordmarFilter = MakeRegionFilterButton("Nordmar", "Nordmar SpeedTree resources", nordmarIcon);
 
         var varantIcon = new Canvas { Width = 16, Height = 16 };
-        varantIcon.Children.Add(new System.Windows.Shapes.Ellipse
+        var varantSun = new System.Windows.Shapes.Ellipse
         {
-            Canvas.Left = 11.2, Canvas.Top = 1.2, Width = 3.1, Height = 3.1,
+            Width = 3.1,
+            Height = 3.1,
             Fill = new SolidColorBrush(Color.FromRgb(0xF0, 0xD5, 0x6A))
-        });
+        };
+        Canvas.SetLeft(varantSun, 11.2);
+        Canvas.SetTop(varantSun, 1.2);
+        varantIcon.Children.Add(varantSun);
         varantIcon.Children.Add(new System.Windows.Shapes.Path
         {
             Fill = new SolidColorBrush(Color.FromRgb(0xE2, 0xB3, 0x40)),
-            Data = Geometry.Parse("M0.8,11 C3.4,8 5.6,8.2 7.4,10.6 C9,12.6 10.8,8.2 13.4,9.2 C14.6,9.6 15.2,10.4 15.2,11.2 L15.2,14.4 L0.8,14.4 Z")
+            Data = System.Windows.Media.Geometry.Parse("M0.8,11 C3.4,8 5.6,8.2 7.4,10.6 C9,12.6 10.8,8.2 13.4,9.2 C14.6,9.6 15.2,10.4 15.2,11.2 L15.2,14.4 L0.8,14.4 Z")
         });
         varantIcon.Children.Add(new System.Windows.Shapes.Path
         {
             Fill = new SolidColorBrush(Color.FromRgb(0xC4, 0x92, 0x2A)),
-            Data = Geometry.Parse("M0.8,12.6 C2.8,11.2 4.6,11.6 6,12.8 C7.8,14.2 10,11.2 12.4,11.8 C13.8,12.2 14.8,12.8 15.2,13.2 L15.2,14.4 L0.8,14.4 Z")
+            Data = System.Windows.Media.Geometry.Parse("M0.8,12.6 C2.8,11.2 4.6,11.6 6,12.8 C7.8,14.2 10,11.2 12.4,11.8 C13.8,12.2 14.8,12.8 15.2,13.2 L15.2,14.4 L0.8,14.4 Z")
         });
         _varantFilter = MakeRegionFilterButton("Varant", "Varant SpeedTree resources", varantIcon);
         _myrtanaFilter.Checked += (_, _) => ApplyRegionButton("Myrtana", _myrtanaFilter);
