@@ -471,11 +471,51 @@ internal sealed class StaticEntityWizardWindow : Window
 
     private static string RegionOf(string resourceName, string fullPath)
     {
-        string value = ((resourceName ?? "") + "/" + (fullPath ?? "")).Replace('\\', '/');
-        if (value.Contains("Myrtana", StringComparison.OrdinalIgnoreCase)) return "Myrtana";
-        if (value.Contains("Varant", StringComparison.OrdinalIgnoreCase)) return "Varant";
-        if (value.Contains("Nordmar", StringComparison.OrdinalIgnoreCase)) return "Nordmar";
-        return "";
+        // Region is a folder-level heuristic, not a mesh-name heuristic.
+        // The resolver exposes both the path relative to each indexed Data root
+        // and the absolute disk path, so inspect directory segments from both.
+        static string MatchRegionSegment(string segment)
+        {
+            string value = segment.Trim().Trim('_', '-', ' ');
+            string compact = value.Replace("_", "", StringComparison.Ordinal)
+                                  .Replace("-", "", StringComparison.Ordinal)
+                                  .Replace(" ", "", StringComparison.Ordinal);
+
+            if (compact.Equals("Myrtana", StringComparison.OrdinalIgnoreCase)
+                || compact.StartsWith("G3Myrtana", StringComparison.OrdinalIgnoreCase)
+                || compact.StartsWith("Myrtana", StringComparison.OrdinalIgnoreCase))
+                return "Myrtana";
+            if (compact.Equals("Varant", StringComparison.OrdinalIgnoreCase)
+                || compact.StartsWith("G3Varant", StringComparison.OrdinalIgnoreCase)
+                || compact.StartsWith("Varant", StringComparison.OrdinalIgnoreCase))
+                return "Varant";
+            if (compact.Equals("Nordmar", StringComparison.OrdinalIgnoreCase)
+                || compact.StartsWith("G3Nordmar", StringComparison.OrdinalIgnoreCase)
+                || compact.StartsWith("Nordmar", StringComparison.OrdinalIgnoreCase))
+                return "Nordmar";
+            return "";
+        }
+
+        static string FindInDirectorySegments(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return "";
+            string normalized = path.Replace('\\', '/').TrimEnd('/');
+            string directory = Path.HasExtension(normalized)
+                ? Path.GetDirectoryName(normalized.Replace('/', Path.DirectorySeparatorChar))?.Replace('\\', '/') ?? ""
+                : normalized;
+            foreach (string segment in directory.Split('/', StringSplitOptions.RemoveEmptyEntries).Reverse())
+            {
+                string region = MatchRegionSegment(segment);
+                if (region.Length != 0) return region;
+            }
+            return "";
+        }
+
+        // Prefer the resource's relative folder hierarchy. Fall back to the
+        // absolute disk hierarchy when the indexed root itself carries the region.
+        string region = FindInDirectorySegments(resourceName);
+        if (region.Length != 0) return region;
+        return FindInDirectorySegments(fullPath);
     }
 
     private ToggleButton MakeRegionFilterButton(string region, string tooltip, Canvas iconCanvas)
