@@ -1104,3 +1104,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Helmet, beard and hair pictograms sit above the NPC. Face highlight is removed.
 - Card rasters restore the previous Z-up view and add the Static Entity 180 degree vertical-axis yaw. Helmets seat on Slot_Helmet.
 - Head catalog keeps one template per visual. Female Babe head is present. Unique head count is 59.
+
+2026-12-26 — STATIC-21 SpeedTree region classification from folder hierarchy
+- Reworked region detection to inspect directory segments in the resolver's relative resource path first, then the absolute disk path as fallback.
+- Recognizes Myrtana/Varant/Nordmar folder names and common G3-prefixed or suffixed folder variants (for example G3_Myrtana_*).
+- Mesh filenames no longer determine the region; this follows the game's region-organized folder layout and avoids false matches from asset names.
