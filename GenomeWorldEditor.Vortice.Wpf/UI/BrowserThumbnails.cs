@@ -404,10 +404,10 @@ internal sealed class BrowserThumbnails
                         int o=idxx*4;
                         if (alpha < 255)
                         {
-                            float a = alpha / 255f;
-                            bb = (byte)(bb * a + buf[o] * (1f - a));
-                            gg = (byte)(gg * a + buf[o+1] * (1f - a));
-                            rr = (byte)(rr * a + buf[o+2] * (1f - a));
+                            float blendAlpha = alpha / 255f;
+                            bb = (byte)(bb * blendAlpha + buf[o] * (1f - blendAlpha));
+                            gg = (byte)(gg * blendAlpha + buf[o+1] * (1f - blendAlpha));
+                            rr = (byte)(rr * blendAlpha + buf[o+2] * (1f - blendAlpha));
                         }
                         zbuf[idxx]=z;
                         buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
