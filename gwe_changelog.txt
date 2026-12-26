@@ -1093,3 +1093,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added a nested SpeedTree region selector (All regions, Myrtana, Varant, Nordmar). Region matching checks both virtual resource names and resolved disk paths; other static categories are unaffected.
 - Added three compact region shortcut toggles using the exact Myrtana/Nordmar/Varant vector glyphs from the Proxy Level Data toolbar. Selecting one switches to SpeedTree and applies that region filter.
 - Removed the user-facing Analyze NODE corpus and Copy report controls from the placement wizard footer. The corpus scan implementation is retained in code as an internal diagnostic for ongoing NODE/save-format research; it is not part of the normal static-placement workflow.
+
+2026-12-26 — STATIC-20 water meshes excluded; architecture category temporarily disabled
+- Excluded obvious water-body/surface resources (water, river, lake, sea, ocean, waterfall and common water-surface/plane/mesh tokens) from the static placement catalog, including All categories.
+- Kept World & architecture visible in the category selector but disabled it visually and functionally while a user-configurable filter mechanism is pending.
