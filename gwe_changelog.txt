@@ -1097,3 +1097,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — STATIC-20 water meshes excluded; architecture category temporarily disabled
 - Excluded obvious water-body/surface resources (water, river, lake, sea, ocean, waterfall and common water-surface/plane/mesh tokens) from the static placement catalog, including All categories.
 - Kept World & architecture visible in the category selector but disabled it visually and functionally while a user-configurable filter mechanism is pending.
+
+2026-12-26 — Human NPC slave form 03:51 corrections
+- Destination is a dropdown immediately after the NPC name. The window is 1280x900 with a fixed height and no main-form scroll.
+- Weapon and shield cards sit on the former jewelry and chest places. The chest is back in the inventory column. Amulet sits below the neck. Rings sit on the wrists.
+- Helmet, beard and hair pictograms sit above the NPC. Face highlight is removed.
+- Card rasters restore the previous Z-up view and add the Static Entity 180 degree vertical-axis yaw. Helmets seat on Slot_Helmet.
+- Head catalog keeps one template per visual. Female Babe head is present. Unique head count is 59.

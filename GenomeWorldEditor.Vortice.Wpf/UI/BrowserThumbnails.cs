@@ -657,15 +657,11 @@ internal sealed class BrowserThumbnails
             var loaded = await LoadCardMesh(name, token);
             if (loaded == null) return null;
             string key = (kind ?? "").ToLowerInvariant();
-            bool facial = key == "hair" || key == "beard" || key == "helmet";
-            bool ring = key == "ring";
-            float yaw = facial ? 0.6f : CardYaw;
-            float pitch = key == "ranged" ? 1.57079637f : ring ? 0.7853982f : facial ? 0.4f : 0f;
-            bool flipY = facial;
-            var loadedMesh = facial ? await LoadCardMesh(name, token, false) : loaded;
-            if (loadedMesh == null) return null;
+            float yaw = CardYaw + (float)Math.PI;
+            float pitch = key == "ranged" ? 1.57079637f : 0f;
+            bool flipY = key == "ring" || key == "hair" || key == "beard" || key == "helmet";
             var preview = await System.Threading.Tasks.Task.Run(
-                () => Rasterize(loadedMesh.Value.mesh, loadedMesh.Value.textures, false, token, yaw, pitch, 128, 160, flipY), token);
+                () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, yaw, pitch, 128, 160, flipY), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Card: {name} parts={loaded.Value.textures.Count}");
             return preview;
@@ -689,7 +685,8 @@ internal sealed class BrowserThumbnails
             AppendMesh(mesh, textures, body.Value.mesh, body.Value.textures);
             AppendMesh(mesh, textures, head.Value.mesh, head.Value.textures);
             string hairName = CardMeshName(hairVisual);
-            if (hairName.Length > 0)
+            string helmetName = CardMeshName(helmetVisual);
+            if (hairName.Length > 0 && helmetName.Length == 0)
             {
                 var hair = await LoadCardMesh(hairName, token);
                 if (hair != null && TrySeatFacial(hair.Value.mesh, headName, "Slot_Hair"))
@@ -702,7 +699,6 @@ internal sealed class BrowserThumbnails
                 if (beard != null && TrySeatFacial(beard.Value.mesh, headName, "Slot_Beard"))
                     AppendMesh(mesh, textures, beard.Value.mesh, beard.Value.textures);
             }
-            string helmetName = CardMeshName(helmetVisual);
             if (helmetName.Length > 0)
             {
                 var helmet = await LoadCardMesh(helmetName, token);
@@ -754,6 +750,12 @@ internal sealed class BrowserThumbnails
                     dc.DrawLine(pen, new Point(30, 18), new Point(68, 48));
                     dc.DrawLine(pen, new Point(30, 78), new Point(68, 48));
                     dc.DrawLine(pen, new Point(30, 48), new Point(68, 48));
+                }
+                else if (key == "hair")
+                {
+                    dc.DrawEllipse(null, pen, new Point(48, 42), 22, 18);
+                    dc.DrawLine(pen, new Point(28, 48), new Point(26, 70));
+                    dc.DrawLine(pen, new Point(68, 48), new Point(70, 70));
                 }
                 else if (key == "helmet")
                 {

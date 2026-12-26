@@ -296,3 +296,30 @@ The user asked that icon captions fit on one line with no wrapping.
 - Side columns are 256. Jewelry captions sit left of the doll. Inventory stacks are 248. Picker cards with captions are 252 wide.
 
 Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Interactive WPF **New NPC...** click was not run.
+
+## 13. Slave form corrections after the 03:51 test
+
+The user tested the 03:29 slave form and asked for ten corrections.
+
+Form:
+
+- Destination is a ComboBox immediately after the NPC name. The previous name-row layer buttons are gone.
+- The window is `1280x900` with a fixed height. The main form has no ScrollViewer. Inventory keeps its own list scroll.
+- Weapon and shield cards sit on the doll canvas. Right-hand and ranged cards are on the left. Left-hand and shield cards are on the right. Side columns are gone, so the window is narrower.
+- The wooden chest is back in the inventory column. The wallet is gone.
+- The amulet sits below the neck. Both rings sit on the wrists.
+- Face contour highlight is removed. Helmet, beard and hair pictograms sit above the NPC and show the chosen mesh icons.
+- Card rasters restore the previous Z-up front view, pitch `0` except ranged `PI/2`, and vertical flip for ring, hair, beard and helmet. Yaw is `CardYaw + PI`, the same 180 degree vertical-axis turn used by Static Entity preview.
+- A chosen helmet seats on `Slot_Helmet`. Hair is omitted from the doll while a helmet is selected, matching a closed helmet wear.
+- Head catalog keeps one template per visual file. Skin variants `_S00` to `_S29` share one FXA, so the previous 459 heads collapsed. Retail female head mesh is `G3_Head_Hero_Babe_01.FXA` from `Head_Hero_Babe_01`. Fat and slave head templates outside the old glob are included. Measured catalog count is 59 unique heads.
+
+Build after these corrections: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Starting HEAD `5e64aa0`.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `7B349E4CBE4A1D261B09D6DE2597B4654D9C225C1C5B32051833D3456E732963`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

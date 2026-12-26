@@ -132,12 +132,21 @@ namespace GenomeWorldEditor.Dx11.Formats.World
             Dictionary<string, string> items = LoadTemplateGuidNames(catalog.ItemFilesDirectory);
             try
             {
+                var seenHeadVisuals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (string path in Directory.GetFiles(catalog.HeadDirectory, "HumanBodyParts_Head_*.tple")
                     .Concat(Directory.GetFiles(catalog.HeadDirectory, "HumanBodyParts__Heros_Head_*.tple"))
+                    .Concat(Directory.GetFiles(catalog.HeadDirectory, "HumanBodyParts_Fat_Head_*.tple"))
+                    .Concat(Directory.GetFiles(catalog.HeadDirectory, "HumanBodyParts_Slave_Head_*.tple"))
                     .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
                 {
-                    if (TryReadBodyPart(path, out HumanNpcPart part))
-                        dress.Heads.Add(part);
+                    if (!TryReadBodyPart(path, out HumanNpcPart part))
+                        continue;
+                    string visualKey = System.IO.Path.GetFileName((part.Visual ?? "").Replace('\\', '/'));
+                    if (visualKey.Length == 0)
+                        visualKey = part.TemplateName ?? path;
+                    if (!seenHeadVisuals.Add(visualKey))
+                        continue;
+                    dress.Heads.Add(part);
                 }
                 foreach (string path in Directory.GetFiles(catalog.BodyDirectory, "HumanBodyParts_Body_*.tple")
                     .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))

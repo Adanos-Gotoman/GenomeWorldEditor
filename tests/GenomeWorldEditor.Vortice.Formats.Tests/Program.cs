@@ -1455,9 +1455,17 @@ Check(File.Exists(npcCatalog.NpcTplePath) && File.Exists(npcCatalog.StandTplePat
     "measured human NPC factory sources present");
 Check(WorldFile.TryLoadHumanNpcDressCatalog(npcCatalog, out var npcDress, out var npcDressError),
     "human NPC dress catalog loads heads, bodies, weapons and inventory: " + npcDressError);
-Check(npcDress.Heads.Count >= 400 && npcDress.Bodies.Count >= 60 && npcDress.Weaponry.Count >= 40 && npcDress.Plunder.Count >= 20
+Check(npcDress.Heads.Count >= 40 && npcDress.Heads.Count <= 80 && npcDress.Bodies.Count >= 60 && npcDress.Weaponry.Count >= 40 && npcDress.Plunder.Count >= 20
     && npcDress.Hairs.Count >= 200 && npcDress.Beards.Count >= 400 && npcDress.Items.Count >= 700,
     "human NPC dress catalog counts");
+Check(npcDress.Heads.Select(h => System.IO.Path.GetFileName((h.Visual ?? "").Replace('\\', '/'))).Distinct(StringComparer.OrdinalIgnoreCase).Count() == npcDress.Heads.Count,
+    "human NPC head catalog keeps one template per visual");
+Check(npcDress.Heads.Any(h => h.TemplateName == "Head_Hero_Babe_01" && h.Visual.IndexOf("G3_Head_Hero_Babe_01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC head catalog includes the female Babe head");
+Check(npcDress.Heads.Any(h => (h.Visual ?? "").IndexOf("G3_Hero_Fat_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC head catalog includes the fat head visual");
+Check(npcDress.Heads.Any(h => (h.Visual ?? "").IndexOf("G3_Hero_Slave_Head_Head01.FXA", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC head catalog includes the slave head visual");
 Check(npcDress.Hairs.Any(h => h.Visual.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC hair catalog includes a compiled hair mesh");
 Check(npcDress.Beards.Any(h => h.Visual.IndexOf(".xcmsh", StringComparison.OrdinalIgnoreCase) >= 0),

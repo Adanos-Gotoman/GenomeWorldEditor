@@ -1376,3 +1376,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Measured Segoe UI 11 width of that bow name is 233 px.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings.
 - Interactive WPF New NPC click was not run.
+
+## Grok result — Human NPC slave form 03:51 corrections (2026-12-26)
+- User request: make sectors a dropdown immediately after the NPC name; shrink the window and stop icon overlap; restore the previous icon render and draw cards as Static Entity creation, 180 degrees vertically; stop main-form scrolling and keep one height; draw helmets as NPCs wear them; move the amulet below the neck and rings onto the wrists; return the chest to its previous place; move weapons and shield onto the former ring, amulet and chest pictogram places and shrink the width; remove face highlight and put helmet, beard and hair pictograms above the NPC; review heads because many were identical and female heads were missing. Starting HEAD `5e64aa0`.
+- Cause of identical heads: skin variants `_S00` to `_S29` share one FXA, so the catalog listed the same mesh many times. The only retail female head mesh is `G3_Head_Hero_Babe_01.FXA`. Fat and slave head templates sat outside the old glob.
+- Fix: ComboBox after the name. Window `1280x900` with fixed height and no main ScrollViewer. Weapons and shield on the doll sides. Chest back in inventory. Jewelry on neck and wrists. Top helmet, beard and hair cards. Card yaw `CardYaw + PI` with the previous Z-up, pitch and flipY rules. Helmet seats on `Slot_Helmet` and hides hair on the doll. Head catalog keeps one template per visual and includes Babe, fat and slave heads. Measured unique heads 59.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. `D:\Data\testLevel` unchanged.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.

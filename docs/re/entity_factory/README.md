@@ -946,3 +946,7 @@ The 03:29 slave form was corrected. Hair, beard and helmet cards use the Mesh Ad
 ### 20.11 Icon captions stay on one line
 
 Icon captions on the New NPC form and card picker stay on one line with no wrapping. Caption width is 240 so names such as `It_Weapon_Ranged_Bow_Army_Composite_01` fit. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.12 Human NPC slave form 03:51 corrections
+
+The 03:51 slave form was corrected. Destination is a dropdown after the NPC name. The window is smaller and fixed in height, with no main-form scroll. Weapon and shield cards occupy the former jewelry and chest places. The chest is back in the inventory column. Amulet and rings sit on the neck and wrists. Helmet, beard and hair pictograms sit above the NPC. Card rasters restore the previous view and add the Static Entity 180 degree vertical-axis yaw. Heads keep one template per visual and include the female Babe head. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
