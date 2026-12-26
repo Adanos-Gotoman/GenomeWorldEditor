@@ -84,25 +84,27 @@ internal static class NpcCardPreview
         catch { }
     }
 
-    public static async void LoadNpc(Image image, BrowserThumbnails thumbs, string body, string head, string hair, string beard, CancellationToken token)
+    public static async void LoadNpc(Image image, BrowserThumbnails thumbs, string body, string head, string hair, string beard, string helmet, CancellationToken token, Action? loaded = null)
     {
         try
         {
-            string cacheKey = "npc|" + (body ?? "") + "|" + (head ?? "") + "|" + (hair ?? "") + "|" + (beard ?? "");
+            string cacheKey = "npc|" + (body ?? "") + "|" + (head ?? "") + "|" + (hair ?? "") + "|" + (beard ?? "") + "|" + (helmet ?? "");
             if (Cache.TryGetValue(cacheKey, out var cached))
             {
                 image.Source = cached;
+                loaded?.Invoke();
                 return;
             }
             image.Source = BrowserThumbnails.MakeSlotPictogram("item");
             await Gate.WaitAsync(token);
             try
             {
-                var raster = await thumbs.RenderNpcAsync(body ?? "", head ?? "", hair ?? "", beard ?? "", token);
+                var raster = await thumbs.RenderNpcAsync(body ?? "", head ?? "", hair ?? "", beard ?? "", helmet ?? "", token);
                 if (raster != null && !token.IsCancellationRequested)
                 {
                     image.Source = raster;
                     Cache[cacheKey] = raster;
+                    loaded?.Invoke();
                 }
             }
             finally

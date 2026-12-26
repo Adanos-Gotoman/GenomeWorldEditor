@@ -649,10 +649,15 @@ internal sealed class BrowserThumbnails
             var loaded = await LoadCardMesh(name, token);
             if (loaded == null) return null;
             string key = (kind ?? "").ToLowerInvariant();
-            float pitch = key == "ranged" ? 1.57079637f : 0f;
-            bool flipY = key == "ring" || key == "hair" || key == "beard" || key == "helmet";
+            bool facial = key == "hair" || key == "beard" || key == "helmet";
+            bool ring = key == "ring";
+            float yaw = facial ? 0.6f : CardYaw;
+            float pitch = key == "ranged" ? 1.57079637f : ring ? 0.7853982f : facial ? 0.4f : 0f;
+            bool flipY = facial;
+            var loadedMesh = facial ? await LoadCardMesh(name, token, false) : loaded;
+            if (loadedMesh == null) return null;
             var preview = await System.Threading.Tasks.Task.Run(
-                () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, CardYaw, pitch, 128, 160, flipY), token);
+                () => Rasterize(loadedMesh.Value.mesh, loadedMesh.Value.textures, false, token, yaw, pitch, 128, 160, flipY), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Card: {name} parts={loaded.Value.textures.Count}");
             return preview;
@@ -661,7 +666,7 @@ internal sealed class BrowserThumbnails
     }
 
     internal async System.Threading.Tasks.Task<ImageSource?> RenderNpcAsync(
-        string bodyVisual, string headVisual, string hairVisual, string beardVisual, System.Threading.CancellationToken token)
+        string bodyVisual, string headVisual, string hairVisual, string beardVisual, string helmetVisual, System.Threading.CancellationToken token)
     {
         try
         {
@@ -688,6 +693,13 @@ internal sealed class BrowserThumbnails
                 var beard = await LoadCardMesh(beardName, token);
                 if (beard != null && TrySeatFacial(beard.Value.mesh, headName, "Slot_Beard"))
                     AppendMesh(mesh, textures, beard.Value.mesh, beard.Value.textures);
+            }
+            string helmetName = CardMeshName(helmetVisual);
+            if (helmetName.Length > 0)
+            {
+                var helmet = await LoadCardMesh(helmetName, token);
+                if (helmet != null && TrySeatFacial(helmet.Value.mesh, headName, "Slot_Helmet"))
+                    AppendMesh(mesh, textures, helmet.Value.mesh, helmet.Value.textures);
             }
             var preview = await System.Threading.Tasks.Task.Run(
                 () => Rasterize(mesh, textures, false, token, CardYaw, 0f, 360, 640), token);
@@ -783,7 +795,7 @@ internal sealed class BrowserThumbnails
     }
 
     async System.Threading.Tasks.Task<(XmshData mesh, List<byte[]?> textures)?> LoadCardMesh(
-        string name, System.Threading.CancellationToken token)
+        string name, System.Threading.CancellationToken token, bool zUpCompiledMesh = true)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
         byte[]? bytes = _resolver.ReadBytesByName(name);
@@ -791,7 +803,7 @@ internal sealed class BrowserThumbnails
         string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
         XmshData? mesh = AssetImportService.TryParseMeshForPreview(bytes, ext, name);
         if (mesh == null || mesh.SubMeshes.Count == 0) return null;
-        if (ext == ".xcmsh" || ext == ".xmsh" || ext == "._xcmsh")
+        if (zUpCompiledMesh && (ext == ".xcmsh" || ext == ".xmsh" || ext == "._xcmsh"))
             XmshParser.ApplyZUpTransform(mesh);
         var textures = new List<byte[]?>(mesh.SubMeshes.Count);
         foreach (var sm in mesh.SubMeshes)

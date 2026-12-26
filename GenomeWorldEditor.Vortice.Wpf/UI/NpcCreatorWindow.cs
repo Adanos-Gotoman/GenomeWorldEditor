@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using GenomeWorldEditor.Dx11.Formats.World;
 
@@ -21,7 +22,15 @@ internal sealed class NpcCreatorWindow : Window
     readonly Dictionary<string, SlotView> _slots = new();
     readonly List<InventoryRow> _inventory = new();
     readonly Image _doll;
+    readonly Canvas _dollCanvas;
+    readonly List<UIElement> _headHits = new();
     static readonly SolidColorBrush HeadWash = MakeWash();
+    const double DollWidth = 450;
+    const double DollHeight = 800;
+    const double DollLeft = 186;
+    const double DollTop = 36;
+    const double RasterWidth = 360;
+    const double RasterHeight = 640;
 
     WorldFile.HumanNpcPart? _body;
     WorldFile.HumanNpcPart? _head;
@@ -82,10 +91,10 @@ internal sealed class NpcCreatorWindow : Window
             ?? (_dress.Heads.Count > 0 ? _dress.Heads[0] : null);
 
         Title = "Create NPC";
-        Width = 1480;
-        Height = 1020;
-        MinWidth = 1280;
-        MinHeight = 860;
+        Width = 1560;
+        Height = 1080;
+        MinWidth = 1360;
+        MinHeight = 900;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Window;
         Foreground = UiTheme.Text;
@@ -104,9 +113,10 @@ internal sealed class NpcCreatorWindow : Window
             Foreground = UiTheme.Muted, TextWrapping = TextWrapping.Wrap
         };
         _create = ActionButton("Create NPC", (_, _) => TryAccept(), accent: true);
-        _destinationHost = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        _destinationHost = new WrapPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         _inventoryHost = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        _doll = new Image { Width = 360, Height = 640, Stretch = Stretch.Uniform };
+        _doll = new Image { Width = DollWidth, Height = DollHeight, Stretch = Stretch.Uniform };
+        _dollCanvas = new Canvas { Width = 820, Height = 880, Background = UiTheme.Panel };
 
         var root = new DockPanel { LastChildFill = true };
         var header = new StackPanel { Margin = new Thickness(18, 16, 18, 8) };
@@ -119,9 +129,9 @@ internal sealed class NpcCreatorWindow : Window
         var nameRow = new StackPanel { Orientation = Orientation.Horizontal };
         nameRow.Children.Add(new TextBlock { Text = "Name", Foreground = UiTheme.Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         nameRow.Children.Add(_name);
+        nameRow.Children.Add(new TextBlock { Text = "Destination layer", Foreground = UiTheme.Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 8, 0) });
+        nameRow.Children.Add(_destinationHost);
         header.Children.Add(nameRow);
-        header.Children.Add(new TextBlock { Text = "Destination layer", Foreground = UiTheme.Dim, Margin = new Thickness(0, 10, 0, 0) });
-        header.Children.Add(_destinationHost);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
 
@@ -136,10 +146,10 @@ internal sealed class NpcCreatorWindow : Window
         root.Children.Add(footer);
 
         var board = new Grid { Margin = new Thickness(14, 4, 14, 8) };
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(176) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196) });
         board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(176) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
         var left = BuildLeftCards();
         Grid.SetColumn(left, 0);
         board.Children.Add(left);
@@ -149,9 +159,9 @@ internal sealed class NpcCreatorWindow : Window
         var right = BuildRightCards();
         Grid.SetColumn(right, 2);
         board.Children.Add(right);
-        var chest = BuildChest();
-        Grid.SetColumn(chest, 3);
-        board.Children.Add(chest);
+        var inventory = BuildInventory();
+        Grid.SetColumn(inventory, 3);
+        board.Children.Add(inventory);
         root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board });
         Content = root;
 
@@ -166,8 +176,8 @@ internal sealed class NpcCreatorWindow : Window
         var panel = new StackPanel { Margin = new Thickness(4) };
         panel.Children.Add(Heading("Right hand"));
         panel.Children.Add(Help("Melee weapon, then bow or crossbow."));
-        panel.Children.Add(MakeSideCard("right", "weapon", 96, 220, () => PickItem("right")));
-        panel.Children.Add(MakeSideCard("ranged", "ranged", 96, 180, () => PickItem("ranged")));
+        panel.Children.Add(MakeSideCard("right", "weapon", 120, 430, () => PickItem("right")));
+        panel.Children.Add(MakeSideCard("ranged", "ranged", 120, 250, () => PickItem("ranged")));
         return panel;
     }
 
@@ -176,8 +186,8 @@ internal sealed class NpcCreatorWindow : Window
         var panel = new StackPanel { Margin = new Thickness(4) };
         panel.Children.Add(Heading("Left hand"));
         panel.Children.Add(Help("Weapon card. A shield clears the left-hand weapon."));
-        panel.Children.Add(MakeSideCard("left", "weapon", 96, 220, () => PickItem("left")));
-        panel.Children.Add(MakeSideCard("shield", "shield", 96, 150, () => PickItem("shield")));
+        panel.Children.Add(MakeSideCard("left", "weapon", 120, 430, () => PickItem("left")));
+        panel.Children.Add(MakeSideCard("shield", "shield", 120, 250, () => PickItem("shield")));
         return panel;
     }
 
@@ -186,34 +196,29 @@ internal sealed class NpcCreatorWindow : Window
         var panel = new StackPanel { Margin = new Thickness(8, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Center };
         panel.Children.Add(Heading("Slave"));
         panel.Children.Add(Help("Click body or face. Forehead, beard and crown choose hair, beard and helmet."));
-        var canvas = new Canvas { Width = 640, Height = 760, Background = UiTheme.Panel };
-        Place(canvas, _doll, 140, 40);
-        PlaceHit(canvas, 248, 206, 144, 320, () => PickPart("body"), "Body");
-        PlaceHit(canvas, 296, 170, 48, 14, () => PickPart("head"), "Face");
-        PlaceRegion(canvas, 292, 156, 56, 16, () => PickPart("hair"), "Hair");
-        PlaceRegion(canvas, 292, 182, 56, 16, () => PickPart("beard"), "Beard");
-        PlaceRegion(canvas, 292, 138, 56, 20, () => PickItem("helmet"), "Helmet");
-        PlaceHit(canvas, 300, 196, 40, 16, () => PickItem("amulet"), "Amulet");
-        Place(canvas, MakeSideCard("amulet", "amulet", 84, 84, () => PickItem("amulet")), 18, 250);
-        Place(canvas, MakeSideCard("ring1", "ring", 84, 84, () => PickItem("ring1")), 18, 470);
-        Place(canvas, MakeSideCard("ring2", "ring", 84, 84, () => PickItem("ring2")), 538, 470);
+        Place(_dollCanvas, _doll, DollLeft, DollTop);
+        PlaceHit(_dollCanvas, DollLeft + 40, DollTop + 206, 370, 466, () => PickPart("body"), "Body");
+        PlaceHit(_dollCanvas, DollLeft + 168, DollTop + 198, 50, 28, () => PickItem("amulet"), "Amulet");
+        Place(_dollCanvas, MakeSideCard("amulet", "amulet", 84, 84, () => PickItem("amulet")), 28, 250);
+        Place(_dollCanvas, MakeSideCard("ring1", "ring", 84, 84, () => PickItem("ring1")), 28, 370);
+        Place(_dollCanvas, MakeSideCard("ring2", "ring", 84, 84, () => PickItem("ring2")), 28, 490);
+        var wallet = MakeWalletVisual();
+        wallet.MouseLeftButtonUp += (_, _) => PickChestItem();
+        wallet.Cursor = Cursors.Hand;
+        Place(_dollCanvas, wallet, 668, 360);
         panel.Children.Add(new Border
         {
             BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1),
-            Background = UiTheme.Panel, Child = canvas, HorizontalAlignment = HorizontalAlignment.Center
+            Background = UiTheme.Panel, Child = _dollCanvas, HorizontalAlignment = HorizontalAlignment.Center
         });
         return panel;
     }
 
-    UIElement BuildChest()
+    UIElement BuildInventory()
     {
         var panel = new StackPanel { Margin = new Thickness(4) };
         panel.Children.Add(Heading("Inventory"));
-        panel.Children.Add(Help("Click the chest to open every game item as a card. Quantity is only here."));
-        var chest = MakeChestVisual();
-        chest.MouseLeftButtonUp += (_, _) => PickChestItem();
-        chest.Cursor = Cursors.Hand;
-        panel.Children.Add(chest);
+        panel.Children.Add(Help("Click the wallet to open every game item as a card. Quantity is only here."));
         panel.Children.Add(_inventoryHost);
         return panel;
     }
@@ -239,18 +244,6 @@ internal sealed class NpcCreatorWindow : Window
         stack.Children.Add(caption);
         _slots[key] = new SlotView { Image = image, Caption = caption, Kind = kind };
         return stack;
-    }
-
-    void PlaceRegion(Canvas canvas, double x, double y, double w, double h, Action click, string tip)
-    {
-        var wash = new Border
-        {
-            Width = w, Height = h, Background = HeadWash,
-            BorderBrush = UiTheme.Accent, BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10), IsHitTestVisible = false
-        };
-        Place(canvas, wash, x, y);
-        PlaceHit(canvas, x, y, w, h, click, tip);
     }
 
     void PlaceHit(Canvas canvas, double x, double y, double w, double h, Action click, string tip)
@@ -475,7 +468,7 @@ internal sealed class NpcCreatorWindow : Window
 
     void RefreshAll()
     {
-        NpcCardPreview.LoadNpc(_doll, _thumbs, _body?.Visual ?? "", _head?.Visual ?? "", _hair?.Visual ?? "", _beard?.Visual ?? "", _cancel.Token);
+        NpcCardPreview.LoadNpc(_doll, _thumbs, _body?.Visual ?? "", _head?.Visual ?? "", _hair?.Visual ?? "", _beard?.Visual ?? "", _helmet?.Visual ?? "", _cancel.Token, PaintHeadContours);
         PaintSlot("left", _leftHand);
         PaintSlot("shield", _shield);
         PaintSlot("right", _rightHand);
@@ -486,6 +479,87 @@ internal sealed class NpcCreatorWindow : Window
         RefreshInventory();
         UpdateStatus();
     }
+
+    void PaintHeadContours()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(PaintHeadContours);
+            return;
+        }
+        foreach (var hit in _headHits)
+            _dollCanvas.Children.Remove(hit);
+        _headHits.Clear();
+        if (_doll.Source is not BitmapSource bmp || bmp.PixelWidth < 8 || bmp.PixelHeight < 8) return;
+        int w = bmp.PixelWidth, h = bmp.PixelHeight;
+        var pixels = new byte[w * h * 4];
+        bmp.CopyPixels(pixels, w * 4, 0);
+        var rows = new List<(int y, int left, int right)>();
+        for (int y = 0; y < h; y++)
+        {
+            int left = w, right = -1;
+            for (int x = 0; x < w; x++)
+            {
+                int o = (y * w + x) * 4;
+                if (pixels[o] > 70 || pixels[o + 1] > 70 || pixels[o + 2] > 80)
+                {
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                }
+            }
+            if (right >= 0) rows.Add((y, left, right));
+        }
+        if (rows.Count == 0) return;
+        int headTop = rows[0].y;
+        int headBottom = headTop;
+        foreach (var row in rows)
+        {
+            if (row.y < headTop) continue;
+            int width = row.right - row.left + 1;
+            if (width > 90 && row.y > headTop + 28)
+                break;
+            headBottom = row.y;
+        }
+        if (headBottom <= headTop + 12) return;
+        int span = headBottom - headTop;
+        AddContour(rows, headTop, headTop + span * 28 / 100, true, () => PickItem("helmet"), "Helmet");
+        AddContour(rows, headTop + span * 28 / 100, headTop + span * 50 / 100, true, () => PickPart("hair"), "Hair");
+        AddContour(rows, headTop + span * 50 / 100, headTop + span * 78 / 100, false, () => PickPart("head"), "Face");
+        AddContour(rows, headTop + span * 78 / 100, headBottom + 1, true, () => PickPart("beard"), "Beard");
+    }
+
+    void AddContour(List<(int y, int left, int right)> rows, int y0, int y1, bool wash, Action click, string tip)
+    {
+        var band = rows.Where(r => r.y >= y0 && r.y < y1).ToList();
+        if (band.Count < 2) return;
+        double sx = DollWidth / RasterWidth;
+        double sy = DollHeight / RasterHeight;
+        var geo = new StreamGeometry();
+        using (var gc = geo.Open())
+        {
+            gc.BeginFigure(MapPoint(band[0].left, band[0].y, sx, sy), true, true);
+            for (int i = 1; i < band.Count; i++)
+                gc.LineTo(MapPoint(band[i].left, band[i].y, sx, sy), true, false);
+            for (int i = band.Count - 1; i >= 0; i--)
+                gc.LineTo(MapPoint(band[i].right, band[i].y, sx, sy), true, false);
+        }
+        geo.Freeze();
+        var path = new Path
+        {
+            Data = geo,
+            Fill = wash ? HeadWash : Brushes.Transparent,
+            Stroke = wash ? UiTheme.Accent : Brushes.Transparent,
+            StrokeThickness = wash ? 1 : 0,
+            Cursor = Cursors.Hand,
+            ToolTip = tip
+        };
+        path.MouseLeftButtonUp += (_, _) => click();
+        _dollCanvas.Children.Add(path);
+        _headHits.Add(path);
+    }
+
+    static Point MapPoint(int x, int y, double sx, double sy) =>
+        new(DollLeft + x * sx, DollTop + y * sy);
 
     void PaintSlot(string key, WorldFile.HumanNpcItem? item)
     {
@@ -578,6 +652,7 @@ internal sealed class NpcCreatorWindow : Window
             "   Head: " + (_head?.TemplateName ?? "(none)") +
             "   Hair: " + (_hair?.TemplateName ?? "(none)") +
             "   Beard: " + (_beard?.TemplateName ?? "(none)") +
+            "   Helmet: " + (_helmet?.TemplateName ?? "(none)") +
             "   Inventory cards: " + _inventory.Count.ToString();
     }
 
@@ -646,29 +721,29 @@ internal sealed class NpcCreatorWindow : Window
         Margin = new Thickness(0, 0, 0, 8)
     };
 
-    static Border MakeChestVisual()
+    static Border MakeWalletVisual()
     {
-        var canvas = new Canvas { Width = 220, Height = 140, Background = UiTheme.Panel };
-        var wood = new SolidColorBrush(Color.FromRgb(122, 78, 36));
+        var canvas = new Canvas { Width = 120, Height = 96, Background = UiTheme.Panel };
+        var leather = new SolidColorBrush(Color.FromRgb(122, 78, 36));
         var dark = new SolidColorBrush(Color.FromRgb(74, 46, 20));
-        wood.Freeze();
+        leather.Freeze();
         dark.Freeze();
         PlaceShape(canvas, new Rectangle
         {
-            Width = 150, Height = 70, Fill = wood, Stroke = UiTheme.Border, StrokeThickness = 1.5, RadiusX = 4, RadiusY = 4
-        }, 35, 50);
+            Width = 88, Height = 62, Fill = leather, Stroke = UiTheme.Border, StrokeThickness = 1.5, RadiusX = 8, RadiusY = 8
+        }, 16, 22);
         PlaceShape(canvas, new Rectangle
         {
-            Width = 150, Height = 28, Fill = dark, Stroke = UiTheme.Border, StrokeThickness = 1.5, RadiusX = 4, RadiusY = 4
-        }, 35, 28);
-        PlaceShape(canvas, new Rectangle
+            Width = 88, Height = 22, Fill = dark, Stroke = UiTheme.Border, StrokeThickness = 1.5, RadiusX = 8, RadiusY = 8
+        }, 16, 12);
+        PlaceShape(canvas, new Ellipse
         {
-            Width = 18, Height = 16, Fill = UiTheme.Accent
-        }, 101, 62);
+            Width = 16, Height = 16, Fill = UiTheme.Accent, Stroke = UiTheme.Border, StrokeThickness = 1
+        }, 52, 42);
         return new Border
         {
             BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1),
-            Child = canvas, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8)
+            Child = canvas, HorizontalAlignment = HorizontalAlignment.Left
         };
     }
 

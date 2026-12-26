@@ -254,3 +254,35 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 11. Slave form corrections after the 03:29 test
+
+The user tested the 02:59 slave form and asked for ten corrections.
+
+Raster:
+
+- Hair, beard and helmet cards skip the card Z-up conversion, raster at the Mesh Admin camera yaw `0.6` pitch `0.4`, then flip the finished image vertically. Mesh Admin `LoadMeshFile` for `.xcmsh` does not apply Z-up. Card `LoadCardMesh` still Z-up-converts compiled meshes for the doll and for other cards.
+- Rings keep the front yaw `PI/2` and Z-up mesh, then raster at pitch `+PI/4` (`0.7853982`) so the ring tilts away from the viewer. A pitch `+45` dump is an ellipse. Rings are no longer flipped vertically.
+- Bows and crossbows still raster at pitch `PI/2`.
+- Mesh preview background stays solid gray `45,45,50`. The checkerboard is already gone.
+
+Form:
+
+- Forehead, chin and crown washes follow the doll silhouette contour of those bands. The face band is a transparent contour hit that opens the head picker.
+- A chosen helmet seats on the head `Slot_Helmet` matrix and draws on the NPC preview. Create still writes helmet Rest slot 18 and does not add a helmet scene child.
+- Destination layer buttons sit on the name row, after the NPC name.
+- The doll display grew from `360x640` to `450x800`. Weapon cards are `120x430`. Shield and ranged cards are `120x250`.
+- The chest is redrawn as a wallet on the right of the doll. Amulet, ring and ring sit in a vertical row on the left.
+
+Measured 360x640 slave composite `G3_Hero_Body_Slave.xact` + `G3_Head_Slave_Myrtana_01.xact`: silhouette x `32..328`, y `102..538`. Head band y `102..163`. Contour dump bands: crown `102..119`, forehead `119..132`, face `132..149`, chin `149..164`. Slave head `G3_Head_Slave_Myrtana_01.xact` has `Slot_Hair` node 86, `Slot_Beard` 87, `Slot_Helmet` 88. Helmet `G3_Armor_Helm_Myrtana_06.xcmsh` seated Z-up on `Slot_Helmet` sits on the head. Unseated helmet Z-up bounds Z `-15.8..28.1`; seated Z `167.3..211.2`.
+
+Build after these corrections: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. The branch was fast-forwarded from `9133699` to `f8f6a53` before this verification. Incoming commits touched `App.xaml`, `StaticEntityWizardWindow.cs` and `gwe_changelog.txt`.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `7B349E4CBE4A1D261B09D6DE2597B4654D9C225C1C5B32051833D3456E732963`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

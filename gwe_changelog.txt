@@ -1064,3 +1064,10 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Static Entity picker window is now fixed at 1280×820 with resizing disabled.
 - Icon-mode ListBoxItems center their content in each of the five UniformGrid cells and use consistent padding.
 - Static icon cards use a centered fixed width (112 px), keeping equal visual gutters instead of stretching/colliding as the window width changes.
+
+2026-12-26 — Human NPC slave form 03:29 corrections
+- Hair, beard and helmet cards use the Mesh Admin camera yaw 0.6 pitch 0.4 without card Z-up, then flip vertically.
+- Forehead, chin and crown highlights follow the doll head contour. The face contour opens the head picker.
+- A chosen helmet draws on the NPC preview only. Rings tilt 45 degrees away from the viewer.
+- Destination layer sits after the NPC name. The doll is 450x800. Weapon cards are 120x430. Shield and ranged cards are 120x250.
+- The chest is a wallet on the right. Amulet, ring and ring stack on the left. Mesh previews keep the gray background.

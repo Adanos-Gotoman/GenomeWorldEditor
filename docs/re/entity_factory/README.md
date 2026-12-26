@@ -938,3 +938,7 @@ The 02:32 slave form was corrected. Chest quantity sits under the icons. The ext
 ### 20.9 Human NPC slave form 02:59 corrections
 
 The 02:59 slave form was corrected. Ring, hair, beard and helmet cards keep the previous front view and flip vertically. Bows and crossbows raster toward the viewer. A two-handed weapon clears the other hand and the shield. The doll is larger. Captions sit under icons outside the doll, except armor, hair, helmets and beards. Beard is a catalog part written as a child in slot 4. Forehead, chin and crown are the hair, beard and helmet hits. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.10 Human NPC slave form 03:29 corrections
+
+The 03:29 slave form was corrected. Hair, beard and helmet cards use the Mesh Admin camera and then flip vertically. Forehead, chin and crown highlights follow the head contour. The face contour opens the head picker. A chosen helmet draws on the NPC preview only. Rings tilt 45 degrees away from the viewer. Destination sits after the NPC name. The doll is larger, weapon and shield cards are taller, the wallet sits on the right, and amulet plus both rings form a left vertical row. Mesh previews keep the gray background. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
