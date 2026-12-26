@@ -408,11 +408,22 @@ internal sealed class NpcCreatorWindow : Window
     {
         var categories = new List<NpcCardCategory>
         {
-            Category("All", NpcCardPickerWindow.FromItems(_dress.Items)),
-            Category("Weapons", NpcCardPickerWindow.FromItems(_dress.Items.Where(i => IsMeleeWeapon(i) || IsRangedItem(i) || IsShieldItem(i)))),
-            Category("Armor", NpcCardPickerWindow.FromItems(_dress.Items.Where(IsArmorItem))),
-            Category("Jewelry", NpcCardPickerWindow.FromItems(_dress.Items.Where(i => i.UseType == 13 || i.UseType == 14))),
-            Category("Other", NpcCardPickerWindow.FromItems(_dress.Items.Where(i => !IsMeleeWeapon(i) && !IsRangedItem(i) && !IsShieldItem(i) && !IsArmorItem(i) && i.UseType != 13 && i.UseType != 14)))
+            ChestCategory("Weapon 1H", "1h"),
+            ChestCategory("Weapon 2H", "2h"),
+            ChestCategory("Ranged Weapon", "ranged"),
+            ChestCategory("Staff", "staff"),
+            ChestCategory("Magic Spells", "spell"),
+            ChestCategory("Armor", "armor"),
+            ChestCategory("Helmets", "helmet"),
+            ChestCategory("Shields", "shield"),
+            ChestCategory("Food & Drink", "food"),
+            ChestCategory("Potions", "potion"),
+            ChestCategory("Keys", "key"),
+            ChestCategory("Documents", "document"),
+            ChestCategory("Trophy", "trophy"),
+            ChestCategory("Amulets", "amulet"),
+            ChestCategory("Rings", "ring"),
+            ChestCategory("Other", "other")
         };
         var picker = new NpcCardPickerWindow("Choose inventory item", categories, _thumbs, allowClear: false, stockFill: true) { Owner = this };
         if (picker.ShowDialog() != true) return;
@@ -453,10 +464,6 @@ internal sealed class NpcCreatorWindow : Window
         item.UseType == 11
         || (item.TemplateName ?? "").IndexOf("Helmet", StringComparison.OrdinalIgnoreCase) >= 0
         || (item.TemplateName ?? "").IndexOf("Helm", StringComparison.OrdinalIgnoreCase) >= 0;
-
-    static bool IsArmorItem(WorldFile.HumanNpcItem item) =>
-        IsHelmetItem(item) || item.UseType == 114
-        || (item.UseType == 9 && !IsShieldItem(item));
 
     void RefreshAll()
     {
@@ -512,8 +519,7 @@ internal sealed class NpcCreatorWindow : Window
             NpcCardPreview.Load(image, _thumbs, current.Item.Visual, current.Item.Icon, _cancel.Token, kind);
             var stack = new StackPanel { Width = 248, Margin = new Thickness(4) };
             stack.Children.Add(image);
-            if (ShowChestCaption(current.Item))
-                stack.Children.Add(CaptionBlock(240, current.Item.TemplateName ?? ""));
+            stack.Children.Add(CaptionBlock(240, current.Item.TemplateName ?? ""));
             var qty = new TextBlock
             {
                 Text = current.Amount.ToString(), Foreground = UiTheme.Text, Width = 28,
@@ -540,19 +546,110 @@ internal sealed class NpcCreatorWindow : Window
         }
     }
 
-    static bool ShowChestCaption(WorldFile.HumanNpcItem item) =>
-        !IsArmorItem(item) && !IsHelmetItem(item);
-
     static string KindOfItem(WorldFile.HumanNpcItem item)
     {
         if (IsShieldItem(item)) return "shield";
-        if (IsRangedItem(item)) return "ranged";
+        if (IsRangedWeapon(item)) return "ranged";
         if (IsHelmetItem(item)) return "helmet";
         if (item.UseType == 13) return "amulet";
         if (item.UseType == 14) return "ring";
         if (IsMeleeWeapon(item)) return "weapon";
-        if (IsArmorItem(item)) return "armor";
+        if (IsBodyArmorItem(item)) return "body";
         return "item";
+    }
+
+    NpcCardCategory ChestCategory(string label, string bucket)
+    {
+        return Category(label, NpcCardPickerWindow.FromItems(_dress.Items.Where(item => ChestBucket(item) == bucket)));
+    }
+
+    static string ChestBucket(WorldFile.HumanNpcItem item)
+    {
+        if (IsHelmetItem(item)) return "helmet";
+        if (IsShieldItem(item)) return "shield";
+        if (IsStaffItem(item)) return "staff";
+        if (item.UseType == 2 || item.UseType == 52) return "1h";
+        if (item.UseType == 3 || item.UseType == 51) return "2h";
+        if (IsRangedWeapon(item)) return "ranged";
+        if (IsSpellItem(item)) return "spell";
+        if (IsBodyArmorItem(item)) return "armor";
+        if (item.UseType == 13) return "amulet";
+        if (item.UseType == 14) return "ring";
+        if (IsPotionItem(item)) return "potion";
+        if (IsFoodItem(item)) return "food";
+        if (IsDocumentItem(item)) return "document";
+        if (IsKeyItem(item)) return "key";
+        if (IsTrophyItem(item)) return "trophy";
+        return "other";
+    }
+
+    static bool IsStaffItem(WorldFile.HumanNpcItem item)
+    {
+        string name = item.TemplateName ?? "";
+        return item.UseType == 12 || name.IndexOf("Staff", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool IsRangedWeapon(WorldFile.HumanNpcItem item) =>
+        item.UseType == 4 || item.UseType == 5 || item.UseType == 6 || item.UseType == 7;
+
+    static bool IsSpellItem(WorldFile.HumanNpcItem item)
+    {
+        string name = item.TemplateName ?? "";
+        return name.StartsWith("It_Spell_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("It_Scroll_", StringComparison.OrdinalIgnoreCase)
+            || (item.UseType == 15 && item.Category == 9)
+            || (item.UseType == 54 && name.IndexOf("Spell", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    static bool IsBodyArmorItem(WorldFile.HumanNpcItem item)
+    {
+        string name = item.TemplateName ?? "";
+        return name.StartsWith("It_Armor_", StringComparison.OrdinalIgnoreCase)
+            || name.IndexOf("_Armor", StringComparison.OrdinalIgnoreCase) >= 0
+            || item.UseType == 114;
+    }
+
+    static bool IsPotionItem(WorldFile.HumanNpcItem item) =>
+        (item.TemplateName ?? "").IndexOf("Potion", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    static bool IsFoodItem(WorldFile.HumanNpcItem item)
+    {
+        if (IsPotionItem(item)) return false;
+        int use = item.UseType;
+        return use == 16 || use == 18 || use == 19 || use == 20 || use == 22 || use == 23;
+    }
+
+    static bool IsDocumentItem(WorldFile.HumanNpcItem item)
+    {
+        if (IsSpellItem(item)) return false;
+        string name = item.TemplateName ?? "";
+        return item.UseType == 42 || item.UseType == 43 || item.UseType == 44
+            || item.Category == 7
+            || name.IndexOf("Book", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Letter", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Map", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Recipe", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Scroll", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool IsKeyItem(WorldFile.HumanNpcItem item)
+    {
+        string name = item.TemplateName ?? "";
+        return item.UseType == 45 || item.UseType == 46
+            || name.IndexOf("Key", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool IsTrophyItem(WorldFile.HumanNpcItem item)
+    {
+        if (item.UseType == 30 || item.UseType == 41 || item.UseType == 50) return true;
+        string name = item.TemplateName ?? "";
+        return name.IndexOf("Horn", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Fur", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Skin", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Tusk", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Sting", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Heart", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("_Leather", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     void TryAccept()

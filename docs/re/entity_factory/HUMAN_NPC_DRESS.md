@@ -346,3 +346,24 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 15. Slave form corrections after the 18:23 test
+
+The user tested the 04:10 slave form and asked for six corrections.
+
+- Helmet, hair and beard cards raster like Create Static Entity. Facial compiled meshes skip the extra Z-up conversion. Camera yaw is `0.6 + PI`, pitch is `0.4`, and the image is not flipped. Card texture lookup uses the same fallbacks as the Static Entity preview.
+- Picker cards keep one size. The wrap width is five columns of `236` plus gap `12`. Remaining cards stay in that row grid. Every picker card and every inventory card shows a caption.
+- Armor item TPLEs name the inventory packet mesh `G3_Item_Packet_01.xcmsh`. The catalog now replaces `It_Armor_*`, names containing `_Armor`, and UseType 114 with the matching worn body FXA. The name map runs before the icon fallback. `It_Armor_Leather` is `G3_Hero_Body_RebBandit.FXA`. `It_Armor_Peasant` is `G3_Hero_Body_Peasant.FXA`. `It_Armor_KDW` is `G3_Hero_Body_Firemage.FXA`, which is the measured `Body_Watermage` visual. `It_Thorald_Armor` is `G3_Hero_Body_FatSmith.fxa`. `It_Swampherb_Paket` stays `G3_Item_Packet_01.xcmsh`. Empty spell visuals use `G3_Item_Scroll_01.xcmsh`. `Fist` and `TrollFist` still have no mesh or icon.
+- The item catalog already contained `Arrow` and `Bolt`. The chest **Ranged Weapon** bucket includes UseType 4, 5, 6 and 7. Search with text walks every category.
+- The search box is 220 wide. To its right a ListView holds Weapon 1H, Weapon 2H, Ranged Weapon, Staff, Magic Spells, Armor, Helmets, Shields, Food & Drink, Potions, Keys, Documents, Trophy, Amulets, Rings and Other.
+
+Build after these corrections: solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Starting HEAD `5c486e8`.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `D55EB1628CDECB2C6EC79FF7102FBB3C1540D6ADFEBC6ACDAB2D8C79CA879638`. The user saved `D:\Data\testLevel_DEC56` at 18:35:29. This work did not open or save that world.
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

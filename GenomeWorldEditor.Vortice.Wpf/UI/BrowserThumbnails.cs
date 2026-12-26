@@ -667,14 +667,15 @@ internal sealed class BrowserThumbnails
     {
         try
         {
-            var loaded = await LoadCardMesh(name, token);
-            if (loaded == null) return null;
             string key = (kind ?? "").ToLowerInvariant();
             bool facial = key == "hair" || key == "beard" || key == "helmet";
             bool ring = key == "ring";
-            float yaw = ring ? CardYaw : CardYaw + (float)Math.PI;
-            float pitch = key == "ranged" ? 1.57079637f : (facial || ring ? 0.7853982f : 0f);
-            bool flipY = facial;
+            bool body = key == "body" || key == "armor";
+            var loaded = await LoadCardMesh(name, token, zUpCompiledMesh: !facial);
+            if (loaded == null) return null;
+            float yaw = facial ? 0.6f + (float)Math.PI : (ring || body ? CardYaw : CardYaw + (float)Math.PI);
+            float pitch = facial ? 0.4f : (key == "ranged" ? 1.57079637f : (ring ? 0.7853982f : 0f));
+            bool flipY = false;
             var preview = await System.Threading.Tasks.Task.Run(
                 () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, yaw, pitch, 128, 160, flipY), token);
             if (preview != null && !token.IsCancellationRequested)
@@ -848,6 +849,27 @@ internal sealed class BrowserThumbnails
                     texDds = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
                 if ((texDds == null || texDds.Length == 0) && matName != (sm.MaterialName ?? ""))
                     texDds = _resolver.TryLoadTextureDdsForMaterial(matName);
+                if (texDds == null || texDds.Length == 0)
+                {
+                    string baseName = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(matName));
+                    if (string.IsNullOrWhiteSpace(baseName)) baseName = System.IO.Path.GetFileNameWithoutExtension(matName);
+                    texDds = _resolver.TryLoadTextureByBaseName(baseName);
+                }
+                if (texDds == null || texDds.Length == 0)
+                {
+                    var fuzzy = _resolver.ResolveByNameContains(matName);
+                    if (fuzzy != null)
+                    {
+                        var mat2 = _resolver.TryLoadMaterialTextures(System.IO.Path.GetFileName(fuzzy));
+                        texDds = mat2?.DiffuseDds;
+                        if (texDds == null) texDds = _resolver.TryLoadTextureDdsForMaterial(System.IO.Path.GetFileName(fuzzy));
+                    }
+                }
+                if ((texDds == null || texDds.Length == 0) && !string.IsNullOrWhiteSpace(name))
+                {
+                    string meshBase = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(name));
+                    texDds = _resolver.TryLoadTextureByBaseName(meshBase);
+                }
                 textures.Add(texDds);
             }
             catch { textures.Add(null); }

@@ -954,3 +954,7 @@ The 03:51 slave form was corrected. Destination is a dropdown after the NPC name
 ### 20.13 Human NPC slave form 04:10 corrections
 
 The 04:10 slave form was corrected. The amulet sits higher toward the neck and the rings stay on the wrists. Helmet, hair and beard cards raster at 45 degrees with the 180 degree vertical-axis yaw. Ring cards raster at 45 degrees facing forward. The chest picker marks cards, shows quantity under each icon, and fills inventory only on Done. The sector dropdown uses the application chrome. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.14 Human NPC slave form 18:23 corrections
+
+The 18:23 slave form was corrected. Helmet, hair and beard cards raster like Create Static Entity. Picker cards stay one size in five columns and every card is captioned. Armor cards raster the worn body mesh instead of the inventory packet. Arrow and bolt stacks are in the Ranged Weapon chest bucket. The search box is shorter, and a ListView to its right filters the sixteen named categories. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

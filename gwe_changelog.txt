@@ -1140,3 +1140,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Removed the manual "Show more (96)" control. The asset list now loads an initial page of 96 and automatically appends the next page when the user scrolls near the end, in both list and icon modes.
 - Uses an ObservableCollection so appending rows does not replace the ItemsSource or reset scroll position. Preview generation restarts across all currently displayed rows and skips completed thumbnails, avoiding lost pending work when the user reaches the next page during rendering.
 - Sector index design note: .secdat is a sector manifest; its NodeFiles and LrentdatFiles entries should be shown as compact layer metadata on the sector header, with links to their actual layer rows, rather than as a separate duplicate-looking file row. Implementation remains a follow-up pending a focused tree-model change.
+
+2026-12-26 — Human NPC slave form 18:23 corrections
+- Helmet, hair and beard cards raster like Create Static Entity.
+- Picker cards stay one size in five columns. Every card is captioned.
+- Armor cards show the worn body mesh. Arrow and bolt stacks are in Ranged Weapon.
+- Search is shorter. A ListView to its right filters the sixteen named categories.

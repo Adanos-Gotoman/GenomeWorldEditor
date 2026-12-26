@@ -1293,7 +1293,7 @@ public partial class MainWindow
         });
     }
 
-    private static (System.Collections.Generic.List<string> files, bool capped) ListSectorFiles(string dir)
+    private (System.Collections.Generic.List<string> files, bool capped) ListSectorFiles(string dir)
     {
         var files = new System.Collections.Generic.List<string>();
         try

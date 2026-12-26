@@ -131,7 +131,10 @@ internal sealed class NpcCardPickerWindow : Window
     readonly ScrollViewer _scroll;
     readonly TextBox _search;
     readonly TextBlock _status;
-    readonly StackPanel _filters;
+    readonly ListView _filters;
+    const double CardWidth = 236;
+    const double CardGap = 12;
+    const int CardColumns = 5;
     CancellationTokenSource _cancel = new();
     readonly bool _allowClear;
     readonly bool _stockFill;
@@ -150,9 +153,9 @@ internal sealed class NpcCardPickerWindow : Window
         _stockFill = stockFill;
 
         Title = title;
-        Width = 1280;
-        Height = 720;
-        MinWidth = 980;
+        Width = 1360;
+        Height = 760;
+        MinWidth = 1320;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Window;
@@ -162,16 +165,36 @@ internal sealed class NpcCardPickerWindow : Window
 
         _search = new TextBox
         {
-            MinHeight = 28, Padding = new Thickness(6, 3, 6, 3),
+            Width = 220, MinHeight = 28, Padding = new Thickness(6, 3, 6, 3),
             Background = UiTheme.Button, Foreground = UiTheme.Text,
-            BorderBrush = UiTheme.Border, CaretBrush = UiTheme.Text
+            BorderBrush = UiTheme.Border, CaretBrush = UiTheme.Text,
+            VerticalAlignment = VerticalAlignment.Top
         };
         _status = new TextBlock { Foreground = UiTheme.Muted, VerticalAlignment = VerticalAlignment.Center };
-        _cards = new WrapPanel { Margin = new Thickness(4) };
-        _filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        _cards = new WrapPanel
+        {
+            Margin = new Thickness(4),
+            Width = CardColumns * (CardWidth + CardGap)
+        };
+        _filters = new ListView
+        {
+            Margin = new Thickness(8, 0, 0, 0),
+            MinHeight = 64,
+            MaxHeight = 118,
+            Background = UiTheme.Panel,
+            Foreground = UiTheme.Text,
+            BorderBrush = UiTheme.Border,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(4)
+        };
+        _filters.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
+        _filters.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+        _filters.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
+        _filters.ItemContainerStyle = FilterItemStyle();
         _scroll = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = _cards,
             Background = UiTheme.Panel
         };
@@ -189,8 +212,11 @@ internal sealed class NpcCardPickerWindow : Window
                 : "Click a card to attach it. Search uses a readable name.",
             Foreground = UiTheme.Muted, Margin = new Thickness(0, 4, 0, 8), TextWrapping = TextWrapping.Wrap
         });
-        header.Children.Add(_filters);
-        header.Children.Add(_search);
+        var filterRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(_search, Dock.Left);
+        filterRow.Children.Add(_search);
+        filterRow.Children.Add(_filters);
+        header.Children.Add(filterRow);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
 
@@ -211,6 +237,12 @@ internal sealed class NpcCardPickerWindow : Window
         Content = root;
 
         BuildFilters();
+        _filters.SelectionChanged += (_, _) =>
+        {
+            if (_filters.SelectedIndex < 0) return;
+            _category = _filters.SelectedIndex;
+            FillCards();
+        };
         _search.TextChanged += (_, _) => FillCards();
         _scroll.ScrollChanged += (_, _) => LoadVisiblePreviews();
         _scroll.Loaded += (_, _) => LoadVisiblePreviews();
@@ -218,35 +250,45 @@ internal sealed class NpcCardPickerWindow : Window
         FillCards();
     }
 
-    void BuildFilters()
+    static Style FilterItemStyle()
     {
-        _filters.Children.Clear();
-        if (_categories.Count <= 1) return;
-        for (int i = 0; i < _categories.Count; i++)
-        {
-            int index = i;
-            var button = ActionButton(_categories[i].Label, (_, _) =>
-            {
-                _category = index;
-                PaintFilters();
-                FillCards();
-            });
-            button.Tag = index;
-            _filters.Children.Add(button);
-        }
-        PaintFilters();
+        var style = new Style(typeof(ListViewItem));
+        style.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Text));
+        style.Setters.Add(new Setter(Control.BackgroundProperty, UiTheme.Button));
+        style.Setters.Add(new Setter(Control.BorderBrushProperty, UiTheme.Border));
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 3, 8, 3)));
+        var selected = new Trigger { Property = ListViewItem.IsSelectedProperty, Value = true };
+        selected.Setters.Add(new Setter(Control.BackgroundProperty, UiTheme.Accent));
+        selected.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.OnAccent));
+        selected.Setters.Add(new Setter(Control.BorderBrushProperty, UiTheme.Accent));
+        style.Triggers.Add(selected);
+        return style;
     }
 
-    void PaintFilters()
+    void BuildFilters()
     {
-        foreach (var child in _filters.Children)
+        _filters.Items.Clear();
+        if (_categories.Count <= 1)
         {
-            if (child is not Button button || button.Tag is not int index) continue;
-            bool on = index == _category;
-            button.Background = on ? UiTheme.Accent : UiTheme.Button;
-            button.Foreground = on ? UiTheme.OnAccent : UiTheme.Text;
-            button.BorderBrush = on ? UiTheme.Accent : UiTheme.Border;
+            _filters.Visibility = Visibility.Collapsed;
+            return;
         }
+        _filters.Visibility = Visibility.Visible;
+        for (int i = 0; i < _categories.Count; i++)
+        {
+            _filters.Items.Add(new ListViewItem
+            {
+                Content = _categories[i].Label,
+                Tag = i,
+                Padding = new Thickness(8, 3, 8, 3),
+                Margin = new Thickness(0, 0, 4, 4),
+                Foreground = UiTheme.Text,
+                Background = UiTheme.Button,
+                BorderBrush = UiTheme.Border
+            });
+        }
+        _category = 0;
+        _filters.SelectedIndex = 0;
     }
 
     void FillCards()
@@ -263,8 +305,14 @@ internal sealed class NpcCardPickerWindow : Window
         if (_category < 0 || _category >= _categories.Count) _category = 0;
         string needle = (_search.Text ?? "").Trim();
         int shown = 0;
-        foreach (var card in _categories[_category].Cards)
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        IEnumerable<NpcCardChoice> source = needle.Length > 0
+            ? _categories.SelectMany(category => category.Cards)
+            : _categories[_category].Cards;
+        foreach (var card in source)
         {
+            string key = string.IsNullOrWhiteSpace(card.Key) ? card.Title : card.Key;
+            if (!seen.Add(key)) continue;
             if (needle.Length > 0
                 && card.Title.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0
                 && card.Subtitle.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0
@@ -311,23 +359,17 @@ internal sealed class NpcCardPickerWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             Source = BrowserThumbnails.MakeSlotPictogram(card.Kind)
         };
-        UIElement content = image;
-        bool caption = ShowCaption(card.Kind);
-        if (caption)
+        var stack = new StackPanel();
+        stack.Children.Add(image);
+        stack.Children.Add(new TextBlock
         {
-            var stack = new StackPanel();
-            stack.Children.Add(image);
-            stack.Children.Add(new TextBlock
-            {
-                Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
-                FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
-                Margin = new Thickness(2, 4, 2, 0), Width = 240
-            });
-            content = stack;
-        }
+            Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
+            Margin = new Thickness(2, 4, 2, 0), Width = CardWidth - 16
+        });
         var button = new Button
         {
-            Content = content, Width = caption ? 252 : 112, Height = caption ? 156 : 136, Margin = new Thickness(6),
+            Content = stack, Width = CardWidth, Height = 156, Margin = new Thickness(6),
             Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border,
             Cursor = Cursors.Hand, Padding = new Thickness(4),
             ToolTip = card.Title,
@@ -355,16 +397,12 @@ internal sealed class NpcCardPickerWindow : Window
         };
         var stack = new StackPanel();
         stack.Children.Add(image);
-        bool caption = ShowCaption(card.Kind);
-        if (caption)
+        stack.Children.Add(new TextBlock
         {
-            stack.Children.Add(new TextBlock
-            {
-                Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
-                FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
-                Margin = new Thickness(2, 4, 2, 0), Width = 240
-            });
-        }
+            Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
+            Margin = new Thickness(2, 4, 2, 0), Width = CardWidth - 16
+        });
         var qty = new TextBlock
         {
             Text = _amounts[key].ToString(), Foreground = UiTheme.Text, Width = 28,
@@ -386,7 +424,7 @@ internal sealed class NpcCardPickerWindow : Window
         stack.Children.Add(qtyRow);
         var border = new Border
         {
-            Child = stack, Width = caption ? 252 : 112, Height = caption ? 188 : 168, Margin = new Thickness(6),
+            Child = stack, Width = CardWidth, Height = 188, Margin = new Thickness(6),
             Background = UiTheme.Button, BorderBrush = _marked.Contains(key) ? UiTheme.Accent : UiTheme.Border,
             BorderThickness = new Thickness(_marked.Contains(key) ? 2 : 1),
             Cursor = Cursors.Hand, Padding = new Thickness(4),
@@ -506,26 +544,25 @@ internal sealed class NpcCardPickerWindow : Window
         return cards;
     }
 
-    static bool ShowCaption(string kind)
-    {
-        string key = (kind ?? "").ToLowerInvariant();
-        return key != "hair" && key != "helmet" && key != "beard" && key != "armor";
-    }
-
     static string KindOf(WorldFile.HumanNpcItem item)
     {
+        string name = item.TemplateName ?? "";
+        string visual = item.Visual ?? "";
         if (item.UseType == 9 && (
-            (item.TemplateName ?? "").IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0
-            || (item.Visual ?? "").IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0))
+            name.IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0
+            || visual.IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0))
             return "shield";
-        if (item.UseType == 5 || item.UseType == 6) return "ranged";
-        if (item.UseType == 11 || (item.TemplateName ?? "").IndexOf("Helmet", StringComparison.OrdinalIgnoreCase) >= 0
-            || (item.TemplateName ?? "").IndexOf("Helm", StringComparison.OrdinalIgnoreCase) >= 0)
+        if (item.UseType == 4 || item.UseType == 5 || item.UseType == 6 || item.UseType == 7) return "ranged";
+        if (item.UseType == 11 || name.IndexOf("Helmet", StringComparison.OrdinalIgnoreCase) >= 0
+            || name.IndexOf("Helm", StringComparison.OrdinalIgnoreCase) >= 0)
             return "helmet";
-        if ((item.TemplateName ?? "").IndexOf("Beard", StringComparison.OrdinalIgnoreCase) >= 0)
+        if (name.IndexOf("Beard", StringComparison.OrdinalIgnoreCase) >= 0)
             return "beard";
-        if (item.UseType == 114 || item.UseType == 9)
-            return "armor";
+        if (name.StartsWith("It_Armor_", StringComparison.OrdinalIgnoreCase)
+            || name.IndexOf("_Armor", StringComparison.OrdinalIgnoreCase) >= 0
+            || visual.IndexOf("Hero_Body", StringComparison.OrdinalIgnoreCase) >= 0
+            || item.UseType == 114 || item.UseType == 9)
+            return "body";
         if (item.UseType == 13) return "amulet";
         if (item.UseType == 14) return "ring";
         if (item.UseType == 2 || item.UseType == 3 || item.UseType == 12 || item.UseType == 51 || item.UseType == 52)

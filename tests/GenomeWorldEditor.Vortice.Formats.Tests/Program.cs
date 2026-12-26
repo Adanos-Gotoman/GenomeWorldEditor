@@ -1483,6 +1483,23 @@ Check(npcKey.Visual.IndexOf("Banana", StringComparison.OrdinalIgnoreCase) < 0,
     "It_Key visual is not the banana placeholder mesh");
 Check(npcDress.Items.Any(i => i.UseType == 5 && i.Visual.IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0),
     "human NPC item catalog includes a bow visual");
+Check(npcDress.Items.Any(i => i.TemplateName == "Arrow" && (i.Visual ?? "").IndexOf("Arrow", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC item catalog includes Arrow");
+Check(npcDress.Items.Any(i => i.TemplateName == "Bolt" && (i.Visual ?? "").IndexOf("Bolt", StringComparison.OrdinalIgnoreCase) >= 0),
+    "human NPC item catalog includes Bolt");
+var leatherArmor = npcDress.Items.First(i => i.TemplateName == "It_Armor_Leather");
+Check((leatherArmor.Visual ?? "").IndexOf("Packet", StringComparison.OrdinalIgnoreCase) < 0
+    && (leatherArmor.Visual ?? "").IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0,
+    "It_Armor_Leather visual is the worn body, not the inventory packet");
+var peasantArmor = npcDress.Items.First(i => i.TemplateName == "It_Armor_Peasant");
+Check((peasantArmor.Visual ?? "").IndexOf("Peasant", StringComparison.OrdinalIgnoreCase) >= 0,
+    "It_Armor_Peasant visual is the peasant body");
+var thoraldArmor = npcDress.Items.First(i => i.TemplateName == "It_Thorald_Armor");
+Check((thoraldArmor.Visual ?? "").IndexOf("Packet", StringComparison.OrdinalIgnoreCase) < 0
+    && (thoraldArmor.Visual ?? "").IndexOf(".FXA", StringComparison.OrdinalIgnoreCase) >= 0,
+    "It_Thorald_Armor visual is a worn body, not the inventory packet");
+Check(npcDress.Items.Any(i => i.TemplateName == "It_Spell_Fireball" && !string.IsNullOrWhiteSpace(i.Visual)),
+    "It_Spell_Fireball has a card visual");
 Check(npcDress.Items.Count >= 700,
     "human NPC item catalog keeps the readable item TPLEs");
 Check(!npcDress.Items.Any(i => (i.TemplateName ?? "").IndexOf("It_Perk", StringComparison.OrdinalIgnoreCase) >= 0),

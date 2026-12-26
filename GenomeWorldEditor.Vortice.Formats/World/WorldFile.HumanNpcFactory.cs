@@ -189,6 +189,9 @@ namespace GenomeWorldEditor.Dx11.Formats.World
                         if (TryReadItem(path, out HumanNpcItem item) && !IsSkillItem(item))
                             dress.Items.Add(item);
                     }
+                    ReplaceArmorPacketVisuals(catalog, dress);
+                    ReplaceMissingSpellVisuals(dress);
+                    dress.Items.Sort((a, b) => string.Compare(a.TemplateName, b.TemplateName, StringComparison.OrdinalIgnoreCase));
                 }
             }
             catch (Exception ex)
@@ -911,6 +914,93 @@ namespace GenomeWorldEditor.Dx11.Formats.World
         static string FirstMeshVisual(TemplateFileReader.Document doc)
         {
             return BestItemVisual(doc, "");
+        }
+
+        static void ReplaceArmorPacketVisuals(HumanNpcFactoryCatalog catalog, HumanNpcDressCatalog dress)
+        {
+            var byIcon = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var byBody = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (catalog != null && Directory.Exists(catalog.BodyDirectory))
+            {
+                foreach (string path in Directory.GetFiles(catalog.BodyDirectory, "HumanBodyParts_Body_*.tple"))
+                {
+                    TemplateFileReader.Document doc;
+                    try { doc = TemplateFileReader.Read(path); }
+                    catch { continue; }
+                    TemplateFileReader.Header header = doc.EntityHeader;
+                    if (header == null) continue;
+                    string visual = FirstVisual(doc);
+                    if (visual.Length == 0) continue;
+                    string bodyName = header.Name ?? "";
+                    if (bodyName.Length > 0 && !byBody.ContainsKey(bodyName))
+                        byBody[bodyName] = visual;
+                    string icon = FirstIcon(doc);
+                    string leaf = System.IO.Path.GetFileName((icon ?? "").Replace('\\', '/'));
+                    if (leaf.Length > 0 && !byIcon.ContainsKey(leaf))
+                        byIcon[leaf] = visual;
+                }
+            }
+            var armorBodies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["It_Armor_Ass_H"] = "Body_AssMage",
+                ["It_Armor_Ass_L"] = "Body_AssNovice",
+                ["It_Armor_Ass_M"] = "Body_AssWarrior",
+                ["It_Armor_Druid"] = "Body_Druid",
+                ["It_Armor_KDF"] = "Body_Firemage",
+                ["It_Armor_KDW"] = "Body_Watermage",
+                ["It_Armor_Leather"] = "Body_Leather",
+                ["It_Armor_Merc_H"] = "Body_MercElite",
+                ["It_Armor_Merc_L"] = "Body_Mercenary",
+                ["It_Armor_Merc_M"] = "Body_Mercenary_02",
+                ["It_Armor_Nom_H"] = "Body_NomadWarrior",
+                ["It_Armor_Nom_L"] = "Body_NomadNovice",
+                ["It_Armor_Nom_M"] = "Body_Nomad",
+                ["It_Armor_Nrd_H"] = "Body_NrdElite",
+                ["It_Armor_Nrd_L"] = "Body_NrdScout",
+                ["It_Armor_Nrd_M"] = "Body_NrdWarrior",
+                ["It_Armor_Paladin"] = "Body_Paladin",
+                ["It_Armor_Peasant"] = "Body_Peasant",
+                ["It_Armor_Ranger"] = "Body_Ranger",
+                ["It_Armor_Reb_H"] = "Body_RebElite",
+                ["It_Armor_Reb_L"] = "Body_RebBandit",
+                ["It_Armor_Reb_M"] = "Body_RebBandit_02",
+                ["It_Armor_Rhobar"] = "Body_King",
+                ["It_Armor_RoyalGuard"] = "Body_KingGuard",
+                ["It_Armor_Xardas"] = "Body_Xardas",
+                ["It_Armor_Zuben"] = "Body_Zuben",
+                ["It_Thorald_Armor"] = "Fat_Body_Smith"
+            };
+            foreach (HumanNpcItem item in dress.Items)
+            {
+                string name = item.TemplateName ?? "";
+                bool armor = name.StartsWith("It_Armor_", StringComparison.OrdinalIgnoreCase)
+                    || name.IndexOf("_Armor", StringComparison.OrdinalIgnoreCase) >= 0
+                    || item.UseType == 114;
+                if (!armor) continue;
+                string worn = "";
+                if (armorBodies.TryGetValue(name, out string bodyName))
+                    byBody.TryGetValue(bodyName, out worn);
+                if (string.IsNullOrEmpty(worn))
+                {
+                    string iconLeaf = System.IO.Path.GetFileName((item.Icon ?? "").Replace('\\', '/'));
+                    if (iconLeaf.Length > 0)
+                        byIcon.TryGetValue(iconLeaf, out worn);
+                }
+                if (!string.IsNullOrEmpty(worn))
+                    item.Visual = worn;
+            }
+        }
+
+        static void ReplaceMissingSpellVisuals(HumanNpcDressCatalog dress)
+        {
+            foreach (HumanNpcItem item in dress.Items)
+            {
+                if (!string.IsNullOrWhiteSpace(item.Visual)) continue;
+                string name = item.TemplateName ?? "";
+                if (name.StartsWith("It_Spell_", StringComparison.OrdinalIgnoreCase)
+                    || name.IndexOf("Spell", StringComparison.OrdinalIgnoreCase) >= 0)
+                    item.Visual = "G3_Item_Scroll_01.xcmsh";
+            }
         }
 
         static bool IsSkillItem(HumanNpcItem item)
