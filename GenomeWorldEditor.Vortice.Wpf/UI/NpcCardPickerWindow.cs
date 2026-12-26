@@ -25,6 +25,12 @@ internal sealed class NpcCardCategory
     public readonly List<NpcCardChoice> Cards = new();
 }
 
+internal sealed class NpcCardStockPick
+{
+    public WorldFile.HumanNpcItem Item = null!;
+    public int Amount = 1;
+}
+
 internal static class NpcCardPreview
 {
     public static string MeshName(string? visual)
@@ -128,15 +134,20 @@ internal sealed class NpcCardPickerWindow : Window
     readonly StackPanel _filters;
     CancellationTokenSource _cancel = new();
     readonly bool _allowClear;
+    readonly bool _stockFill;
+    readonly Dictionary<string, int> _amounts = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _marked = new(StringComparer.OrdinalIgnoreCase);
     int _category;
     public NpcCardChoice? Selected { get; private set; }
     public bool Cleared { get; private set; }
+    public List<NpcCardStockPick> StockPicks { get; } = new();
 
-    public NpcCardPickerWindow(string title, List<NpcCardCategory> categories, BrowserThumbnails thumbs, bool allowClear)
+    public NpcCardPickerWindow(string title, List<NpcCardCategory> categories, BrowserThumbnails thumbs, bool allowClear, bool stockFill = false)
     {
         _thumbs = thumbs ?? throw new ArgumentNullException(nameof(thumbs));
         _categories = categories ?? throw new ArgumentNullException(nameof(categories));
         _allowClear = allowClear;
+        _stockFill = stockFill;
 
         Title = title;
         Width = 1280;
@@ -173,7 +184,9 @@ internal sealed class NpcCardPickerWindow : Window
         });
         header.Children.Add(new TextBlock
         {
-            Text = "Click a card to attach it. Search uses a readable name.",
+            Text = _stockFill
+                ? "Click a card to mark it. Set quantity under the icon. Done puts the marked items into inventory."
+                : "Click a card to attach it. Search uses a readable name.",
             Foreground = UiTheme.Muted, Margin = new Thickness(0, 4, 0, 8), TextWrapping = TextWrapping.Wrap
         });
         header.Children.Add(_filters);
@@ -185,6 +198,8 @@ internal sealed class NpcCardPickerWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         if (_allowClear)
             buttons.Children.Add(ActionButton("Clear", (_, _) => { Cleared = true; DialogResult = true; Close(); }));
+        if (_stockFill)
+            buttons.Children.Add(ActionButton("Done", (_, _) => AcceptStock(), accent: true));
         buttons.Children.Add(ActionButton("Cancel", (_, _) => { DialogResult = false; Close(); }));
         DockPanel.SetDock(buttons, Dock.Right);
         footer.Children.Add(buttons);
@@ -258,7 +273,9 @@ internal sealed class NpcCardPickerWindow : Window
             _cards.Children.Add(MakeCard(card));
             shown++;
         }
-        _status.Text = shown.ToString() + " cards";
+        _status.Text = _stockFill
+            ? shown.ToString() + " cards, " + _marked.Count.ToString() + " marked"
+            : shown.ToString() + " cards";
         Dispatcher.BeginInvoke(new Action(LoadVisiblePreviews), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -269,11 +286,11 @@ internal sealed class NpcCardPickerWindow : Window
         double bottom = _scroll.VerticalOffset + _scroll.ViewportHeight + 180;
         foreach (var child in _cards.Children)
         {
-            if (child is not Button button || button.Tag is not CardBind bind || bind.Loaded) continue;
+            if (child is not FrameworkElement element || element.Tag is not CardBind bind || bind.Loaded) continue;
             try
             {
-                var point = button.TransformToAncestor(_cards).Transform(new Point(0, 0));
-                if (point.Y + button.ActualHeight < top || point.Y > bottom) continue;
+                var point = element.TransformToAncestor(_cards).Transform(new Point(0, 0));
+                if (point.Y + element.ActualHeight < top || point.Y > bottom) continue;
             }
             catch { continue; }
             bind.Loaded = true;
@@ -282,6 +299,11 @@ internal sealed class NpcCardPickerWindow : Window
     }
 
     UIElement MakeCard(NpcCardChoice card)
+    {
+        return _stockFill ? MakeStockCard(card) : MakePickCard(card);
+    }
+
+    UIElement MakePickCard(NpcCardChoice card)
     {
         var image = new Image
         {
@@ -321,13 +343,127 @@ internal sealed class NpcCardPickerWindow : Window
         return button;
     }
 
-    static Button ActionButton(string text, RoutedEventHandler click)
+    UIElement MakeStockCard(NpcCardChoice card)
+    {
+        string key = StockKey(card);
+        if (!_amounts.ContainsKey(key)) _amounts[key] = 1;
+        var image = new Image
+        {
+            Width = 96, Height = 120, Stretch = Stretch.Uniform,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Source = BrowserThumbnails.MakeSlotPictogram(card.Kind)
+        };
+        var stack = new StackPanel();
+        stack.Children.Add(image);
+        bool caption = ShowCaption(card.Kind);
+        if (caption)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
+                Margin = new Thickness(2, 4, 2, 0), Width = 240
+            });
+        }
+        var qty = new TextBlock
+        {
+            Text = _amounts[key].ToString(), Foreground = UiTheme.Text, Width = 28,
+            TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = FontWeights.SemiBold
+        };
+        var qtyRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+        qtyRow.Children.Add(QtyButton("-", () =>
+        {
+            _amounts[key] = Math.Max(0, _amounts[key] - 1);
+            qty.Text = _amounts[key].ToString();
+        }));
+        qtyRow.Children.Add(qty);
+        qtyRow.Children.Add(QtyButton("+", () =>
+        {
+            _amounts[key] = _amounts[key] + 1;
+            qty.Text = _amounts[key].ToString();
+        }));
+        stack.Children.Add(qtyRow);
+        var border = new Border
+        {
+            Child = stack, Width = caption ? 252 : 112, Height = caption ? 188 : 168, Margin = new Thickness(6),
+            Background = UiTheme.Button, BorderBrush = _marked.Contains(key) ? UiTheme.Accent : UiTheme.Border,
+            BorderThickness = new Thickness(_marked.Contains(key) ? 2 : 1),
+            Cursor = Cursors.Hand, Padding = new Thickness(4),
+            ToolTip = card.Title,
+            Tag = new CardBind { Choice = card, Image = image }
+        };
+        border.MouseLeftButtonUp += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject src && FindQtyButton(src) != null) return;
+            if (_marked.Contains(key)) _marked.Remove(key);
+            else _marked.Add(key);
+            bool on = _marked.Contains(key);
+            border.BorderBrush = on ? UiTheme.Accent : UiTheme.Border;
+            border.BorderThickness = new Thickness(on ? 2 : 1);
+            _status.Text = _cards.Children.Count.ToString() + " cards, " + _marked.Count.ToString() + " marked";
+        };
+        return border;
+    }
+
+    static Button? FindQtyButton(DependencyObject src)
+    {
+        while (src != null)
+        {
+            if (src is Button button && button.Tag as string == "qty") return button;
+            src = VisualTreeHelper.GetParent(src);
+        }
+        return null;
+    }
+
+    void AcceptStock()
+    {
+        StockPicks.Clear();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var category in _categories)
+        {
+            foreach (var card in category.Cards)
+            {
+                string key = StockKey(card);
+                if (!_marked.Contains(key) || !seen.Add(key)) continue;
+                if (card.Tag is not WorldFile.HumanNpcItem item) continue;
+                int amount = _amounts.TryGetValue(key, out int have) ? have : 1;
+                if (amount <= 0) continue;
+                StockPicks.Add(new NpcCardStockPick { Item = item, Amount = amount });
+            }
+        }
+        DialogResult = true;
+        Close();
+    }
+
+    static string StockKey(NpcCardChoice card) =>
+        string.IsNullOrWhiteSpace(card.Key) ? card.Title : card.Key;
+
+    static Button QtyButton(string text, Action click)
+    {
+        var button = new Button
+        {
+            Content = text, Width = 28, Height = 24, Margin = new Thickness(2, 0, 2, 0),
+            Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border,
+            Padding = new Thickness(0), Tag = "qty"
+        };
+        button.Click += (_, e) =>
+        {
+            click();
+            e.Handled = true;
+        };
+        return button;
+    }
+
+    static Button ActionButton(string text, RoutedEventHandler click, bool accent = false)
     {
         var button = new Button
         {
             Content = text, MinWidth = 96, MinHeight = 30,
             Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(10, 4, 10, 4),
-            Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border
+            Background = accent ? UiTheme.Accent : UiTheme.Button,
+            Foreground = accent ? UiTheme.OnAccent : UiTheme.Text,
+            BorderBrush = accent ? UiTheme.Accent : UiTheme.Border
         };
         button.Click += click;
         return button;

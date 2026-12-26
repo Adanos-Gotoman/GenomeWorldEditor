@@ -323,3 +323,26 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 14. Slave form corrections after the 04:10 test
+
+The user tested the 03:51 slave form and asked for five corrections.
+
+Form:
+
+- The amulet sits higher, toward the neck. Both rings stay on the wrists.
+- Helmet, hair and beard cards raster at pitch `PI/4` (`0.7853982`), yaw `CardYaw + PI`, and vertical flip. The previous pitch `0` plus flip looked top-down.
+- Ring cards raster at pitch `PI/4`, yaw `CardYaw` so the ring faces forward, with no vertical flip.
+- The chest picker draws `- count +` under each icon. A single click only marks the card. **Done** fills inventory from the marked cards and their quantities. Body, head and equipment pickers still close on one click.
+- The sector ComboBox uses the application Chrome* ComboBox and ComboBoxItem templates, including the open list.
+
+Build after these corrections: WPF Debug to `%TEMP%\gwe-0410` exit 0, 0 errors, 54 warnings. Solution Debug `--no-incremental` into `bin\Debug` failed MSB3027/MSB3021 because GWE PID `24168` and Visual Studio PID `11776` locked the output. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.` Host SDK `11.0.101`, runtime `Microsoft.NETCore.App 8.0.34`. Starting HEAD `5dd0158`.
+
+Protected hashes after harness:
+
+- `D:\Data\testLevel` and DEC23 `testLevel01.lrentdat`: 8636 / `76B158ACD551A248A8C604C04E49206BB8B89B44286000C836A14E62CF5CAF9E`
+- DEC56: 35797 / `7B349E4CBE4A1D261B09D6DE2597B4654D9C225C1C5B32051833D3456E732963`
+- game mesh `New_Landscape_Cell_00.xcmsh`: 8734 / `447E6D568035C1EC42DF9E495DD4C497FF5AAB01A260EAF395433A0720B7F86E`
+- `D:\Data\testLevel_DEC52` was missing and was not restored.
+
+Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.

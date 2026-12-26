@@ -1384,3 +1384,10 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.
+
+## Grok result — Human NPC slave form 04:10 corrections (2026-12-26)
+- User request: move the amulet a bit higher toward the neck and keep rings on the wrists; draw helmets, hair and beards at 45 degrees away from the viewer and 180 degrees vertically, because they currently look top-down; draw rings at 45 degrees away from the viewer, forward; in the chest draw quantity under each icon, let a single pick only mark the icon, and let Done fill inventory from those quantities; make the sector list the same style as the application. Starting HEAD `5dd0158`.
+- Fix: amulet at `DollTop + 136`. Rings stay at `DollTop + 332`. Facial cards use yaw `CardYaw + PI`, pitch `PI/4`, `flipY`. Rings use yaw `CardYaw`, pitch `PI/4`, no flip. Chest picker marks cards, shows `- count +`, and Done writes the marked amounts into inventory. Sector ComboBox uses Chrome* templates.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. `D:\Data\testLevel` unchanged.
+- WPF Debug to `%TEMP%\gwe-0410` exit 0, 0 errors, 54 warnings. Solution Debug `--no-incremental` into `bin\Debug` failed because GWE and Visual Studio locked the output. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
+- Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.

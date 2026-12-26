@@ -1118,3 +1118,9 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Added a reentrancy guard around the three mutually-exclusive region shortcut toggles. Intermediate Checked/Unchecked and ComboBox SelectionChanged events no longer launch overlapping filter refreshes.
 - Fixed icon-preview cancellation lifetime: a superseded preview batch is cancelled but no longer has its CancellationTokenSource disposed while its async loop is still unwinding. Each batch now disposes its own source in finally.
 - Window close cancels the active icon batch and leaves disposal to that batch's finally.
+
+2026-12-26 — Human NPC slave form 04:10 corrections
+- Amulet sits higher toward the neck. Rings stay on the wrists.
+- Helmet, hair and beard cards raster at 45 degrees with the 180 degree vertical-axis yaw. Ring cards raster at 45 degrees facing forward.
+- Chest picker shows quantity under each icon. A click only marks the card. Done fills inventory from the marked quantities.
+- Sector dropdown uses the application chrome.

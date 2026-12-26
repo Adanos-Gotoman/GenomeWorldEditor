@@ -657,9 +657,11 @@ internal sealed class BrowserThumbnails
             var loaded = await LoadCardMesh(name, token);
             if (loaded == null) return null;
             string key = (kind ?? "").ToLowerInvariant();
-            float yaw = CardYaw + (float)Math.PI;
-            float pitch = key == "ranged" ? 1.57079637f : 0f;
-            bool flipY = key == "ring" || key == "hair" || key == "beard" || key == "helmet";
+            bool facial = key == "hair" || key == "beard" || key == "helmet";
+            bool ring = key == "ring";
+            float yaw = ring ? CardYaw : CardYaw + (float)Math.PI;
+            float pitch = key == "ranged" ? 1.57079637f : (facial || ring ? 0.7853982f : 0f);
+            bool flipY = facial;
             var preview = await System.Threading.Tasks.Task.Run(
                 () => Rasterize(loaded.Value.mesh, loaded.Value.textures, false, token, yaw, pitch, 128, 160, flipY), token);
             if (preview != null && !token.IsCancellationRequested)

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using GenomeWorldEditor.Dx11.Formats.World;
@@ -108,12 +109,9 @@ internal sealed class NpcCreatorWindow : Window
         {
             Width = 280, MinHeight = 28, Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border
+            MaxDropDownHeight = 320
         };
-        var destinationItem = new Style(typeof(ComboBoxItem));
-        destinationItem.Setters.Add(new Setter(Control.BackgroundProperty, UiTheme.Button));
-        destinationItem.Setters.Add(new Setter(Control.ForegroundProperty, UiTheme.Text));
-        _destination.ItemContainerStyle = destinationItem;
+        StyleSectorCombo(_destination);
         _status = new TextBlock
         {
             Text = "The slave body is ready. Click body or face to change the visual.",
@@ -181,7 +179,7 @@ internal sealed class NpcCreatorWindow : Window
         Place(_dollCanvas, MakeSideCard("ranged", "ranged", 96, 150, () => PickItem("ranged")), 4, 360);
         Place(_dollCanvas, MakeSideCard("left", "weapon", 96, 210, () => PickItem("left")), 568, 96);
         Place(_dollCanvas, MakeSideCard("shield", "shield", 96, 150, () => PickItem("shield")), 568, 360);
-        Place(_dollCanvas, MakeCompactCard("amulet", "amulet", 44, () => PickItem("amulet")), DollLeft + 128, DollTop + 168);
+        Place(_dollCanvas, MakeCompactCard("amulet", "amulet", 44, () => PickItem("amulet")), DollLeft + 128, DollTop + 136);
         Place(_dollCanvas, MakeCompactCard("ring1", "ring", 40, () => PickItem("ring1")), DollLeft + 16, DollTop + 332);
         Place(_dollCanvas, MakeCompactCard("ring2", "ring", 40, () => PickItem("ring2")), DollLeft + 244, DollTop + 332);
         panel.Children.Add(new Border
@@ -196,7 +194,7 @@ internal sealed class NpcCreatorWindow : Window
     {
         var panel = new StackPanel { Margin = new Thickness(4) };
         panel.Children.Add(Heading("Inventory"));
-        panel.Children.Add(Help("Click the chest to open every game item as a card. Quantity is only here."));
+        panel.Children.Add(Help("Click the chest to open every game item as a card. Mark cards, set quantity, then Done."));
         var chest = MakeChestVisual();
         chest.MouseLeftButtonUp += (_, _) => PickChestItem();
         chest.Cursor = Cursors.Hand;
@@ -416,11 +414,15 @@ internal sealed class NpcCreatorWindow : Window
             Category("Jewelry", NpcCardPickerWindow.FromItems(_dress.Items.Where(i => i.UseType == 13 || i.UseType == 14))),
             Category("Other", NpcCardPickerWindow.FromItems(_dress.Items.Where(i => !IsMeleeWeapon(i) && !IsRangedItem(i) && !IsShieldItem(i) && !IsArmorItem(i) && i.UseType != 13 && i.UseType != 14)))
         };
-        var picker = new NpcCardPickerWindow("Choose inventory item", categories, _thumbs, allowClear: false) { Owner = this };
-        if (picker.ShowDialog() != true || picker.Selected?.Tag is not WorldFile.HumanNpcItem item) return;
-        var have = _inventory.FirstOrDefault(r => string.Equals(r.Item.Guid, item.Guid, StringComparison.OrdinalIgnoreCase));
-        if (have != null) have.Amount++;
-        else _inventory.Add(new InventoryRow { Item = item, Amount = 1 });
+        var picker = new NpcCardPickerWindow("Choose inventory item", categories, _thumbs, allowClear: false, stockFill: true) { Owner = this };
+        if (picker.ShowDialog() != true) return;
+        foreach (var pick in picker.StockPicks)
+        {
+            if (pick.Item == null || pick.Amount <= 0) continue;
+            var have = _inventory.FirstOrDefault(r => string.Equals(r.Item.Guid, pick.Item.Guid, StringComparison.OrdinalIgnoreCase));
+            if (have != null) have.Amount += pick.Amount;
+            else _inventory.Add(new InventoryRow { Item = pick.Item, Amount = pick.Amount });
+        }
         RefreshInventory();
         UpdateStatus();
     }
@@ -618,6 +620,67 @@ internal sealed class NpcCreatorWindow : Window
         };
         button.Click += (_, _) => click();
         return button;
+    }
+
+
+    static void StyleSectorCombo(ComboBox box)
+    {
+        box.Background = UiTheme.Button;
+        box.Foreground = UiTheme.Text;
+        box.BorderBrush = UiTheme.Border;
+        box.Template = (ControlTemplate)XamlReader.Parse(@"
+<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+                 xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+                 TargetType='ComboBox'>
+  <Grid>
+    <ToggleButton Focusable='False' ClickMode='Press' IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
+      <ToggleButton.Template>
+        <ControlTemplate TargetType='ToggleButton'>
+          <Border Background='{DynamicResource ChromeButton}' BorderBrush='{DynamicResource ChromeBorder}' BorderThickness='1' Padding='8,3'>
+            <Path HorizontalAlignment='Right' VerticalAlignment='Center' Data='M 0 0 L 4 4 L 8 0 Z' Fill='{DynamicResource ChromeInk}'/>
+          </Border>
+        </ControlTemplate>
+      </ToggleButton.Template>
+    </ToggleButton>
+    <ContentPresenter Margin='8,3,22,3' VerticalAlignment='Center' HorizontalAlignment='Left'
+                      Content='{TemplateBinding SelectionBoxItem}' ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}'
+                      ContentTemplateSelector='{TemplateBinding ItemTemplateSelector}' IsHitTestVisible='False'/>
+    <Popup IsOpen='{TemplateBinding IsDropDownOpen}' Placement='Bottom' AllowsTransparency='True' Focusable='False' PopupAnimation='Fade'>
+      <Border Background='{DynamicResource ChromePanel}' BorderBrush='{DynamicResource ChromeBorder}' BorderThickness='1' MinWidth='{TemplateBinding ActualWidth}' MaxHeight='{TemplateBinding MaxDropDownHeight}'>
+        <ScrollViewer SnapsToDevicePixels='True'>
+          <ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained'/>
+        </ScrollViewer>
+      </Border>
+    </Popup>
+  </Grid>
+</ControlTemplate>");
+        box.ItemContainerStyle = (Style)XamlReader.Parse(@"
+<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+       xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+       TargetType='ComboBoxItem'>
+  <Setter Property='Background' Value='{DynamicResource ChromePanel}'/>
+  <Setter Property='Foreground' Value='{DynamicResource ChromeInk}'/>
+  <Setter Property='Padding' Value='8,4'/>
+  <Setter Property='Template'>
+    <Setter.Value>
+      <ControlTemplate TargetType='ComboBoxItem'>
+        <Border x:Name='Bd' Background='{TemplateBinding Background}' BorderBrush='Transparent' BorderThickness='3,0,0,0' Padding='{TemplateBinding Padding}'>
+          <ContentPresenter/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property='IsMouseOver' Value='True'>
+            <Setter TargetName='Bd' Property='Background' Value='{DynamicResource ChromeButtonHover}'/>
+          </Trigger>
+          <Trigger Property='IsSelected' Value='True'>
+            <Setter TargetName='Bd' Property='Background' Value='{DynamicResource ChromeSelected}'/>
+            <Setter TargetName='Bd' Property='BorderBrush' Value='{DynamicResource ChromeAccent}'/>
+            <Setter Property='Foreground' Value='{DynamicResource ChromeText}'/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>");
     }
 
     static Button ActionButton(string text, RoutedEventHandler click, bool accent = false)

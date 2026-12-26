@@ -950,3 +950,7 @@ Icon captions on the New NPC form and card picker stay on one line with no wrapp
 ### 20.12 Human NPC slave form 03:51 corrections
 
 The 03:51 slave form was corrected. Destination is a dropdown after the NPC name. The window is smaller and fixed in height, with no main-form scroll. Weapon and shield cards occupy the former jewelry and chest places. The chest is back in the inventory column. Amulet and rings sit on the neck and wrists. Helmet, beard and hair pictograms sit above the NPC. Card rasters restore the previous view and add the Static Entity 180 degree vertical-axis yaw. Heads keep one template per visual and include the female Babe head. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.13 Human NPC slave form 04:10 corrections
+
+The 04:10 slave form was corrected. The amulet sits higher toward the neck and the rings stay on the wrists. Helmet, hair and beard cards raster at 45 degrees with the 180 degree vertical-axis yaw. Ring cards raster at 45 degrees facing forward. The chest picker marks cards, shows quantity under each icon, and fills inventory only on Done. The sector dropdown uses the application chrome. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

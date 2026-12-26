@@ -168,3 +168,5 @@
 - **Human NPC icon captions on one line** — starting HEAD `f592334`. Form and picker captions use NoWrap and width 240 so item names fit on one line. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
 
 - **Human NPC slave form 03:51 corrections** — starting HEAD `5e64aa0`. Destination is a dropdown after the name, the window is smaller with a fixed height, weapon cards replace the former jewelry and chest places, card rasters restore the previous view plus Static Entity yaw, and the head catalog keeps unique visuals including the female Babe head. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
+
+- **Human NPC slave form 04:10 corrections** — starting HEAD `5dd0158`. Amulet sits higher toward the neck, rings stay on the wrists, helmet/hair/beard cards raster at 45 degrees with the 180 degree yaw, rings raster at 45 degrees facing forward, the chest marks cards and fills inventory on Done, and the sector dropdown uses the application chrome. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
