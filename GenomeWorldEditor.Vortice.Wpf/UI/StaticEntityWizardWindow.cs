@@ -475,7 +475,7 @@ internal sealed class StaticEntityWizardWindow : Window
                 if (rendered % IconPreviewBatchSize == 0)
                 {
                     _status.Text = "Rendering previews: " + rendered + " / " + rows.Count;
-                    await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 }
             }
             if (!cts.IsCancellationRequested)
