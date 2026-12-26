@@ -1080,3 +1080,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 2026-12-26 — Human NPC icon captions on one line
 - Form and picker icon captions use NoWrap and width 240.
 - Side columns, jewelry space, inventory stacks and captioned picker cards were widened so names stay on one line.
+
+2026-12-26 — STATIC-18 full-texture icon previews and complete page rendering
+- Restored the full diffuse/material texture resolution path for static picker icon previews (fastPreview=false).
+- Removed the accidental hard stop after 16 rendered cards. All visible assets on the current page are now processed.
+- Rendering yields to the WPF dispatcher after each 16 completed previews and reports progress, keeping the window responsive while the full page finishes.
