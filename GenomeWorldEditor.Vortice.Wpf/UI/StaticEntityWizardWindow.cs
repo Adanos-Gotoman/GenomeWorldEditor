@@ -58,8 +58,8 @@ internal sealed class StaticEntityWizardWindow : Window
     private readonly ToggleButton _iconsView;
     private readonly Button _showMore;
     private List<AssetRow> _filteredRows = new();
-    private const int IconPageSize = 120;
-    private const int IconPreviewBatchSize = 20;
+    private const int IconPageSize = 96;
+    private const int IconPreviewBatchSize = 16;
     private int _iconVisibleLimit = IconPageSize;
 
     public string? SelectedResourcePath { get; private set; }
@@ -454,7 +454,9 @@ internal sealed class StaticEntityWizardWindow : Window
                 if (row.Thumbnail != null && row.Thumbnail.Width > 64) continue;
                 if (rendered >= IconPreviewBatchSize) break;
                 rendered++;
-                var image = await _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token);
+                // Parsing, resource lookup and rasterization are CPU/I/O heavy. Keep the entire
+                // preview pipeline off the WPF dispatcher; only assign the frozen image on UI.
+                var image = await Task.Run(() => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token), cts.Token);
                 if (cts.IsCancellationRequested) return;
                 if (image != null) row.Thumbnail = image;
             }
