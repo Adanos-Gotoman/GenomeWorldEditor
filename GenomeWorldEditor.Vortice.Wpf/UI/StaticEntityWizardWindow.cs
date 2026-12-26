@@ -461,14 +461,25 @@ internal sealed class StaticEntityWizardWindow : Window
             {
                 cts.Token.ThrowIfCancellationRequested();
                 if (row.Thumbnail != null && row.Thumbnail.Width > 64) continue;
-                if (rendered >= IconPreviewBatchSize) break;
-                rendered++;
-                // Parsing, resource lookup and rasterization are CPU/I/O heavy. Keep the entire
-                // preview pipeline off the WPF dispatcher; only assign the frozen image on UI.
-                var image = await Task.Run(() => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token, fastPreview: true), cts.Token);
-                if (cts.IsCancellationRequested) return;
+
+                // Process the complete visible page, yielding to WPF after each small batch.
+                // The old hard break at 16 left every remaining card on its XMSh placeholder.
+                // Use the full material/texture resolver for the same appearance as the detail preview.
+                var image = await Task.Run(
+                    () => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token, fastPreview: false),
+                    cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
                 if (image != null) row.Thumbnail = image;
+                rendered++;
+
+                if (rendered % IconPreviewBatchSize == 0)
+                {
+                    _status.Text = "Rendering previews: " + rendered + " / " + rows.Count;
+                    await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                }
             }
+            if (!cts.IsCancellationRequested)
+                _status.Text = "Previews ready: " + rows.Count + " resources";
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { _status.Text = "Icon previews: " + ex.Message; }
