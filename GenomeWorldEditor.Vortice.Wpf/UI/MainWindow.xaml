@@ -378,6 +378,7 @@
                         <DockPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="6,4,6,2">
                                 <CheckBox x:Name="ChkSectorAutofocus" Content="Autofocus entity from scene" Foreground="{DynamicResource ChromeInk}" Margin="0,2,16,2" VerticalAlignment="Center" IsChecked="True" ToolTip="When on, picking an object opens its folder in Sector Data, selects that entity, and scrolls to it."/>
+                                <CheckBox x:Name="ChkHideSectorPassports" Content="Hide sector passports" Foreground="{DynamicResource ChromeInk}" Margin="0,2,8,2" VerticalAlignment="Center" IsChecked="True" Checked="SectorPassportVisibility_Changed" Unchecked="SectorPassportVisibility_Changed" ToolTip="Hide .sec, .lrent and .lrgeo header/passport files. Data layers and the .secdat sector index remain visible."/>
                             </WrapPanel>
                             <ListBox x:Name="SectorDataList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EyeRowTemplate}" MouseDoubleClick="SectorDataList_MouseDoubleClick" PreviewMouseRightButtonUp="SectorDataList_RightClick" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"/>
                         </DockPanel>
