@@ -12,6 +12,20 @@ namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
 public partial class MainWindow
 {
+    private bool _hideSectorPassports = true;
+
+    private void SectorPassportVisibility_Changed(object sender, RoutedEventArgs e)
+    {
+        _hideSectorPassports = ChkHideSectorPassports.IsChecked == true;
+        RebuildSectorTree();
+    }
+
+    private static bool IsSectorPassport(string path)
+    {
+        string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+        return ext == ".sec" || ext == ".lrent" || ext == ".lrgeo";
+    }
+
     private void SectorDataList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         try
@@ -1554,15 +1568,31 @@ public partial class MainWindow
             BeginPayload(file);
         }
         if (!_payloadCache.TryGetValue(file, out var rows) || rows == null) return;
-        int index = FindPayloadIndex(rows, guid);
-        if (index < 0)
+
+        // Payload entities can be nested under logical parent entities. Resolve
+        // the complete path, expand each ancestor, then select the actual record.
+        var entityPath = new System.Collections.Generic.List<PayloadRow>();
+        if (!TryFindPayloadPath(rows, guid, entityPath) || entityPath.Count == 0)
         {
             SelectSectorKey(file);
             _sectorFocusFile = "";
             _sectorFocusGuid = "";
             return;
         }
-        string rowKey = file + "\u001f" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        for (int depth = 0; depth < entityPath.Count - 1; depth++)
+        {
+            int sourceIndex = entityPath[depth].SourceIndex;
+            string ancestorKey = file + "\u001f" + sourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!_sectorRowByKey.TryGetValue(ancestorKey, out int ancestorAt)
+                || ancestorAt < 0 || ancestorAt >= SectorDataList.Items.Count
+                || SectorDataList.Items[ancestorAt] is not EyeRow ancestor)
+                return;
+            if (!ancestor.Open) TogglePayloadEntityGroup(ancestor);
+        }
+
+        int targetSourceIndex = entityPath[^1].SourceIndex;
+        string rowKey = file + "\u001f" + targetSourceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (!_sectorRowByKey.TryGetValue(rowKey, out int row) || row < 0 || row >= SectorDataList.Items.Count)
             return;
         _sectorFocusFile = "";
@@ -1571,18 +1601,27 @@ public partial class MainWindow
         CenterListIndex(SectorDataList, row);
     }
 
-    private static int FindPayloadIndex(PayloadRow[] rows, string guid)
+    private static bool TryFindPayloadPath(
+        IEnumerable<PayloadRow> rows, string guid, List<PayloadRow> path)
     {
-        for (int i = 0; i < rows.Length; i++)
+        foreach (PayloadRow rec in rows)
         {
-            PayloadRow rec = rows[i];
             if (rec == null) continue;
             string g = SceneIds.Norm(rec.Guid);
-            if (g.Length == 32 && string.Equals(g, guid, System.StringComparison.OrdinalIgnoreCase)) return i;
             string alt = SceneIds.Norm(rec.AltGuid);
-            if (alt.Length == 32 && string.Equals(alt, guid, System.StringComparison.OrdinalIgnoreCase)) return i;
+            if ((g.Length == 32 && string.Equals(g, guid, StringComparison.OrdinalIgnoreCase))
+                || (alt.Length == 32 && string.Equals(alt, guid, StringComparison.OrdinalIgnoreCase)))
+            {
+                path.Add(rec);
+                return true;
+            }
+
+            if (rec.Children.Count == 0) continue;
+            path.Add(rec);
+            if (TryFindPayloadPath(rec.Children, guid, path)) return true;
+            path.RemoveAt(path.Count - 1);
         }
-        return -1;
+        return false;
     }
 
     private bool SelectSectorKey(string key)
@@ -1974,11 +2013,12 @@ public partial class MainWindow
         }
     }
 
-    private static bool ShowInSectorTree(string path)
+    private bool ShowInSectorTree(string path)
     {
-        // Layer headers (.lrent/.lrgeo) and their data files are distinct
-        // disk artifacts. Keep both visible even when a dedicated reader is
-        // not available; expand only formats with a validated payload reader.
+        // Header/passport files are optional visual noise. Their payload/data
+        // siblings remain available, and .secdat stays visible as the sector's
+        // authoritative layer index.
+        if (_hideSectorPassports && IsSectorPassport(path)) return false;
         return IsSectorTreeFile(path);
     }
 
@@ -2579,6 +2619,9 @@ public partial class MainWindow
             int sourceIndex = rec.SourceIndex >= 0 ? rec.SourceIndex : cursor + i;
             if (rec.ManifestArtifact)
             {
+                if (_hideSectorPassports
+                    && (rec.ManifestRole.EndsWith("header", StringComparison.OrdinalIgnoreCase)))
+                    continue;
                 bool invalid = rec.ManifestInvalid;
                 bool exists = !invalid && rec.ManifestFound && System.IO.File.Exists(rec.ArtifactPath);
                 string artifactName = invalid ? rec.ManifestStem : System.IO.Path.GetFileName(rec.ArtifactPath);
