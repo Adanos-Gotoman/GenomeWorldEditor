@@ -1124,3 +1124,7 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Helmet, hair and beard cards raster at 45 degrees with the 180 degree vertical-axis yaw. Ring cards raster at 45 degrees facing forward.
 - Chest picker shows quantity under each icon. A click only marks the card. Done fills inventory from the marked quantities.
 - Sector dropdown uses the application chrome.
+
+2026-12-26 — STATIC-23 larger right-side preview and wrapped details
+- Increased the selected static mesh preview area from 230 to 390 DIPs.
+- Moved resource details directly below the preview, removed the nested ScrollViewer, and enabled wrapping so text follows the right pane width.
