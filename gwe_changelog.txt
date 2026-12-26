@@ -1141,6 +1141,11 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Uses an ObservableCollection so appending rows does not replace the ItemsSource or reset scroll position. Preview generation restarts across all currently displayed rows and skips completed thumbnails, avoiding lost pending work when the user reaches the next page during rendering.
 - Sector index design note: .secdat is a sector manifest; its NodeFiles and LrentdatFiles entries should be shown as compact layer metadata on the sector header, with links to their actual layer rows, rather than as a separate duplicate-looking file row. Implementation remains a follow-up pending a focused tree-model change.
 
+2026-12-26 — STATIC-24 / SECTOR-UI: cave opacity, automatic asset paging, and SECDAT header metadata
+- Cave/cavern/grotte static previews now render as opaque rock: texture RGB is preserved, but texture alpha and foliage-style cutout are ignored for cave resources.
+- Removed the manual "Show more (96)" control. The static picker loads an initial 96 assets and automatically appends the next 96 as the user approaches the end of the list, in both list and icon modes. ObservableCollection preserves scroll position; pending previews are retried across the displayed set when paging overlaps with rendering.
+- Sector .secdat manifests are now shown as compact NODE and LRENTDAT layer summaries on the sector folder/header row. The standalone .secdat file row is hidden to avoid presenting the manifest as a duplicate layer; the manifest remains parsed and used internally.
+
 2026-12-26 — Human NPC slave form 18:23 corrections
 - Helmet, hair and beard cards raster like Create Static Entity.
 - Picker cards stay one size in five columns. Every card is captioned.
