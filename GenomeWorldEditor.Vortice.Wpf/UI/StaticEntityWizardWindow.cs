@@ -176,7 +176,15 @@ internal sealed class StaticEntityWizardWindow : Window
             VerticalAlignment = VerticalAlignment.Top
         };
 
-        _preview = new Image { Height = 230, Stretch = Stretch.Uniform, Margin = new Thickness(8), Source = BrowserThumbnails.MakeTypeThumb("MSH") };
+        // Give the selected mesh a larger preview area in the right pane.
+        _preview = new Image
+        {
+            Height = 390,
+            MinHeight = 340,
+            Stretch = Stretch.Uniform,
+            Margin = new Thickness(8, 8, 8, 14),
+            Source = BrowserThumbnails.MakeTypeThumb("MSH")
+        };
 
         _status = new TextBlock
         {
@@ -352,15 +360,20 @@ internal sealed class StaticEntityWizardWindow : Window
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star), MinWidth = 260 });
         Grid.SetColumn(_assets, 0);
         Grid.SetColumn(_details, 1);
-        var detailPanel = new DockPanel();
+        var detailPanel = new DockPanel
+        {
+            LastChildFill = true,
+            ClipToBounds = true
+        };
         DockPanel.SetDock(_preview, Dock.Top);
         detailPanel.Children.Add(_preview);
-        detailPanel.Children.Add(new ScrollViewer
-        {
-            Content = _details,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
-        });
+
+        // Details sit below the larger preview. No nested scroll viewer:
+        // long resource paths and descriptions wrap within the available pane width.
+        _details.TextWrapping = TextWrapping.Wrap;
+        _details.Margin = new Thickness(12, 4, 12, 12);
+        _details.VerticalAlignment = VerticalAlignment.Top;
+        detailPanel.Children.Add(_details);
         Grid.SetColumn(detailPanel, 1);
         split.Children.Add(_assets);
         split.Children.Add(detailPanel);
