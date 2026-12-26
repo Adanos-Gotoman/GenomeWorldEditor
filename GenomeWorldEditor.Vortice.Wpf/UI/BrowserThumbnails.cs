@@ -284,7 +284,15 @@ internal sealed class BrowserThumbnails
             var buf = new byte[W*H*4];
             var zbuf = new float[W*H];
             for(int i=0;i<zbuf.Length;i++) zbuf[i]=float.MaxValue;
-            for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int o=(y*W+x)*4; buf[o]=45; buf[o+1]=45; buf[o+2]=48; buf[o+3]=255; }
+            // Checkerboard makes transparent texels visible in the preview
+            // instead of turning glass/alpha-cutout meshes into opaque silhouettes.
+            for(int y=0;y<H;y++)
+            for(int x=0;x<W;x++)
+            {
+                int o=(y*W+x)*4;
+                byte bg = (((x / 8) + (y / 8)) & 1) == 0 ? (byte)43 : (byte)59;
+                buf[o]=bg; buf[o+1]=bg; buf[o+2]=(byte)(bg + 2); buf[o+3]=255;
+            }
 
             // compute fit scale from projected bounds
             float minX=float.MaxValue,maxX=float.MinValue,minY=float.MaxValue,maxY=float.MinValue;
@@ -376,7 +384,8 @@ internal sealed class BrowserThumbnails
                             gg = (byte)(AssetImportService.CollisionGreen * light);
                             bb = (byte)(AssetImportService.CollisionBlue * light);
                         }
-                        else if (texPixels != null && tw > 0 && th > 0)
+                        byte alpha = 255;
+                        if (!collision && texPixels != null && tw > 0 && th > 0)
                         {
                             float uu = ua*w0 + ub*w1 + uc*w2;
                             float vv = va*w0 + vb*w1 + vc*w2;
@@ -385,12 +394,23 @@ internal sealed class BrowserThumbnails
                             int to = (ty*tw + tx)*4;
                             if (to+3 < texPixels.Length)
                             {
-                                if (cutout && texPixels[to+3] < 11) continue;
-                                bb = (byte)(texPixels[to+0]*shade); gg = (byte)(texPixels[to+1]*shade); rr = (byte)(texPixels[to+2]*shade);
+                                alpha = texPixels[to+3];
+                                if (alpha == 0 || (cutout && alpha < 11)) continue;
+                                bb = (byte)(texPixels[to+0]*shade);
+                                gg = (byte)(texPixels[to+1]*shade);
+                                rr = (byte)(texPixels[to+2]*shade);
                             }
                         }
+                        int o=idxx*4;
+                        if (alpha < 255)
+                        {
+                            float a = alpha / 255f;
+                            bb = (byte)(bb * a + buf[o] * (1f - a));
+                            gg = (byte)(gg * a + buf[o+1] * (1f - a));
+                            rr = (byte)(rr * a + buf[o+2] * (1f - a));
+                        }
                         zbuf[idxx]=z;
-                        int o=idxx*4; buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
+                        buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
                     }
                 }
             }
