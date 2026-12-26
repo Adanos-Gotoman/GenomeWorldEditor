@@ -26,6 +26,7 @@ internal sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
     public string Leaf { get; }
     public string Tag { get; }
     public string Detail { get; }
+    public string ManifestSummary { get; private set; } = "";
     public int Depth { get; }
     public System.Windows.Thickness Indent => new(Depth * 14, 0, 0, 0);
     public int SceneIndex { get; set; }
@@ -53,6 +54,14 @@ internal sealed class EyeRow : System.ComponentModel.INotifyPropertyChanged
         Detail = string.IsNullOrWhiteSpace(detail) ? (Key ?? "") : detail;
         Open = open;
         Twist = twist || mode == Kind.Folder;
+    }
+
+    public void SetManifestSummary(string summary)
+    {
+        summary ??= "";
+        if (ManifestSummary == summary) return;
+        ManifestSummary = summary;
+        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ManifestSummary)));
     }
 
     public void SetOpen(bool open)
