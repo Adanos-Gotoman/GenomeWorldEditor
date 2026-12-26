@@ -77,6 +77,10 @@
                         FontSize="16" FontWeight="Bold" Width="22" Height="22" Padding="0" Margin="6,0,2,0"
                         Background="Transparent" BorderThickness="0" Foreground="#3DDC84"
                         ToolTip="Write the object into this sector" PreviewMouseLeftButtonDown="SectorAssign_PreviewMouseDown"/>
+                <TextBlock Text="{Binding ManifestSummary}" ToolTip="{Binding ManifestSummary}"
+                           DockPanel.Dock="Right" Margin="8,0,4,0" VerticalAlignment="Center"
+                           FontSize="10" Foreground="{DynamicResource ChromeMuted}"
+                           TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="{Binding Label}" ToolTip="{Binding Detail}" VerticalAlignment="Center"
                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                            TextTrimming="CharacterEllipsis"/>
