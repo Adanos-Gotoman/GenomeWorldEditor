@@ -101,7 +101,7 @@
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="BrowserIcon">
-            <StackPanel Margin="4" Width="96" ToolTip="{Binding FullPath}">
+            <StackPanel Margin="4" Width="112" HorizontalAlignment="Center" ToolTip="{Binding FullPath}">
                 <Image Source="{Binding Thumbnail}" Width="80" Height="80" Stretch="Uniform"/>
                 <TextBlock Style="{StaticResource BrowserLabel}" Text="{Binding Name}" TextWrapping="Wrap" FontSize="10" TextAlignment="Center"/>
             </StackPanel>
