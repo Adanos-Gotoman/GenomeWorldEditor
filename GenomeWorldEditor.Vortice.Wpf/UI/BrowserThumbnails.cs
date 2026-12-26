@@ -246,12 +246,15 @@ internal sealed class BrowserThumbnails
                 }
                 catch { textures.Add(null); }
             }
+            // Cave meshes should be shown as solid rock in the placement preview,
+            // even if their source material carries an alpha channel for in-game use.
+            bool forceOpaque = IsCavePreview(name, fullPath);
             // Turn the preview camera 180 degrees around its vertical axis so the
             // opposite side of the mesh faces the user.
             float previewYaw = 0.6f + (float)Math.PI;
             int previewSize = fastPreview ? 96 : 128;
             var preview = await System.Threading.Tasks.Task.Run(
-                () => Rasterize(mesh, textures, collision, token, previewYaw, 0.4f, previewSize, previewSize), token);
+                () => Rasterize(mesh, textures, collision, token, previewYaw, 0.4f, previewSize, previewSize, forceOpaque: forceOpaque), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Thumb: {name} parts={textures.Count}");
             return preview;
@@ -259,7 +262,17 @@ internal sealed class BrowserThumbnails
         catch { return null; }
     }
 
-    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token, float yaw, float pitch, int W, int H, bool flipY = false)
+    private static bool IsCavePreview(string name, string? fullPath)
+    {
+        string value = ((name ?? "") + "/" + (fullPath ?? "")).Replace('\\', '/').ToLowerInvariant();
+        return value.Contains("/cave/") || value.Contains("/caves/")
+            || value.Contains("/cavern/") || value.Contains("/caverns/")
+            || value.Contains("/grotte/") || value.Contains("/grotten/")
+            || value.Contains("cave_") || value.Contains("_cave")
+            || value.Contains("cavern") || value.Contains("grotte");
+    }
+
+    private static ImageSource? Rasterize(XmshData mesh, List<byte[]?> textures, bool collision, System.Threading.CancellationToken token, float yaw, float pitch, int W, int H, bool flipY = false, bool forceOpaque = false)
     {
         try
         {
@@ -347,7 +360,7 @@ internal sealed class BrowserThumbnails
                 var pos = sm.Positions;
                 var uvs = sm.Uvws;
                 var idx = sm.Indices;
-                bool cutout = ThumbCutout(sm.MaterialName, sm.DiffuseTexture);
+                bool cutout = !forceOpaque && ThumbCutout(sm.MaterialName, sm.DiffuseTexture);
                 for (int i=0; i+2 < idx.Count; i+=3)
                 {
                     if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
@@ -402,15 +415,15 @@ internal sealed class BrowserThumbnails
                             int to = (ty*tw + tx)*4;
                             if (to+3 < texPixels.Length)
                             {
-                                alpha = texPixels[to+3];
-                                if (alpha == 0 || (cutout && alpha < 11)) continue;
+                                alpha = forceOpaque ? (byte)255 : texPixels[to+3];
+                                if (!forceOpaque && (alpha == 0 || (cutout && alpha < 11))) continue;
                                 bb = (byte)(texPixels[to+0]*shade);
                                 gg = (byte)(texPixels[to+1]*shade);
                                 rr = (byte)(texPixels[to+2]*shade);
                             }
                         }
                         int o=idxx*4;
-                        if (alpha < 255)
+                        if (!forceOpaque && alpha < 255)
                         {
                             float blendAlpha = alpha / 255f;
                             bb = (byte)(bb * blendAlpha + buf[o] * (1f - blendAlpha));
