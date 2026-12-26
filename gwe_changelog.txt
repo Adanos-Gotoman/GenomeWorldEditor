@@ -1071,3 +1071,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - A chosen helmet draws on the NPC preview only. Rings tilt 45 degrees away from the viewer.
 - Destination layer sits after the NPC name. The doll is 450x800. Weapon cards are 120x430. Shield and ranged cards are 120x250.
 - The chest is a wallet on the right. Amulet, ring and ring stack on the left. Mesh previews keep the gray background.
+
+2026-12-26 — STATIC-17 preview responsiveness and 180° vertical-axis view
+- Static picker icon cards now call RenderMeshAsync in fastPreview mode: direct diffuse/material texture lookups remain, but expensive basename and fuzzy material searches are skipped. This keeps preview generation useful without performing a full editor-grade material resolution for every card.
+- Icon card rasterization reduced from 128×128 to 96×96; the selected-resource detail preview retains full 128×128 rendering.
+- Mesh preview camera yaw is rotated by 180 degrees around the vertical axis (yaw + PI), showing the opposite side of the asset.
