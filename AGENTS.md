@@ -1368,3 +1368,11 @@ DEC-23/24/25 evidence passports are delivered. Do not repeat their completed tra
 - Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Slave head `Slot_Helmet` node 88. Seated helmet Z `167.3..211.2`. `D:\Data\testLevel` unchanged.
 - Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Formats.Tests `--no-incremental` exit 0, 0 errors, 44 warnings. Full harness exit 0, twelve passed suite lines including `Human NPC dress factory tests passed.`
 - Interactive WPF New NPC click and Gothic 3 spawn of the corrected slave NPC were not run.
+
+## Grok result — Human NPC icon captions on one line (2026-12-26)
+- User request: icon captions must fit on one line, with no wrapping. Starting HEAD `f592334497fe10730ab9406878e3cb2c6b29d9aa`.
+- Cause: captions used `TextWrapping.Wrap` in widths 104 to 144, so long names such as `It_Weapon_Ranged_Bow_Army_Composite_01` broke onto a second line.
+- Fix: captions use `NoWrap` and width 240. Side columns, jewelry space, inventory stacks and picker cards were widened to hold that line.
+- Evidence: `docs/re/entity_factory/HUMAN_NPC_DRESS.md`. Measured Segoe UI 11 width of that bow name is 233 px.
+- Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings.
+- Interactive WPF New NPC click was not run.

@@ -942,3 +942,7 @@ The 02:59 slave form was corrected. Ring, hair, beard and helmet cards keep the 
 ### 20.10 Human NPC slave form 03:29 corrections
 
 The 03:29 slave form was corrected. Hair, beard and helmet cards use the Mesh Admin camera and then flip vertically. Forehead, chin and crown highlights follow the head contour. The face contour opens the head picker. A chosen helmet draws on the NPC preview only. Rings tilt 45 degrees away from the viewer. Destination sits after the NPC name. The doll is larger, weapon and shield cards are taller, the wallet sits on the right, and amulet plus both rings form a left vertical row. Mesh previews keep the gray background. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).
+
+### 20.11 Icon captions stay on one line
+
+Icon captions on the New NPC form and card picker stay on one line with no wrapping. Caption width is 240 so names such as `It_Weapon_Ranged_Bow_Army_Composite_01` fit. Evidence: [HUMAN_NPC_DRESS.md](HUMAN_NPC_DRESS.md).

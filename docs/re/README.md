@@ -164,3 +164,5 @@
 - **Human NPC slave form 02:59 corrections** — starting HEAD `f03cc9d`, verification HEAD `cafd243`. Ring/hair/beard/helmet rasters flip vertically, bows face the viewer, two-handed weapons clear the other hand and shield, beard is selectable, head regions replace facial pictograms. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
 
 - **Human NPC slave form 03:29 corrections** — starting HEAD `f8f6a53`. Hair/beard/helmet cards use the Mesh Admin view flipped vertically, head hits follow the contour, helmets draw on the preview only, rings tilt 45 degrees, destination sits after the name, the doll and weapon cards are larger, and the wallet replaces the chest on the right. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).
+
+- **Human NPC icon captions on one line** — starting HEAD `f592334`. Form and picker captions use NoWrap and width 240 so item names fit on one line. См. [entity_factory/HUMAN_NPC_DRESS.md](entity_factory/HUMAN_NPC_DRESS.md).

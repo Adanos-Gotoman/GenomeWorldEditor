@@ -139,9 +139,9 @@ internal sealed class NpcCardPickerWindow : Window
         _allowClear = allowClear;
 
         Title = title;
-        Width = 980;
+        Width = 1280;
         Height = 720;
-        MinWidth = 760;
+        MinWidth = 980;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Window;
@@ -298,14 +298,14 @@ internal sealed class NpcCardPickerWindow : Window
             stack.Children.Add(new TextBlock
             {
                 Text = card.Title, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
-                FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(2, 4, 2, 0), MaxWidth = 104
+                FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
+                Margin = new Thickness(2, 4, 2, 0), Width = 240
             });
             content = stack;
         }
         var button = new Button
         {
-            Content = content, Width = 112, Height = caption ? 168 : 136, Margin = new Thickness(6),
+            Content = content, Width = caption ? 252 : 112, Height = caption ? 156 : 136, Margin = new Thickness(6),
             Background = UiTheme.Button, Foreground = UiTheme.Text, BorderBrush = UiTheme.Border,
             Cursor = Cursors.Hand, Padding = new Thickness(4),
             ToolTip = card.Title,

@@ -27,7 +27,7 @@ internal sealed class NpcCreatorWindow : Window
     static readonly SolidColorBrush HeadWash = MakeWash();
     const double DollWidth = 450;
     const double DollHeight = 800;
-    const double DollLeft = 186;
+    const double DollLeft = 256;
     const double DollTop = 36;
     const double RasterWidth = 360;
     const double RasterHeight = 640;
@@ -91,9 +91,9 @@ internal sealed class NpcCreatorWindow : Window
             ?? (_dress.Heads.Count > 0 ? _dress.Heads[0] : null);
 
         Title = "Create NPC";
-        Width = 1560;
+        Width = 1720;
         Height = 1080;
-        MinWidth = 1360;
+        MinWidth = 1560;
         MinHeight = 900;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Window;
@@ -116,7 +116,7 @@ internal sealed class NpcCreatorWindow : Window
         _destinationHost = new WrapPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         _inventoryHost = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         _doll = new Image { Width = DollWidth, Height = DollHeight, Stretch = Stretch.Uniform };
-        _dollCanvas = new Canvas { Width = 820, Height = 880, Background = UiTheme.Panel };
+        _dollCanvas = new Canvas { Width = 900, Height = 880, Background = UiTheme.Panel };
 
         var root = new DockPanel { LastChildFill = true };
         var header = new StackPanel { Margin = new Thickness(18, 16, 18, 8) };
@@ -146,9 +146,9 @@ internal sealed class NpcCreatorWindow : Window
         root.Children.Add(footer);
 
         var board = new Grid { Margin = new Thickness(14, 4, 14, 8) };
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(256) });
         board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(196) });
+        board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(256) });
         board.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
         var left = BuildLeftCards();
         Grid.SetColumn(left, 0);
@@ -199,13 +199,13 @@ internal sealed class NpcCreatorWindow : Window
         Place(_dollCanvas, _doll, DollLeft, DollTop);
         PlaceHit(_dollCanvas, DollLeft + 40, DollTop + 206, 370, 466, () => PickPart("body"), "Body");
         PlaceHit(_dollCanvas, DollLeft + 168, DollTop + 198, 50, 28, () => PickItem("amulet"), "Amulet");
-        Place(_dollCanvas, MakeSideCard("amulet", "amulet", 84, 84, () => PickItem("amulet")), 28, 250);
-        Place(_dollCanvas, MakeSideCard("ring1", "ring", 84, 84, () => PickItem("ring1")), 28, 370);
-        Place(_dollCanvas, MakeSideCard("ring2", "ring", 84, 84, () => PickItem("ring2")), 28, 490);
+        Place(_dollCanvas, MakeSideCard("amulet", "amulet", 84, 84, () => PickItem("amulet")), 8, 250);
+        Place(_dollCanvas, MakeSideCard("ring1", "ring", 84, 84, () => PickItem("ring1")), 8, 370);
+        Place(_dollCanvas, MakeSideCard("ring2", "ring", 84, 84, () => PickItem("ring2")), 8, 490);
         var wallet = MakeWalletVisual();
         wallet.MouseLeftButtonUp += (_, _) => PickChestItem();
         wallet.Cursor = Cursors.Hand;
-        Place(_dollCanvas, wallet, 668, 360);
+        Place(_dollCanvas, wallet, 716, 360);
         panel.Children.Add(new Border
         {
             BorderBrush = UiTheme.Border, BorderThickness = new Thickness(1),
@@ -238,7 +238,7 @@ internal sealed class NpcCreatorWindow : Window
             ToolTip = key
         };
         button.Click += (_, _) => click();
-        var caption = CaptionBlock(width + 24);
+        var caption = CaptionBlock(240);
         var stack = new StackPanel { Margin = new Thickness(0, 0, 0, 10), HorizontalAlignment = HorizontalAlignment.Center };
         stack.Children.Add(button);
         stack.Children.Add(caption);
@@ -583,10 +583,10 @@ internal sealed class NpcCreatorWindow : Window
             string kind = KindOfItem(current.Item);
             var image = new Image { Width = 72, Height = 72, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
             NpcCardPreview.Load(image, _thumbs, current.Item.Visual, current.Item.Icon, _cancel.Token, kind);
-            var stack = new StackPanel { Width = 120, Margin = new Thickness(4) };
+            var stack = new StackPanel { Width = 248, Margin = new Thickness(4) };
             stack.Children.Add(image);
             if (ShowChestCaption(current.Item))
-                stack.Children.Add(CaptionBlock(116, current.Item.TemplateName ?? ""));
+                stack.Children.Add(CaptionBlock(240, current.Item.TemplateName ?? ""));
             var qty = new TextBlock
             {
                 Text = current.Amount.ToString(), Foreground = UiTheme.Text, Width = 28,
@@ -679,7 +679,7 @@ internal sealed class NpcCreatorWindow : Window
     static TextBlock CaptionBlock(double width, string text = "") => new()
     {
         Text = text, Width = width, Foreground = UiTheme.Text, FontFamily = new FontFamily("Segoe UI"),
-        FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+        FontSize = 11, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap,
         Margin = new Thickness(0, 2, 0, 0)
     };
 

@@ -286,3 +286,13 @@ Protected hashes after harness:
 - `D:\Data\testLevel_DEC52` was missing and was not restored.
 
 Interactive WPF **New NPC...** click was not run. Gothic 3 spawn of the corrected slave NPC was not launched.
+
+## 12. Icon captions stay on one line
+
+The user asked that icon captions fit on one line with no wrapping.
+
+- Form and picker captions use `TextWrapping.NoWrap`.
+- Caption width is 240. The longest measured item name `It_Weapon_Ranged_Bow_Army_Composite_01` is 38 characters and 233 px in Segoe UI 11.
+- Side columns are 256. Jewelry captions sit left of the doll. Inventory stacks are 248. Picker cards with captions are 252 wide.
+
+Solution Debug `--no-incremental` exit 0, 0 errors, 96 warnings. Interactive WPF **New NPC...** click was not run.
