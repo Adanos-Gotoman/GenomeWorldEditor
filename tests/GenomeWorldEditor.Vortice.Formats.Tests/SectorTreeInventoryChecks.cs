@@ -81,9 +81,39 @@ internal static class SectorTreeInventoryChecks
             Require(inventory.Sectors.Where(s => s.Name == "Duplicate").All(s =>
                 s.Note.Contains("ambiguous") && s.Artifacts.Count == 0), "duplicate sector names rejected");
             Require(File.ReadAllBytes(manifest).SequenceEqual(before), "inventory never rewrites original files");
+
+            // Folder groups are ordinary directories, even before a sector is
+            // registered inside one. Creation must leave the original links alone.
+            string list = Path.Combine(world, "World.wrldatasc");
+            byte[] listBytes = File.ReadAllBytes(list);
+            byte[] projectBytes = File.ReadAllBytes(project);
+            string group = WorldFolderGroups.Create(world, world, "My Cities");
+            string nested = WorldFolderGroups.Create(world, group, "My City");
+            var groups = WorldFolderGroups.Enumerate(world).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Require(Directory.Exists(group) && Directory.Exists(nested)
+                && groups.Contains(group) && groups.Contains(nested), "empty and nested folders are discoverable");
+            Require(!Directory.EnumerateFileSystemEntries(nested).Any(), "folder creation writes no metadata");
+            Require(SectorTreeInventory.Build(ProjectChain.Open(project)).Sectors.Count == 6,
+                "group creation does not register a sector");
+            Require(File.ReadAllBytes(manifest).SequenceEqual(before)
+                && File.ReadAllBytes(list).SequenceEqual(listBytes)
+                && File.ReadAllBytes(project).SequenceEqual(projectBytes), "original link bytes unchanged");
+            RejectFolder(() => WorldFolderGroups.Create(world, world, "My Cities"), "duplicate folder");
+            RejectFolder(() => WorldFolderGroups.Create(world, world, "../Escape"), "path traversal");
+            RejectFolder(() => WorldFolderGroups.Create(world, temp, "Outside"), "outside the world");
+            RejectFolder(() => WorldFolderGroups.Create(world, registered, "Nested"), "inside a sector");
+            RejectFolder(() => WorldFolderGroups.Create(world, world, "CON"), "reserved Windows device");
+
         }
         finally { Directory.Delete(temp, true); }
         Console.WriteLine("Sector Tree inventory tests passed.");
+    }
+
+    private static void RejectFolder(Action action, string message)
+    {
+        try { action(); }
+        catch (InvalidOperationException) { return; }
+        throw new InvalidOperationException("Sector Tree: expected rejection of " + message);
     }
 
     private static void Require(bool condition, string message)

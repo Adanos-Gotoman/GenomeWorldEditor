@@ -161,7 +161,8 @@ internal sealed class BrowserThumbnails
     }
 
     internal async System.Threading.Tasks.Task<ImageSource?> RenderMeshAsync(
-        string name, string? fullPath, System.Threading.CancellationToken token, bool fastPreview = false)
+        string name, string? fullPath, System.Threading.CancellationToken token, bool fastPreview = false,
+        int previewWidth = 0, int previewHeight = 0)
     {
         try
         {
@@ -252,9 +253,13 @@ internal sealed class BrowserThumbnails
             // Turn the preview camera 180 degrees around its vertical axis so the
             // opposite side of the mesh faces the user.
             float previewYaw = 0.6f + (float)Math.PI;
+            // The browser keeps cheap square thumbnails. The selected asset can
+            // request a separate full-pane raster using the original geometry and DDS.
             int previewSize = fastPreview ? 96 : 128;
+            int width = previewWidth > 0 ? Math.Clamp(previewWidth, 96, 2048) : previewSize;
+            int height = previewHeight > 0 ? Math.Clamp(previewHeight, 96, 2048) : previewSize;
             var preview = await System.Threading.Tasks.Task.Run(
-                () => Rasterize(mesh, textures, collision, token, previewYaw, 0.4f, previewSize, previewSize, forceOpaque: forceOpaque), token);
+                () => Rasterize(mesh, textures, collision, token, previewYaw, 0.4f, width, height, forceOpaque: forceOpaque), token);
             if (preview != null && !token.IsCancellationRequested)
                 _trace($"Thumb: {name} parts={textures.Count}");
             return preview;

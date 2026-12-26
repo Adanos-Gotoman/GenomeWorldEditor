@@ -174,19 +174,21 @@ internal sealed class StaticEntityWizardWindow : Window
         {
             Foreground = UiTheme.Muted,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(12),
-            VerticalAlignment = VerticalAlignment.Top
+            Margin = new Thickness(8, 6, 8, 4),
+            VerticalAlignment = VerticalAlignment.Top,
+            MaxHeight = 80
         };
 
-        // Give the selected mesh a larger preview area in the right pane.
+        // The large selection preview is independent from the tiny icon cache.
+        // Its natural pixel aspect matches the measured right pane.
         _preview = new Image
         {
-            Height = 390,
-            MinHeight = 340,
             Stretch = Stretch.Uniform,
-            Margin = new Thickness(8, 8, 8, 14),
-            Source = BrowserThumbnails.MakeTypeThumb("MSH")
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Margin = new Thickness(4)
         };
+        RenderOptions.SetBitmapScalingMode(_preview, BitmapScalingMode.HighQuality);
 
         _status = new TextBlock
         {
@@ -311,14 +313,6 @@ internal sealed class StaticEntityWizardWindow : Window
             BorderBrush = UiTheme.Border
         };
 
-        var intro = new TextBlock
-        {
-            Text = "Choose the visual resource, then position the scene instance in the viewport. After placement, assign it to the target sector in Sector Data and use Save world. The current NODE save path still relies on a compatible existing record; donor-free native static creation is a separate work item.",
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = UiTheme.Text,
-            Margin = new Thickness(0, 0, 0, 12)
-        };
-
         _iconsView = new ToggleButton
         {
             Content = "Icons",
@@ -344,20 +338,12 @@ internal sealed class StaticEntityWizardWindow : Window
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5, GridUnitType.Star), MinWidth = 340 });
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4, GridUnitType.Star), MinWidth = 260 });
         Grid.SetColumn(_assets, 0);
-        Grid.SetColumn(_details, 1);
-        var detailPanel = new DockPanel
-        {
-            LastChildFill = true,
-            ClipToBounds = true
-        };
-        DockPanel.SetDock(_preview, Dock.Top);
+        var detailPanel = new Grid { ClipToBounds = true };
+        detailPanel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        detailPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_preview, 0);
+        Grid.SetRow(_details, 1);
         detailPanel.Children.Add(_preview);
-
-        // Details sit below the larger preview. No nested scroll viewer:
-        // long resource paths and descriptions wrap within the available pane width.
-        _details.TextWrapping = TextWrapping.Wrap;
-        _details.Margin = new Thickness(12, 4, 12, 12);
-        _details.VerticalAlignment = VerticalAlignment.Top;
         detailPanel.Children.Add(_details);
         Grid.SetColumn(detailPanel, 1);
         split.Children.Add(_assets);
@@ -379,14 +365,13 @@ internal sealed class StaticEntityWizardWindow : Window
         footer.Children.Add(_status);
 
         var root = new DockPanel { Margin = new Thickness(14) };
-        DockPanel.SetDock(intro, Dock.Top);
         DockPanel.SetDock(filters, Dock.Top);
         DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(intro);
         root.Children.Add(filters);
         root.Children.Add(footer);
         root.Children.Add(split);
         Content = root;
+        Loaded += async (_, _) => await UpdateDetailsAsync();
 
         ApplyFilter();
         if (_assets.Items.Count > 0) _assets.SelectedIndex = 0;
@@ -605,8 +590,9 @@ internal sealed class StaticEntityWizardWindow : Window
         if (_filteredRows.Count == 0)
         {
             _previewCts?.Cancel();
-            _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
-            _details.Text = "No matching compiled static meshes. Check the configured unpacked Data roots and resource index.";
+            _preview.Source = null;
+            _details.Text = "";
+            _details.ToolTip = null;
             _create.IsEnabled = false;
         }
         else if (_assets.SelectedItem is not AssetRow selected || !_displayedRows.Contains(selected))
@@ -725,7 +711,6 @@ internal sealed class StaticEntityWizardWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _previewCts?.Cancel();
-        _previewCts?.Dispose();
         _iconCts?.Cancel();
         _iconCts = null;
         _previewCts = null;
@@ -850,34 +835,53 @@ internal sealed class StaticEntityWizardWindow : Window
 
     private async Task UpdateDetailsAsync()
     {
+        _previewCts?.Cancel();
+        _preview.Source = null;
         if (_assets.SelectedItem is not AssetRow row)
         {
-            _details.Text = "Select a mesh to inspect its resource path.";
-            _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
+            _details.Text = "";
+            _details.ToolTip = null;
             _create.IsEnabled = false;
-            _previewCts?.Cancel();
             return;
         }
 
-        _details.Text = "STATIC VISUAL\n\n" + row.Name +
-            "\n\nFormat: " + row.Format + "\nCategory: " + row.Category +
-            "\n\nResource path:\n" + row.Path +
-            "\n\nThe visual defines the object's appearance. GWE handles the remaining world data during placement and saving.";
+        _details.Text = row.Name + "\n" + row.Path;
+        _details.ToolTip = row.Path;
         _create.IsEnabled = File.Exists(row.Path);
+        // Initial selection is made in the constructor, before the pane has a size.
+        // Loaded will issue the first correctly sized render.
+        if (!IsLoaded) return;
 
-        _previewCts?.Cancel();
-        _previewCts?.Dispose();
         var cts = new CancellationTokenSource();
         _previewCts = cts;
-        _preview.Source = BrowserThumbnails.MakeTypeThumb("MSH");
+        CancellationToken token = cts.Token;
         try
         {
-            var image = await _thumbnails.RenderMeshAsync(Path.GetFileName(row.Path), row.Path, cts.Token);
-            if (!cts.IsCancellationRequested && ReferenceEquals(_assets.SelectedItem, row) && image != null)
+            // Let the name/path row settle before measuring the remaining viewport.
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
+            token.ThrowIfCancellationRequested();
+            var dpi = VisualTreeHelper.GetDpi(_preview);
+            double width = (_preview.ActualWidth > 0 ? _preview.ActualWidth : 530) * dpi.DpiScaleX * 1.5;
+            double height = (_preview.ActualHeight > 0 ? _preview.ActualHeight : 650) * dpi.DpiScaleY * 1.5;
+            // Supersample the selected asset, preserve the pane aspect ratio and
+            // cap the allocation. The browser's page thumbnails stay at 128 px.
+            double fit = Math.Min(1.0, 2048.0 / Math.Max(width, height));
+            int pixelWidth = Math.Clamp((int)Math.Ceiling(width * fit), 96, 2048);
+            int pixelHeight = Math.Clamp((int)Math.Ceiling(height * fit), 96, 2048);
+            var image = await Task.Run(
+                () => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, token,
+                    fastPreview: false, previewWidth: pixelWidth, previewHeight: pixelHeight), token);
+            if (!token.IsCancellationRequested && ReferenceEquals(_previewCts, cts)
+                && ReferenceEquals(_assets.SelectedItem, row) && image != null)
                 _preview.Source = image;
         }
         catch (OperationCanceledException) { }
         catch { /* a missing preview must not block selecting the resource */ }
+        finally
+        {
+            if (ReferenceEquals(_previewCts, cts)) _previewCts = null;
+            cts.Dispose();
+        }
     }
 
 }

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using System.Windows;
 using GenomeWorldEditor.Dx11.Formats.World;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
@@ -35,7 +36,7 @@ public partial class MainWindow
         if (string.IsNullOrEmpty(prj) && !string.IsNullOrEmpty(_rawProjectDir)
             && PathsEqual(Path.GetDirectoryName(_rawSectorProjectPath), _rawProjectDir)
             && File.Exists(Path.ChangeExtension(_rawSectorProjectPath, ".prjdat"))
-            && SectorStamp.ListsSectors(SectorStamp.WorldDirectory(_rawProjectDir)))
+            && !string.IsNullOrEmpty(SectorStamp.WorldDirectory(_rawProjectDir)))
             prj = _rawSectorProjectPath;
         if (string.IsNullOrEmpty(prj)) return false;
 
@@ -127,6 +128,19 @@ public partial class MainWindow
                     _logicalLayerOwners.Add(path, node);
                     parent.MemberPaths.Add(path);
                 }
+            }
+
+            // Add physical grouping directories even when they have no sector yet.
+            // These are presentation-only: never add their unregistered files to inventory.
+            try
+            {
+                foreach (string directory in WorldFolderGroups.Enumerate(world)
+                    .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+                    Group(directory);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Log("Sector Data: some folder groups could not be enumerated: " + ex.Message);
             }
 
             void Aggregate(LogicalSectorFolder folder)
@@ -245,6 +259,46 @@ public partial class MainWindow
         }
         if (select) SelectSectorKey(path);
         return true;
+    }
+
+    private bool CanCreateWorldFolderHere(EyeRow row, out string world, out string parent)
+    {
+        world = NormPath(SectorWorldDirectory());
+        parent = row.Key.StartsWith("loose:", StringComparison.OrdinalIgnoreCase) ? world : NormPath(row.Key);
+        if (row.Mode != EyeRow.Kind.Folder || string.IsNullOrEmpty(_sectorTreeRoot)
+            || !Directory.Exists(world) || !Directory.Exists(parent)) return false;
+        if (!PathsEqual(parent, world) && !IsUnderPath(parent, world)) return false;
+        if (SectorStamp.IsLibrary(_sectorTreeRoot) || SectorStamp.IsLibrary(parent)) return false;
+        // The resolver's configured game/resource Data roots are not working projects.
+        foreach (string dataRoot in _resolver.Roots)
+            if (PathsEqual(parent, dataRoot) || IsUnderPath(parent, dataRoot)) return false;
+        if (SectorOwns(parent)) return false;
+        if (_logicalSectorTree && _logicalSectorFolders.TryGetValue(parent, out var group)
+            && (group.Sector || !group.EditableFolder)) return false;
+        return true;
+    }
+
+    private void CreateWorldFolder(EyeRow row)
+    {
+        try
+        {
+            if (!CanCreateWorldFolderHere(row, out string world, out string parent)) return;
+            string? name = AskSectorName("New folder", "Create folder", "Create");
+            if (name == null) return;
+            // Revalidate after the modal dialog and create only a directory.
+            if (!CanCreateWorldFolderHere(row, out world, out parent)) return;
+            string folder = NormPath(WorldFolderGroups.Create(world, parent, name));
+            _sectorExpanded.Add(parent);
+            _sectorTreeReady = false;
+            RebuildSectorTree();
+            SelectSectorKey(folder);
+            Log("Created world folder: " + folder);
+        }
+        catch (Exception ex)
+        {
+            Log("Create folder: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Create folder");
+        }
     }
 
     private string? RouteRegisteredLayer(EyeRow row, bool dynamic)

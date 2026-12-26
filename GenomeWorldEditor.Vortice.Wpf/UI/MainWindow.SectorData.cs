@@ -85,6 +85,12 @@ public partial class MainWindow
                 };
                 menu.Items.Add(show);
             }
+            if (row != null && CanCreateWorldFolderHere(row, out _, out _))
+            {
+                var group = new MenuItem { Header = "Create folder" };
+                group.Click += (_, _) => CreateWorldFolder(row);
+                menu.Items.Add(group);
+            }
             if (row != null && CanCreateSectorHere(row))
             {
                 var sector = new MenuItem { Header = "Create sector" };
@@ -475,11 +481,11 @@ public partial class MainWindow
         }
     }
 
-    private string? AskSectorName(string current)
+    private string? AskSectorName(string current, string title = "Rename sector", string action = "Rename")
     {
         var win = new Window
         {
-            Title = "Rename sector",
+            Title = title,
             Owner = this,
             Width = 420,
             Height = 160,
@@ -488,7 +494,7 @@ public partial class MainWindow
             Background = Background
         };
         var box = new TextBox { Text = current, Margin = new Thickness(12, 12, 12, 8) };
-        var ok = new Button { Content = "Rename", Width = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var ok = new Button { Content = action, Width = 88, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Width = 88, IsCancel = true };
         string? result = null;
         ok.Click += (_, _) => { result = box.Text; win.DialogResult = true; };
@@ -1664,7 +1670,7 @@ public partial class MainWindow
             _sectorRowByKey.Clear();
             _sectorTreeReady = true;
             string world = SectorStamp.WorldDirectory(_sectorTreeRoot ?? "");
-            bool listed = world.Length > 0 && SectorStamp.ListsSectors(world);
+            bool listed = world.Length > 0 && System.IO.Directory.Exists(world);
             if (listed)
             {
                 string worldKey = NormPath(world);
