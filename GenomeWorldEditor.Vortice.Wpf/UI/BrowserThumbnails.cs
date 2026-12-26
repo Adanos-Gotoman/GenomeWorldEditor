@@ -285,14 +285,13 @@ internal sealed class BrowserThumbnails
             var buf = new byte[W*H*4];
             var zbuf = new float[W*H];
             for(int i=0;i<zbuf.Length;i++) zbuf[i]=float.MaxValue;
-            // Checkerboard makes transparent texels visible in the preview
-            // instead of turning glass/alpha-cutout meshes into opaque silhouettes.
+            // Use one neutral background for all mesh previews. Alpha is still
+            // composited per texel, but no checkerboard pattern is drawn.
             for(int y=0;y<H;y++)
             for(int x=0;x<W;x++)
             {
                 int o=(y*W+x)*4;
-                byte bg = (((x / 8) + (y / 8)) & 1) == 0 ? (byte)43 : (byte)59;
-                buf[o]=bg; buf[o+1]=bg; buf[o+2]=(byte)(bg + 2); buf[o+3]=255;
+                buf[o]=45; buf[o+1]=45; buf[o+2]=50; buf[o+3]=255;
             }
 
             // compute fit scale from projected bounds
