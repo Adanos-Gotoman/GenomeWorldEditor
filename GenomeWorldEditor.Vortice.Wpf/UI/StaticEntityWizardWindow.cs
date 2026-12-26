@@ -61,11 +61,11 @@ internal sealed class StaticEntityWizardWindow : Window
     private readonly TextBlock _status;
     private readonly Button _create;
     private readonly ToggleButton _iconsView;
-    private readonly Button _showMore;
+    private readonly System.Collections.ObjectModel.ObservableCollection<AssetRow> _displayedRows = new();
     private List<AssetRow> _filteredRows = new();
-    private const int IconPageSize = 96;
+    private const int AssetPageSize = 96;
+    private bool _isAppendingAssetPage;
     private const int IconPreviewBatchSize = 16;
-    private int _iconVisibleLimit = IconPageSize;
     private bool _updatingRegionFilters;
 
     public string? SelectedResourcePath { get; private set; }
@@ -166,6 +166,8 @@ internal sealed class StaticEntityWizardWindow : Window
         VirtualizingPanel.SetIsVirtualizing(_assets, true);
         VirtualizingPanel.SetVirtualizationMode(_assets, VirtualizationMode.Recycling);
         ScrollViewer.SetCanContentScroll(_assets, true);
+        _assets.ItemsSource = _displayedRows;
+        _assets.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(Assets_ScrollChanged));
         _assets.SelectionChanged += async (_, _) => await UpdateDetailsAsync();
 
         _details = new TextBlock
@@ -329,30 +331,13 @@ internal sealed class StaticEntityWizardWindow : Window
         _iconsView.Checked += (_, _) => ApplyAssetView(true);
         _iconsView.Unchecked += (_, _) => ApplyAssetView(false);
 
-        _showMore = new Button
-        {
-            Content = "Show more",
-            MinWidth = 94,
-            Height = 30,
-            Margin = new Thickness(0, 0, 8, 0),
-            Visibility = Visibility.Collapsed,
-            ToolTip = "Add the next batch of matching assets to the icon grid"
-        };
-        _showMore.Click += (_, _) =>
-        {
-            _iconVisibleLimit += IconPageSize;
-            RefreshAssetItems();
-        };
-
         var filters = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 10) };
         DockPanel.SetDock(_category, Dock.Right);
         DockPanel.SetDock(_speedTreeRegion, Dock.Right);
         DockPanel.SetDock(_iconsView, Dock.Right);
-        DockPanel.SetDock(_showMore, Dock.Right);
         filters.Children.Add(_category);
         filters.Children.Add(_speedTreeRegion);
         filters.Children.Add(_iconsView);
-        filters.Children.Add(_showMore);
         filters.Children.Add(_search);
 
         var split = new Grid();
@@ -598,20 +583,23 @@ internal sealed class StaticEntityWizardWindow : Window
             (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
              x.Path.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .ToList();
-        _iconVisibleLimit = IconPageSize;
         _iconCts?.Cancel();
         RefreshAssetItems();
     }
 
     private void RefreshAssetItems()
     {
-        bool icons = _iconsView?.IsChecked == true;
-        var rows = icons ? _filteredRows.Take(_iconVisibleLimit).ToList() : _filteredRows;
-        _assets.ItemsSource = rows;
-        _showMore.Visibility = icons && rows.Count < _filteredRows.Count ? Visibility.Visible : Visibility.Collapsed;
-        _showMore.Content = "Show more (" + Math.Min(IconPageSize, _filteredRows.Count - rows.Count) + ")";
-        _status.Text = icons && rows.Count < _filteredRows.Count
-            ? "Showing " + rows.Count + " of " + _filteredRows.Count + " matching resources"
+        _isAppendingAssetPage = true;
+        try
+        {
+            _displayedRows.Clear();
+            foreach (var row in _filteredRows.Take(AssetPageSize))
+                _displayedRows.Add(row);
+        }
+        finally { _isAppendingAssetPage = false; }
+
+        _status.Text = _filteredRows.Count > _displayedRows.Count
+            ? "Showing " + _displayedRows.Count + " of " + _filteredRows.Count + " matching resources"
             : _filteredRows.Count + " static mesh resources";
 
         if (_filteredRows.Count == 0)
@@ -621,10 +609,40 @@ internal sealed class StaticEntityWizardWindow : Window
             _details.Text = "No matching compiled static meshes. Check the configured unpacked Data roots and resource index.";
             _create.IsEnabled = false;
         }
-        else if (_assets.SelectedItem is not AssetRow selected || !rows.Contains(selected))
+        else if (_assets.SelectedItem is not AssetRow selected || !_displayedRows.Contains(selected))
             _assets.SelectedIndex = 0;
 
-        if (icons) _ = LoadIconPreviewsAsync(rows);
+        _ = LoadIconPreviewsAsync(_displayedRows.ToList());
+    }
+
+    private void Assets_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_isAppendingAssetPage || _displayedRows.Count >= _filteredRows.Count) return;
+        if (e.OriginalSource is not ScrollViewer scroll) return;
+
+        double threshold = Math.Max(2, scroll.ViewportHeight * 0.35);
+        if (scroll.VerticalOffset + scroll.ViewportHeight < scroll.ExtentHeight - threshold) return;
+        AppendNextAssetPage();
+    }
+
+    private void AppendNextAssetPage()
+    {
+        if (_isAppendingAssetPage || _displayedRows.Count >= _filteredRows.Count) return;
+        int start = _displayedRows.Count;
+        var next = _filteredRows.Skip(start).Take(AssetPageSize).ToList();
+        if (next.Count == 0) return;
+
+        _isAppendingAssetPage = true;
+        try
+        {
+            foreach (var row in next) _displayedRows.Add(row);
+        }
+        finally { _isAppendingAssetPage = false; }
+
+        _status.Text = _displayedRows.Count < _filteredRows.Count
+            ? "Showing " + _displayedRows.Count + " of " + _filteredRows.Count + " matching resources"
+            : _filteredRows.Count + " static mesh resources";
+        _ = LoadIconPreviewsAsync(next);
     }
 
     private void ApplyAssetView(bool icons)
@@ -637,7 +655,7 @@ internal sealed class StaticEntityWizardWindow : Window
         // Disable horizontal scrolling so the grid cannot expand into one long row.
         ScrollViewer.SetHorizontalScrollBarVisibility(_assets, ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(_assets, ScrollBarVisibility.Auto);
-        ScrollViewer.SetCanContentScroll(_assets, !icons);
+        ScrollViewer.SetCanContentScroll(_assets, true);
         if (icons)
         {
             var baseStyle = (Style)Application.Current.FindResource(typeof(ListBoxItem));
@@ -652,13 +670,7 @@ internal sealed class StaticEntityWizardWindow : Window
             _assets.ClearValue(ItemsControl.ItemContainerStyleProperty);
         }
 
-        if (icons) RefreshAssetItems();
-        else
-        {
-            _showMore.Visibility = Visibility.Collapsed;
-            _assets.ItemsSource = _filteredRows;
-            _status.Text = _filteredRows.Count + " static mesh resources";
-        }
+        RefreshAssetItems();
     }
 
     private async Task LoadIconPreviewsAsync(IReadOnlyList<AssetRow> rows)
