@@ -66,6 +66,7 @@ internal sealed class StaticEntityWizardWindow : Window
     private const int IconPageSize = 96;
     private const int IconPreviewBatchSize = 16;
     private int _iconVisibleLimit = IconPageSize;
+    private bool _updatingRegionFilters;
 
     public string? SelectedResourcePath { get; private set; }
 
@@ -542,22 +543,37 @@ internal sealed class StaticEntityWizardWindow : Window
 
     private void ApplyRegionButton(string? region, ToggleButton source)
     {
-        if (source.IsChecked == true)
+        if (_updatingRegionFilters) return;
+
+        _updatingRegionFilters = true;
+        try
         {
-            foreach (var button in new[] { _myrtanaFilter, _varantFilter, _nordmarFilter })
-                if (!ReferenceEquals(button, source)) button.IsChecked = false;
-            _category.SelectedItem = "SpeedTree";
-            _speedTreeRegion.SelectedItem = region ?? "All regions";
+            if (source.IsChecked == true)
+            {
+                foreach (var button in new[] { _myrtanaFilter, _varantFilter, _nordmarFilter })
+                    if (!ReferenceEquals(button, source)) button.IsChecked = false;
+                _category.SelectedItem = "SpeedTree";
+                _speedTreeRegion.SelectedItem = region ?? "All regions";
+            }
+            else if (new[] { _myrtanaFilter, _varantFilter, _nordmarFilter }.All(b => b.IsChecked != true))
+            {
+                _speedTreeRegion.SelectedItem = "All regions";
+            }
         }
-        else if (new[] { _myrtanaFilter, _varantFilter, _nordmarFilter }.All(b => b.IsChecked != true))
+        finally
         {
-            _speedTreeRegion.SelectedItem = "All regions";
+            _updatingRegionFilters = false;
         }
+
         ApplyFilter();
     }
 
     private void ApplyFilter()
     {
+        // ComboBox changes raised while a region shortcut updates the other
+        // controls are intermediate states. Apply the combined filter once.
+        if (_updatingRegionFilters) return;
+
         string query = _search.Text?.Trim() ?? "";
         string category = _category.SelectedItem as string ?? "All categories";
         string region = _speedTreeRegion.SelectedItem as string ?? "All regions";
@@ -634,25 +650,27 @@ internal sealed class StaticEntityWizardWindow : Window
 
     private async Task LoadIconPreviewsAsync(IReadOnlyList<AssetRow> rows)
     {
+        // A previous page/filter may still be unwinding from an awaited render.
+        // Cancel it, but let that invocation dispose its own CTS in its finally.
         _iconCts?.Cancel();
-        _iconCts?.Dispose();
         var cts = new CancellationTokenSource();
         _iconCts = cts;
+        CancellationToken token = cts.Token;
         int rendered = 0;
         try
         {
             foreach (var row in rows)
             {
-                cts.Token.ThrowIfCancellationRequested();
+                token.ThrowIfCancellationRequested();
                 if (row.Thumbnail != null && row.Thumbnail.Width > 64) continue;
 
                 // Process the complete visible page, yielding to WPF after each small batch.
                 // The old hard break at 16 left every remaining card on its XMSh placeholder.
                 // Use the full material/texture resolver for the same appearance as the detail preview.
                 var image = await Task.Run(
-                    () => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, cts.Token, fastPreview: false),
-                    cts.Token);
-                cts.Token.ThrowIfCancellationRequested();
+                    () => _thumbnails.RenderMeshAsync(row.ResourceName, row.Path, token, fastPreview: false),
+                    token);
+                token.ThrowIfCancellationRequested();
                 if (image != null) row.Thumbnail = image;
                 rendered++;
 
@@ -662,7 +680,7 @@ internal sealed class StaticEntityWizardWindow : Window
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 }
             }
-            if (!cts.IsCancellationRequested)
+            if (!token.IsCancellationRequested)
                 _status.Text = "Previews ready: " + rows.Count + " resources";
         }
         catch (OperationCanceledException) { }
@@ -670,10 +688,8 @@ internal sealed class StaticEntityWizardWindow : Window
         finally
         {
             if (ReferenceEquals(_iconCts, cts))
-            {
-                _iconCts.Dispose();
                 _iconCts = null;
-            }
+            cts.Dispose();
         }
     }
 
@@ -683,7 +699,6 @@ internal sealed class StaticEntityWizardWindow : Window
         _previewCts?.Cancel();
         _previewCts?.Dispose();
         _iconCts?.Cancel();
-        _iconCts?.Dispose();
         _iconCts = null;
         _previewCts = null;
         _scanCts?.Cancel();
