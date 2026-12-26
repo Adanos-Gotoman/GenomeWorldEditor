@@ -169,3 +169,21 @@ Manual acceptance:
 2. Assign it to a sector NODE. Confirm it appears under that NODE as `[Pending save]`, and the detail identifies target NODE + GUID.
 3. Double-click the pending row; it should select/focus the same scene object.
 4. Save world. After the payload refresh, a successful inserted record should appear as a normal NODE entity row (not pending). If insertion is rejected for lack of donor, it must remain marked pending.
+
+## STATIC-13 — static asset picker presentation and SpeedTree
+
+User-requested picker refinements:
+
+- Texture previews now composite per-pixel DDS alpha over a checkerboard instead of forcing every sampled texel opaque. Fully transparent texels are skipped; foliage-style cutout materials retain their alpha test.
+- Added List / Icons presentation switching. Icons reuse the Data Browser icon panel/template and render actual mesh previews (first 200 visible resources); list mode uses a compact row with the category in a fixed, right-aligned column so category labels line up vertically.
+- Added `.spt` resources to the static visual picker. They are grouped under the dedicated SpeedTree category; the existing SPT preview builder and mesh import path generate the tree mesh for both the icon preview and viewport placement.
+- Hair and facial-hair resources are excluded by resource-name tokens (hair/haar, beard/bart, moustache/mustache, facial hair).
+- Landscape/terrain/heightmap resources are excluded from this picker for now; no landscape category or entries are exposed.
+
+Manual acceptance:
+1. Open Static Entity picker and switch List / Icons several times; selection and filtering should remain intact.
+2. In list mode, category labels should align in one clean vertical column, separated from asset names.
+3. Switch to Icons and confirm normal meshes and SpeedTree entries render image cards. Trees should have visible trunk/branches/leaves, not a generic SPT placeholder.
+4. Confirm a tree can be selected and passed to normal placement.
+5. Check transparent glass/leaf objects: transparent areas should reveal the checkerboard, not render as opaque black. Cutout leaves should keep clean holes.
+6. Confirm hair, beard, terrain, and landscape resources do not appear in the static picker.
