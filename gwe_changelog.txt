@@ -1059,3 +1059,8 @@ WorldFile.Field now preserves exact RawData and conservative value kinds; bool/f
 - Replaced the static picker icon-mode WrapPanel with a dedicated UniformGrid ItemsPanel configured for exactly five columns.
 - Rows are determined automatically by the number of currently displayed (paged/filtered) assets.
 - Horizontal scrolling is disabled in icon mode so the panel cannot measure itself as one extra-wide horizontal strip.
+
+2026-12-26 — STATIC-16 fixed-size picker and even icon gutters
+- Static Entity picker window is now fixed at 1280×820 with resizing disabled.
+- Icon-mode ListBoxItems center their content in each of the five UniformGrid cells and use consistent padding.
+- Static icon cards use a centered fixed width (112 px), keeping equal visual gutters instead of stretching/colliding as the window width changes.
