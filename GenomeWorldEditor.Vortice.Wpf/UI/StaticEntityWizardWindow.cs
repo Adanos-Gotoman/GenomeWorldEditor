@@ -377,6 +377,23 @@ internal sealed class StaticEntityWizardWindow : Window
     {
         _assets.ItemsPanel = (ItemsPanelTemplate)Application.Current.FindResource(icons ? "BrowserIconsPanel" : "BrowserRowsPanel");
         _assets.ItemTemplate = (DataTemplate)Application.Current.FindResource(icons ? "BrowserIcon" : "StaticEntityRow");
+
+        // A WrapPanel cannot wrap when every ListBoxItem stretches to the full
+        // available width. Give icon cards a fixed item width so they form a grid.
+        if (icons)
+        {
+            var baseStyle = (Style)Application.Current.FindResource(typeof(ListBoxItem));
+            var cardStyle = new Style(typeof(ListBoxItem), baseStyle);
+            cardStyle.Setters.Add(new Setter(FrameworkElement.WidthProperty, 112d));
+            cardStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
+            cardStyle.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
+            _assets.ItemContainerStyle = cardStyle;
+        }
+        else
+        {
+            _assets.ClearValue(ItemsControl.ItemContainerStyleProperty);
+        }
+
         if (icons && _assets.ItemsSource is IEnumerable<AssetRow> rows)
             _ = LoadIconPreviewsAsync(rows.ToList());
     }
